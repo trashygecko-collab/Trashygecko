@@ -47,7 +47,7 @@ var mpLaufend = map[string]bool{
 }
 
 // mpStarten startet die Partie. Alle Anwesenden sind dabei.
-func mpStarten(t *testing.T, s registerSpiel, code string, ids []string) {
+func mpStarten(t *testing.T, s RegisterSpiel, code string, ids []string) {
 	t.Helper()
 	mpAktion(t, s.API, code, "start", ids[0], nil)
 }
@@ -82,7 +82,7 @@ func mpToken(code, id string) string {
 
 // mpZugPruefen führt einen Zug aus und vergleicht danach die Sichten beider
 // Spieler. Gibt zurück, wer gezogen hat und welche Aktion es war.
-func mpZugPruefen(t *testing.T, s registerSpiel, code string, ids []string) (string, string) {
+func mpZugPruefen(t *testing.T, s RegisterSpiel, code string, ids []string) (string, string) {
 	t.Helper()
 
 	// Was ändert sich ohne Zug? Das ist der flüchtige Teil des Stands.
@@ -118,7 +118,7 @@ func mpStandRoh(t *testing.T, api, code, id string) map[string]any {
 
 // mpZugAusfuehren probiert die Kandidaten aller Spieler, bis einer angenommen
 // wird (Status unter 300).
-func mpZugAusfuehren(t *testing.T, s registerSpiel, code string, ids []string) (string, string) {
+func mpZugAusfuehren(t *testing.T, s RegisterSpiel, code string, ids []string) (string, string) {
 	t.Helper()
 	// Maßstab: was sich ohne Zug schon ändert, zählt nicht.
 	b1 := mpSichtbar(mpStandRoh(t, s.API, code, ids[0]), ids[0], s.ID)
@@ -154,7 +154,7 @@ func mpZugAusfuehren(t *testing.T, s registerSpiel, code string, ids []string) (
 // mpZugKandidaten nennt für ein Spiel die Züge, die in Frage kommen. Der
 // Stand liefert die Felder (leere Felder, eigene Karten, Wörter im Gitter),
 // damit nichts geraten werden muss.
-func mpZugKandidaten(t *testing.T, s registerSpiel, stand map[string]any, id string) []mpKandidat {
+func mpZugKandidaten(t *testing.T, s RegisterSpiel, stand map[string]any, id string) []mpKandidat {
 	t.Helper()
 	k := func(aktion string, felder map[string]any) mpKandidat {
 		if felder == nil {

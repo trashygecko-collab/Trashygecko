@@ -37,12 +37,66 @@
 }
 
 :root{
- --tg-schrift:"Atkinson Hyperlegible","Segoe UI",Tahoma,Verdana,Arial,Helvetica,sans-serif;
+  --tg-schrift:"Atkinson Hyperlegible","Segoe UI",Tahoma,Verdana,Arial,Helvetica,sans-serif;
+
+  /* Gemeinsame Typografie-Skala der Spielesammlung (24.12.2026).
+     Eine Schriftfamilie, feste Rollen: Wortmarke/Titel, Abschnitt, Text,
+     Regeltext, Knopf, Hinweis, Versal-Marke. Die Spiele behalten ihre
+     Farben, Verzierungen und Stile; Groesse und Familie sind gemeinsam.
+     Tablet-Werte stehen im Tablet-Block unten. */
+  --tg-titel:clamp(32px,5.2vh,48px);
+  --tg-abschnitt:clamp(18px,2.4vh,21px);
+  --tg-text:16px;
+  --tg-text-klein:14px;
+  --tg-regel:15px;
+  --tg-knopf:15px;
+  --tg-knopf-klein:13.5px;
+  --tg-hinweis:13px;
+  --tg-marke:12px;
+  --tg-zeile:1.5;
+  --tg-zeile-regel:1.55;
+}
+/* Kompakte Handy-Werte: die schmale Darstellung bleibt wie bisher. */
+@media (max-width:700px){
+  :root{
+    --tg-text:15px;
+    --tg-text-klein:13.5px;
+    --tg-regel:14px;
+    --tg-knopf:14px;
+    --tg-knopf-klein:12px;
+    --tg-hinweis:12px;
+    --tg-marke:11px;
+  }
 }
 
 html,body{font-family:var(--tg-schrift)}
+body{font-size:var(--tg-text);line-height:var(--tg-zeile)}
 /* Formularelemente erben die Schrift nicht immer vom body. */
 button,input,select,optgroup,option{font-family:var(--tg-schrift)}
 /* Innentexte von Monospace-Bereichen erben die Monospace-Schrift, auch wenn
    eine Seite dort Auszeichnungen mit eigener Schrift setzt. */
 pre *,code *,kbd *,samp *,tt *,.ascii *{font-family:inherit}
+
+/* TABLET-REGELN-2026-12-24: Tablet (Hochformat 701-1024 px und Querformat mit Touch).
+   Die Zurueck-Pfeile und die Stilwahl werden von zurueck.js und stil.js
+   eingefuegt; hier wachsen sie fuer Tablet-Groesse. Smartphone und Desktop
+   bleiben unveraendert. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+  :root {
+    --tg-titel:clamp(36px,4.8vh,54px);
+    --tg-abschnitt:22px;
+    --tg-text:17.5px;
+    --tg-text-klein:15.5px;
+    --tg-regel:17px;
+    --tg-knopf:17px;
+    --tg-knopf-klein:14px;
+    --tg-hinweis:15px;
+    --tg-marke:13px;
+  }
+  a.tg-zurueck, button.tg-zurueck { font-size: var(--tg-knopf-klein) !important; line-height: 1.35; padding: 7px 12px !important; min-height: 40px; box-sizing: border-box; }
+  .tg-start-stil__titel { font-size: var(--tg-marke) !important; }
+  .tg-start-stil__knoepfe button { font-size: var(--tg-knopf) !important; min-height: 46px; }
+  .tg-stil { font-size: var(--tg-hinweis) !important; }
+  .tg-stil button { font-size: var(--tg-knopf-klein) !important; min-height: 38px; padding: 8px 14px !important; }
+}

@@ -12,6 +12,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"testing"
 )
 
@@ -94,8 +95,38 @@ func wuerfelZug(sicht map[string]any) (string, map[string]any, bool) {
 	return "", nil, false
 }
 
+func TestWuerfelKatalogAusRegister(t *testing.T) {
+	bisher := []string{
+		"der-turm",
+		"eins-bis-sechzehn", "fenster",
+		"rentmeister",
+		"streichhoelzer", "teure-sieben", "unter-oder-ueber", "wuerfelpoker",
+	}
+	liste, err := vertraege()
+	if err != nil {
+		t.Fatalf("Verträge nicht lesbar: %v", err)
+	}
+	var ausRegister []string
+	for _, v := range liste {
+		if v.API == "wuerfel" {
+			ausRegister = append(ausRegister, v.ID)
+		}
+	}
+	if !reflect.DeepEqual(ausRegister, bisher) {
+		t.Fatalf("Register-Würfelspiele: %v, erwartet %v", ausRegister, bisher)
+	}
+	if got := wuerfelKatalog(); !reflect.DeepEqual(got, bisher) {
+		t.Fatalf("wuerfelKatalog: %v, erwartet %v", got, bisher)
+	}
+	for _, id := range []string{"schach", "gibtsnicht"} {
+		if wuerfelBekannt(id) {
+			t.Fatalf("%s ist kein Würfelspiel, wurde aber erkannt", id)
+		}
+	}
+}
+
 func TestWuerfelspieleVonAnfangBisEnde(t *testing.T) {
-	for _, spiel := range wuerfelKatalog {
+	for _, spiel := range wuerfelKatalog() {
 		spiel := spiel
 		t.Run(spiel, func(t *testing.T) {
 			code, ids := mpRaum(t, spiel, 2)

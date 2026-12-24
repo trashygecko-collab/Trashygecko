@@ -223,3 +223,51 @@ body.music-neon { max-width: 1000px; margin: 0 auto; padding: clamp(1rem, 4vw, 3
   table.overview-headings .desktop-link-columns > p.zwei,
   table.downloads-overview .desktop-link-columns > p.drei { column-span: all; }
 }
+
+/* 10. Tablet im Hochformat und im Querformat mit Touch
+   Auf einem 10-Zoll-Tablet (etwa 800 x 1280 CSS-Pixel) lagen die Schriftgroessen
+   zwischen Handy- und Desktop-Werten. Diese Regeln heben Texte, Links und
+   Bedienelemente auf Tablet-Groesse an. Smartphone (bis 700 px), Desktop und
+   PC mit Maus behalten ihre bisherigen Werte. */
+@media screen and (min-width: 701px) and (max-width: 1024px) and (orientation: portrait),
+  screen and (min-width: 950px) and (hover: none) and (pointer: coarse) {
+  body { padding: 18px; line-height: 1.6; }
+  p { font-size: 20px; line-height: 1.6; }
+  li { font-size: 19px; line-height: 1.55; }
+  .eins { font-size: 36px; }
+  .zwei { font-size: 28px; }
+  .drei { font-size: 21px; }
+  .dreik { font-size: 18px; }
+  .dreig { font-size: 24px; }
+  .vier { font-size: 21px; line-height: 1.7; }
+  .buch { font-size: 20px; line-height: 1.7; }
+  .kanal { font-size: 25px; }
+  .ascii { font-size: 13px; }
+  body:not(.music-neon) a:link,
+  body:not(.music-neon) a:visited,
+  body:not(.music-neon) a:active { font-size: clamp(26px, 3.2vw, 32px); line-height: 1.4; }
+  a.class3:link, a.class3:active, a.class3:visited { font-size: 25px; }
+  a.class1:link, a.class1:active, a.class1:visited {
+    display: inline-flex; align-items: center; min-height: 46px;
+    padding: 9px 16px; font-size: 19px;
+  }
+  input, select, textarea { font-size: 18px; padding: 8px 10px; }
+  button, input[type="submit"], input[type="button"] { font-size: 18px; padding: 9px 14px; min-height: 44px; }
+  td, th { font-size: 18px; }
+  td.dreik, th.dreik { font-size: 18px; }
+  body.text-page p, body.text-page li, body.text-page td.vier { font-size: 20px; }
+  body.text-page p.vier { font-size: 21px; margin: 1.1rem auto; }
+  body.poem-page td.vier { font-size: 21px; line-height: 1.85; }
+  body.poem-page p.drei { font-size: 26px; }
+  body.joke-page p.vier { font-size: 21px; padding: 1rem 1.25rem; }
+  body.film-list-page p.vier { font-size: 21px; }
+  body.quote-page td.vier { font-size: 21px; line-height: 1.8; }
+  body.tip-page p.vier, body.tip-page td.vier { font-size: 20px; line-height: 1.75; }
+  table.home-navigation > tbody > tr > td,
+  table.desktop-link-overview > tbody > tr > td { padding: 4px 6px; }
+  body.music-neon .song-title { font-size: 1.22rem; }
+  body.music-neon .lyrics-status { font-size: 1.02rem; }
+  body.music-neon .zaubertext { font-size: 1.1rem; }
+  body.music-neon div.vier, body.music-neon section.vier { font-size: 1.12rem; }
+  body.music-neon a.class2 { font-size: 1.15rem; }
+}

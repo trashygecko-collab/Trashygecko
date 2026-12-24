@@ -149,6 +149,14 @@ func (r *Room) partien() []partie {
 			ende:      ende,
 		}
 	}
+	// mitID setzt die stabile Spiel-ID aus dem zentralen Register für eine
+	// Partie, deren bisheriger Anzeigename davon abweicht. Der Name bleibt
+	// für Meldungen erhalten; die übrigen Partien lösen ihre ID weiter über
+	// partieKennung auf.
+	mitID := func(id string, p partie) partie {
+		p.id = id
+		return p
+	}
 
 	liste := []partie{
 		sitz("Risiko",
@@ -169,14 +177,14 @@ func (r *Room) partien() []partie {
 		ohneSitz("Mensch ärgere dich nicht",
 			func() []string { return syncIDs(r.Maen) },
 			func() { r.Maen = nil }),
-		sitz("Würfelspiel",
+		mitID("wuerfel", sitz("Würfelspiel",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Wuerfel; g != nil {
 					return wuerfelRemoveSeat(g, id, n)
 				}
 				return false, false, 0
 			},
-			func() { r.Wuerfel = nil }),
+			func() { r.Wuerfel = nil })),
 		duell("Tic Tac Toe",
 			func() (string, string) {
 				if g := r.TicTacToe; g != nil {
@@ -225,14 +233,14 @@ func (r *Room) partien() []partie {
 				return "", ""
 			},
 			func() { r.Dame = nil }),
-		duell("Paare",
+		mitID("paare", duell("Paare",
 			func() (string, string) {
 				if g := r.Paare; g != nil {
 					return g.RedID, g.BlueID
 				}
 				return "", ""
 			},
-			func() { r.Paare = nil }),
+			func() { r.Paare = nil })),
 		duell("Käsekästchen",
 			func() (string, string) {
 				if g := r.Kaese; g != nil {
@@ -257,14 +265,14 @@ func (r *Room) partien() []partie {
 				return "", ""
 			},
 			func() { r.Kalaha = nil }),
-		duell("Streichholzspiel",
+		mitID("streichholzspiel", duell("Streichholzspiel",
 			func() (string, string) {
 				if g := r.Streichholz; g != nil {
 					return g.RedID, g.BlueID
 				}
 				return "", ""
 			},
-			func() { r.Streichholz = nil }),
+			func() { r.Streichholz = nil })),
 		duell("Mühle",
 			func() (string, string) {
 				if g := r.Muehle; g != nil {
@@ -281,14 +289,14 @@ func (r *Room) partien() []partie {
 				return "", ""
 			},
 			func() { r.Reversi = nil }),
-		duell("Hold",
+		mitID("hold", duell("Hold",
 			func() (string, string) {
 				if g := r.Hold; g != nil {
 					return g.RedID, g.BlueID
 				}
 				return "", ""
 			},
-			func() { r.Hold = nil }),
+			func() { r.Hold = nil })),
 		duell("Memory",
 			func() (string, string) {
 				if g := r.Memory; g != nil {
@@ -423,14 +431,14 @@ func (r *Room) partien() []partie {
 			},
 			func() { r.Tetris = nil }),
 
-		sitz("Mau-Mau",
+		mitID("maumau", sitz("Mau-Mau",
 			func(id, n string) (bool, bool, int) {
 				if g := r.MauMau; g != nil {
 					return maumauRemoveSeat(g, id, n)
 				}
 				return false, false, 0
 			},
-			func() { r.MauMau = nil }),
+			func() { r.MauMau = nil })),
 		sitz("UNO",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Uno; g != nil {
@@ -439,14 +447,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Uno = nil }),
-		sitz("Schwimmen",
+		mitID("schwimmen", sitz("Schwimmen",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Schwimmen; g != nil {
 					return schwimmRemoveSeat(g, id, n)
 				}
 				return false, false, 0
 			},
-			func() { r.Schwimmen = nil }),
+			func() { r.Schwimmen = nil })),
 		sitz("Kniffel",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Kniffel; g != nil {
@@ -631,14 +639,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Gaense = nil }),
-		sitz("1x1",
+		mitID("einsxeins", sitz("1x1",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Rechen; g != nil {
 					return rechenRemoveSeat(g, id, n)
 				}
 				return false, false, 0
 			},
-			func() { r.Rechen = nil }),
+			func() { r.Rechen = nil })),
 
 		ohneSitz("Poker",
 			func() []string {
@@ -648,14 +656,14 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Poker = nil }),
-		ohneSitz("Siebzehn",
+		mitID("siebzehn", ohneSitz("Siebzehn",
 			func() []string {
 				if g := r.Siebzehn; g != nil {
 					return idsVon(g.Spieler, func(p SiebzehnSpieler) string { return p.ID })
 				}
 				return nil
 			},
-			func() { r.Siebzehn = nil }),
+			func() { r.Siebzehn = nil })),
 		ohneSitz("Tron",
 			func() []string {
 				if g := r.Tron; g != nil {
@@ -750,8 +758,12 @@ func (r *Room) partien() []partie {
 			},
 			func() { r.Sechsundsechzig = nil }),
 	}
+	// Die Partien mit abweichendem Anzeigenamen tragen ihre stabile Spiel-ID
+	// bereits direkt; alle übrigen lösen sie über den Registernamen auf.
 	for i := range liste {
-		liste[i].id = partieKennung(liste[i].name)
+		if liste[i].id == "" {
+			liste[i].id = partieKennung(liste[i].name)
+		}
 	}
 	return liste
 }
@@ -775,6 +787,38 @@ func (r *Room) abgangBeendenFuer(id, name, grund, ziel string) (bool, bool, stri
 		return false, false, ""
 	}
 	ziel = strings.ToLower(strings.TrimSpace(ziel))
+	// Malen ist die gemeinsame Flaeche ohne Statusfeld. Gezieltes Schliessen
+	// (spiel="malen") beendet sie fuer alle: Malbrett weg, offene Malen-Tische
+	// weg. Ohne Ziel (Spieler verlaesst den Raum) bleibt die Flaeche fuer die
+	// uebrigen bestehen; allePartienLoeschen raeumt sie beim leeren Raum ab.
+	if ziel == "malen" {
+		angebotWeg := false
+		rest := r.Angebote[:0]
+		for _, a := range r.Angebote {
+			if a == nil {
+				continue
+			}
+			if a.Game == "malen" {
+				angebotWeg = true
+				continue
+			}
+			rest = append(rest, a)
+		}
+		r.Angebote = rest
+		if r.malenAktiv() {
+			r.Mal = nil
+			text := name + " beendet Malen."
+			r.addMessage(Message{Text: text, System: true})
+			r.LastActive = time.Now()
+			r.imSpielVergessen()
+			return true, true, text
+		}
+		if angebotWeg {
+			r.LastActive = time.Now()
+			return false, true, ""
+		}
+		return false, false, ""
+	}
 	var namen []string
 	verlassen := false
 	for _, p := range r.partien() {
@@ -919,6 +963,7 @@ func (r *Room) allePartienLoeschen() {
 	for _, p := range r.partien() {
 		p.ende()
 	}
+	r.Mal = nil
 	r.Angebote = nil
 }
 

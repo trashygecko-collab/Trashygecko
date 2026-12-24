@@ -27,7 +27,6 @@
   --ruecken-1:#1c3d68; --ruecken-2:#0d2038;
   --sfw:82px;
   --rand-oben:12px; --rand-unten:26px;
-  --tg-schrift:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
 }
 html,body{min-height:100%}
 body{margin:0;padding:var(--rand-oben) 10px var(--rand-unten);
@@ -224,7 +223,7 @@ body.zieht{cursor:grabbing}
 html:not([data-stil="maedchen"]):not([data-stil="buben"]) .leerzeichen.farbe{opacity:1;color:#9fb0bf}
 html:not([data-stil="maedchen"]):not([data-stil="buben"]) .leerzeichen.farbe.rot{color:#e0836c}
 .stapelzahl{position:absolute;right:-5px;bottom:-5px;min-width:18px;height:18px;border-radius:9px;
-  background:var(--chip-bg);border:1px solid var(--chip-rand);color:var(--chip-text);font-size:10.5px;font-weight:600;
+  background:var(--chip-bg);border:1px solid var(--chip-rand);color:var(--chip-text);font-size:12px;font-weight:600;
   display:flex;align-items:center;justify-content:center;padding:0 4px;font-family:var(--tg-schrift)}
 .waste-rest{position:absolute;left:-6px;top:-4px;width:70%;opacity:1;pointer-events:none}
 
@@ -273,7 +272,7 @@ html:not([data-stil="maedchen"]):not([data-stil="buben"]) .leerzeichen.farbe.rot
 .berge{position:relative}
 .berge .karte{position:absolute}
 .stapelfeld.waste .waste-zahl{position:absolute;right:-6px;top:-6px;min-width:18px;height:18px;border-radius:9px;
-  background:var(--chip-bg);border:1px solid var(--chip-rand);color:var(--chip-text);font-size:10.5px;
+  background:var(--chip-bg);border:1px solid var(--chip-rand);color:var(--chip-text);font-size:12px;
   display:flex;align-items:center;justify-content:center;padding:0 4px}
 
 /* -------------------------------------------------------------- Dialoge */
@@ -478,7 +477,6 @@ html[data-stil="maedchen"] .karte.hinten::after{
    Kohlefaser und roten Winkeln. */
 html[data-stil="buben"] .karte{
   border-radius:3px;border-color:#3a424b;
-  font-family:"Segoe UI Semibold","Segoe UI",system-ui,sans-serif;
   background:linear-gradient(160deg,#2a3138 0%,#1b2128 60%,#141920 100%);
   box-shadow:0 2px 6px #000000b3,inset 0 1px 0 #ffffff17}
 html[data-stil="buben"] .karte:not(.hinten)::after{
@@ -787,7 +785,7 @@ html[data-stil] body .vorrat.leer{opacity:1}
 .spider-zone{display:flex;flex-direction:column;gap:9px;min-width:0}
 .spider-zone--vorrat{align-items:flex-end}
 .spider-zone-titel{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
-  font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .spider-zone-titel b{color:var(--warm);font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .fertige{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;min-width:0;
   max-width:calc(8 * var(--sfw) + 42px)}
@@ -795,7 +793,7 @@ html[data-stil] body .vorrat.leer{opacity:1}
 .fertigplatz.voll{border-style:solid;border-color:var(--karte-rand);background:rgba(0,0,0,.10)}
 .fertigplatz .karte{box-shadow:0 3px 8px var(--karte-schatten)}
 .spider-fuss .vorrat{justify-self:end;width:var(--sfw);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-.spider-fuss .leerzeichen{font-size:10px;letter-spacing:.06em}
+.spider-fuss .leerzeichen{font-size:12px;letter-spacing:.06em}
 
 /* --- Anpassungen ---------------------------------------------------- */
 @media(max-width:760px){
@@ -807,7 +805,7 @@ html[data-stil] body .vorrat.leer{opacity:1}
   .spider-zone--vorrat{align-items:flex-end}
   .spider-fuss .vorrat{justify-self:end}
   .fertige{max-width:none;gap:3px}
-  .spider-zone-titel{font-size:9.5px;letter-spacing:.09em}
+  .spider-zone-titel{font-size:12px;letter-spacing:.09em}
 }
 @media(max-width:420px){
   .spider-fuss{margin-top:16px;padding:10px 8px 9px}

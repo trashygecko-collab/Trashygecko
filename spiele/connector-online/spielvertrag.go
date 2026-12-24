@@ -23,32 +23,12 @@ package main
 // einladung.go und auto_partie.go.
 
 import (
-	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
-	"sync"
-	"time"
 )
-
-type spielEintrag struct {
-	ID         string         `json:"id"`
-	Name       string         `json:"name"`
-	Pfad       string         `json:"pfad"`
-	API        string         `json:"api"`
-	Kat        string         `json:"kat"`
-	Art        string         `json:"art"`
-	Min        int            `json:"min"`
-	Max        int            `json:"max"`
-	Profil     string         `json:"profil"`
-	Eintritt   string         `json:"eintritt"`
-	FensterAPI string         `json:"fensterApi"`
-	Text       string         `json:"text"`
-	Optionen   map[string]any `json:"einstellungen"`
-	Felder     []SpielFeld    `json:"felder"`
-}
 
 // SpielWert ist eine Auswahlmoeglichkeit einer Spieleinstellung. Wert kann
 // eine Zeichenkette oder eine Zahl sein (z. B. Rundenzahl, Spielziel).
@@ -67,11 +47,6 @@ type SpielFeld struct {
 	Min        int         `json:"min,omitempty"`
 	Max        int         `json:"max,omitempty"`
 	Standard   any         `json:"standard,omitempty"`
-}
-
-type registerInhalt struct {
-	Stand  string         `json:"stand"`
-	Spiele []spielEintrag `json:"spiele"`
 }
 
 // Spielvertrag ist die verbindliche Sicht des Connectors auf ein Spiel.
@@ -113,61 +88,30 @@ func eintrittGueltig(e string) bool {
 	return e == "standard" || e == "einladung" || e == "gemeinsam"
 }
 
-var (
-	vertragMu     sync.Mutex
-	vertragCache  []Spielvertrag
-	vertragStand  time.Time
-	vertragQuelle string
-)
-
-// vertraege liest die zentrale Liste. Sie wird nur neu gelesen, wenn sich die
-// Datei geändert hat – der Connector fragt sie bei jeder Partie.
+// vertraege liefert die Verträge aus der einen geprüften Registerinstanz
+// (registerAktuell in spielregister.go).
 func vertraege() ([]Spielvertrag, error) {
-	pfad, err := registerDatei()
+	daten, err := registerAktuell()
 	if err != nil {
 		return nil, err
 	}
-	info, err := os.Stat(pfad)
-	if err != nil {
-		return nil, err
-	}
-	vertragMu.Lock()
-	defer vertragMu.Unlock()
-	if vertragCache != nil && pfad == vertragQuelle && info.ModTime().Equal(vertragStand) {
-		return vertragCache, nil
-	}
-	roh, err := os.ReadFile(pfad)
-	if err != nil {
-		return nil, err
-	}
-	liste, err := registerAusText(string(roh))
-	if err != nil {
-		return nil, err
-	}
-	vertragCache = liste
-	vertragQuelle = pfad
-	vertragStand = info.ModTime()
-	return liste, nil
+	return daten.Vertraege, nil
 }
 
-// registerAusText schneidet das JSON aus der JS-Datei und prüft jedes Feld.
-// Ein Eintrag ohne Profil gilt als Rundenprofil; die Eintrittsart ergibt sich
-// notfalls aus der Art, damit eine ältere Liste weiter funktioniert.
+// registerAusText liest die zentrale Spieleliste über die gemeinsame
+// Einlesegrundlage (spielregister_lesen.go) und macht daraus den Vertrag.
 func registerAusText(text string) ([]Spielvertrag, error) {
-	i := strings.Index(text, "window.TGMultiplayer")
-	if i < 0 {
-		return nil, errKeinRegister
-	}
-	rest := text[i:]
-	j := strings.Index(rest, "{")
-	k := strings.LastIndex(rest, "}")
-	if j < 0 || k < j {
-		return nil, errKeinRegister
-	}
-	var inhalt registerInhalt
-	if err := json.Unmarshal([]byte(rest[j:k+1]), &inhalt); err != nil {
+	inhalt, err := registerEinlesen(text)
+	if err != nil {
 		return nil, err
 	}
+	return vertraegeAusRegister(inhalt), nil
+}
+
+// vertraegeAusRegister macht aus der geprüften Registrierung die Verträge.
+// Ein Eintrag ohne Profil gilt als Rundenprofil; die Eintrittsart ergibt sich
+// notfalls aus der Art, damit eine ältere Liste weiter funktioniert.
+func vertraegeAusRegister(inhalt Register) []Spielvertrag {
 	liste := make([]Spielvertrag, 0, len(inhalt.Spiele))
 	for _, e := range inhalt.Spiele {
 		profil := strings.TrimSpace(e.Profil)
@@ -198,14 +142,8 @@ func registerAusText(text string) ([]Spielvertrag, error) {
 		v.Aktionen = standardAktionen(v.Eintritt)
 		liste = append(liste, v)
 	}
-	return liste, nil
+	return liste
 }
-
-type registerFehler string
-
-func (f registerFehler) Error() string { return string(f) }
-
-const errKeinRegister = registerFehler("Spieleliste nicht lesbar")
 
 // vertragFuer sucht ein Spiel über seine Kennung oder seinen API-Namen.
 func vertragFuer(id string) (Spielvertrag, bool) {
@@ -251,6 +189,16 @@ func eintrittsRumpf(spiel, id string) map[string]any {
 	return rumpf
 }
 
+// vertragFehler meldet einen Fehler der Spieleliste. Inhaltliche Fehler
+// nennen Spiel und Feld; Dateifehler bleiben wie bisher allgemein.
+func vertragFehler(w http.ResponseWriter, err error) {
+	text := "Spieleliste nicht lesbar."
+	if errors.Is(err, errRegisterUngueltig) || errors.Is(err, errKeinRegister) || errors.Is(err, errRegisterJSON) {
+		text = err.Error()
+	}
+	http.Error(w, text, http.StatusInternalServerError)
+}
+
 // vertragHandler: GET /api/vertrag?spiel=<id> liefert den Vertrag eines Spiels,
 // ohne Angabe alle Verträge. Die Spielbrücke und die Doku lesen daraus.
 func vertragHandler(w http.ResponseWriter, r *http.Request) {
@@ -260,6 +208,10 @@ func vertragHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if id := strings.TrimSpace(r.URL.Query().Get("spiel")); id != "" {
+		if _, err := registerAktuell(); err != nil {
+			vertragFehler(w, err)
+			return
+		}
 		v, ok := vertragFuer(id)
 		if !ok {
 			http.Error(w, "Dieses Spiel kennt der Connector nicht.", http.StatusNotFound)
@@ -270,7 +222,7 @@ func vertragHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	liste, err := vertraege()
 	if err != nil {
-		http.Error(w, "Spieleliste nicht lesbar.", http.StatusInternalServerError)
+		vertragFehler(w, err)
 		return
 	}
 	jsonResponse(w, map[string]any{"vertraege": liste, "anzahl": len(liste)})
@@ -556,16 +508,6 @@ func EinstellungenRumpf(spiel, id string, gewaehlt map[string]any) map[string]an
 	rumpf := eintrittsRumpf(spiel, id)
 	for k, w := range gewaehlt {
 		rumpf[k] = w
-	}
-	// Paare finden kennt die Felder kind/pairs direkt; aeltere Aufrufer nutzen
-	// art/paare. Beide Schreibweisen werden durchgereicht.
-	if spiel == "paare" {
-		if w, da := rumpf["kind"]; da {
-			rumpf["kind"] = w
-		}
-		if w, da := rumpf["pairs"]; da {
-			rumpf["pairs"] = w
-		}
 	}
 	return rumpf
 }

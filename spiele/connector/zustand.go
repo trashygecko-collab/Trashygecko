@@ -108,6 +108,11 @@ func zustandHandler(w http.ResponseWriter, r *http.Request) {
 	// Liste „Laufende Partien“; sie bleiben nur im Feld "verlauf" für den
 	// Endstand-Abgleich der Clients eine Weile erhalten.
 	spiele := make([]string, 0, len(zeilen))
+	// Malen ist eine gemeinsame Flaeche ohne Statusfeld. Der eigene Nachweis
+	// ist allein das vorhandene Malbrett – unabhaengig von lobbySpiele.
+	if room.malenAktiv() && !enthaelt(spiele, "malen") {
+		spiele = append(spiele, "malen")
+	}
 	if liste, err := vertraege(); err == nil {
 		for _, v := range liste {
 			if status, da := room.spielStatus(v.ID); da && spielStatusOffen(status) && !enthaelt(spiele, v.ID) {

@@ -1,6 +1,6 @@
 package main
 
-/* Prüfvektor für 10.000 (spiele/brettspiele/zehntausend/zehntausend-vektor.json).
+/* Prüfvektor für 10.000 (spiele/wuerfelspiele/zehntausend/zehntausend-vektor.json).
 
    Die Wertung rechnet die Spielseite (zehntausend-regeln.js); das prüft
    arbeit/zehntausend_regeln_pruefen.js. Der Server prüft Ziel, Einstieg,
@@ -67,7 +67,7 @@ func ztVektorSpiel(wurf []int, v ztVektorVorher) *ZehnTausendGame {
 }
 
 func TestZehnTausendVektorStimmt(t *testing.T) {
-	roh, err := os.ReadFile("../brettspiele/zehntausend/zehntausend-vektor.json")
+	roh, err := os.ReadFile("../wuerfelspiele/zehntausend/zehntausend-vektor.json")
 	if err != nil {
 		t.Fatalf("Vektor nicht lesbar: %v", err)
 	}

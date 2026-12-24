@@ -39,7 +39,7 @@ function rahmen() {
    if (!w) return null;
    pfad = w.location.pathname || "";
    suche = w.location.search || "";
-   if (!/\/spiele\/pong\/pong\.html$/.test(pfad)) return null;
+   if (!/\/spiele\/arcade\/pong\/pong\.html$/.test(pfad)) return null;
    const p = new URLSearchParams(suche);
    if ((p.get("modus") || "").toLowerCase() !== "online") return null;
    const inhalt = w.Pong;

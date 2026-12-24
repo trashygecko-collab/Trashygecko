@@ -212,7 +212,7 @@ button:hover:not(:disabled){background:#184536}
 }
 .playerZahl{display:block;font-size:22px;font-weight:700;line-height:1.15;margin-top:3px}
 .player small{color:var(--muted);font-size:11px}
-.player .bereit{display:block;color:#b9e3c6;font-size:10.5px;font-weight:700;margin-top:3px}
+.player .bereit{display:block;color:#b9e3c6;font-size:12px;font-weight:700;margin-top:3px}
 .turnBanner{
   border:1px solid var(--border);
   border-radius:10px;
@@ -358,7 +358,7 @@ button:hover:not(:disabled){background:#184536}
 .handKarte:disabled{opacity:.46}
 .steuerung{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:5px}
 .steuerung button{min-height:42px;padding:9px 14px;font-size:13.5px}
-#mauButton{background:#c53b4d;border-color:#ffb3bd;color:#fff;font-weight:700;letter-spacing:.08em}
+#mauButton{background:#c53b4d;border-color:#ffb3bd;color:#fff;font-weight:700;letter-spacing:.08em;min-height:54px;padding:13px 28px;font-size:19px}
 #mauButton:hover:not(:disabled){background:#e04a5d}
 #catchButton{background:#b8741e;border-color:#ffd79a;color:#fff;font-weight:700}
 #catchButton:hover:not(:disabled){background:#d18a2d}
@@ -589,6 +589,7 @@ html[data-stil="buben"] #catchButton{background:#ff2f3e;border-color:#ff8a90;col
   .handKarte .symbol{font-size:27px}
   .handKarte .unten{font-size:12px}
   .steuerung button{font-size:12.5px;padding:8px 11px}
+  #mauButton{flex:1 1 100%;min-height:58px;padding:13px 18px;font-size:19px}
 }
 @media (max-width:390px){
   #huelle{padding:6px}
@@ -616,7 +617,7 @@ html[data-stil="buben"] #catchButton{background:#ff2f3e;border-color:#ff8a90;col
   .untertitel{font-size:13px;margin-top:8px;line-height:1.45}
   .startInfo{display:none}
   .startWahl{gap:9px}
-  .feldTitel{margin-bottom:4px;font-size:10.5px}
+  .feldTitel{margin-bottom:4px;font-size:12px}
   .knopfReihe button{min-height:38px;padding:6px 8px;font-size:12.5px}
   .startKnopf{min-height:46px;font-size:16px}
   .startFuss{display:none}

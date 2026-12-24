@@ -6,55 +6,23 @@ package main
 // und Beschreibung, und umgekehrt kennt Go kein Spiel, das dort fehlt.
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-type registerSpiel struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	Kat  string `json:"kat"`
-	Pfad string `json:"pfad"`
-	API  string `json:"api"`
-	Min  int    `json:"min"`
-	Max  int    `json:"max"`
-	Art  string `json:"art"`
-	Text string `json:"text"`
-}
-
-type register struct {
-	Stand      string `json:"stand"`
-	Kategorien []struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-		Text string `json:"text"`
-	} `json:"kategorien"`
-	Spiele []registerSpiel `json:"spiele"`
-}
-
-// registerLesen holt das JSON aus der JS-Datei: window.TGMultiplayer = { … };
-func registerLesen(t *testing.T) register {
+// registerLesen liest die zentrale Spieleliste über die gemeinsame
+// Einlesegrundlage (spielregister_lesen.go) und beendet den Test bei Fehlern.
+func registerLesen(t *testing.T) Register {
 	t.Helper()
 	roh, err := os.ReadFile(filepath.Join("..", "multiplayer-register.js"))
 	if err != nil {
 		t.Fatalf("Spieleverwaltung nicht lesbar: %v", err)
 	}
-	text := string(roh)
-	i := strings.Index(text, "window.TGMultiplayer")
-	if i < 0 {
-		t.Fatal("window.TGMultiplayer fehlt in der Spieleverwaltung")
-	}
-	text = text[i:]
-	text = text[strings.Index(text, "{"):]
-	text = strings.TrimSpace(text)
-	text = strings.TrimSuffix(text, ";")
-	text = strings.TrimSpace(text)
-	var r register
-	if err := json.Unmarshal([]byte(text), &r); err != nil {
-		t.Fatalf("Spieleverwaltung ist kein gültiges JSON: %v", err)
+	r, err := registerEinlesen(string(roh))
+	if err != nil {
+		t.Fatalf("Spieleverwaltung ungültig: %v", err)
 	}
 	return r
 }

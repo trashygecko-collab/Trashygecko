@@ -14,7 +14,7 @@
   --rot: #d43b3b;
   --gruen: #8fd0a8;
   --schrift: "Atkinson Hyperlegible", "Segoe UI", Tahoma, Verdana, Arial, sans-serif;
-  --comic: "Arial Black", "Segoe UI Black", Impact, sans-serif;
+  --comic: var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
 }
 
 * { box-sizing: border-box; }
@@ -79,7 +79,7 @@ button { font: inherit; color: inherit; }
 }
 .zurueck:hover, .zurueck:focus-visible { background: #174033; border-color: var(--gold); }
 .kopf-titel { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
-.kopf-marke { font-size: 9.5px; letter-spacing: .16em; color: var(--orange); font-weight: 700; }
+.kopf-marke { font-size:12px; letter-spacing: .16em; color: var(--orange); font-weight: 700; }
 .kopf-name {
   font-family: var(--comic);
   font-size: 17px;
@@ -209,7 +209,7 @@ main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   align-items: center;
   gap: 8px;
   margin: 0 0 9px;
-  font-size: 10.5px;
+  font-size:12px;
   font-weight: 700;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -258,8 +258,8 @@ main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   color: var(--gold);
 }
 .buehne-name { font-size: 12px; font-weight: 700; line-height: 1.2; }
-.buehne-move { font-size: 9.5px; color: var(--muted); line-height: 1.25; }
-.buehne-punkte { position: absolute; right: 7px; top: 8px; font-size: 8px; letter-spacing: .1em; color: #ffffff55; }
+.buehne-move { font-size:12px; color: var(--muted); line-height: 1.25; }
+.buehne-punkte { position: absolute; right: 7px; top: 8px; font-size:12px; letter-spacing: .1em; color: #ffffff55; }
 
 .buehnen-info {
   margin: 9px 0 0;
@@ -294,7 +294,7 @@ kbd {
   background: #1c3638;
   color: var(--creme);
   font-family: var(--schrift);
-  font-size: 10.5px;
+  font-size:12px;
   font-weight: 700;
   text-align: center;
 }
@@ -360,7 +360,7 @@ kbd {
   border-bottom: 1px solid var(--linie);
 }
 .hud-block { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
-.hud-block span { font-size: 8.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--orange); font-weight: 700; }
+.hud-block span { font-size:12px; letter-spacing: .13em; text-transform: uppercase; color: var(--orange); font-weight: 700; }
 .hud-block strong { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--creme); white-space: nowrap; }
 .hud-block.level strong { font-size: 12.5px; }
 .hud-block.punkte strong { color: var(--gold); font-size: 17px; }
@@ -368,7 +368,7 @@ kbd {
 .hud-block.combo strong { color: var(--orange); }
 .hud-block.spezial strong { color: var(--gold); font-size: 12px; min-width: 52px; }
 .hud-energie { display: flex; flex-direction: column; gap: 3px; width: 160px; }
-.hud-energie span { font-size: 8.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--orange); font-weight: 700; }
+.hud-energie span { font-size:12px; letter-spacing: .13em; text-transform: uppercase; color: var(--orange); font-weight: 700; }
 .balken {
   height: 11px;
   border-radius: 6px;
@@ -417,7 +417,7 @@ kbd {
   position: absolute;
   right: 4px;
   top: -5px;
-  font-size: 10px;
+  font-size:12px;
   color: #ffffff55;
 }
 .fortschritt .tuer.offen { color: var(--gold); text-shadow: 0 0 8px var(--gold); }
@@ -463,7 +463,7 @@ kbd {
   box-shadow: 0 22px 60px #000b, inset 0 1px 0 #ffffff14;
   padding: 20px 20px 18px;
 }
-.blatt .mini { margin: 0 0 4px; font-size: 10px; letter-spacing: .18em; color: var(--orange); font-weight: 700; text-transform: uppercase; }
+.blatt .mini { margin: 0 0 4px; font-size:12px; letter-spacing: .18em; color: var(--orange); font-weight: 700; text-transform: uppercase; }
 .blatt h2 {
   margin: 0 0 8px;
   font-family: var(--comic);
@@ -537,7 +537,7 @@ kbd {
 .taste--klein { font-size: 18px; }
 .taste--schlag { width: 68px; height: 68px; background: radial-gradient(circle at 35% 28%, #f0a35e, #b65f2c 72%); color: #2a1408; }
 .taste--spezial { background: radial-gradient(circle at 35% 28%, #e8c24a, #9c701f 72%); color: #241505; }
-.taste small { display: block; font-family: var(--schrift); font-size: 8px; letter-spacing: .04em; margin-top: 2px; }
+.taste small { display: block; font-family: var(--schrift); font-size:12px; letter-spacing: .04em; margin-top: 2px; }
 .taste-wrap { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 
 /* ------------------------------------------------------------ Responsiv */
@@ -599,7 +599,7 @@ kbd {
   .kopf-knoepfe .knopf { padding: 6px 9px; font-size: 11px; }
   .zurueck { font-size: 11px; padding: 6px 8px; }
   .hud { gap: 5px 9px; padding: 6px 9px; }
-  .hud-block span { font-size: 7.5px; }
+  .hud-block span { font-size:12px; }
   .hud-block strong { font-size: 12px; }
   .hud-block.punkte strong { font-size: 15px; }
   .hud-block.level strong { font-size: 11px; max-width: 108px; overflow: hidden; text-overflow: ellipsis; }
@@ -673,7 +673,7 @@ kbd {
   .taste { width: 56px; height: 56px; font-size: 13px; }
   .taste--schlag { width: 64px; height: 64px; font-size: 14px; }
   .taste--klein { font-size: 16px; }
-  .taste small { font-size: 8.5px; }
+  .taste small { font-size:12px; }
 }
 
 @media (max-width: 360px) {

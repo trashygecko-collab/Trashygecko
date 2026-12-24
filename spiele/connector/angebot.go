@@ -65,6 +65,37 @@ const angebotStartAnzeige = 2 * time.Minute
 
 func spielName(id string) string { return nameFuer(id) }
 
+// angebotStandard liefert einen Standardwert aus dem zentralen Spielvertrag:
+// zuerst aus der Feldbeschreibung, sonst aus den Optionen des Spiels. So hält
+// angebot.go keine eigenen Standardwerte mehr fest.
+func angebotStandard(spiel, schluessel string) any {
+	v, ok := vertragFuer(spiel)
+	if !ok {
+		return nil
+	}
+	for _, f := range v.Felder {
+		if f.Schluessel == schluessel {
+			return feldStandard(f, v.Optionen)
+		}
+	}
+	return v.Optionen[schluessel]
+}
+
+func angebotText(w any) string {
+	text, _ := w.(string)
+	return text
+}
+
+func angebotZahl(w any) int {
+	switch n := w.(type) {
+	case int:
+		return n
+	case float64:
+		return int(n)
+	}
+	return 0
+}
+
 // spielStatus liefert den Zustand der Runde, die zu diesem Spiel im Raum
 // steht. ok=false heißt: es steht gar keine Runde. Nur Tischspiele legen beim
 // Anbieten sofort eine an – bei Einladungen entsteht sie erst beim Annehmen.
@@ -609,6 +640,14 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Bitte erneut dem Spielraum beitreten.", http.StatusForbidden)
 			return
 		}
+		// Malen ist eine gemeinsame Flaeche: Ist der Zeichenraum schon offen,
+		// wird kein zweiter Ablauf angeboten. Die bestehende Flaeche erreicht
+		// man ueber die Laufende-Partien-Liste bzw. openMalen.
+		if spiel == "malen" && room.malenAktiv() {
+			mu.Unlock()
+			http.Error(w, "Malen ist bereits geöffnet.", http.StatusConflict)
+			return
+		}
 		vorbereitet := input.Spielerzahl > 0
 		var gewaehlt map[string]any
 		var zusammenfassung string
@@ -804,44 +843,44 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			// gar nicht eröffnen.
 			if spiel == "halma" {
 				if input.Variante == "" {
-					input.Variante = "klassisch"
+					input.Variante = angebotText(angebotStandard(spiel, "variante"))
 				}
 				if input.Anzahl == 0 {
-					input.Anzahl = 2
+					input.Anzahl = angebotZahl(angebotStandard(spiel, "anzahl"))
 				}
 				felder["variante"] = input.Variante
 				felder["anzahl"] = input.Anzahl
 			}
 			if spiel == "minensucher" {
 				if input.Variante == "" {
-					input.Variante = "gemeinsam"
+					input.Variante = angebotText(angebotStandard(spiel, "variante"))
 				}
 				if input.Stufe == "" {
-					input.Stufe = "anfaenger"
+					input.Stufe = angebotText(angebotStandard(spiel, "stufe"))
 				}
 				felder["variante"] = input.Variante
 				felder["stufe"] = input.Stufe
 			}
 			if spiel == "puzzle15" {
 				if input.Stufe == "" {
-					input.Stufe = "vier"
+					input.Stufe = angebotText(angebotStandard(spiel, "stufe"))
 				}
 				felder["stufe"] = input.Stufe
 			}
 			if spiel == "shipcrew" {
 				if input.Runden == 0 {
-					input.Runden = 5
+					input.Runden = angebotZahl(angebotStandard(spiel, "runden"))
 				}
 				felder["runden"] = input.Runden
 			}
-			// Paare finden: Ohne Angabe (alter Aufruf) gilt die bisherige
-			// Standardauswahl, damit bestehende Tische weiter funktionieren.
+			// Paare finden: Ohne Angabe (alter Aufruf) gilt die Standardauswahl
+			// aus dem Spielvertrag, damit bestehende Tische weiter funktionieren.
 			if spiel == "paare" {
 				if input.Pairs == 0 {
-					input.Pairs = 8
+					input.Pairs = angebotZahl(angebotStandard(spiel, "pairs"))
 				}
 				if input.Kind == "" {
-					input.Kind = "numbers"
+					input.Kind = angebotText(angebotStandard(spiel, "kind"))
 				}
 				felder["pairs"] = input.Pairs
 				felder["kind"] = input.Kind
@@ -1021,8 +1060,13 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 
 		api, _ := apiFuer(angebot.Game)
 		if istGemeinsam(angebot.Game) {
-			// Nichts zu öffnen: die Fläche liegt schon auf dem Server, jeder
-			// Malt-Strich kommt dort an. Nur die Meldung im Chat fehlt noch.
+			// Gemeinsame Flaeche: Der erste Beitritt legt das Malbrett an,
+			// weitere behalten es. Bei vorbereiteten Einladungen macht das
+			// angebotStarten ueber denselben join-Schritt.
+			if nr, text := spielAufruf(api, code, "join", map[string]any{"id": input.ID}); nr >= 300 {
+				http.Error(w, text, http.StatusConflict)
+				return
+			}
 		} else if istTisch(angebot.Game) {
 			if nr, text := spielAufruf(api, code, "join", map[string]any{"id": input.ID, "spiel": angebot.Game}); nr >= 300 {
 				http.Error(w, text, http.StatusConflict)

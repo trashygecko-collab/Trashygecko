@@ -18,6 +18,11 @@ const (
 	// maumauMauWindow ist die Zeit, in der die anderen „Erwischt!“ rufen
 	// können, bevor das MAU als gesagt gilt.
 	maumauMauWindow = 10 * time.Second
+	// Regelvarianten: klassisch = bisherige Regeln (7 zieht zwei Karten und
+	// setzt aus, 8 setzt aus, Bube wünscht Farbe); ohne-sonder = 7 und 2 sind
+	// normale Karten, 8 setzt weiter aus, Bube wünscht weiter eine Farbe.
+	maumauVarianteKlassisch  = "klassisch"
+	maumauVarianteOhneSonder = "ohne-sonder"
 )
 
 var maumauSuits = []string{"♥", "♦", "♠", "♣"}
@@ -47,6 +52,7 @@ type MauMauGame struct {
 	DrawnSource  string       `json:"drawnSource"`
 	Phase        string       `json:"phase"`  // lobby, playing, chooseSuit
 	Status       string       `json:"status"` // invited, active, finished
+	Variante     string       `json:"variante,omitempty"` // leer = klassisch
 	PendingMau   int          `json:"pendingMau"`
 	MauUntil     time.Time    `json:"-"`
 	Winner       string       `json:"winner,omitempty"`
@@ -76,6 +82,7 @@ type MauMauView struct {
 	HostID         string        `json:"hostId"`
 	Status         string        `json:"status"`
 	Phase          string        `json:"phase"`
+	Variante       string        `json:"variante"`
 	Seats          []MauSeatView `json:"seats"`
 	Current        int           `json:"current"`
 	Top            *MauCard      `json:"top"`
@@ -177,14 +184,51 @@ func maumauActiveSuit(g *MauMauGame) string {
 	return ""
 }
 
-// maumauStartkarte sagt, ob eine Karte als erste offene taugt. 7, 8 und Bube
-// würden sofort jemanden treffen. Dieselbe Regel steht in maumau-regeln.js.
+// maumauVarianteVon prüft die Regelvariante. Leer heißt: bisherige Regeln.
+func maumauVarianteVon(wert string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(wert)) {
+	case "", maumauVarianteKlassisch:
+		return maumauVarianteKlassisch, true
+	case maumauVarianteOhneSonder:
+		return maumauVarianteOhneSonder, true
+	}
+	return "", false
+}
+
+// variante liefert die Variante einer Partie; alte Spielstände ohne Feld
+// spielen nach den bisherigen Regeln.
+func (g *MauMauGame) variante() string {
+	if g != nil && g.Variante == maumauVarianteOhneSonder {
+		return maumauVarianteOhneSonder
+	}
+	return maumauVarianteKlassisch
+}
+
+// maumauStartkarte sagt, ob eine Karte nach den bisherigen Regeln als erste
+// offene taugt. 7, 8 und Bube würden sofort jemanden treffen.
 func maumauStartkarte(wert string) bool {
+	return maumauStartkarteFuer(wert, maumauVarianteKlassisch)
+}
+
+// maumauStartkarteFuer: ohne Sonderaktionen ist die 7 eine normale Startkarte.
+func maumauStartkarteFuer(wert, variante string) bool {
+	if variante == maumauVarianteOhneSonder {
+		return wert != "8" && wert != "B"
+	}
 	return wert != "7" && wert != "8" && wert != "B"
 }
 
-// maumauZiehtKarten: die 7 lässt zwei Karten ziehen, sonst keine.
+// maumauZiehtKarten: die 7 lässt nach den bisherigen Regeln zwei Karten
+// ziehen, sonst keine.
 func maumauZiehtKarten(wert string) int {
+	return maumauZiehtKartenFuer(wert, maumauVarianteKlassisch)
+}
+
+// maumauZiehtKartenFuer: ohne Sonderaktionen ziehen weder 7 noch 2 Karten.
+func maumauZiehtKartenFuer(wert, variante string) int {
+	if variante == maumauVarianteOhneSonder {
+		return 0
+	}
 	if wert == "7" {
 		return 2
 	}
@@ -193,6 +237,15 @@ func maumauZiehtKarten(wert string) int {
 
 // maumauUeberspringt: nach der 7 und der 8 fällt der Nächste aus.
 func maumauUeberspringt(wert string) bool {
+	return maumauUeberspringtFuer(wert, maumauVarianteKlassisch)
+}
+
+// maumauUeberspringtFuer: ohne Sonderaktionen setzt nur die 8 aus; die 7 und
+// die 2 sind normale Karten.
+func maumauUeberspringtFuer(wert, variante string) bool {
+	if variante == maumauVarianteOhneSonder {
+		return wert == "8"
+	}
 	return wert == "7" || wert == "8"
 }
 
@@ -219,7 +272,7 @@ func maumauDeal(g *MauMauGame) {
 		}
 	}
 	first, ok := maumauDrawCard(g)
-	for ok && !maumauStartkarte(first.Value) {
+	for ok && !maumauStartkarteFuer(first.Value, g.variante()) {
 		g.Deck = append([]MauCard{first}, g.Deck...)
 		first, ok = maumauDrawCard(g)
 	}
@@ -275,17 +328,20 @@ func maumauFinishTurn(g *MauMauGame, seat int, played MauCard) {
 		g.Wished = ""
 	}
 	next := maumauNext(g, seat)
-	switch played.Value {
-	case "7":
+	variante := g.variante()
+	zieht := maumauZiehtKartenFuer(played.Value, variante)
+	skip := maumauUeberspringtFuer(played.Value, variante)
+	switch {
+	case skip && zieht > 0:
 		victim := g.Players[next]
-		drawn := maumauGiveCards(g, next, maumauZiehtKarten(played.Value))
+		drawn := maumauGiveCards(g, next, zieht)
 		g.Note = victim.Name + " zieht " + maumauCountText(drawn) + " und setzt aus."
-	case "8":
+	case skip:
 		g.Note = g.Players[next].Name + " setzt aus."
 	default:
 		g.Note = g.Players[next].Name + " ist am Zug."
 	}
-	if maumauUeberspringt(played.Value) {
+	if skip {
 		next = maumauNext(g, next)
 	}
 	g.Current = next
@@ -313,6 +369,7 @@ func (g *MauMauGame) viewFor(id string) MauMauView {
 		HostID:         g.HostID,
 		Status:         g.Status,
 		Phase:          g.Phase,
+		Variante:       g.variante(),
 		Current:        g.Current,
 		Top:            g.Top,
 		DeckCount:      g.DeckCount,
@@ -335,7 +392,8 @@ func (g *MauMauGame) viewFor(id string) MauMauView {
 	if view.You >= 0 {
 		me := g.Players[view.You]
 		view.Hand = append([]MauCard(nil), me.Hand...)
-		if g.Status == "active" && g.Current == view.You && g.Phase == "playing" {
+		if g.Status == "active" && g.Current == view.You && g.Phase == "playing" &&
+			!(g.PendingMau >= 0 && g.PendingMau != view.You) {
 			for _, card := range me.Hand {
 				view.Playable = append(view.Playable, maumauPlayable(g, card))
 			}
@@ -393,6 +451,9 @@ func (g *MauMauGame) maumauAktion(seat int, akt string, index int, suit, name st
 		if g.Current != seat || g.Phase != "playing" {
 			return http.StatusConflict, "Du bist nicht am Zug."
 		}
+		if g.PendingMau >= 0 && g.PendingMau != seat {
+			return http.StatusConflict, "Erst muss das MAU geklärt werden."
+		}
 		if g.Drawn != nil {
 			return http.StatusConflict, "Du hast schon eine Karte gezogen."
 		}
@@ -417,6 +478,9 @@ func (g *MauMauGame) maumauAktion(seat int, akt string, index int, suit, name st
 	case "play":
 		if g.Current != seat || g.Phase != "playing" {
 			return http.StatusConflict, "Du bist nicht am Zug."
+		}
+		if g.PendingMau >= 0 && g.PendingMau != seat {
+			return http.StatusConflict, "Erst muss das MAU geklärt werden."
 		}
 		hand := g.Players[seat].Hand
 		if index < 0 || index >= len(hand) {
@@ -465,6 +529,9 @@ func (g *MauMauGame) maumauAktion(seat int, akt string, index int, suit, name st
 	case "keep":
 		if g.Current != seat || g.Drawn == nil {
 			return http.StatusConflict, "Du hast keine gezogene Karte zum Behalten."
+		}
+		if g.PendingMau >= 0 && g.PendingMau != seat {
+			return http.StatusConflict, "Erst muss das MAU geklärt werden."
 		}
 		maumauFinishTurn(g, seat, MauCard{Value: "?"})
 
@@ -560,10 +627,11 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID    string `json:"id"`
-		Index int    `json:"index"`
-		Suit  string `json:"suit"`
-		Stufe string `json:"stufe"`
+		ID       string `json:"id"`
+		Index    int    `json:"index"`
+		Suit     string `json:"suit"`
+		Stufe    string `json:"stufe"`
+		Variante string `json:"variante"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -603,7 +671,13 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 			fail("An diesem Tisch läuft schon eine Mau-Mau-Runde.", http.StatusConflict)
 			return
 		}
+		variante, gueltig := maumauVarianteVon(input.Variante)
+		if !gueltig {
+			fail("Regelvariante muss klassisch oder ohne-sonder sein.", http.StatusBadRequest)
+			return
+		}
 		room.MauMau = maumauNewGame(input.ID, player.Name, randomCode())
+		room.MauMau.Variante = variante
 		room.MauMau.Note = player.Name + " eröffnet eine Mau-Mau-Runde – bis zu 7 Spieler, mitspielen über die Spielkarte."
 		room.addMessage(Message{
 			Name:     player.Name,
@@ -665,6 +739,7 @@ func maumauHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		fresh := &MauMauGame{ID: game.ID, HostID: game.HostID, Status: "invited", Phase: "lobby", PendingMau: -1}
 		fresh.BotID, fresh.BotStufe = game.BotID, game.BotStufe
+		fresh.Variante = game.variante()
 		for _, p := range game.Players {
 			fresh.Players = append(fresh.Players, &MauPlayer{ID: p.ID, Name: p.Name})
 		}

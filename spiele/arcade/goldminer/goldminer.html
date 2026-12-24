@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a1209">
+<meta name="color-scheme" content="dark">
+<title>Gold Miner</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
+<style>
+:root{
+  --bg:#1a1209; --panel:#241a0e; --line:#4a3a1f; --gold:#e8cd8e; --ink:#f6edda;
+  --muted:#bda882; --rot:#e04b3f; --gruen:#4fbf72;
+  --glanz:radial-gradient(ellipse at 50% 0%,#3a2a12 0%,transparent 55%);
+  --buehne:#20160a; --taste:#3a2a12; --schleier:#120c05dd;
+  --knopf-text:#1a1209; --knopf-rand:#b99a5c;
+}
+
+/* Ansicht Mädchen: blauer Himmel, Sonne, Wiese */
+body[data-stil="maedchen"]{
+  --bg:#eb7bc0; --panel:#ffffff; --line:#ffd0e6; --gold:#6b0d3b; --ink:#2c1a26;
+  --muted:#5b2340; --rot:#8f1220; --gruen:#1f6b45;
+  --glanz:radial-gradient(ellipse at 50% 0%,#f7a6d4 0%,transparent 60%);
+  --buehne:#ffd9ec; --taste:#ffffff; --schleier:#fdf0f7ee;
+  --knopf-text:#ffffff; --knopf-rand:#c2477f;
+  color-scheme:light;
+}
+
+/* Ansicht Jungs: schwarzer Stollen */
+body[data-stil="jungs"],body[data-stil="buben"]{
+  --bg:#0a0a0b; --panel:#141517; --line:#2f3135; --gold:#e0242f; --ink:#e8e9ea;
+  --muted:#8d9097; --rot:#ff5560; --gruen:#cfd0d3;
+  --glanz:radial-gradient(ellipse at 50% 0%,#1c1d1f 0%,transparent 55%);
+  --buehne:#050506; --taste:#1c1d1f; --schleier:#050506dd;
+  --knopf-text:#ffffff; --knopf-rand:#ff8a90;
+}
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{
+  margin:0;padding:8px;background:var(--glanz),var(--bg);
+  color:var(--ink);font-family:var(--tg-schrift);display:flex;justify-content:center;
+}
+.app{width:min(1100px,100%);height:100%;display:flex;flex-direction:column;gap:6px;min-height:0}
+/* Eine Regel für die Spielfläche: sie folgt dem kleineren Maß aus Breite und
+   Höhe. --rand ist der Platz für Kopfzeile, Knopf und Abstände. */
+.spiel{
+  --rand:min(210px, 34vh);
+  width:min(100%, calc((100dvh - var(--rand)) * 1.5));margin:0 auto;position:relative;
+  aspect-ratio:3/2;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  background:var(--buehne);box-shadow:0 0 24px #00000066 inset;flex:0 1 auto;
+}
+/* Hochkant ist die Breite die Grenze, nicht die Höhe: Hier nimmt das Feld die
+   volle Breite und die Höhe, die unter Kopfzeile und Knopf übrig bleibt. Ein
+   3:2-Feld wäre auf dem Handy nur ein Streifen. Verzerrt wird nichts – die
+   Leinwand bekommt unten genau die Maße der Fläche. */
+@media (max-aspect-ratio: 1/1){
+  .spiel{width:100%;aspect-ratio:auto;flex:1 1 auto;min-height:240px}
+}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.kopf{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;font-size:clamp(12px,2.4vh,16px)}
+.titel{color:var(--gold);letter-spacing:2px;font-weight:bold}
+.werte{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.werte b{color:var(--gold)}
+.hinweis{color:var(--muted);font-size:clamp(10px,1.8vh,13px)}
+.fuss{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+button.aktion{font-family:inherit;background:var(--taste);color:var(--ink);border:1px solid var(--line);
+  border-radius:9px;padding:9px 16px;cursor:pointer;font-size:clamp(13px,2.2vh,17px);font-weight:bold}
+button.aktion.haupt{background:var(--gold);color:var(--knopf-text);border-color:var(--knopf-rand)}
+button.aktion:active{transform:scale(.97)}
+.schirm{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;background:var(--schleier);text-align:center;padding:14px}
+.schirm h2{margin:0;color:var(--gold);font-size:clamp(16px,3.4vh,26px);letter-spacing:1px}
+.schirm p{margin:0;color:var(--muted);font-size:clamp(12px,2.2vh,16px);max-width:32em}
+/* Die Zwischenmeldung liegt über der Fläche, darf aber keine Klicks
+   schlucken – gespielt wird darunter weiter. */
+#schirmInfo{pointer-events:none}
+.versteckt{display:none!important}
+@media(max-height:520px){
+  body{padding:4px}
+  .app{gap:4px}
+  .kopf{font-size:12px}
+}
+
+/* ---- Red Reactor: Titel und Knopfaufschrift in Silber, Rot nur als LED-Akzent ---- */
+body[data-stil="buben"] .titel,
+body[data-stil="jungs"] .titel,
+body[data-stil="maenner"] .titel,
+body[data-stil="buben"] .kopf h1,
+body[data-stil="jungs"] .kopf h1,
+body[data-stil="maenner"] .kopf h1,
+body[data-stil="buben"] h2,
+body[data-stil="jungs"] h2,
+body[data-stil="maenner"] h2 {
+  color: #e8e9ea;
+}
+body[data-stil="buben"] button,
+body[data-stil="jungs"] button,
+body[data-stil="maenner"] button,
+body[data-stil="buben"] .knopf,
+body[data-stil="jungs"] .knopf,
+body[data-stil="maenner"] .knopf {
+  color: #e8e9ea;
+}
+body[data-stil="buben"] button.aktiv,
+body[data-stil="jungs"] button.aktiv,
+body[data-stil="maenner"] button.aktiv,
+body[data-stil="buben"] button.haupt,
+body[data-stil="jungs"] button.haupt,
+body[data-stil="maenner"] button.haupt {
+  color: #ffffff;
+}
+
+/* Red Reactor: Dialog-Hauptknopf trägt weiße Schrift */
+body[data-stil="buben"] .meldung button,
+body[data-stil="jungs"] .meldung button,
+body[data-stil="maenner"] .meldung button {
+  color: #ffffff;
+}
+
+/* Lesbarkeit 3: geprüft 21.11.2026 */
+html[data-stil="buben"] .werte b{color:#ff7b84}
+
+/* ---- Startbildschirm-Gerüst (spiel-start.css) ------------------------- */
+/* Farben je Welt; fehlt ein Token, greift der Rückfall im Gerüst. */
+:root{
+  --bg-1:#3a2a12; --bg-2:#241a0e; --bg-3:#140d05;
+  --hell:#f6edda; --text:#efe2c6; --rand:#b99a5c; --rand-1:#d9bc7c66; --rand-3:#d9bc7c33;
+  --gold-hell:#f7e4b4; --gold-2:#c9a862; --leiste:#2c2011; --hover:#3a2a12;
+  --schatten:#00000055; --schatten-tief:#00000088;
+}
+body[data-stil="maedchen"]{
+  --bg-1:#f7a6d4; --bg-2:#eb7bc0; --bg-3:#c94f92;
+  --hell:#fff6fa; --text:#3a1428; --rand:#c2477f; --rand-1:#c2477f66; --rand-3:#c2477f33;
+  --gold-hell:#fff0f7; --gold-2:#ff9ec4; --leiste:#f7cfe4; --hover:#fbd9ea;
+  --schatten:#7a184355; --schatten-tief:#7a184388;
+}
+body[data-stil="jungs"],body[data-stil="buben"]{
+  --bg-1:#1c1d1f; --bg-2:#0f1011; --bg-3:#050506;
+  --hell:#e8e9ea; --text:#d6d8db; --rand:#e0242f; --rand-1:#e0242f66; --rand-3:#e0242f33;
+  --gold-hell:#e8e9ea; --gold-2:#8d1018; --leiste:#141517; --hover:#1f2124;
+  --schatten:#00000077; --schatten-tief:#000000aa;
+}
+
+/* Der Startbildschirm ist ein eigener Rasterbereich, kein Feld-Overlay. */
+#startBildschirm{position:relative;inset:auto;flex:1 1 auto;min-height:0;justify-content:space-evenly}
+#startBildschirm .arcade-start__inhalt{display:flex;justify-content:center;gap:0}
+#startBildschirm .wahl-block{grid-column:auto}
+body.zeigt-start .spiel,body.zeigt-start .fuss{display:none}
+body.zeigt-start .kopf .werte{display:none}
+body:not(.zeigt-start) #startBildschirm{display:none}
+.start-szene{display:block;width:min(100%,380px);aspect-ratio:3/2;height:auto;margin:0 auto;
+  border:1px solid var(--line);border-radius:9px;background:var(--buehne)}
+html[data-stil="maedchen"] .start-szene{border-color:#ffffffaa}
+.kopf-titel{display:flex;align-items:center}
+.kopf-ende{display:flex;align-items:center;gap:6px}
+button.aktion.klein{padding:6px 10px;font-size:12px}
+.knopf-reihe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.wahl-block{display:flex;flex-direction:column;gap:4px;align-items:center;grid-column:1/-1}
+.wahl-reihe{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.wahl{font-family:inherit;font-size:12.5px;font-weight:bold;padding:7px 13px;border-radius:8px;cursor:pointer;
+  background:var(--taste);color:var(--ink);border:1px solid var(--line)}
+.wahl[aria-pressed="true"]{background:var(--gold);color:var(--knopf-text);border-color:var(--knopf-rand);
+  box-shadow:inset 0 1px 0 #ffffff44}
+.wahl:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+html[data-stil="maedchen"] .wahl[aria-pressed="true"]{background:#e8467f;color:#fff;border-color:#c2477f}
+html[data-stil="jungs"] .wahl[aria-pressed="true"],html[data-stil="buben"] .wahl[aria-pressed="true"]{
+  background:linear-gradient(180deg,#8d1018,#5d0a11 72%,#3d060b);color:#ffe1e3;border-color:#e0242f}
+@media (max-height:680px){ .start-szene{display:none} }
+
+/* Lesbarkeit der Startkarten: helle Flächen brauchen dunkle Schrift. */
+body[data-stil="maedchen"] .arcade-start__infos li{border-color:#c2477f44}
+body[data-stil="maedchen"] .arcade-start__infos .wert{color:#3a1428}
+body[data-stil="maedchen"] .arcade-start__infos .was{color:#8f2450}
+body[data-stil="maedchen"] .arcade-start__steuerung .taste{color:#6b0d3b}
+body[data-stil="maedchen"] .arcade-knopf--haupt{
+  background:linear-gradient(180deg,#ef7aa8,#e8467f 55%,#c2477f);color:#fff;border-color:#ffb3d4}
+body[data-stil="maedchen"] .arcade-knopf{color:#3a1428}
+body[data-stil="jungs"] .arcade-knopf--haupt,body[data-stil="buben"] .arcade-knopf--haupt{
+  background:linear-gradient(180deg,#e0242f,#b3121a 55%,#8d1018);color:#fff;border-color:#ff8a90;
+  box-shadow:0 4px 0 #00000088,0 0 22px #e0242f44,inset 0 1px 0 #ffffff44}
+@media (orientation:landscape) and (max-height:620px){ .start-szene{display:none} }
+</style>
+<script src="../../stil.js"></script>
+</head>
+<body data-stil="klassisch" class="zeigt-start">
+
+<main class="app" id="app">
+  <header class="kopf">
+    <div class="kopf-titel"><span class="titel">GOLD MINER</span></div>
+    <div class="werte">
+      <span>Level <b id="level">1</b>/<b id="levelGesamt">50</b></span>
+      <span>Geld <b id="geld">0</b> / Ziel <b id="ziel">—</b></span>
+      <span>Zeit <b id="zeit">120</b> s</span>
+    </div>
+    <div class="kopf-ende">
+      <button class="aktion klein arcade-vollbild" id="knopfVollbild" type="button">
+        <span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Startbildschirm: eigener Bereich; das Spielfeld ist darunter verborgen. -->
+  <section class="arcade-start" id="startBildschirm" aria-labelledby="startTitel">
+    <div class="arcade-start__kopf">
+      <h1 class="arcade-start__titel" id="startTitel">GOLD MINER</h1>
+      <p class="arcade-start__unterzeile" id="startUnter">Haken auswerfen, Gold nach oben holen.</p>
+    </div>
+    <canvas class="start-szene" id="startSzene" width="360" height="240" aria-hidden="true"></canvas>
+    <div class="arcade-start__inhalt">
+      <div class="wahl-block" id="stilBlock">
+        <p class="arcade-start__abschnitt">Grafikstil</p>
+        <div class="wahl-reihe" id="stilKnoepfe" role="group" aria-label="Grafikstil">
+          <button type="button" class="wahl wahl--klein" data-stil="normal" aria-pressed="true">Klassisch</button>
+          <button type="button" class="wahl wahl--klein" data-stil="maedchen" aria-pressed="false">Mädchen</button>
+          <button type="button" class="wahl wahl--klein" data-stil="buben" aria-pressed="false">Buben</button>
+        </div>
+      </div>
+    </div>
+    <div class="arcade-start__knoepfe">
+      <button type="button" class="arcade-knopf arcade-knopf--haupt" id="knopfStarten">Graben beginnen</button>
+    </div>
+  </section>
+
+  <div class="spiel" id="spiel">
+    <canvas id="leinwand" width="900" height="600" aria-label="Goldgräbermine"></canvas>
+    <div class="schirm versteckt" id="schirmInfo">
+      <h2 id="infoTitel">Level 1</h2>
+      <p id="infoText">Ziel: 400 Geld</p>
+    </div>
+    <div class="schirm versteckt" id="schirmEnde">
+      <h2 id="endeTitel">Zeit abgelaufen</h2>
+      <p id="endeText">Das Ziel war höher.</p>
+      <div class="knopf-reihe">
+        <button class="aktion haupt" id="btnNochmal">Nochmal graben</button>
+        <button class="aktion" id="btnZumStartEnde">Zum Start</button>
+      </div>
+    </div>
+    <div class="schirm versteckt" id="schirmPause">
+      <h2>Pause</h2>
+      <p>Der Haken ruht. Weiter geht es auf Knopfdruck.</p>
+      <div class="knopf-reihe">
+        <button class="aktion haupt" id="knopfWeiter">Weiter</button>
+        <button class="aktion" id="knopfPauseStart">Zum Start</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="fuss">
+    <button class="aktion haupt" id="btnGraben">Haken auswerfen</button>
+    <button class="aktion" id="btnPause">Pause</button>
+    <button class="aktion" id="btnNeu">Neu</button>
+    <button class="aktion" id="btnStart">Zum Start</button>
+    <span class="hinweis">Leertaste / Pfeil unten · am Handy: Bildschirm antippen</span>
+  </div>
+</main>
+
+<script src="../../spiel-start.js"></script>
+<script src="../../zurueck.js" data-ziel=".kopf-ende"></script>
+
+<script>
+(() => {
+"use strict";
+
+/* ===========================================================================
+   GOLD MINER – Schnittstelle 2.0.0 (SPIELE-SCHNITTSTELLE.md)
+   ---------------------------------------------------------------------------
+   Ein globaler Namensraum: window.GoldMiner.
+     version, bereit, whenReady(), start(konfiguration), einstellungen(),
+     zustand(), startbildschirm(), stop(), pause(), resume(), aktion(name, daten)
+
+   START
+     start()                 neue Partie ab Level 1 mit der aktuellen Welt
+     start({level:1…50})     Partie ab diesem Level
+     start({stil})           nur die Welt einstellen (Connector beim Öffnen und
+                             beim Wechsel); eine laufende Partie läuft weiter
+     start({stil, level})    beides zusammen
+   Stil: normal | maedchen | buben; unbekannt oder fehlend heißt normal.
+
+   AKTIONEN
+     werfen      Haken auswerfen (nur im Spiel, nicht in der Pause)
+     start, pause, weiter, neu
+
+   EREIGNISSE (CustomEvent auf window)
+     goldminer:bereit {version}
+     goldminer:ende {grund:'gewonnen'|'verloren', punkte, level, levelAnzahl, tick}
+     goldminer:pausiert {tick} · goldminer:weiter {tick}
+
+   SPEICHER
+     goldminerStil   eigene Stilwahl beim direkten Start (normal|maedchen|buben)
+
+   Das Spiel ruft selbst kein /api/ auf, öffnet keine WebSockets und liest
+   weder Raum noch Kennung aus der Adresse. Grafik, Regeln und Level liegen hier.
+   =========================================================================== */
+
+// Feldmaße in CSS-Pixeln: sie folgen der sichtbaren Fläche, damit hochkant
+// die ganze Höhe genutzt wird und nichts verzerrt.
+let W = 900, H = 600;
+let DREH = { x: W / 2, y: 96 };       // Aufhängepunkt des Hakens
+const WINKEL_MAX = 1.12;              // Schwingung: ±64° aus der Senkrechten
+const SCHWINGEN = 1.15;               // rad je Sekunde
+const AUSFAHREN = 900;                // px je Sekunde
+const LEER_ZURUECK = 1100;            // Rückweg ohne Fund
+const ZEIT_JE_LEVEL = 120;
+
+// 50 Level: gleichmäßig von leicht nach schwer. Mit jeder Stufe wandert
+// das Gold in kleinere Stücke (goldXS = Flitter, 25 Geld), große Brocken
+// werden seltener und Steine immer mehr – die liegen im Weg und ziehen
+// langsam. „reste“ sind die billigsten Stücke, die liegen bleiben dürfen;
+// weniger heißt strenger, weil das Ziel dann fast den ganzen Minenwert
+// verlangt. Das Ziel selbst rechnet neuesLevel() aus dem Inhalt aus.
+const LEVEL = [
+  { reste: 2, goldXS:  0, goldS:  7, goldM: 3, goldG: 2, steinS:  2, steinG: 1, diamant: 1, sack: 1 },
+  { reste: 2, goldXS:  0, goldS:  7, goldM: 3, goldG: 2, steinS:  2, steinG: 1, diamant: 1, sack: 1 },
+  { reste: 2, goldXS:  0, goldS:  7, goldM: 3, goldG: 2, steinS:  2, steinG: 1, diamant: 1, sack: 1 },
+  { reste: 2, goldXS:  0, goldS:  7, goldM: 3, goldG: 2, steinS:  2, steinG: 1, diamant: 1, sack: 1 },
+  { reste: 2, goldXS:  0, goldS:  7, goldM: 3, goldG: 2, steinS:  2, steinG: 1, diamant: 1, sack: 1 },
+  { reste: 2, goldXS:  1, goldS:  6, goldM: 3, goldG: 2, steinS:  3, steinG: 1, diamant: 1, sack: 1 },
+  { reste: 2, goldXS:  1, goldS:  6, goldM: 3, goldG: 2, steinS:  3, steinG: 1, diamant: 1, sack: 1 },
+  { reste: 2, goldXS:  1, goldS:  6, goldM: 3, goldG: 2, steinS:  3, steinG: 2, diamant: 1, sack: 1 },
+  { reste: 1, goldXS:  2, goldS:  6, goldM: 3, goldG: 2, steinS:  3, steinG: 2, diamant: 1, sack: 1 },
+  { reste: 1, goldXS:  2, goldS:  6, goldM: 3, goldG: 2, steinS:  3, steinG: 2, diamant: 1, sack: 1 },
+  { reste: 1, goldXS:  2, goldS:  6, goldM: 3, goldG: 2, steinS:  3, steinG: 2, diamant: 1, sack: 1 },
+  { reste: 1, goldXS:  2, goldS:  6, goldM: 3, goldG: 2, steinS:  3, steinG: 2, diamant: 1, sack: 1 },
+  { reste: 1, goldXS:  2, goldS:  6, goldM: 3, goldG: 2, steinS:  3, steinG: 2, diamant: 1, sack: 1 },
+  { reste: 1, goldXS:  2, goldS:  6, goldM: 2, goldG: 2, steinS:  4, steinG: 2, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  3, goldS:  6, goldM: 2, goldG: 2, steinS:  4, steinG: 2, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  3, goldS:  5, goldM: 2, goldG: 2, steinS:  4, steinG: 2, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  3, goldS:  5, goldM: 2, goldG: 2, steinS:  4, steinG: 2, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  3, goldS:  5, goldM: 2, goldG: 2, steinS:  4, steinG: 2, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  3, goldS:  5, goldM: 2, goldG: 2, steinS:  4, steinG: 2, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  3, goldS:  5, goldM: 2, goldG: 2, steinS:  4, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  3, goldS:  5, goldM: 2, goldG: 2, steinS:  4, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  4, goldS:  5, goldM: 2, goldG: 2, steinS:  5, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  4, goldS:  5, goldM: 2, goldG: 2, steinS:  5, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  4, goldS:  5, goldM: 2, goldG: 2, steinS:  5, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  4, goldS:  5, goldM: 2, goldG: 2, steinS:  5, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  4, goldS:  4, goldM: 2, goldG: 1, steinS:  5, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  4, goldS:  4, goldM: 2, goldG: 1, steinS:  5, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  5, goldS:  4, goldM: 2, goldG: 1, steinS:  5, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  5, goldS:  4, goldM: 2, goldG: 1, steinS:  5, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  5, goldS:  4, goldM: 2, goldG: 1, steinS:  6, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  5, goldS:  4, goldM: 2, goldG: 1, steinS:  6, steinG: 3, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  5, goldS:  4, goldM: 2, goldG: 1, steinS:  6, steinG: 4, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  5, goldS:  4, goldM: 2, goldG: 1, steinS:  6, steinG: 4, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  6, goldS:  4, goldM: 2, goldG: 1, steinS:  6, steinG: 4, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  6, goldS:  4, goldM: 2, goldG: 1, steinS:  6, steinG: 4, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  6, goldS:  3, goldM: 2, goldG: 1, steinS:  6, steinG: 4, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  6, goldS:  3, goldM: 2, goldG: 1, steinS:  6, steinG: 4, diamant: 2, sack: 2 },
+  { reste: 1, goldXS:  6, goldS:  3, goldM: 1, goldG: 1, steinS:  7, steinG: 4, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  6, goldS:  3, goldM: 1, goldG: 1, steinS:  7, steinG: 4, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  6, goldS:  3, goldM: 1, goldG: 1, steinS:  7, steinG: 4, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  7, goldS:  3, goldM: 1, goldG: 1, steinS:  7, steinG: 4, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  7, goldS:  3, goldM: 1, goldG: 1, steinS:  7, steinG: 4, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  7, goldS:  3, goldM: 1, goldG: 1, steinS:  7, steinG: 4, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  7, goldS:  3, goldM: 1, goldG: 1, steinS:  7, steinG: 5, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  7, goldS:  3, goldM: 1, goldG: 1, steinS:  7, steinG: 5, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  7, goldS:  2, goldM: 1, goldG: 1, steinS:  8, steinG: 5, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  8, goldS:  2, goldM: 1, goldG: 1, steinS:  8, steinG: 5, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  8, goldS:  2, goldM: 1, goldG: 1, steinS:  8, steinG: 5, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  8, goldS:  2, goldM: 1, goldG: 1, steinS:  8, steinG: 5, diamant: 3, sack: 3 },
+  { reste: 1, goldXS:  8, goldS:  2, goldM: 1, goldG: 1, steinS:  8, steinG: 5, diamant: 3, sack: 3 },
+];
+
+// Art: Radius, Wert, Farbe und Ziehgeschwindigkeit (schwer = langsam).
+const ARTEN = {
+  goldXS:  { r: 11, wert: 25,  tempo: 620, farbe: "#dfc07a", rand: "#9a7f3c" },
+  goldS:   { r: 17, wert: 50,  tempo: 520, farbe: "#e8cd8e", rand: "#a98c48" },
+  goldM:   { r: 25, wert: 120, tempo: 400, farbe: "#f0d89a", rand: "#b99a5c" },
+  goldG:   { r: 35, wert: 260, tempo: 280, farbe: "#f7e4b4", rand: "#c9a862" },
+  steinS:  { r: 19, wert: 11,  tempo: 260, farbe: "#8d8577", rand: "#5d5750" },
+  steinG:  { r: 31, wert: 25,  tempo: 180, farbe: "#9d968a", rand: "#6a645b" },
+  diamant: { r: 15, wert: 600, tempo: 460, farbe: "#a8e6f0", rand: "#5f9aa8" },
+  sack:    { r: 21, wert: 0,   tempo: 340, farbe: "#c8a06a", rand: "#8a6740" } // Wert beim Aufsammeln ausgewürfelt
+};
+
+/* Gold und Gestein bekommen eigene, je Stil unterschiedliche Farbräume.
+   Die Formen entstehen zusätzlich aus einem festen Startwert je Fundstück:
+   keine zwei Brocken sind gleich, und nichts flackert von Bild zu Bild. */
+const FUND_FARBEN = {
+  klassisch: {
+    gold:  { tief: "#451f02", dunkel: "#8b5008", mitte: "#d3921d", hell: "#f6d26a",
+             glanz: "#fff9df", kante: "#2e1602", fleck: "#ffe9a3" },
+    stein: { tief: "#2e2b26", dunkel: "#5a554d", mitte: "#7e786e", hell: "#b3ada1",
+             glanz: "#ddd7c9", kante: "#1e1c18", ader: "#4a4137" },
+    sack:  { tief: "#4a2c16", dunkel: "#7a4f2c", mitte: "#b98850", hell: "#dcb681",
+             glanz: "#f6dfb8", kante: "#2b190b", band: "#d8b55f" }
+  },
+  maedchen: {
+    gold:  { tief: "#4e211b", dunkel: "#8d4a2c", mitte: "#cf8f3f", hell: "#ffd58a",
+             glanz: "#fff6d8", kante: "#35140f", fleck: "#ffe3ae" },
+    stein: { tief: "#3a3242", dunkel: "#62596b", mitte: "#8a7f8d", hell: "#bdb1ba",
+             glanz: "#f5eaf0", kante: "#2c2434", ader: "#8b6f86" },
+    sack:  { tief: "#4a2430", dunkel: "#7f4254", mitte: "#b96c83", hell: "#e3a5b2",
+             glanz: "#ffe4ec", kante: "#33141e", band: "#f0c89e" }
+  },
+  jungs: {
+    gold:  { tief: "#3b1803", dunkel: "#914708", mitte: "#ce8218", hell: "#f6c34f",
+             glanz: "#fff1b4", kante: "#1d0b02", fleck: "#ffdf7d" },
+    stein: { tief: "#101317", dunkel: "#2b3036", mitte: "#50575f", hell: "#858d96",
+             glanz: "#c9ced2", kante: "#080a0c", ader: "#b51f2b" },
+    sack:  { tief: "#211711", dunkel: "#4a3527", mitte: "#70523c", hell: "#9c7757",
+             glanz: "#d4b892", kante: "#100a05", band: "#b5a078" }
+  }
+};
+
+function saat(n) {
+  const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/* Formt einen unregelmäßigen Umriss. Gold ist eher rundlich, Gestein
+   kantig; die gespeicherte Form bleibt für die ganze Partie gleich. */
+function formBauen(art, id) {
+  const stein = art.indexOf("stein") === 0;
+  const gold = art.indexOf("gold") === 0;
+  const anzahl = stein ? 7 + (id % 4) : gold ? 10 + (id % 3) : 8;
+  const dreh = saat(id * 4.13 + 1.7) * Math.PI * 2;
+  const sx = 0.84 + saat(id * 2.31) * 0.32;
+  const sy = 0.82 + saat(id * 3.17 + 4) * 0.34;
+  const phase = saat(id * 9.1 + 2.4) * Math.PI * 2;
+  const form = [];
+  for (let i = 0; i < anzahl; i++) {
+    const w = (i / anzahl) * Math.PI * 2 + (saat(id * 7.7 + i * 2.1) - 0.5) * (stein ? 0.34 : 0.2);
+    let rad = stein
+      ? 0.8 + saat(id * 5.3 + i * 4.9) * 0.24
+      : 0.74 + saat(id * 5.3 + i * 4.9) * 0.26;
+    if (gold) {
+      // Drei breite Buckel und eine tiefe Kerbe: kein Kreis mit Verlauf.
+      rad *= 1 + 0.13 * Math.sin(3 * w + phase) + 0.055 * Math.cos(5 * w + phase * 2);
+      if (i % 4 === 2) rad *= 0.8;
+      if (i % 4 === 0) rad *= 1.06;
+    }
+    if (stein && i % 4 === 1) rad *= 0.86;
+    form.push({ x: Math.cos(w) * rad * sx, y: Math.sin(w) * rad * sy });
+  }
+  const sprenkel = [];
+  for (let i = 0; i < (stein ? 7 : 4); i++) {
+    sprenkel.push({
+      x: (saat(id * 13.1 + i * 3.7) - 0.5) * 1.18,
+      y: (saat(id * 17.3 + i * 5.1) - 0.5) * 0.92,
+      r: 0.018 + saat(id * 19.7 + i * 2.3) * 0.035
+    });
+  }
+  const risse = [
+    [{ x: -0.58, y: -0.15 }, { x: -0.24, y: 0.08 }, { x: -0.08, y: 0.32 }, { x: 0.22, y: 0.47 }],
+    [{ x: 0.2, y: -0.68 }, { x: 0.25, y: -0.25 }, { x: 0.52, y: 0.02 }]
+  ];
+  return { form, dreh, sprenkel, risse };
+}
+
+/* Pfad in Objektkoordinaten; die Drehung ist eingebacken, damit er einmal
+   je Brocken gebaut und danach nur noch gezeichnet werden muss. */
+function formPfad(form, r, dreh, glatt) {
+  const p = new Path2D();
+  const cos = Math.cos(dreh), sin = Math.sin(dreh);
+  const pts = form.map((q) => ({
+    x: (q.x * cos - q.y * sin) * r,
+    y: (q.x * sin + q.y * cos) * r
+  }));
+  const n = pts.length;
+  if (!glatt) {
+    p.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < n; i++) p.lineTo(pts[i].x, pts[i].y);
+    p.closePath();
+    return p;
+  }
+  let vor = pts[n - 1], jetztP = pts[0];
+  p.moveTo((vor.x + jetztP.x) / 2, (vor.y + jetztP.y) / 2);
+  for (let i = 0; i < n; i++) {
+    const naechster = pts[(i + 1) % n];
+    p.quadraticCurveTo(jetztP.x, jetztP.y, (jetztP.x + naechster.x) / 2, (jetztP.y + naechster.y) / 2);
+    jetztP = naechster;
+  }
+  p.closePath();
+  return p;
+}
+
+function schmuckBauen(art, id, r) {
+  const form = formBauen(art, id);
+  form.pfadRund = formPfad(form.form, r, form.dreh, true);
+  form.pfadKant = formPfad(form.form, r, form.dreh, false);
+  return form;
+}
+
+const canvas = document.getElementById("leinwand");
+let ctx = canvas.getContext("2d");
+
+// Die Leinwand bekommt die Maße der Fläche (in CSS-Pixeln, scharf über die
+// Gerätepixel). Ändert sich Fenster oder Lage, wird neu gemessen.
+let dpr = 1;
+// Oberkante der Mine: auf hohen Feldern 150 px Himmel, auf flachen weniger.
+function obenMine() {
+  return Math.round(Math.max(70, Math.min(150, H * 0.32)));
+}
+function passeAn() {
+  const box = document.getElementById("spiel").getBoundingClientRect();
+  if (box.width < 40 || box.height < 40) return;
+  const altW = W, altH = H, altOben = obenMine();
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  const flaeche = document.getElementById("spiel");
+  W = Math.max(300, flaeche.clientWidth);
+  H = Math.max(240, flaeche.clientHeight);
+  DREH = { x: W / 2, y: Math.round(obenMine() * 0.64) };
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (spiel) {
+    const oben = obenMine();
+    const sx = altW > 0 ? W / altW : 1;
+    const sy = altH > 0 ? H / altH : 1;
+    for (const o of spiel.objekte) {
+      // Bei einer Größenänderung mit dem Feld skalieren, nicht alle Brocken
+      // am Rand zusammenstauchen; erst danach den Zeichenrand sichern.
+      if (sx !== 1 || sy !== 1) {
+        o.x *= sx;
+        o.y = oben + (o.y - altOben) * sy;
+      }
+      const m = Math.ceil(o.r * 0.15) + 5;
+      o.x = Math.min(Math.max(o.x, o.r + m), W - o.r - m);
+      o.y = Math.min(Math.max(o.y, oben + o.r + m), H - o.r - m - 4);
+    }
+  }
+  zeichne();
+  zeichneSzene();
+}
+window.addEventListener("resize", passeAn);
+window.addEventListener("orientationchange", () => setTimeout(passeAn, 150));
+// Auch wenn sich nur die Fläche ändert (Kopfzeile wird zweizeilig, Knopf bricht
+// um), muss die Leinwand nachziehen – sonst zöge das Bild das Feld auseinander.
+if (window.ResizeObserver) {
+  new ResizeObserver(() => passeAn()).observe(document.getElementById("spiel"));
+}
+const $ = (id) => document.getElementById(id);
+const elLevel = $("level"), elGeld = $("geld"), elZiel = $("ziel"), elZeit = $("zeit");
+
+let spiel = null;          // laufender Zustand
+let letzte = 0;            // Zeitstempel des letzten Bildes
+let bildAus = null;
+let jetzt = 0;             // Sekunden für Sonne, Gras, Schmetterling, Augen
+let stil = "klassisch";    // Ansicht: klassisch, maedchen, jungs
+let vorschauFunde = null;  // Startbild-Gold, einmal je Größe gebaut
+let vorschauGroesse = "";
+
+/* Schnittstelle 2.0: die öffentliche Welt heißt normal|maedchen|buben,
+   gezeichnet wird weiter mit den bestehenden Ansichten klassisch|maedchen|jungs. */
+const VERSION = "2.0.0";
+const WELTEN = ["normal", "maedchen", "buben"];
+const WELT_ZU_STIL = { normal: "klassisch", maedchen: "maedchen", buben: "jungs" };
+const STIL_SCHLUESSEL = "goldminerStil";
+let welt = "normal";        // Stil aus Sicht der Schnittstelle
+let weltVorgabe = false;    // von außen (Connector) → keine eigene Wahl zeigen
+
+const S = {
+  laeuft: false, pausiert: false, startbildschirm: true,
+  tick: 0, startLevel: 1, endeGemeldet: false
+};
+
+function ereignis(name, detail) {
+  try { window.dispatchEvent(new CustomEvent(name, { detail: detail })); }
+  catch (e) { /* ein Hörer darf das Spiel nicht aufhalten */ }
+}
+
+function meldeEnde(grund) {
+  if (S.endeGemeldet || !spiel) return;
+  S.endeGemeldet = true;
+  ereignis("goldminer:ende", {
+    grund: grund,
+    punkte: spiel.geld,
+    level: spiel.level,
+    levelAnzahl: LEVEL.length,
+    tick: S.tick
+  });
+}
+
+function zufall(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+/* ---------------------------- Aufbau ------------------------------- */
+function neuesLevel(nummer, geld) {
+  const plan = LEVEL[nummer - 1];
+  const objekte = [];
+  const liste = [];
+  for (const art of ["goldXS", "goldS", "goldM", "goldG", "steinS", "steinG", "diamant", "sack"]) {
+    for (let i = 0; i < (plan[art] || 0); i++) liste.push(art);
+  }
+  const oben = obenMine();
+  const unten = Math.max(oben + 60, H - 16);
+  let id = 0;
+  for (const art of liste) {
+    const a = ARTEN[art];
+    // In der Mine verteilen, ohne dass sich Objekte überlappen. Wird es eng,
+    // rücken sie enger zusammen – aber es fällt keines weg, sonst fehlte das
+    // Geld für das Levelziel.
+    let stelle = null;
+    for (let versuch = 0; versuch < 240 && !stelle; versuch++) {
+      const luft = versuch < 140 ? 12 : 2;
+      const x = zufall(a.r + 14, W - a.r - 14);
+      const y = zufall(oben + a.r + 8, Math.max(oben + a.r + 12, unten - a.r));
+      // Nur innerhalb des Schwingbereichs: was außerhalb liegt, erreicht der
+      // Haken nie – und dann fehlte das Geld für das Levelziel.
+      if (Math.abs(Math.atan2(x - DREH.x, y - DREH.y)) > WINKEL_MAX - 0.06) continue;
+      if (objekte.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + a.r + luft)) continue;
+      stelle = { x, y };
+    }
+    if (!stelle) {
+      // Notfall: dicht an dicht, aber auf einem gültigen Strahl nach unten.
+      // Ein festes Klemmen von x/y würde den Winkel verschieben – das Stück
+      // läge dann außerhalb des Schwenkbereichs und der Haken käme nie hin.
+      const winkel = zufall(-WINKEL_MAX + 0.12, WINKEL_MAX - 0.12);
+      const sin = Math.sin(winkel), cos = Math.cos(winkel);
+      let tief = Math.max(40, oben + a.r + 8 - DREH.y);
+      let weit = Math.min(unten - a.r - DREH.y, (H - a.r - 8 - DREH.y) / cos);
+      if (sin > 0.001) weit = Math.min(weit, (W - a.r - 6 - DREH.x) / sin);
+      if (sin < -0.001) weit = Math.min(weit, (a.r + 6 - DREH.x) / sin);
+      const laenge = zufall(Math.min(tief, weit), Math.max(tief, weit));
+      stelle = { x: DREH.x + sin * laenge, y: DREH.y + cos * laenge };
+    }
+    const idJetzt = ++id;
+    const schmuck = schmuckBauen(art, idJetzt, a.r);
+    objekte.push({
+      id: idJetzt, art, x: stelle.x, y: stelle.y, r: a.r, tempo: a.tempo, farbe: a.farbe, rand: a.rand,
+      ...schmuck,
+      // Der Wert steht beim Anlegen fest; der Sack würfelt ihn aus.
+      wert: art === "sack" ? [30, 60, 90, 150, 300][Math.floor(Math.random() * 5)] : a.wert
+    });
+  }
+  // Ziel = bisheriges Geld + ganzer Minenwert minus die billigsten Stücke,
+  // abgerundet auf Zehner (damit es sicher erreichbar bleibt). Geld zählt über
+  // alle Level zusammen, deshalb ist das Ziel kumuliert.
+  const werte = objekte.map((o) => o.wert).sort((a, b) => a - b);
+  const summe = werte.reduce((n, w) => n + w, 0);
+  const erlaubt = werte.slice(0, plan.reste).reduce((n, w) => n + w, 0);
+  const ziel = geld + Math.max(100, Math.floor((summe - erlaubt) / 10) * 10);
+  return {
+    level: nummer, ziel, geld,
+    zeit: ZEIT_JE_LEVEL,
+    objekte,
+    zustand: "schwingt",       // schwingt, ausfahren, ziehen, levelEnde, ende
+    winkel: 0, richtung: 1,
+    laenge: 0, zieht: null,
+    punkte: [],                // schwebende „+120“-Texte
+    rest: 0                    // kurze Pause zwischen den Zuständen
+  };
+}
+
+/* ---------------------------- Regeln ------------------------------- */
+function hakenSpitze() {
+  return {
+    x: DREH.x + Math.sin(spiel.winkel) * spiel.laenge,
+    y: DREH.y + Math.cos(spiel.winkel) * spiel.laenge
+  };
+}
+
+// Länge, bei der der Haken den Rand erreicht.
+function maxLaenge() {
+  const sin = Math.sin(spiel.winkel), cos = Math.cos(spiel.winkel);
+  let laenge = 2000;
+  if (sin > 0.0001) laenge = Math.min(laenge, (W - 12 - DREH.x) / sin);
+  if (sin < -0.0001) laenge = Math.min(laenge, (12 - DREH.x) / sin);
+  if (cos > 0.0001) laenge = Math.min(laenge, (H - 12 - DREH.y) / cos);
+  return Math.max(60, laenge);
+}
+
+function auswerfen() {
+  if (!spiel || S.pausiert || S.startbildschirm) return false;
+  if (spiel.zustand !== "schwingt") return false;
+  spiel.zustand = "ausfahren";
+  spiel.laenge = 0;
+  spiel.zieht = null;
+  S.tick++;
+  return true;
+}
+
+function treffer() {
+  const spitze = hakenSpitze();
+  for (let i = 0; i < spiel.objekte.length; i++) {
+    const o = spiel.objekte[i];
+    if (o.gepackt) continue;
+    // Etwas großzügiger als das Auge: der Haken fasst auch knapp daneben.
+    if (Math.hypot(o.x - spitze.x, o.y - spitze.y) <= o.r + 10) return i;
+  }
+  return -1;
+}
+
+function sammle(obj) {
+  spiel.geld += obj.wert;
+  spiel.punkte.push({ x: obj.x, y: obj.y, text: "+" + obj.wert, ttl: 1.1 });
+  if (spiel.geld >= spiel.ziel) {
+    spiel.zustand = "levelEnde";
+    spiel.rest = 1.4;
+    if (spiel.level >= LEVEL.length) {
+      meldeEnde("gewonnen");
+      zeigeEnde("Spiel gewonnen", "Alle " + LEVEL.length + " Level geschafft – " + spiel.geld + " Geld aus der Mine geholt.", false);
+    } else {
+      zeigeInfo("Level " + spiel.level + " geschafft", "Weiter mit Level " + (spiel.level + 1) + " – neue Mine, neues Ziel.");
+    }
+  }
+}
+
+function naechstesLevel() {
+  if (spiel.level >= LEVEL.length) {
+    spiel.zustand = "ende";
+    return;
+  }
+  spiel = neuesLevel(spiel.level + 1, spiel.geld);
+  versteckeSchirme();
+  zeigeInfo("Level " + spiel.level, "Ziel: " + spiel.ziel + " Geld in " + ZEIT_JE_LEVEL + " Sekunden.");
+  aktualisiereKopf();
+}
+
+function zeitAbgelaufen() {
+  spiel.zustand = "ende";
+  meldeEnde("verloren");
+  zeigeEnde("Zeit abgelaufen", "Levelziel verfehlt: " + spiel.geld + " von " + spiel.ziel + " Geld.", true);
+}
+
+/* ---------------------------- Ablauf ------------------------------- */
+function schritt(dt) {
+  if (!spiel) return;
+  if (spiel.zustand === "schwingt") {
+    spiel.winkel += spiel.richtung * SCHWINGEN * dt;
+    if (spiel.winkel > WINKEL_MAX) { spiel.winkel = WINKEL_MAX; spiel.richtung = -1; }
+    if (spiel.winkel < -WINKEL_MAX) { spiel.winkel = -WINKEL_MAX; spiel.richtung = 1; }
+  } else if (spiel.zustand === "ausfahren") {
+    spiel.laenge += AUSFAHREN * dt;
+    const i = treffer();
+    if (i >= 0) {
+      const o = spiel.objekte[i];
+      o.gepackt = true;
+      spiel.zieht = o;
+      spiel.zustand = "ziehen";
+      spiel.tempo = o.tempo;
+    } else if (spiel.laenge >= maxLaenge()) {
+      spiel.zustand = "ziehen";
+      spiel.tempo = LEER_ZURUECK;
+    }
+  } else if (spiel.zustand === "ziehen") {
+    spiel.laenge -= spiel.tempo * dt;
+    if (spiel.zieht) {
+      const spitze = hakenSpitze();
+      spiel.zieht.x = spitze.x;
+      spiel.zieht.y = spitze.y + spiel.zieht.r * 0.6;
+    }
+    if (spiel.laenge <= 0) {
+      spiel.laenge = 0;
+      if (spiel.zieht) {
+        const o = spiel.zieht;
+        spiel.objekte = spiel.objekte.filter((x) => x !== o);
+        spiel.zieht = null;
+        sammle(o);
+      }
+      if (spiel.zustand === "ziehen") spiel.zustand = "schwingt";
+    }
+  } else if (spiel.zustand === "levelEnde") {
+    spiel.rest -= dt;
+    if (spiel.rest <= 0) naechstesLevel();
+  }
+
+  if (spiel.zustand === "schwingt" || spiel.zustand === "ausfahren" || spiel.zustand === "ziehen") {
+    const vorher = spiel.zeit;
+    spiel.zeit = Math.max(0, spiel.zeit - dt);
+    if (spiel.zeit <= 0 && vorher > 0 && spiel.geld < spiel.ziel) zeitAbgelaufen();
+  }
+  for (const p of spiel.punkte) p.ttl -= dt;
+  spiel.punkte = spiel.punkte.filter((p) => p.ttl > 0);
+}
+
+/* -------------------------- Ansichten ------------------------------ */
+// Jede Ansicht malt Himmel (über der Mine), Erde (die Mine) und ein paar
+// Vordergrundstücke. Maße, Regeln und Fundstücke bleiben gleich – nur das Bild
+// vor und unter ihnen ist anders.
+
+function himmelKlassisch(oben) {
+  const g = ctx.createLinearGradient(0, 0, 0, oben + 50);
+  g.addColorStop(0, "#3a2a12");
+  g.addColorStop(1, "#241a0e");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, oben);
+}
+
+function erdeKlassisch(oben) {
+  const g = ctx.createLinearGradient(0, oben, 0, H);
+  g.addColorStop(0, "#5a4126");
+  g.addColorStop(0.55, "#432f1b");
+  g.addColorStop(1, "#2b1d10");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, oben, W, H - oben);
+  ctx.strokeStyle = "#6d4f2c";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, oben);
+  ctx.lineTo(W, oben);
+  ctx.stroke();
+  // Geröll im Hintergrund
+  ctx.fillStyle = "#00000022";
+  const geroll = Math.max(40, H - oben - 40);
+  for (let i = 0; i < 60; i++) {
+    const x = (i * 137) % W, y = oben + 40 + ((i * 211) % geroll);
+    ctx.beginPath();
+    ctx.arc(x, y, 3 + (i % 4), 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/* --- Mädchen: blauer Himmel, lachende Sonne, Wiese, Schmetterling --- */
+function himmelMaedchen(oben) {
+  const g = ctx.createLinearGradient(0, 0, 0, oben);
+  g.addColorStop(0, "#4aa6ee");
+  g.addColorStop(0.55, "#8fd0fb");
+  g.addColorStop(1, "#d8f0ff");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, oben);
+
+  // Lachende Sonne rechts oben, die Strahlen drehen sich langsam.
+  const r = Math.max(16, Math.min(46, oben * 0.34));
+  const sx = W - Math.max(36, r * 1.8);
+  const sy = Math.max(r * 1.5, oben * 0.45);
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.fillStyle = "#ffe27a";
+  ctx.save();
+  ctx.rotate(jetzt * 0.15);
+  for (let i = 0; i < 12; i++) {
+    ctx.rotate(Math.PI / 6);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.15, -r * 1.02);
+    ctx.lineTo(0, -r * 1.42);
+    ctx.lineTo(r * 0.15, -r * 1.02);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  const sg = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.2, 0, 0, r);
+  sg.addColorStop(0, "#fff9d6");
+  sg.addColorStop(0.6, "#ffdf5c");
+  sg.addColorStop(1, "#ffc21f");
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  // Wangen
+  ctx.fillStyle = "#ff9bb3";
+  ctx.globalAlpha = 0.7;
+  ctx.beginPath();
+  ctx.arc(-r * 0.52, r * 0.16, r * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(r * 0.52, r * 0.16, r * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  // Augen mit Glanzpunkt
+  ctx.fillStyle = "#7d4b0c";
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(s * r * 0.3, -r * 0.14, Math.max(1.5, r * 0.1), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fffbe8";
+    ctx.beginPath();
+    ctx.arc(s * r * 0.3 - r * 0.03, -r * 0.18, Math.max(0.7, r * 0.035), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#7d4b0c";
+  }
+  // Lachender Mund (offen)
+  ctx.fillStyle = "#a8331c";
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.38, r * 0.14);
+  ctx.quadraticCurveTo(0, r * 0.8, r * 0.38, r * 0.14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function erdeMaedchen(oben) {
+  const g = ctx.createLinearGradient(0, oben, 0, H);
+  g.addColorStop(0, "#a57c4b");
+  g.addColorStop(0.5, "#7f5c36");
+  g.addColorStop(1, "#4b3520");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, oben, W, H - oben);
+  const geroll = Math.max(40, H - oben - 40);
+  // helle Krümel
+  ctx.fillStyle = "#00000012";
+  for (let i = 0; i < 50; i++) {
+    const x = (i * 149) % W, y = oben + 30 + ((i * 227) % geroll);
+    ctx.beginPath();
+    ctx.arc(x, y, 2 + (i % 3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // kleine Steine
+  ctx.fillStyle = "#3d2a17";
+  for (let i = 0; i < 16; i++) {
+    const x = (i * 311 + 40) % W, y = oben + 40 + ((i * 173) % geroll);
+    ctx.beginPath();
+    ctx.ellipse(x, y, 4 + (i % 3), 2.5 + (i % 2), i, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Grassoden an der Oberfläche
+  const h = Math.max(9, Math.min(20, (H - oben) * 0.055));
+  const gg = ctx.createLinearGradient(0, oben, 0, oben + h);
+  gg.addColorStop(0, "#86d76e");
+  gg.addColorStop(1, "#3f8f43");
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, oben, W, h);
+  // Halme, die im Wind wippen
+  ctx.strokeStyle = "#5fbb52";
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  const n = Math.max(18, Math.round(W / 11));
+  for (let i = 0; i < n; i++) {
+    const x = (i * 11.7) % W + 5;
+    const b = 4 + ((i * 7) % 8);
+    const sway = Math.sin(jetzt * 1.2 + i * 0.6) * 2.6;
+    ctx.beginPath();
+    ctx.moveTo(x, oben + h * 0.75);
+    ctx.quadraticCurveTo(x + sway * 0.4, oben - b * 0.4, x + sway, oben - b);
+    ctx.stroke();
+  }
+}
+
+function vornMaedchen(oben) {
+  // Ein Schmetterling fliegt über den Himmel und wippt dabei.
+  const spanne = W + 160;
+  const x = ((jetzt * 26 + W * 0.3) % spanne) - 80;
+  const y = oben * 0.8 + Math.sin(jetzt * 1.7) * oben * 0.09;
+  const gr = Math.max(6, Math.min(13, oben * 0.1));
+  // Flügel bleiben auch im geschlossenen Zustand sichtbar.
+  const flattern = 0.45 + 0.55 * Math.abs(Math.sin(jetzt * 7 + 0.9));
+  ctx.save();
+  ctx.translate(x, y);
+  for (const s of [-1, 1]) {
+    ctx.save();
+    ctx.scale(s * flattern, 1);
+    // oberer Flügel
+    ctx.fillStyle = "#ff8ac2";
+    ctx.beginPath();
+    ctx.ellipse(gr * 0.95, -gr * 0.5, gr, gr * 0.78, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#c93b7a";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Punkt auf dem Flügel
+    ctx.fillStyle = "#fff3fa";
+    ctx.beginPath();
+    ctx.arc(gr * 1.1, -gr * 0.55, gr * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    // unterer Flügel
+    ctx.fillStyle = "#ffb3d6";
+    ctx.beginPath();
+    ctx.ellipse(gr * 0.8, gr * 0.62, gr * 0.66, gr * 0.52, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#c93b7a";
+    ctx.stroke();
+    ctx.restore();
+  }
+  // Körper und Fühler
+  ctx.fillStyle = "#6b2f4f";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, Math.max(1, gr * 0.16), gr * 0.95, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#6b2f4f";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -gr * 0.9);
+  ctx.quadraticCurveTo(gr * 0.5, -gr * 1.5, gr * 0.95, -gr * 1.3);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -gr * 0.9);
+  ctx.quadraticCurveTo(-gr * 0.5, -gr * 1.5, -gr * 0.95, -gr * 1.3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* --- Jungs: schwarzer Stollen mit Holzbalken, Spinnweben, roten Augen --- */
+function augenPaar(x, y, r, phase) {
+  // Kurz aufblitzen: 0,16 s an, 0,34 s aus, dann Pause.
+  const t = (jetzt + phase) % 4.4;
+  let an = 0;
+  if (t < 0.16) an = t / 0.16;
+  else if (t < 0.5) an = 1 - (t - 0.16) / 0.34;
+  if (an <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = an;
+  const gl = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+  gl.addColorStop(0, "#ff2b2b99");
+  gl.addColorStop(1, "#ff000000");
+  ctx.fillStyle = gl;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 5, 0, Math.PI * 2);
+  ctx.fill();
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = "#ff3b30";
+    ctx.beginPath();
+    ctx.ellipse(x + s * r * 1.6, y, r * 0.95, r * 1.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffd9d4";
+    ctx.beginPath();
+    ctx.arc(x + s * r * 1.6 - r * 0.25, y - r * 0.3, r * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function spinnwebe(x, y, r, dreh) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(dreh);
+  ctx.strokeStyle = "#ffffff2b";
+  ctx.lineWidth = 1;
+  const faeden = 6, boegen = 4;
+  for (let i = 0; i <= faeden; i++) {
+    const a = (Math.PI / 2) * (i / faeden);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    ctx.stroke();
+  }
+  for (let b = 1; b <= boegen; b++) {
+    const rr = (r * b) / boegen;
+    ctx.beginPath();
+    for (let i = 0; i <= faeden; i++) {
+      const a = (Math.PI / 2) * (i / faeden);
+      const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(px, py);
+      else {
+        const am = (Math.PI / 2) * ((i - 0.5) / faeden);
+        const rm = rr * 0.93;
+        ctx.quadraticCurveTo(Math.cos(am) * rm, Math.sin(am) * rm, px, py);
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function himmelJungs(oben) {
+  const g = ctx.createLinearGradient(0, 0, 0, oben);
+  g.addColorStop(0, "#050506");
+  g.addColorStop(0.65, "#0e0f10");
+  g.addColorStop(1, "#1c1d1f");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, oben);
+
+  // Felswand: dunkle Brocken
+  for (let i = 0; i < 24; i++) {
+    const x = ((i * 211) % (W + 100)) - 50;
+    const y = 6 + ((i * 127) % Math.max(16, oben - 16));
+    const r = 12 + (i % 5) * 8;
+    ctx.fillStyle = i % 2 ? "#ffffff07" : "#0505065e";
+    ctx.beginPath();
+    ctx.moveTo(x - r, y);
+    ctx.lineTo(x - r * 0.25, y - r * 0.75);
+    ctx.lineTo(x + r * 0.65, y - r * 0.4);
+    ctx.lineTo(x + r, y + r * 0.35);
+    ctx.lineTo(x + r * 0.05, y + r * 0.65);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Holzbalken: Sturz über die ganze Breite, zwei Pfosten, Streben
+  const bh = Math.max(10, oben * 0.16);
+  const by = Math.max(2, oben * 0.07);
+  const ph = Math.max(7, W * 0.013);
+  const holz = ctx.createLinearGradient(0, by, 0, by + bh);
+  holz.addColorStop(0, "#5b4227");
+  holz.addColorStop(0.5, "#4a3520");
+  holz.addColorStop(1, "#2a1d11");
+  ctx.fillStyle = holz;
+  ctx.fillRect(0, by, W, bh);
+  for (const px of [W * 0.035, W * 0.965 - ph]) {
+    ctx.fillRect(px, by + bh, ph, Math.max(4, oben - by - bh));
+  }
+  // Maserung
+  ctx.strokeStyle = "#05050655";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const y = by + bh * (0.25 + i * 0.18);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    for (let x = 0; x <= W; x += 40) ctx.lineTo(x, y + Math.sin(x * 0.02 + i) * 1.5);
+    ctx.stroke();
+  }
+  // Plankenstöße
+  ctx.strokeStyle = "#05050666";
+  for (let x = 46; x < W; x += 74) {
+    ctx.beginPath();
+    ctx.moveTo(x, by);
+    ctx.lineTo(x, by + bh);
+    ctx.stroke();
+  }
+  // Streben vom Pfosten in den Sturz
+  ctx.strokeStyle = "#3d2b19";
+  ctx.lineCap = "butt";
+  ctx.lineWidth = Math.max(5, oben * 0.055);
+  ctx.beginPath();
+  ctx.moveTo(W * 0.035 + ph, by + bh + oben * 0.22);
+  ctx.lineTo(W * 0.035 + ph + oben * 0.28, by + bh);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(W * 0.965 - ph, by + bh + oben * 0.22);
+  ctx.lineTo(W * 0.965 - ph - oben * 0.28, by + bh);
+  ctx.stroke();
+  // Nägel
+  ctx.fillStyle = "#7c8088";
+  for (const px of [W * 0.035 + ph / 2, W * 0.965 - ph / 2]) {
+    for (const y of [by + bh * 0.5, oben - 3]) {
+      ctx.beginPath();
+      ctx.arc(px, y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Rote Augen, die im Dunkeln kurz aufblitzen
+  augenPaar(W * 0.26, by + bh + oben * 0.32, Math.max(2.5, oben * 0.036), 0);
+  augenPaar(W * 0.63, by + bh + oben * 0.16, Math.max(2, oben * 0.026), 1.6);
+  augenPaar(W * 0.855, oben * 0.8, Math.max(2.2, oben * 0.03), 2.9);
+
+  // Spinnweben in den Ecken und an der Balkenmitte
+  spinnwebe(2, 2, Math.max(26, oben * 0.5), 0);
+  spinnwebe(W - 2, 2, Math.max(24, oben * 0.44), Math.PI / 2);
+  spinnwebe(W * 0.5, by + bh, Math.max(18, oben * 0.3), Math.PI / 2);
+}
+
+function erdeJungs(oben) {
+  const g = ctx.createLinearGradient(0, oben, 0, H);
+  g.addColorStop(0, "#2f2a1e");
+  g.addColorStop(0.55, "#1e1912");
+  g.addColorStop(1, "#0d0a06");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, oben, W, H - oben);
+  // Felskante
+  ctx.strokeStyle = "#3d4045";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, oben);
+  ctx.lineTo(W, oben);
+  ctx.stroke();
+  const geroll = Math.max(40, H - oben - 40);
+  ctx.fillStyle = "#ffffff0f";
+  for (let i = 0; i < 46; i++) {
+    const x = (i * 173) % W, y = oben + 34 + ((i * 199) % geroll);
+    ctx.beginPath();
+    ctx.arc(x, y, 2 + (i % 4), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#5c5f66";
+  for (let i = 0; i < 12; i++) {
+    const x = (i * 307 + 60) % W, y = oben + 36 + ((i * 157) % geroll);
+    ctx.beginPath();
+    ctx.ellipse(x, y, 5 + (i % 3) * 2, 3 + (i % 2), i * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/* --- Winde: in jeder Ansicht ein Gerät, kein loses Brett --- */
+function windeKlassisch() {
+  const x = DREH.x, y = DREH.y;
+  ctx.fillStyle = "#241a0e";
+  ctx.fillRect(x - 5, 0, 10, y - 16);
+  ctx.fillStyle = "#5f4527";
+  ctx.fillRect(x - 26, y - 18, 52, 20);
+  ctx.fillStyle = "#7d5c33";
+  ctx.fillRect(x - 26, y - 18, 52, 6);
+  ctx.fillStyle = "#a9814a";
+  ctx.fillRect(x - 19, y - 11, 38, 9);
+  ctx.fillStyle = "#2a1d11";
+  ctx.beginPath(); ctx.arc(x, y - 6, 5.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#d9c7a0";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(x, y - 6, 5.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#b9b2a4";
+  ctx.fillRect(x - 23, y - 18, 4, 20);
+  ctx.fillRect(x + 19, y - 18, 4, 20);
+}
+
+function windeMaedchen(oben) {
+  const x = DREH.x, y = DREH.y;
+  // Aufhängung: eine kleine Wolke, daran ein Seil
+  const cy = Math.max(15, oben * 0.16);
+  ctx.fillStyle = "#ffffff";
+  for (const [dx, dy, r] of [[-24, 2, 13], [-5, -5, 16], [15, -1, 14], [29, 4, 10]]) {
+    ctx.beginPath();
+    ctx.arc(x + dx, cy + dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = "#cfe3f2";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, cy + 16);
+  ctx.lineTo(x, y - 15);
+  ctx.stroke();
+  // Trommel aus hellem Birkenholz
+  ctx.fillStyle = "#c99a68";
+  ctx.fillRect(x - 24, y - 16, 48, 18);
+  ctx.fillStyle = "#e2b98a";
+  ctx.fillRect(x - 24, y - 16, 48, 5);
+  ctx.fillStyle = "#b07f4f";
+  ctx.fillRect(x - 17, y - 9, 34, 8);
+  ctx.fillStyle = "#7a5433";
+  ctx.beginPath();
+  ctx.arc(x, y - 5.5, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fbf6ea";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(x, y - 5.5, 5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#fff3e2";
+  ctx.fillRect(x - 21, y - 16, 3.5, 18);
+  ctx.fillRect(x + 17.5, y - 16, 3.5, 18);
+}
+
+function windeJungs(oben) {
+  const x = DREH.x, y = DREH.y;
+  // Kette vom Stollenbalken herab
+  ctx.strokeStyle = "#6e727a";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, oben * 0.2);
+  ctx.lineTo(x, y - 15);
+  ctx.stroke();
+  ctx.fillStyle = "#8f939a";
+  for (let yy = oben * 0.2 + 4; yy < y - 15; yy += 7) {
+    ctx.fillRect(x - 1.6, yy, 3.2, 3.2);
+  }
+  // Eisentrommel
+  ctx.fillStyle = "#1c1d1f";
+  ctx.fillRect(x - 26, y - 17, 52, 19);
+  ctx.fillStyle = "#2f3135";
+  ctx.fillRect(x - 26, y - 17, 52, 5);
+  ctx.fillStyle = "#141517";
+  ctx.fillRect(x - 18, y - 10, 36, 9);
+  ctx.fillStyle = "#3d4045";
+  ctx.beginPath();
+  ctx.arc(x, y - 5.5, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#a4a7ad";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(x, y - 5.5, 5, 0, Math.PI * 2);
+  ctx.stroke();
+  // zwei schwach glühende Niete
+  ctx.fillStyle = "#ff3b30";
+  ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(jetzt * 2.2));
+  for (const dx of [-21, 21]) {
+    ctx.beginPath();
+    ctx.arc(x + dx, y - 14, 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+const ANSICHT = {
+  klassisch: { himmel: himmelKlassisch, erde: erdeKlassisch, vorn: () => {},
+               winde: windeKlassisch,
+               seil: "#d9c7a0", haken: "#cdd3d8", holzA: "#7a5a34", holzB: "#a9814a" },
+  maedchen:  { himmel: himmelMaedchen, erde: erdeMaedchen, vorn: vornMaedchen,
+               winde: windeMaedchen,
+               seil: "#fbf6ea", haken: "#2b3a46", hakenRand: "#fbf6ea", holzA: "#b8875a", holzB: "#d9a978" },
+  jungs:     { himmel: himmelJungs, erde: erdeJungs, vorn: () => {},
+               winde: windeJungs,
+               seil: "#a4a7ad", haken: "#d0d2d5", holzA: "#3a2a19", holzB: "#5a4128" }
+};
+
+/* ---------------------------- Zeichnen ----------------------------- */
+/* Diamant und Sack behalten ihre bisherige, klar erkennbare Darstellung. */
+function zeichneEinfach(o) {
+  const g = ctx.createRadialGradient(o.x - o.r * 0.3, o.y - o.r * 0.35, o.r * 0.2, o.x, o.y, o.r);
+  g.addColorStop(0, o.farbe);
+  g.addColorStop(1, o.rand);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  if (o.art === "diamant") {
+    ctx.moveTo(o.x, o.y - o.r);
+    ctx.lineTo(o.x + o.r, o.y);
+    ctx.lineTo(o.x, o.y + o.r);
+    ctx.lineTo(o.x - o.r, o.y);
+    ctx.closePath();
+  } else {
+    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.strokeStyle = "#00000044";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  if (o.art === "sack") {
+    ctx.fillStyle = "#6a4a28";
+    ctx.font = "bold " + Math.round(o.r) + "px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("?", o.x, o.y + 1);
+  }
+}
+
+function zeichneGold(o, p) {
+  const r = o.r;
+  const pfad = stil === "jungs" ? o.pfadKant : o.pfadRund;
+
+  // Weicher Bodenschatten gibt dem Brocken Standfläche.
+  ctx.save();
+  ctx.globalAlpha = stil === "jungs" ? 0.46 : 0.3;
+  ctx.fillStyle = stil === "maedchen" ? "#4a1738" : "#000000";
+  ctx.beginPath();
+  ctx.ellipse(o.x + r * 0.06, o.y + r * 0.3, r * 0.82, r * 0.44, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  const g = ctx.createLinearGradient(-r * 0.8, -r * 0.85, r * 0.7, r * 0.75);
+  g.addColorStop(0, p.hell);
+  g.addColorStop(0.32, p.mitte);
+  g.addColorStop(0.72, p.dunkel);
+  g.addColorStop(1, p.tief);
+  ctx.fillStyle = g;
+  ctx.fill(pfad);
+
+  ctx.save();
+  ctx.clip(pfad);
+
+  // Helle, kantige Goldfläche oben links.
+  ctx.globalAlpha = 0.34;
+  ctx.fillStyle = p.hell;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.64, -r * 0.3);
+  ctx.lineTo(-r * 0.3, -r * 0.78);
+  ctx.lineTo(r * 0.03, -r * 0.64);
+  ctx.lineTo(r * 0.3, -r * 0.32);
+  ctx.lineTo(r * 0.02, -r * 0.08);
+  ctx.lineTo(-r * 0.34, -r * 0.12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eine zweite, kleinere Facette bricht das Licht.
+  ctx.globalAlpha = 0.2;
+  ctx.fillStyle = p.glanz;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.36, -r * 0.55);
+  ctx.lineTo(-r * 0.18, -r * 0.72);
+  ctx.lineTo(r * 0.05, -r * 0.48);
+  ctx.lineTo(-r * 0.12, -r * 0.3);
+  ctx.closePath();
+  ctx.fill();
+
+  // Dunkle Unterseite und goldbraune Mulde.
+  ctx.globalAlpha = 0.3;
+  ctx.fillStyle = p.tief;
+  ctx.beginPath();
+  ctx.moveTo(r * 0.64, -r * 0.08);
+  ctx.lineTo(r * 0.48, r * 0.44);
+  ctx.lineTo(-r * 0.02, r * 0.56);
+  ctx.lineTo(-r * 0.12, r * 0.18);
+  ctx.closePath();
+  ctx.fill();
+
+  if (r >= 12) {
+    // Zwei unregelmäßige Goldadern mit Gegenlicht.
+    ctx.globalAlpha = 0.58;
+    ctx.strokeStyle = p.kante;
+    ctx.lineWidth = Math.max(0.75, r * 0.035);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.46, -r * 0.3);
+    ctx.bezierCurveTo(-r * 0.16, -r * 0.08, r * 0.02, r * 0.26, r * 0.3, r * 0.38);
+    ctx.stroke();
+    ctx.globalAlpha = 0.34;
+    ctx.strokeStyle = p.glanz;
+    ctx.lineWidth = Math.max(0.6, r * 0.02);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.41, -r * 0.23);
+    ctx.bezierCurveTo(-r * 0.12, -r * 0.01, r * 0.07, r * 0.3, r * 0.34, r * 0.42);
+    ctx.stroke();
+  }
+
+  // Eingesprengte helle Goldkörner.
+  ctx.globalAlpha = 0.62;
+  ctx.fillStyle = p.fleck;
+  for (let i = 0; i < 3; i++) {
+    const s = o.sprenkel[i];
+    ctx.beginPath();
+    ctx.ellipse(s.x * r, s.y * r, s.r * r * 1.35, s.r * r * 0.72, i * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Zwei scharfe Glanzpunkte: das Material wirkt poliert, nicht nur gelb.
+  ctx.globalAlpha = 0.95;
+  ctx.fillStyle = p.glanz;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.3, -r * 0.45, r * 0.18, r * 0.065, -0.55, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(r * 0.2, -r * 0.54, r * 0.09, r * 0.04, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = p.kante;
+  ctx.lineWidth = Math.max(0.9, Math.min(2.2, r * 0.062));
+  ctx.stroke(pfad);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function zeichneStein(o, p) {
+  const r = o.r;
+  const pfad = o.pfadKant;
+
+  ctx.save();
+  ctx.globalAlpha = stil === "jungs" ? 0.48 : 0.3;
+  ctx.fillStyle = stil === "maedchen" ? "#4a1738" : "#000000";
+  ctx.beginPath();
+  ctx.ellipse(o.x + r * 0.08, o.y + r * 0.3, r * 0.84, r * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  const g = ctx.createLinearGradient(-r * 0.8, -r * 0.8, r * 0.7, r * 0.8);
+  g.addColorStop(0, p.hell);
+  g.addColorStop(0.36, p.mitte);
+  g.addColorStop(0.78, p.dunkel);
+  g.addColorStop(1, p.tief);
+  ctx.fillStyle = g;
+  ctx.fill(pfad);
+
+  ctx.save();
+  ctx.clip(pfad);
+
+  // Eine helle Bruchfläche oben links, eine dunkle Flanke unten rechts.
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = p.hell;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.6, -r * 0.3);
+  ctx.lineTo(-r * 0.26, -r * 0.74);
+  ctx.lineTo(r * 0.14, -r * 0.62);
+  ctx.lineTo(r * 0.4, -r * 0.2);
+  ctx.lineTo(r * 0.06, -r * 0.01);
+  ctx.lineTo(-r * 0.32, -r * 0.06);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.globalAlpha = 0.36;
+  ctx.fillStyle = p.tief;
+  ctx.beginPath();
+  ctx.moveTo(r * 0.24, -r * 0.12);
+  ctx.lineTo(r * 0.72, r * 0.06);
+  ctx.lineTo(r * 0.48, r * 0.48);
+  ctx.lineTo(r * 0.1, r * 0.45);
+  ctx.lineTo(-r * 0.08, r * 0.18);
+  ctx.closePath();
+  ctx.fill();
+
+  // Feine Gesteinskrümel, nur wenige und bewusst dezent.
+  ctx.globalAlpha = 0.24;
+  ctx.fillStyle = p.dunkel;
+  const viele = r >= 21 ? o.sprenkel.length : 4;
+  for (let i = 0; i < viele; i++) {
+    const s = o.sprenkel[i];
+    ctx.beginPath();
+    ctx.ellipse(s.x * r, s.y * r, s.r * r * 2.1, s.r * r * 1.15, i * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 0.2;
+  ctx.fillStyle = p.glanz;
+  for (let i = 3; i < Math.min(6, viele); i++) {
+    const s = o.sprenkel[i];
+    ctx.beginPath();
+    ctx.ellipse(s.x * r, s.y * r, s.r * r * 1.4, s.r * r * 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Eine feine helle Bruchkante auf der oberen Gesteinsfläche.
+  ctx.globalAlpha = 0.28;
+  ctx.strokeStyle = p.hell;
+  ctx.lineWidth = Math.max(0.6, r * 0.025);
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.58, -r * 0.3);
+  ctx.lineTo(-r * 0.26, -r * 0.72);
+  ctx.lineTo(r * 0.14, -r * 0.6);
+  ctx.lineTo(r * 0.38, -r * 0.22);
+  ctx.stroke();
+
+  if (r >= 13) {
+    // Risse: dunkle Linie mit einer schmalen hellen Kante daneben.
+    ctx.globalAlpha = 0.58;
+    ctx.strokeStyle = p.kante;
+    ctx.lineWidth = Math.max(0.65, r * 0.038);
+    ctx.beginPath();
+    o.risse[0].forEach((q, i) => (i ? ctx.lineTo(q.x * r, q.y * r) : ctx.moveTo(q.x * r, q.y * r)));
+    ctx.stroke();
+    ctx.globalAlpha = 0.25;
+    ctx.strokeStyle = p.glanz;
+    ctx.lineWidth = Math.max(0.55, r * 0.02);
+    ctx.beginPath();
+    o.risse[0].forEach((q, i) => (i ? ctx.lineTo(q.x * r + 0.8, q.y * r - 0.7) : ctx.moveTo(q.x * r + 0.8, q.y * r - 0.7)));
+    ctx.stroke();
+  }
+
+  if (stil === "jungs" && r >= 14) {
+    // Eigenständiges Buben-Detail: eine rote Erzader im kalten Gestein.
+    ctx.globalAlpha = 0.8;
+    ctx.strokeStyle = p.ader;
+    ctx.lineWidth = Math.max(0.8, r * 0.045);
+    ctx.beginPath();
+    o.risse[1].forEach((q, i) => (i ? ctx.lineTo(q.x * r, q.y * r) : ctx.moveTo(q.x * r, q.y * r)));
+    ctx.stroke();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = "#ff7078";
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+
+  // Ein einzelner, kleiner Lichtreflex oben links.
+  ctx.globalAlpha = 0.2;
+  ctx.fillStyle = p.glanz;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.28, -r * 0.4, r * 0.2, r * 0.075, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.globalAlpha = 0.92;
+  ctx.strokeStyle = p.kante;
+  ctx.lineWidth = Math.max(0.9, Math.min(2.4, r * 0.065));
+  ctx.stroke(pfad);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function zeichneVorschauFund(art, x, y, r, id) {
+  const a = ARTEN[art];
+  const o = { art, x, y, r, farbe: a.farbe, rand: a.rand, ...schmuckBauen(art, id, r) };
+  return o;
+}
+
+/* Ein Sack ist kein gelber Kreis: eine kleine Lederbeutelform mit Band,
+   Knoten und weichem Volumen. Der Wert bleibt verdeckt. */
+function zeichneSack(o, p) {
+  const r = o.r;
+  ctx.save();
+  ctx.globalAlpha = 0.3;
+  ctx.fillStyle = "#000000";
+  ctx.beginPath();
+  ctx.ellipse(o.x + r * 0.06, o.y + r * 0.34, r * 0.76, r * 0.36, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  const koerper = new Path2D();
+  koerper.moveTo(-r * 0.38, -r * 0.44);
+  koerper.bezierCurveTo(-r * 0.9, -r * 0.08, -r * 0.84, r * 0.48, -r * 0.45, r * 0.76);
+  koerper.bezierCurveTo(-r * 0.08, r * 1.0, r * 0.44, r * 0.94, r * 0.72, r * 0.5);
+  koerper.bezierCurveTo(r * 0.88, r * 0.08, r * 0.58, -r * 0.28, r * 0.38, -r * 0.44);
+  koerper.closePath();
+  const g = ctx.createLinearGradient(-r * 0.7, -r * 0.5, r * 0.65, r * 0.8);
+  g.addColorStop(0, p.hell);
+  g.addColorStop(0.35, p.mitte);
+  g.addColorStop(0.78, p.dunkel);
+  g.addColorStop(1, p.tief);
+  ctx.fillStyle = g;
+  ctx.fill(koerper);
+  ctx.save();
+  ctx.clip(koerper);
+  ctx.globalAlpha = 0.24;
+  ctx.fillStyle = p.glanz;
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.3, -r * 0.02, r * 0.2, r * 0.34, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 0.3;
+  ctx.strokeStyle = p.kante;
+  ctx.lineWidth = Math.max(0.6, r * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.18, -r * 0.32);
+  ctx.quadraticCurveTo(-r * 0.3, r * 0.12, -r * 0.12, r * 0.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(r * 0.2, -r * 0.3);
+  ctx.quadraticCurveTo(r * 0.3, r * 0.1, r * 0.18, r * 0.42);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = p.band;
+  ctx.beginPath();
+  ctx.ellipse(0, -r * 0.46, r * 0.44, r * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = p.kante;
+  ctx.lineWidth = Math.max(0.7, r * 0.025);
+  ctx.stroke();
+  ctx.fillStyle = p.band;
+  ctx.beginPath();
+  ctx.ellipse(0, -r * 0.43, r * 0.11, r * 0.16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = p.glanz;
+  ctx.font = "bold " + Math.round(r * 0.86) + "px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.globalAlpha = 0.9;
+  ctx.fillText("?", 0, r * 0.08);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = p.kante;
+  ctx.lineWidth = Math.max(0.9, Math.min(2.2, r * 0.06));
+  ctx.stroke(koerper);
+  ctx.restore();
+}
+
+function zeichneFundstueck(o) {
+  const palette = FUND_FARBEN[stil] || FUND_FARBEN.klassisch;
+  if (o.art === "diamant") zeichneEinfach(o);
+  else if (o.art === "sack") zeichneSack(o, palette.sack);
+  else if (o.art.indexOf("gold") === 0) zeichneGold(o, palette.gold);
+  else if (o.art.indexOf("stein") === 0) zeichneStein(o, palette.stein);
+  else zeichneEinfach(o);
+}
+
+function zeichne() {
+  ctx.clearRect(0, 0, W, H);
+  // Himmel oben, Erde unten – je nach Ansicht
+  const oben = obenMine();
+  const ans = ANSICHT[stil] || ANSICHT.klassisch;
+  ans.himmel(oben);
+  ans.erde(oben);
+  ans.vorn(oben);
+
+  if (!spiel) return;
+
+  // Fundstücke
+  for (const o of spiel.objekte) zeichneFundstueck(o);
+
+  // Seil und Haken
+  const spitze = hakenSpitze();
+  ctx.strokeStyle = ans.seil;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(DREH.x, DREH.y);
+  ctx.lineTo(spitze.x, spitze.y);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(spitze.x, spitze.y);
+  ctx.rotate(-spiel.winkel);
+  ctx.fillStyle = ans.haken || "#cdd3d8";
+  ctx.beginPath();
+  ctx.moveTo(0, 14);
+  ctx.lineTo(-10, -6);
+  ctx.lineTo(10, -6);
+  ctx.closePath();
+  ctx.fill();
+  if (ans.hakenRand) {
+    ctx.strokeStyle = ans.hakenRand;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Winde
+  ans.winde(oben);
+
+  // Punkte, die aufsteigen
+  ctx.textAlign = "center";
+  ctx.font = "bold 22px sans-serif";
+  for (const p of spiel.punkte) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.ttl));
+    ctx.fillStyle = "#f7e4b4";
+    ctx.fillText(p.text, p.x, p.y - (1.1 - p.ttl) * 40);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function bild(zeit) {
+  const dt = Math.min(0.05, (zeit - letzte) / 1000 || 0);
+  letzte = zeit;
+  jetzt = zeit / 1000;
+  // Pause friert den Spielfluss ein; Sonne, Wolken und Augen laufen weiter.
+  if (S.laeuft && !S.pausiert) schritt(dt);
+  if (S.startbildschirm) {
+    zeichneSzene();
+  } else {
+    zeichne();
+    aktualisiereKopf();
+  }
+  bildAus = requestAnimationFrame(bild);
+}
+
+function aktualisiereKopf() {
+  if (!spiel) return;
+  elLevel.textContent = spiel.level;
+  elGeld.textContent = spiel.geld;
+  elZiel.textContent = spiel.ziel;
+  elZeit.textContent = Math.ceil(spiel.zeit);
+}
+
+/* ---------------------------- Schirme ------------------------------ */
+function versteckeSchirme() {
+  ["schirmInfo", "schirmEnde", "schirmPause"].forEach((id) => {
+    const s = $(id);
+    if (s) s.classList.add("versteckt");
+  });
+}
+function zeigeInfo(titel, text) {
+  $("infoTitel").textContent = titel;
+  $("infoText").textContent = text;
+  $("schirmInfo").classList.remove("versteckt");
+  clearTimeout(zeigeInfo.timer);
+  zeigeInfo.timer = setTimeout(() => $("schirmInfo").classList.add("versteckt"), 1600);
+}
+function zeigeEnde(titel, text, nochmal) {
+  $("endeTitel").textContent = titel;
+  $("endeText").textContent = text;
+  $("btnNochmal").classList.toggle("versteckt", !nochmal);
+  $("schirmEnde").classList.remove("versteckt");
+}
+
+/* ---------------------------- Bedienung ---------------------------- */
+function starteSpiel(level) {
+  const lv = Math.max(1, Math.min(LEVEL.length, Math.round(Number(level) || 1)));
+  S.startLevel = lv;
+  S.laeuft = true;
+  S.pausiert = false;
+  S.startbildschirm = false;
+  S.tick = 0;
+  S.endeGemeldet = false;
+  document.body.classList.remove("zeigt-start");
+  // Erst die sichtbare Spielfläche messen, dann Objekte anlegen. Sonst
+  // entstehen sie für die alte, versteckte Größe und werden beim ersten
+  // ResizeObserver-Lauf an den Rand zusammengeschoben.
+  spiel = null;
+  passeAn();
+  spiel = neuesLevel(lv, 0);
+  versteckeSchirme();
+  zeigeInfo("Level " + spiel.level, "Ziel: " + spiel.ziel + " Geld in " + ZEIT_JE_LEVEL + " Sekunden.");
+  aktualisiereKopf();
+  letzte = performance.now();
+  zeichne();
+  return { ok: true, gestartet: true };
+}
+
+function zumStart() {
+  spiel = null;
+  S.laeuft = false;
+  S.pausiert = false;
+  S.startbildschirm = true;
+  S.tick = 0;
+  S.endeGemeldet = false;
+  clearTimeout(zeigeInfo.timer);
+  versteckeSchirme();
+  document.body.classList.add("zeigt-start");
+  elLevel.textContent = "1";
+  elGeld.textContent = "0";
+  elZiel.textContent = "—";
+  elZeit.textContent = ZEIT_JE_LEVEL;
+  wahlZeichnen();
+  zeichne();
+  zeichneSzene();
+  return { ok: true };
+}
+
+function pause() {
+  if (!S.laeuft) return { ok: false, fehler: "spiel-laeuft-nicht" };
+  if (S.pausiert) return { ok: true, pausiert: true };
+  S.pausiert = true;
+  $("schirmPause").classList.remove("versteckt");
+  ereignis("goldminer:pausiert", { tick: S.tick });
+  return { ok: true, pausiert: true };
+}
+
+function weiter() {
+  if (!S.laeuft) return { ok: false, fehler: "spiel-laeuft-nicht" };
+  if (!S.pausiert) return { ok: true, pausiert: false };
+  S.pausiert = false;
+  $("schirmPause").classList.add("versteckt");
+  letzte = performance.now();   // kein Zeitsprung nach der Pause
+  ereignis("goldminer:weiter", { tick: S.tick });
+  return { ok: true, pausiert: false };
+}
+
+/* ---------------------------- Ansicht ------------------------------ */
+function stilLesen() {
+  try {
+    const roh = localStorage.getItem(STIL_SCHLUESSEL);
+    return WELTEN.indexOf(roh) >= 0 ? roh : "";
+  } catch (e) { return ""; }
+}
+
+function stilMerken(wert) {
+  try { localStorage.setItem(STIL_SCHLUESSEL, wert); } catch (e) { /* egal */ }
+}
+
+/* Im Connector-Rahmen gehört die Wahl dem Spieler: sie steht im Elterndokument
+   (TGStil bzw. data-stil) und wird hier nur übernommen. */
+function stilAusUmgebung() {
+  if (window.parent === window) return "";
+  try {
+    const p = window.parent;
+    if (p.TGStil && typeof p.TGStil.lokal === "function") {
+      const wert = p.TGStil.lokal({ klassisch: "normal", maedchen: "maedchen", buben: "buben" });
+      if (WELTEN.indexOf(wert) >= 0) return wert;
+    }
+    const attr = p.document && p.document.documentElement.getAttribute("data-stil");
+    if (attr === "klassisch") return "normal";
+    if (WELTEN.indexOf(attr) >= 0) return attr;
+  } catch (e) { /* fremder Rahmen: dann ohne */ }
+  return "";
+}
+
+function stilAusTGStil() {
+  try {
+    if (typeof TGStil === "undefined" || typeof TGStil.lokal !== "function") return "";
+    const wert = TGStil.lokal({ klassisch: "normal", maedchen: "maedchen", buben: "buben" });
+    return WELTEN.indexOf(wert) >= 0 ? wert : "";
+  } catch (e) { return ""; }
+}
+
+function stilAnwenden(neu, merken) {
+  welt = WELTEN.indexOf(neu) >= 0 ? neu : "normal";
+  stil = WELT_ZU_STIL[welt];
+  document.body.dataset.stil = stil;
+  document.documentElement.setAttribute("data-stil", stil);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute("content",
+      welt === "maedchen" ? "#eb7bc0" : welt === "buben" ? "#0a0a0b" : "#1a1209");
+  }
+  wahlZeichnen();
+  zeichne();
+  zeichneSzene();
+  if (merken) stilMerken(welt);
+  return welt;
+}
+
+function wahlZeichnen() {
+  const reihe = $("stilKnoepfe");
+  if (reihe) {
+    [].forEach.call(reihe.children, (b) => {
+      b.setAttribute("aria-pressed", b.dataset.stil === welt ? "true" : "false");
+    });
+  }
+  const block = $("stilBlock");
+  if (block) block.hidden = weltVorgabe;
+}
+
+/* Vorschau auf dem Startbildschirm: dieselben Ansichtsfunktionen wie im Feld,
+   nur in eine kleine Leinwand gezeichnet. Regeln und Fundstücke bleiben außen vor. */
+function zeichneSzene() {
+  const c = $("startSzene");
+  if (!c || !S.startbildschirm) return;
+  const box = c.getBoundingClientRect();
+  if (box.width < 40 || box.height < 20) return;
+  const pr = Math.min(2, window.devicePixelRatio || 1);
+  const bw = Math.round(box.width), bh = Math.round(box.height);
+  if (c.width !== Math.round(bw * pr) || c.height !== Math.round(bh * pr)) {
+    c.width = Math.round(bw * pr);
+    c.height = Math.round(bh * pr);
+  }
+  const echt = ctx, eW = W, eH = H, eD = DREH;
+  ctx = c.getContext("2d");
+  ctx.setTransform(pr, 0, 0, pr, 0, 0);
+  W = bw; H = bh;
+  DREH = { x: W / 2, y: Math.round(obenMine() * 0.64) };
+  ctx.clearRect(0, 0, W, H);
+  const oben = obenMine();
+  const ans = ANSICHT[stil] || ANSICHT.klassisch;
+  ans.himmel(oben);
+  ans.erde(oben);
+  ans.vorn(oben);
+  ans.winde(oben);
+  // Ein paar echte Fundstücke zeigen schon auf dem Startbildschirm die
+  // überarbeiteten Gold- und Gesteinsformen. Einmal je Größe gebaut, nicht
+  // in jedem Bild neu – die Formen und Pfade bleiben unverändert.
+  const groesse = bw + "x" + bh;
+  if (vorschauGroesse !== groesse) {
+    vorschauGroesse = groesse;
+    const basis = Math.max(11, Math.min(19, W * 0.055));
+    vorschauFunde = [
+      zeichneVorschauFund("goldG", W * 0.27, H * 0.7, basis * 1.1, 31),
+      zeichneVorschauFund("steinG", W * 0.7, H * 0.66, basis * 1.02, 32),
+      zeichneVorschauFund("goldM", W * 0.48, H * 0.82, basis * 0.82, 33),
+      zeichneVorschauFund("goldS", W * 0.82, H * 0.86, basis * 0.66, 34),
+      zeichneVorschauFund("steinS", W * 0.56, H * 0.58, basis * 0.64, 35)
+    ];
+  }
+  for (const o of vorschauFunde) zeichneFundstueck(o);
+  ctx = echt; W = eW; H = eH; DREH = eD;
+}
+
+/* ---------------------------- Schnittstelle 2.0 -------------------- */
+const FELDER_ERLAUBT = ["stil", "level"];
+
+function istObjekt(wert) {
+  return wert !== null && typeof wert === "object" && !Array.isArray(wert);
+}
+
+function start(konfiguration) {
+  let k = konfiguration;
+  if (k === undefined || k === null) k = {};
+  if (!istObjekt(k)) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
+
+  const schluessel = Object.keys(k);
+  for (let i = 0; i < schluessel.length; i++) {
+    if (FELDER_ERLAUBT.indexOf(schluessel[i]) < 0) {
+      return { ok: false, fehler: "unbekanntes-feld", feld: schluessel[i] };
+    }
+  }
+
+  let neuerStil = welt;
+  if (Object.prototype.hasOwnProperty.call(k, "stil")) {
+    if (typeof k.stil !== "string") return { ok: false, fehler: "unbekanntes-feld", feld: "stil" };
+    neuerStil = WELTEN.indexOf(k.stil) >= 0 ? k.stil : "normal";
+  }
+
+  let level = S.startLevel;
+  if (Object.prototype.hasOwnProperty.call(k, "level")) {
+    if (typeof k.level !== "number" || !isFinite(k.level) || Math.floor(k.level) !== k.level ||
+        k.level < 1 || k.level > LEVEL.length) {
+      return { ok: false, fehler: "level-muss-1-bis-" + LEVEL.length + "-sein" };
+    }
+    level = k.level;
+  }
+
+  /* Eine Konfiguration mit ausschließlich "stil" stellt nur die Welt ein – so
+     übergibt der Connector die Wahl beim Öffnen und beim Wechsel, ohne eine
+     laufende Partie neu zu beginnen. */
+  if (schluessel.length === 1 && schluessel[0] === "stil") {
+    weltVorgabe = true;
+    stilAnwenden(neuerStil, false);
+    return {
+      ok: true, gestartet: false, stil: welt, level: S.startLevel,
+      levelAnzahl: LEVEL.length, laeuft: S.laeuft
+    };
+  }
+
+  if (S.laeuft) return { ok: false, fehler: "spiel-laeuft" };
+
+  if (Object.prototype.hasOwnProperty.call(k, "stil")) weltVorgabe = true;
+  stilAnwenden(neuerStil, false);
+  starteSpiel(level);
+
+  return {
+    ok: true, gestartet: true, stil: welt, level: spiel.level,
+    levelAnzahl: LEVEL.length, punkte: spiel.geld, tick: S.tick
+  };
+}
+
+function einstellungen() {
+  return {
+    stil: welt,
+    stile: WELTEN.slice(),
+    stilWahl: !weltVorgabe,
+    level: S.startLevel,
+    levelAnzahl: LEVEL.length,
+    stufen: []
+  };
+}
+
+function zustand() {
+  return {
+    laeuft: S.laeuft,
+    pausiert: S.pausiert,
+    tick: S.tick,
+    richtung: { x: 0, y: 0 },
+    level: spiel ? spiel.level : S.startLevel,
+    punkte: spiel ? spiel.geld : 0,
+    extras: spiel ? spiel.objekte.map((o) => ({ x: Math.round(o.x), y: Math.round(o.y), type: o.art })) : [],
+    startbildschirm: S.startbildschirm,
+    stil: welt,
+    stilWahl: !weltVorgabe,
+    levelAnzahl: LEVEL.length,
+    ziel: spiel ? spiel.ziel : 0,
+    zeit: spiel ? Math.max(0, Math.round(spiel.zeit * 10) / 10) : ZEIT_JE_LEVEL,
+    phase: spiel ? spiel.zustand : "start",
+    zieht: spiel && spiel.zieht ? spiel.zieht.art : ""
+  };
+}
+
+function aktion(name, daten) {
+  if (typeof name !== "string") return { ok: false, fehler: "unbekannte-aktion" };
+  if (daten !== undefined && daten !== null && !istObjekt(daten)) {
+    return { ok: false, fehler: "daten-muessen-objekt-sein" };
+  }
+  switch (name) {
+    case "werfen":
+      return auswerfen() ? { ok: true, tick: S.tick } : { ok: false, fehler: "aktion-nicht-erlaubt" };
+    case "start":
+      return start({});
+    case "pause":
+      return pause();
+    case "weiter":
+      return weiter();
+    case "neu":
+      if (!S.laeuft) return { ok: false, fehler: "spiel-laeuft-nicht" };
+      return starteSpiel(S.startLevel);
+    default:
+      return { ok: false, fehler: "unbekannte-aktion" };
+  }
+}
+
+/* ---------------------------- Anschlüsse --------------------------- */
+$("levelGesamt").textContent = LEVEL.length;
+
+$("knopfStarten").addEventListener("click", () => start({}));
+$("btnNochmal").addEventListener("click", () => starteSpiel(S.startLevel));
+$("btnZumStartEnde").addEventListener("click", () => zumStart());
+$("knopfWeiter").addEventListener("click", () => weiter());
+$("knopfPauseStart").addEventListener("click", () => zumStart());
+$("btnGraben").addEventListener("click", () => auswerfen());
+$("btnPause").addEventListener("click", () => { if (S.pausiert) weiter(); else pause(); });
+$("btnNeu").addEventListener("click", () => starteSpiel(S.startLevel));
+$("btnStart").addEventListener("click", () => zumStart());
+
+[].forEach.call($("stilKnoepfe").children, (b) => {
+  b.addEventListener("click", () => {
+    const w = b.dataset.stil;
+    if (WELTEN.indexOf(w) < 0) return;
+    stilAnwenden(w, true);   // eigene Wahl: für den nächsten direkten Start merken
+  });
+});
+
+canvas.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  auswerfen();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const ziel = e.target;
+  const bedien = ziel && (
+    ziel.tagName === "BUTTON" || ziel.tagName === "SELECT" || ziel.tagName === "INPUT" ||
+    ziel.tagName === "TEXTAREA" || ziel.tagName === "A" || ziel.isContentEditable
+  );
+
+  if (e.key === "p" || e.key === "P") {
+    if (S.startbildschirm) return;
+    e.preventDefault();
+    if (S.pausiert) weiter(); else pause();
+    return;
+  }
+  if (e.key === "Escape") {
+    if (window.TGSpiel && TGSpiel.vollbild.ist()) return;   // Vollbild zuerst
+    if (S.pausiert) { e.preventDefault(); weiter(); }
+    return;
+  }
+  if (e.code === "Space" || e.code === "ArrowDown" || e.code === "Enter") {
+    if (bedien) return;                       // Knopf löst selbst aus
+    if (S.startbildschirm || S.pausiert) return;
+    if (!spiel || spiel.zustand !== "schwingt") return;
+    e.preventDefault();
+    auswerfen();
+  }
+});
+
+if (window.TGSpiel && TGSpiel.vollbild) {
+  TGSpiel.vollbild.knopf($("knopfVollbild"), { textAn: "Vollbild aus", textAus: "Vollbild" });
+  TGSpiel.vollbild.beiWechsel(() => { passeAn(); });
+}
+
+/* ---------------------------- Anlauf ------------------------------- */
+const aussen = stilAusUmgebung();
+const gemerkt = stilLesen();
+if (aussen) {
+  weltVorgabe = true;
+  stilAnwenden(aussen, false);
+} else if (gemerkt) {
+  stilAnwenden(gemerkt, false);
+} else {
+  stilAnwenden(stilAusTGStil() || "normal", false);
+}
+
+if (!weltVorgabe && typeof TGStil !== "undefined" && typeof TGStil.beiWechsel === "function") {
+  TGStil.beiWechsel(() => { if (!weltVorgabe) stilAnwenden(stilAusTGStil() || welt, false); });
+}
+
+passeAn();
+zeichneSzene();
+bildAus = requestAnimationFrame(bild);
+
+const schnittstelle = {
+  version: VERSION,
+  bereit: true,
+  whenReady: () => Promise.resolve({ ok: true, version: VERSION }),
+  start: start,
+  einstellungen: einstellungen,
+  zustand: zustand,
+  startbildschirm: zumStart,
+  stop: zumStart,
+  pause: pause,
+  resume: weiter,
+  aktion: aktion
+};
+if (Object.freeze) Object.freeze(schnittstelle);
+window.GoldMiner = schnittstelle;
+
+setTimeout(() => ereignis("goldminer:bereit", { version: VERSION }), 0);
+})();
+</script>
+<style>
+/* Klassisch: Start- und Hauptknöpfe aus Goldmetall. */
+html[data-stil="normal"] .primary, html[data-stil="normal"] .startknopf, html[data-stil="normal"] .start-knopf, html[data-stil="normal"] .aktion.haupt, html[data-stil="normal"] .knopf.gold, html[data-stil="normal"] .blattKnopf .primary, html[data-stil="normal"] .start .haupt, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startknopf, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .aktion.haupt, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .knopf.gold, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .blattKnopf .primary, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start .haupt {
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);border-color:#e6c45c;color:#382407;
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;text-shadow:0 1px 0 #fff6d566;
+}
+html[data-stil="normal"] .primary:hover, html[data-stil="normal"] .startknopf:hover, html[data-stil="normal"] .start-knopf:hover, html[data-stil="normal"] .aktion.haupt:hover, html[data-stil="normal"] .knopf.gold:hover, html[data-stil="normal"] .blattKnopf .primary:hover, html[data-stil="normal"] .start .haupt:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startknopf:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .aktion.haupt:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .knopf.gold:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .blattKnopf .primary:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start .haupt:hover {
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
+}
+html[data-stil="normal"] .primary:active, html[data-stil="normal"] .startknopf:active, html[data-stil="normal"] .start-knopf:active, html[data-stil="normal"] .aktion.haupt:active, html[data-stil="normal"] .knopf.gold:active, html[data-stil="normal"] .blattKnopf .primary:active, html[data-stil="normal"] .start .haupt:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startknopf:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .aktion.haupt:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .knopf.gold:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .blattKnopf .primary:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start .haupt:active {
+  filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
+}
+</style>
+</body>
+</html>

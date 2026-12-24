@@ -140,9 +140,9 @@
     var css = document.createElement("style");
     css.id = "tg-stil-css";
     css.textContent =
-      ".tg-stil{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:inherit}" +
+      ".tg-stil{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--tg-knopf-klein, 13.5px);color:inherit}" +
       ".tg-stil .tg-titel{opacity:.75;letter-spacing:.04em;margin-right:2px}" +
-      ".tg-stil button{font:inherit;font-size:12.5px;line-height:1.2;padding:5px 11px;border-radius:999px;" +
+      ".tg-stil button{font:inherit;font-size:var(--tg-knopf-klein, 13.5px);line-height:1.2;padding:5px 11px;border-radius:999px;" +
       "cursor:pointer;border:1px solid currentColor;background:transparent;color:inherit;opacity:.7}" +
       ".tg-stil button:hover,.tg-stil button:focus-visible{opacity:1}" +
       ".tg-stil button.aktiv{opacity:1;font-weight:700;border-color:transparent;background:#e8cd8e;color:#0b241d}" +
@@ -162,15 +162,15 @@
       ".tg-start-stil{display:flex;flex-direction:column;gap:7px;box-sizing:border-box;" +
       "width:100%;max-width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(128,128,128,.48);" +
       "border-radius:12px;background:rgba(127,127,127,.10);color:inherit;text-align:left;" +
-      "font-family:inherit;font-size:13px;line-height:1.2;flex:none}" +
+      "font-family:inherit;font-size:var(--tg-knopf-klein, 13.5px);line-height:1.2;flex:none}" +
       ".tg-start-stil[data-tg-start-schmal]{max-width:420px;margin-left:auto;margin-right:auto}" +
-      ".tg-start-stil__titel{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;" +
+      ".tg-start-stil__titel{display:block;font-size:var(--tg-marke, 12px);font-weight:700;letter-spacing:.12em;" +
       "text-transform:uppercase;opacity:.82;margin:0}" +
       ".tg-start-stil__knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}" +
       ".tg-start-stil__knoepfe button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;" +
       "justify-content:center;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 6px;" +
       "border-radius:9px;border:1px solid rgba(128,128,128,.55);background:rgba(127,127,127,.14);" +
-      "color:inherit;font:inherit;font-size:13px;font-weight:600;line-height:1.15;letter-spacing:normal;" +
+      "color:inherit;font:inherit;font-size:var(--tg-knopf-klein, 13.5px);font-weight:600;line-height:1.15;letter-spacing:normal;" +
       "text-align:center;text-transform:none;white-space:normal;cursor:pointer;box-shadow:none;" +
       "text-shadow:none;transform:none;filter:none;transition:background .15s,border-color .15s,transform .08s}" +
       ".tg-start-stil__knoepfe button:hover{background:rgba(127,127,127,.24);border-color:rgba(128,128,128,.85);transform:none}" +
@@ -183,7 +183,7 @@
       ".tg-start-stil__knoepfe button[data-stil=\"buben\"][aria-pressed=\"true\"]{" +
       "border-color:#e0242f;background:#e0242f;color:#ffffff}" +
       "@media (max-width:420px){.tg-start-stil{padding:9px 10px;gap:6px}" +
-      ".tg-start-stil__titel{font-size:10px}.tg-start-stil__knoepfe button{font-size:12.5px;padding:8px 4px}}";
+      ".tg-start-stil__titel{font-size:var(--tg-marke, 11px)}.tg-start-stil__knoepfe button{font-size:var(--tg-knopf-klein, 12px);padding:8px 4px}}";
     document.head.appendChild(css);
   }
 

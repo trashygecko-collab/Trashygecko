@@ -1,7 +1,7 @@
 package main
 
 // Prüft die Go-Reste der Wertung gegen den gemeinsamen Prüfvektor
-// (../brettspiele/shipcrew/shipcrew-vektor.json). Die Regel steht in
+// (../wuerfelspiele/shipcrew/shipcrew-vektor.json). Die Regel steht in
 // shipcrew-regeln.js; hier steht nur die Ausnahme für den dritten Wurf und
 // den Bot.
 
@@ -23,7 +23,7 @@ type scVektorDatei struct {
 	Faelle  []scVektorFall `json:"faelle"`
 }
 
-const scVektorPfad = "../brettspiele/shipcrew/shipcrew-vektor.json"
+const scVektorPfad = "../wuerfelspiele/shipcrew/shipcrew-vektor.json"
 
 func TestShipCrewVektorStimmt(t *testing.T) {
 	roh, err := os.ReadFile(scVektorPfad)

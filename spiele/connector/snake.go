@@ -13,7 +13,7 @@ import (
 // ein Apfel, und der Server rechnet jeden Schritt. Wer den Rand, sich selbst
 // oder die andere Schlange berührt, verliert die Runde; drei Rundensiege
 // gewinnen das Match. Feld und Start wie in der lokalen Fassung
-// (spiele/snake/snake.html): 21 × 23 Kacheln, Kopf bei (5,11) nach rechts,
+// (spiele/arcade/snake/snake.html): 21 × 23 Kacheln, Kopf bei (5,11) nach rechts,
 // Richtungswechsel höchstens drei auf Vorrat, Umkehren verboten.
 
 const (

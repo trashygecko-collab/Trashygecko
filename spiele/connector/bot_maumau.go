@@ -32,13 +32,18 @@ func maumauBotSitz(g *MauMauGame) int {
 }
 
 // maumauBotAmZug sagt, ob der Bot selbst etwas tun muss: MAU rufen, eine
-// Wunschfarbe wählen oder legen/ziehen/behalten.
+// Wunschfarbe wählen oder legen/ziehen/behalten. Solange ein anderer Spieler
+// sein MAU noch nicht gesagt hat, wartet der Bot – er darf die Ansage nicht
+// durch einen sofortigen Zug unmöglich machen.
 func maumauBotAmZug(g *MauMauGame, sitz int) bool {
 	if g == nil || g.Status != "active" || sitz < 0 {
 		return false
 	}
 	if g.PendingMau == sitz {
 		return true
+	}
+	if g.PendingMau >= 0 {
+		return false
 	}
 	if g.Current != sitz {
 		return false
@@ -48,13 +53,14 @@ func maumauBotAmZug(g *MauMauGame, sitz int) bool {
 
 // maumauBotErwischenFaellig sagt, ob der Bot jetzt über ein vergessenes MAU
 // des Menschen entscheiden sollte. Entschieden wird pro Frist genau einmal
-// (BotCatchUm), damit nicht jeder Abruf neu würfelt; die Frist bleibt lang
-// genug, dass der Mensch sein MAU noch rechtzeitig rufen kann.
+// (BotCatchUm), damit nicht jeder Abruf neu würfelt. Der Bot greift erst in
+// den letzten vier Sekunden der zehnsekündigen Frist ein – so bleiben dem
+// Spieler mindestens sechs Sekunden für die Ansage.
 func maumauBotErwischenFaellig(g *MauMauGame, sitz int, jetzt time.Time) bool {
 	if g.PendingMau < 0 || g.PendingMau == sitz || g.MauUntil.IsZero() {
 		return false
 	}
-	if jetzt.Before(g.MauUntil.Add(-6 * time.Second)) {
+	if jetzt.Before(g.MauUntil.Add(-4 * time.Second)) {
 		return false
 	}
 	return !g.BotCatchUm.Equal(g.MauUntil)
@@ -90,6 +96,10 @@ func maumauBotSchritt(g *MauMauGame, sitz int, jetzt time.Time) bool {
 	}
 	if maumauBotErwischen(g, sitz, jetzt) {
 		return true
+	}
+	if g.PendingMau >= 0 {
+		// Ein anderer Spieler muss erst sein MAU sagen (oder die Frist läuft ab).
+		return false
 	}
 	if g.Phase == "chooseSuit" {
 		if g.Current != sitz {
@@ -170,13 +180,17 @@ func maumauBotKarte(g *MauMauGame, sitz int) int {
 		}
 	}
 
+	// Ohne Sonderaktionen ist die 7 eine normale Zahlkarte.
+	sonder7 := g.variante() != maumauVarianteOhneSonder
 	best, bestWert := kandidaten[0], -1<<30
 	for _, i := range kandidaten {
 		k := hand[i]
 		wert := 5 // Zahl: legt die Farbe weiter, ohne Sondervorteil
 		switch k.Value {
 		case "7":
-			wert = 10
+			if sonder7 {
+				wert = 10
+			}
 		case "8":
 			wert = 8
 		case "B":
@@ -188,7 +202,9 @@ func maumauBotKarte(g *MauMauGame, sitz int) int {
 			// Wer nur noch zwei Karten hat, soll aussetzen oder ziehen.
 			switch k.Value {
 			case "7":
-				wert += 6
+				if sonder7 {
+					wert += 6
+				}
 			case "8":
 				wert += 5
 			}

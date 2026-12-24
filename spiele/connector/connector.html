@@ -1016,6 +1016,96 @@ html[data-stil="klassisch"] .game-player.gewaehlt{
   0 2px 10px var(--c-schatten-mittel);
 }
 html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:var(--c-knopf-hover)}
+/* --- Tablet: Hochformat 701-1024 px und Querformat mit Touch -------------
+   Auf einem 10-Zoll-Tablet (etwa 800 x 1280 CSS-Pixel) lagen viele Texte,
+   Karten und Knoepfe zwischen Handy- und Desktop-Mass (11 bis 13 px Schrift,
+   25 bis 32 px hoch). Hier wachsen Schrift, Abstaende und Tippflaechen.
+   Smartphone (bis 700 px) und PC mit Maus behalten ihre bisherigen Werte. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+ body{font-size:17px}
+ h1{font-size:clamp(26px,3.6vw,34px);padding-right:0}
+ h2{font-size:23px}
+ input,select{font-size:17px}
+ button{font-size:17px}
+ .chat-send-row button{font-size:17px;min-height:44px}
+ .sende-ausgang{font-size:14px}
+ .sende-kopf button,.sende-fehler button{font-size:14px;padding:4px 10px}
+ .msg small{font-size:13px}
+ .msg-system{font-size:15px}
+ .room-code{font-size:24px}
+ .room-meta{font-size:15px}
+ #roomstatus{font-size:14px}
+ #verbindung{font-size:13.5px;padding:7px 10px}
+ #verbindungDetail{font-size:15px}
+ #zurueckInsSpiel{font-size:13.5px;padding:6px 12px}
+ details summary{font-size:22px}
+ details summary::after{font-size:16px}
+ .smiley-kopf input{font-size:16px}
+ .smiley-tab{font-size:14px}
+ .smiley-zu{width:36px;min-width:36px;font-size:18px}
+ .smiley-hinweis{font-size:14px}
+ .smiley-anhang{font-size:14px}
+ .smiley-anhang button{font-size:15px}
+ button.mini{font-size:15px;padding:9px 13px;min-height:40px}
+ #fullscreenBtn{font-size:15px;padding:11px 15px}
+ .game-invite{font-size:16px}
+ .game-invite-actions button{font-size:15px;padding:11px 12px}
+ .open-game{font-size:16px;padding:12px 12px}
+ .runde-knoepfe .los,.runde-knoepfe .sekundaer{font-size:16px;padding:12px 14px}
+ .tone-head{font-size:17px}
+ .tone-btn{font-size:16px}
+ .tone-fehler{font-size:14.5px}
+ .mute-popover{font-size:15px}
+ .modus-btn{font-size:17px}
+ .zr-einladungen p{font-size:15px}
+ .zr-privat{font-size:15px;padding:12px 14px}
+ .zr-spieler-liste{font-size:16px}
+ .zr-knopf{font-size:15px;padding:10px 13px;min-height:42px}
+ .zr-hinweis{font-size:14.5px}
+ .zr-partie button{font-size:15px;padding:9px 12px;min-height:42px}
+ .runde-info{font-size:15px}
+ .runde-angebot small{font-size:14px}
+ .angebot-ende{font-size:13px}
+ .multi-titel{font-size:14px}
+ .name-tipp{font-size:13px}
+ .stil-zeile small{font-size:13px}
+ .solo-gruppe h3{font-size:14px}
+ .solo-link{font-size:17.5px;min-height:54px;padding:11px 10px}
+ .solo-hinweis{font-size:15px}
+ #addressbox summary{font-size:14px}
+ #addressbox summary::after{font-size:13px}
+ .solo-pch{font-size:15px}
+ .ueber-chip{font-size:15px;padding:8px 13px;min-height:40px}
+ .ueber-hauptchip{font-size:16px;padding:9px 16px}
+ .ueber-unter::before{font-size:13px}
+ .ueber-unterchip{font-size:14.5px;padding:7px 12px}
+ .ueber-hl-bild{height:64px}
+ .ueber-hl-text b{font-size:14px}
+ .ueber-kat{font-size:17px;padding:11px 13px}
+ .ueber-kat h4{font-size:17px}
+ .ueber-kat small{font-size:13.5px}
+ .ueber-pfeil{font-size:13px}
+ .ueber-vorschau{font-size:14.5px}
+ .ueber-gitter{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+ .ueber-leer{font-size:15px}
+ .u-karte{padding:11px 12px;gap:6px}
+ .u-name{font-size:15.5px;line-height:1.25}
+ .u-text{font-size:13.5px;line-height:1.4}
+ .u-knopf{font-size:14.5px;padding:9px 10px;min-height:40px}
+ #einstellungen>summary{font-size:14px;padding:9px 13px}
+ #rechtsTitel{font-size:19px}
+ #zurueckUebersicht{font-size:16px;padding:9px 14px;min-height:40px}
+ #spielTon,#spielVoll,#spielZu{width:42px;height:38px;font-size:18px}
+ #losKnopf{font-size:15px;height:38px;padding:0 14px}
+ .mp-hinweis{font-size:15px}
+ .mp-hinweis[data-quelle="server"]{font-size:13.5px}
+ .mp-hinweis-zeile button{font-size:14px;padding:8px 13px}
+}
+/* Im Hochformat ist der Chat oben nicht so hoch: mehr Platz fuer die Spiele. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait) {
+ #chatbox{height:34dvh;min-height:220px}
+}
 </style>
 <link rel="stylesheet" href="/spiele/design.css">
 <link rel="stylesheet" href="/spiele/schrift.css">
@@ -1041,6 +1131,19 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 .sv-senden:disabled{opacity:.45;cursor:not-allowed}
 .sv-abbruch{padding:11px;border-radius:10px;border:1px solid var(--c-rahmen,#2c5a49);background:transparent;color:var(--c-text,#f6edda);font:inherit;cursor:pointer}
 @media(max-width:480px){.sv-panel{padding:13px;border-radius:13px}.sv-wahl{flex:1 1 auto}}
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+ .sv-panel h2{font-size:23px}
+ .sv-unter{font-size:15px}
+ .sv-block legend,.sv-label{font-size:15px}
+ .sv-wahl{font-size:16px;min-height:46px;padding:11px 14px}
+ .sv-panel select,.sv-panel input[type=number]{font-size:17px;min-height:46px}
+ .sv-spieler-zeile{font-size:16px;min-height:46px}
+ .sv-hinweis{font-size:14.5px}
+ .sv-fehler{font-size:15px}
+ .sv-senden{font-size:17px;min-height:50px}
+ .sv-abbruch{font-size:16px;min-height:46px}
+}
 </style>
 </head>
 <body class="connector-seite">
@@ -1761,7 +1864,7 @@ function zentralePartienZeichnen(){
     const auf=document.createElement("button");
     auf.type="button";
     auf.textContent="Zum Spiel";
-    auf.onclick=()=>openGame(e.def.path, null, "online");
+    auf.onclick=()=>{ if(e.def.id==="malen")openMalen(); else openGame(e.def.path, null, "online"); };
     const zu=document.createElement("button");
     zu.type="button";
     zu.className="zr-zu";
@@ -2840,6 +2943,8 @@ let currentPongGame=null;
 let currentGeckoVolleyGame=null;
 let currentGeckoRebornGame=null;
 let currentGeckoRunnerGame=null;
+let currentGeckoWarsGame=null;
+let currentC64Game=null;
 let currentTronGame=null;
 let currentBombermanGame=null;
 let currentBubbleGame=null;
@@ -2890,6 +2995,7 @@ function baueSpiele(liste){
   id: g.id,
   name: g.name,
   path: g.pfad,
+  fensterApi: g.fensterApi || "",
   api: g.api ? "/api/" + g.api : "",
   kat: g.kat || "weitere",
   min: g.min || 2,
@@ -3013,12 +3119,55 @@ function openGame(path, art, modus){
  spielOeffnen(spielAnzeigename(path),spielAdresse(path, art, wunsch),{mehrspieler:true,gameId:def?def.id:"",pfad:path,modus:wunsch,art:art||""});
 }
 
+// Prüft nur, ob der gemeinsame Zeichenraum gerade offen ist. Der Ruf legt
+// nichts an: Es zählt allein das vorhandene Malbrett auf dem Server.
+async function malenAktivAmServer(){
+ if(!activeRoom||!sessionID)return false;
+ try{
+  const r=await fetch("/api/malen?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  return !!r&&r.ok;
+ }catch(e){ return false; }
+}
+
+let malenOeffnetLaeuft=false;
 // Gemeinsame Malfläche: am PC im rechten Rahmen, sonst im eigenen Tab.
-function openMalen(){
- if(!activeRoom||!sessionID)return;
- // Raum, Kennung und Name stehen schon im Connector. Das Spiel bekommt sie
- // über die Spiel-API; in der Adresse steht bewusst nichts davon.
- spielOeffnen("Malen","/spiele/malen/malen.html?v=2",{mehrspieler:true,gameId:"malen",pfad:"/spiele/malen/malen.html"});
+// Ohne erstellen=true wird nur ein bereits offener Zeichenraum geöffnet –
+// kein stilles Neuanlegen. Ist Malen schon sichtbar, wird der Rahmen nicht
+// neu geladen und kein zweiter Ablauf gestartet.
+async function openMalen(erstellen){
+ if(!activeRoom||!sessionID)return false;
+ const rahmen=document.getElementById("spielRahmen");
+ const src=rahmen?(rahmen.getAttribute("src")||""):"";
+ if(typeof framePartie!=="undefined"&&framePartie&&framePartie.gameId==="malen"&&
+    document.body.classList.contains("spiel-offen")&&src.indexOf("/spiele/werkzeuge/malen/")!==-1)return true;
+ if(malenOeffnetLaeuft)return false;
+ malenOeffnetLaeuft=true;
+ try{
+  if(erstellen){
+   const r=await fetch("/api/malen?room="+encodeURIComponent(activeRoom)+"&action=join&id="+encodeURIComponent(sessionID),{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({id:sessionID})
+   });
+   if(!r.ok){
+    let text="";
+    try{ text=(await r.text()).trim(); }catch(e){}
+    meldung(text||"Malen konnte nicht geöffnet werden.");
+    return false;
+   }
+  }else if(!(await malenAktivAmServer())){
+   meldung("Kein Malen-Zeichenraum geöffnet.");
+   return false;
+  }
+  // Raum, Kennung und Name stehen schon im Connector. Das Spiel bekommt sie
+  // über die Spiel-API; in der Adresse steht bewusst nichts davon.
+  await spielOeffnen("Malen","/spiele/werkzeuge/malen/malen.html?v=2",{mehrspieler:true,gameId:"malen",pfad:"/spiele/werkzeuge/malen/malen.html"});
+  return true;
+ }catch(e){
+  meldung("Malen konnte nicht geöffnet werden.");
+  return false;
+ }finally{
+  malenOeffnetLaeuft=false;
+ }
 }
 
 async function gameApiAction(gameId, action, data={}){
@@ -3056,7 +3205,7 @@ const SPIEL_ABFRAGEN={
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(),
- schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, geckowars:refreshGeckoWars, c64:refreshC64, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), canasta:()=>BRUECKE_CANASTA.refresh(), bridge:()=>BRUECKE_BRIDGE.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), binokel:()=>BRUECKE_BINOKEL.refresh(), cabo:()=>BRUECKE_CABO.refresh(), gaigel:()=>BRUECKE_GAIGEL.refresh(), skat:()=>BRUECKE_SKAT.refresh(), schafkopf:()=>BRUECKE_SCHAFKOPF.refresh(), doppelkopf:()=>BRUECKE_DOPPELKOPF.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(), sos:()=>BRUECKE_SOS.refresh(),
@@ -3131,6 +3280,8 @@ function gameStateFor(gameId){
  if(gameId==="schiffe")return currentSchiffeGame;
  if(gameId==="pong")return currentPongGame;
  if(gameId==="geckovolley")return currentGeckoVolleyGame;
+ if(gameId==="geckowars")return currentGeckoWarsGame;
+ if(gameId==="c64")return currentC64Game;
  if(gameId==="tron")return currentTronGame;
  if(gameId==="bomberman")return currentBombermanGame;
  if(gameId==="bubble")return currentBubbleGame;
@@ -3479,6 +3630,92 @@ async function refreshGeckoReborn(players){
  if(game.status==="ergebnis"){
   tttStatus("Gecko Reborn beendet – zurück ins Lager.","geckoreborn");
   if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("geckoreborn"),null,"online"));
+ }
+}
+
+// Gecko Wars: Der Host rechnet die Partie, der Server trägt nur Tisch und
+// Stand. Die Online-Steuerung im Spiel (online.js) schickt Snapshot und
+// Eingabe; hier läuft nur die Anzeige des Raums.
+async function refreshGeckoWars(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/geckowars?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentGeckoWarsGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Gecko Wars: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."));
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("geckowars"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("geckowars","join")){
+     openGame(gamePath("geckowars"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  const stand=game.snapshot||null;
+  const runde=stand&&stand.turn&&stand.turn.round?Number(stand.turn.round):0;
+  tttStatus("Gecko Wars läuft – "+namen+(runde>0?" · Runde "+runde:"")+".","geckowars");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("geckowars"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  const stand=game.snapshot||null;
+  const ende=stand&&stand.winText?stand.winText:"Partie beendet.";
+  tttStatus("Gecko Wars beendet – "+ende,"geckowars");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("geckowars"),null,"online"));
+ }
+}
+
+// C64: Jedes Gerät führt seinen eigenen Emulator; der Server trägt nur Tisch,
+// Status und Eingabeübertragung. Die Online-Steuerung im Spiel (online.js)
+// verbindet die beiden Geräte; hier läuft nur die Anzeige des Raums.
+async function refreshC64(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/c64?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentC64Game=game;
+ if(!game)return;
+ const spieler=Array.isArray(game.spieler)?game.spieler:[];
+ const namen=spieler.map(p=>p&&p.name).filter(Boolean).join(" und ");
+ const meiner=spieler.some(p=>p&&p.id===sessionID)||Number(game.du)>0;
+ if(game.status==="invited"){
+  tttStatus("C64: "+namen+(namen?" – Tisch bereit.":" – sucht noch einen Mitspieler."));
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("c64"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("c64","join")){
+     openGame(gamePath("c64"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  const runde=Number(game.runde)||0;
+  tttStatus("C64 läuft – "+namen+(runde>0?" · Runde "+runde:"")+".","c64");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("c64"),null,"online"));
+  return;
+ }
+ if(game.status==="ende"){
+  tttStatus("C64 beendet – "+(game.meldung||"Partie beendet."),"c64");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("c64"),null,"online"));
  }
 }
 
@@ -6431,7 +6668,7 @@ const BRUECKE_SHIPCREW = TGBruecke.anmelden({
  stand: game => { currentShipcrewGame = game; return null; },
  ohneStand: () => ({
   text: "Ship Captain Crew: noch keine Runde im Raum.",
-  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_SHIPCREW.senden("create", { runden: 5 }) }]
+  knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_SHIPCREW.senden("create", { runden: 3 }) }]
  }),
  status: (game, ich, liste) => {
   if (game.status === "active") {
@@ -7914,6 +8151,13 @@ async function spielAnbieten(id, vorwahl) {
   if (!def) return;
   selectedGame = id;
   renderGamePicker(currentPlayersList);
+  // Malen ist eine gemeinsame Fläche: Läuft sie schon, wird genau dieser
+  // Zeichenraum geöffnet, statt einen zweiten Ablauf oder eine neue Einladung
+  // zu starten. openMalen lädt einen bereits offenen Rahmen nicht neu.
+  if (id === "malen" && await malenAktivAmServer()) {
+    await openMalen();
+    return;
+  }
   await ladeAngebote();
   const offen = (Array.isArray(angebote) ? angebote : []).find(function (a) {
     return a && a.game === id && a.vonId !== sessionID && !a.gestartet;
@@ -8109,8 +8353,8 @@ function uebersichtZeichnen(ziel, filter) {
         // Statt der Flipper-Kachel steht hier der Weg zu den Retro-Spielen.
         // Der Link bleibt ein normaler Link; im Raum öffnet er die Übersicht
         // wie bisher im Spielrahmen.
-        if (x.e.pfad === "flipper/flipper.html") {
-          a.href = "/spiele/dingbat/index.html";
+        if (x.e.pfad === "arcade/flipper/flipper.html") {
+          a.href = "/spiele/retro/dingbat/index.html";
           a.title = "Retro-Spiele – Game Boy und GBA im Connector-Raum";
           a.onclick = function (ev) {
             const raum = String(activeRoom || "").trim();
@@ -8119,8 +8363,8 @@ function uebersichtZeichnen(ziel, filter) {
             ev.preventDefault();
             const p = new URLSearchParams({ room: raum, id: ich });
             if (typeof playerName === "function") p.set("name", playerName());
-            spielOeffnen("Retro (GB/GBA)", "/spiele/dingbat/index.html?" + p.toString(), {
-              mehrspieler: true, gameId: "dingbat", pfad: "/spiele/dingbat/index.html",
+            spielOeffnen("Retro (GB/GBA)", "/spiele/retro/dingbat/index.html?" + p.toString(), {
+              mehrspieler: true, gameId: "dingbat", pfad: "/spiele/retro/dingbat/index.html",
               modus: "", art: ""
             });
           };
@@ -8184,7 +8428,7 @@ function uebersichtZeichnen(ziel, filter) {
   });
   // Malen bleibt der erste Eintrag; die Werkzeuge folgen darunter.
   rest.sort(function (a, b) {
-    const rang = function (p) { return p === "malen/malen.html" ? 0 : 1; };
+    const rang = function (p) { return p === "werkzeuge/malen/malen.html" ? 0 : 1; };
     return rang(a.pfad) - rang(b.pfad);
   });
   if (rest.length) {
@@ -8441,7 +8685,10 @@ function tischKarte(tisch,players){
   flaeche.type="button";
   flaeche.className="open-game";
   flaeche.textContent="Fläche öffnen";
-  flaeche.onclick=()=>openMalen();
+  // Altes Angebot ohne vorbereitete Einladung: Der Gastgeber eröffnet die
+  // gemeinsame Fläche hier ausdrücklich; join ist idempotent und erhält eine
+  // bereits vorhandene Fläche.
+  flaeche.onclick=()=>openMalen(true);
   karte.appendChild(flaeche);
  }
  return karte;
@@ -9968,7 +10215,7 @@ async function letztesSpielWiederherstellen(){
  try{
   const d=spielGemerkts();
   if(!d)return;
-  const istMalen=d.gameId==="malen"||d.pfad==="/spiele/malen/malen.html";
+  const istMalen=d.gameId==="malen"||d.pfad==="/spiele/werkzeuge/malen/malen.html";
   if(!activeRoom||!sessionID){
    setRoomStatus("Das zuletzt geöffnete Spiel „"+d.name+"“ konnte nicht wiederhergestellt werden: keine Verbindung zum Spielraum. Der Versuch wird beim nächsten Lebenszeichen wiederholt.");
    return;
@@ -9990,7 +10237,14 @@ async function letztesSpielWiederherstellen(){
    setRoomStatus("Das zuletzt geöffnete Spiel „"+d.name+"“ konnte nach dem Neuladen nicht mehr geladen werden. Der Merker wurde entfernt; bitte wähle das Spiel erneut.");
    return;
   }
-  if(istMalen)openMalen();
+  if(istMalen){
+   const geoeffnet=await openMalen();
+   if(!geoeffnet){
+    spielVergessen();
+    setRoomStatus("Die laufende Partie „"+d.name+"“ ist am Server nicht mehr vorhanden. Der Merker wurde entfernt; bitte öffne Malen neu.");
+    return;
+   }
+  }
   else openGame(d.pfad,d.art||"",d.modus||"");
   spielLadeWacheStarten(d.name,d.pfad);
  }catch(e){
@@ -10110,9 +10364,10 @@ function stilFuerSpiel(){
  return TGStil.lokal({klassisch:"normal",maedchen:"maedchen",buben:"buben"});
 }
 
-// Spiele mit Schnittstelle 2.0 nennen ihren Namensraum selbst. Nur diese
-// Namen werden angefasst; aeltere Spiele merken von all dem nichts.
-const SPIEL_API_NAMEN=["SuperPimmelchen","TicTacToe","VierGewinnt","Mastermind","Memory","Backgammon","SchiffeVersenken","Chicago","Pick","VoigtZone","MenschAergereDichNicht","GoldMiner","Solitaer","Zehntausend","PacMan","Pong","DoodleJump","Malen","Scherzshow","Arkanoid","Risiko","Skyjo","Uno","Romme","Muehle","Dame","Schach","Go","Reversi","Halma","Minensucher","Bejeweled","Domino","Gaensespiel","Kniffel","ShipCaptainCrew","Arschloch","MauMau","Poker","Sechsundsechzig","Siebzehn","Schwimmen","Maexchen","Bingo","SameGame","Sokoban","Sudoku","SteineSolitaer","Streichholz","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","Labyrinth","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
+// Legacy- und Einzelspieler-Namensräume, die nicht im Register stehen.
+// Registerspiele liefern ihren Namensraum über fensterApi aus der Spieleliste
+// (SUPPORTED_GAMES); diese Liste bleibt als Rückfall für die Altspiele.
+const SPIEL_API_NAMEN=["SuperPimmelchen","VoigtZone","GoldMiner","Solitaer","PacMan","Pong","Malen","Arkanoid","ShipCaptainCrew","SteineSolitaer","BubbleShooter","FlappyBird","Snake","SpaceInvaders","Tetris","Tron","Flipper","Bomberman","LabyrinthPlus","TowerBloxx","Durst","Rotlicht"];
 
 /* Der Stil ist nur die Startvorgabe des Connectors. Die Online-Brücken rufen
    start({stil}) bei jeder Zustandsaktualisierung erneut auf; ohne diese Sperre
@@ -10158,14 +10413,18 @@ function apiImRahmen(){
  if(!rahmen)return null;
  let innen=null;
  try{ innen=rahmen.contentWindow; }catch(e){ return null; }   // fremde Seite: nicht anfassen
- // Connector 2.0: Der Vertrag des Spiels nennt den Namen seiner Schnittstelle
- // (z. B. GeckoVolley). Damit braucht ein neues Spiel keinen Eintrag in der
- // alten Namensliste mehr; die Liste bleibt als Rückfall für die Altspiele.
+ // Connector 2.0: Das Register nennt den Namen der Schnittstelle (fensterApi,
+ // z. B. GeckoVolley). Die alte Namensliste enthält nur noch Altspiele, die
+ // nicht im Register stehen.
  const namen=[];
  try{
-  if(typeof TGBruecke!=="undefined"&&framePartie&&framePartie.gameId){
-   const v=TGBruecke.vertrag(framePartie.gameId);
-   if(v&&v.fensterApi)namen.push(v.fensterApi);
+  if(framePartie&&framePartie.gameId){
+   const def=spielDefFuerId(framePartie.gameId)||SUPPORTED_GAMES.find(g=>spielIdGleich(g.id,framePartie.gameId));
+   if(def&&def.fensterApi)namen.push(def.fensterApi);
+   if(typeof TGBruecke!=="undefined"){
+    const v=TGBruecke.vertrag(framePartie.gameId);
+    if(v&&v.fensterApi&&namen.indexOf(v.fensterApi)<0)namen.push(v.fensterApi);
+   }
   }
  }catch(e){}
  for(const alt of SPIEL_API_NAMEN)if(namen.indexOf(alt)<0)namen.push(alt);
@@ -10521,7 +10780,7 @@ function malSpiel() {
   const rahmen = document.getElementById("spielRahmen");
   if (!rahmen) return null;
   const src = rahmen.getAttribute("src") || "";
-  if (src.indexOf("/spiele/malen/") === -1) return null;
+  if (src.indexOf("/spiele/werkzeuge/malen/") === -1) return null;
   let innen = null;
   try { innen = rahmen.contentWindow; } catch (e) { return null; }
   const api = innen && innen.Malen;
@@ -10586,6 +10845,19 @@ function malVerbindung(spiel, ok, text, ende) {
   malAktion(spiel, "verbindung", { ok: !!ok, text: text || "", ende: !!ende });
 }
 
+// Der Zeichenraum wurde geschlossen (404/410 oder kein Brett mehr). Die offene
+// Malen-Seite wird geschlossen, damit sie nicht weiterpollt oder neu anlegt;
+// die laufende Raumliste wird sofort nachgezogen.
+function malBeendet(spiel) {
+  if (malGestoppt) return;
+  malGestoppt = true;
+  malQueue = [];
+  malVerbindung(spiel, false, "Malen wurde beendet.", true);
+  if (typeof rahmenLeeren === "function") rahmenLeeren();
+  if (typeof zeigeSpielHinweis === "function") zeigeSpielHinweis("Malen beendet.");
+  if (typeof synchronisieren === "function") { try { synchronisieren(); } catch (e) {} }
+}
+
 async function malSenden() {
   if (malSendet || !malQueue.length) return;
   const spiel = malSpiel();
@@ -10599,6 +10871,10 @@ async function malSenden() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: sessionID, strokes: kandidaten })
     });
+    if (antwort.status === 404 || antwort.status === 409) {
+      malBeendet(spiel);
+      return;
+    }
     if (!antwort.ok) throw new Error("HTTP " + antwort.status);
     malQueue = malQueue.filter(function (s) { return kandidaten.indexOf(s) < 0; });
     malAktion(spiel, "gesendet", { ids: ids });
@@ -10620,6 +10896,10 @@ async function malLeeren() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: sessionID })
     });
+    if (antwort.status === 404 || antwort.status === 409) {
+      malBeendet(spiel);
+      return;
+    }
     if (!antwort.ok) {
       malAktion(spiel, "hinweis", { text: antwort.status === 403 ? "Nur der Raum-Ersteller kann die Fläche leeren." : "Leeren hat nicht geklappt.", fehler: true });
       return;
@@ -10674,9 +10954,8 @@ async function malAbgleich() {
       "&since=" + malRev;
     const antwort = await fetch(ziel, { cache: "no-store" });
     if (!antwort.ok) {
-      if (antwort.status === 404) {
-        malGestoppt = true;
-        malVerbindung(spiel, false, "Dieser Raum existiert nicht mehr. Bitte im Connector neu betreten.", true);
+      if (antwort.status === 404 || antwort.status === 410) {
+        malBeendet(spiel);
       } else {
         malVerbindung(spiel, false, "Verbindung unterbrochen – der Stand bleibt stehen.", false);
       }
@@ -10848,6 +11127,9 @@ function quizshowTaktStoppen(){
 function rahmenLeeren(){
  spielLadeWacheStoppen();
  spielVergessen();
+ if(typeof malTakt!=="undefined"&&malTakt){clearInterval(malTakt);malTakt=0;}
+ if(typeof malSpielerTakt!=="undefined"&&malSpielerTakt){clearInterval(malSpielerTakt);malSpielerTakt=0;}
+ if(typeof malQueue!=="undefined")malQueue=[];
  BRUECKE_TICTACTOE.taktStoppen();
  streichholzTaktStoppen();
  BRUECKE_DAME.taktStoppen();

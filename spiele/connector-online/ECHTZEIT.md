@@ -2,7 +2,9 @@
 
 # Echtzeitkanal 2.0 (Netzwerkprofil B)
 
-Stand: 8. Dezember 2026. Referenzspiel: Gecko Volley.
+Stand: 8. Dezember 2026 (Messungen); Registerstand 23.12.2026: 11 Spiele mit
+Profil `echtzeit`, 73 mit `runde`; nur Gecko Volley nutzt den gemeinsamen Kanal
+`/api/echtzeit`. Referenzspiel: Gecko Volley.
 
 ## Warum es diesen Kanal gibt
 
@@ -114,8 +116,10 @@ Zustände über 1 KB bei 60/s.
 
 ## Grenzen (Stand dieser Fassung)
 
-- Nur Gecko Volley nutzt den Kanal; alle anderen Spiele laufen unverändert
-  über die rundenbasierte Schnittstelle.
+- Nur Gecko Volley nutzt den gemeinsamen Kanal `/api/echtzeit`. Das Register
+  führt 11 Spiele mit Profil `echtzeit` und 73 mit `runde` (Stand 23.12.2026);
+  die übrigen zehn Echtzeitprofile sind noch nicht an den gemeinsamen Kanal
+  angebunden (siehe `CONNECTOR2.md`, Abschnitt 9 Punkt 5).
 - Getestet mit zwei Browserfenstern und künstlicher Latenz (CDP), nicht mit
   zwei echten Geräten in einem echten Netz.
 - Paketverlust und Verbindungsabbrüche wurden über den Rückfall auf HTTP

@@ -11,7 +11,7 @@
 [hidden]{display:none!important}
 html{min-height:100%;color-scheme:dark!important;-webkit-text-size-adjust:100%}
 html,body{margin:0;padding:0;min-height:100%}
-body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--text);font-size:15px;line-height:1.35;overflow-x:hidden;background-color:var(--bg-base);background:var(--bg-body);background-attachment:fixed;min-height:100dvh}
+body{font-family:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);color:var(--text);font-size:15px;line-height:1.35;overflow-x:hidden;background-color:var(--bg-base);background:var(--bg-body);background-attachment:fixed;min-height:100dvh}
 button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible{outline:2.5px solid var(--fokus);outline-offset:2px}
 a{color:var(--akzent2)}
@@ -30,7 +30,7 @@ html[data-stil="klassisch"]{
  --brett-rahmen:linear-gradient(145deg,#c9a24a 0%,#6f521b 26%,#f7e3a1 48%,#8a6524 72%,#3e2c0d 100%);
  --brett-innen:#090e17;--zelle-bg:linear-gradient(160deg,#1c2637 0%,#111a27 58%,#0b1019 100%);
  --zelle-rand:rgba(232,197,106,.46);--zelle-innen:rgba(255,255,255,.06);--zelle-hover:rgba(232,197,106,.25);--zelle-leer:rgba(247,227,161,.12);
- --schrift-titel:Georgia,"Times New Roman",serif;--schrift-buchstabe:Georgia,"Times New Roman",serif;
+ --schrift-titel:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);--schrift-buchstabe:Georgia,"Times New Roman",serif;
  --start-panel:radial-gradient(260px 180px at 88% 0%,rgba(232,197,106,.16),transparent 72%),linear-gradient(165deg,#1b2434 0%,#101724 58%,#0a101a 100%);
 }
 html[data-stil="maedchen"]{
@@ -48,7 +48,7 @@ html[data-stil="maedchen"]{
  --brett-rahmen:linear-gradient(145deg,#ffe6d2 0%,#f2b8a2 28%,#b76a6a 50%,#ffd9c4 72%,#7a2e42 100%);
  --brett-innen:#2a0718;--zelle-bg:linear-gradient(160deg,#611838 0%,#3d0d24 58%,#260715 100%);
  --zelle-rand:rgba(255,203,183,.55);--zelle-innen:rgba(255,255,255,.08);--zelle-hover:rgba(255,111,168,.32);--zelle-leer:rgba(255,203,183,.15);
- --schrift-titel:"Trebuchet MS",Verdana,sans-serif;--schrift-buchstabe:"Trebuchet MS",Verdana,sans-serif;
+ --schrift-titel:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);--schrift-buchstabe:"Trebuchet MS",Verdana,sans-serif;
  --start-panel:radial-gradient(260px 190px at 86% 4%,rgba(255,111,168,.34),transparent 72%),linear-gradient(165deg,#701a44 0%,#480f2c 56%,#2b0918 100%);
 }
 html[data-stil="buben"]{
@@ -66,7 +66,7 @@ html[data-stil="buben"]{
  --brett-rahmen:linear-gradient(145deg,#ff8a2a 0%,#6b2a1c 25%,#ffe14a 50%,#8a2c12 74%,#2b0a06 100%);
  --brett-innen:#0a0808;--zelle-bg:linear-gradient(160deg,#211a16 0%,#131114 58%,#09090b 100%);
  --zelle-rand:rgba(255,116,47,.48);--zelle-innen:rgba(255,255,255,.06);--zelle-hover:rgba(255,107,26,.28);--zelle-leer:rgba(255,225,74,.12);
- --schrift-titel:Impact,"Arial Black","Arial Narrow",sans-serif;--schrift-buchstabe:Impact,"Arial Black",sans-serif;
+ --schrift-titel:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);--schrift-buchstabe:Impact,"Arial Black",sans-serif;
  --start-panel:radial-gradient(260px 180px at 50% 0%,rgba(255,107,26,.18),transparent 72%),linear-gradient(165deg,#241e19 0%,#141316 58%,#0a0a0d 100%);
 }
 html[data-stil="maedchen"] body,html[data-stil="buben"] body{background-color:var(--bg-base)!important;background:var(--bg-body)!important;background-attachment:fixed!important}
@@ -116,9 +116,9 @@ main{flex:1;display:flex;flex-direction:column;align-items:center;width:100%;pad
 .wahl:active{transform:scale(.985)}
 .wahl[aria-pressed="true"]{background:var(--wahl-aktiv-bg);border-color:var(--wahl-aktiv-rand);color:var(--wahl-aktiv-text);font-weight:800;box-shadow:0 0 0 1px var(--wahl-aktiv-rand),0 6px 18px rgba(0,0,0,.34),0 0 22px var(--glow),inset 0 1px 0 rgba(255,255,255,.18)}
 .wahl-titel{font-size:14.5px;line-height:1.15;font-weight:800;text-align:center}
-.wahl-text{font-size:10.5px;line-height:1.25;color:var(--muted);font-weight:600;text-align:center}
+.wahl-text{font-size:12px;line-height:1.25;color:var(--muted);font-weight:600;text-align:center}
 .wahl[aria-pressed="true"] .wahl-text{color:inherit;opacity:.86}
-.wahl .std{display:inline-block;font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.wahl .std{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
 .online-weiter{margin:0;font-size:12.5px;color:var(--muted);text-align:center}
 .online-weiter a{font-weight:800;color:var(--akzent2);text-decoration:underline;text-underline-offset:2px}
 .start-info{margin:0;font-size:12.5px;text-align:center;color:var(--text);background:rgba(0,0,0,.22);border:1px solid var(--linie);border-radius:12px;padding:8px 10px}
@@ -159,7 +159,7 @@ html[data-stil="buben"] .sym-buben svg{width:74%;height:74%;fill:#160a06}
 html[data-stil="maedchen"] .spieler-karte[data-sitz="1"] .spieler-marker{color:#3d1608}
 .spieler-text{display:flex;flex-direction:column;min-width:0;flex:1}
 .spieler-name{font-weight:800;font-size:13.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spieler-rolle{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spieler-rolle{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .spieler-punkte{flex:0 0 auto;min-width:32px;text-align:center;font-family:var(--schrift-buchstabe);font-weight:900;font-size:24px;line-height:1;color:var(--spieler-farbe);text-shadow:0 0 14px var(--spieler-glow)}
 .gegen-anzeige{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 10px;min-width:98px;text-align:center;font-size:11.5px;font-weight:800;line-height:1.2;color:var(--text)}
 .zug-punkt{width:9px;height:9px;border-radius:50%;background:var(--akzent);box-shadow:0 0 10px var(--glow);animation:zugPuls 1.6s ease-in-out infinite}
@@ -223,7 +223,7 @@ html[data-stil="klassisch"] .buchstabe-knopf::after{content:"✦";position:absol
 /* Abschluss-Blatt */
 .blatt-wrap{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,4,8,.68);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 .blatt{width:min(94vw,420px);border-radius:26px;border:2px solid var(--akzent);background:var(--start-panel);box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 40px var(--glow),inset 0 1px 0 rgba(255,255,255,.18);padding:clamp(18px,3vw,26px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;animation:blattRein .32s cubic-bezier(.2,1.1,.3,1) both}
-.blatt-marke{margin:0;font-size:10.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.blatt-marke{margin:0;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 .blatt h2{margin:0;font-family:var(--schrift-titel);font-weight:900;font-size:clamp(26px,7vw,36px);line-height:1.05;color:var(--title);text-shadow:0 3px 0 rgba(0,0,0,.32),0 0 24px var(--glow)}
 .blatt-text{margin:0;font-size:13.5px;color:var(--muted)}
 .ende-punkte{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:4px 0 6px}
@@ -258,17 +258,17 @@ html[data-stil="klassisch"] .buchstabe-knopf::after{content:"✦";position:absol
  .start-panel{padding:10px 11px;gap:8px;border-radius:20px}
  .wahl{min-height:44px;padding:6px 5px;border-radius:12px;font-size:12.5px}
  .wahl-titel{font-size:12.5px}
- .wahl-text{font-size:9.5px}
+ .wahl-text{font-size:12px}
  .spiel-kopf{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
  .gegen-anzeige{grid-column:1/-1;grid-row:2;flex-direction:row;padding:2px 8px;gap:6px;min-width:0;font-size:11.5px}
  .spieler-karte{padding:6px 8px;border-radius:13px;gap:6px}
  .spieler-marker{width:28px;height:28px;font-size:15px}
  .spieler-name{font-size:12px}
- .spieler-rolle{font-size:9px}
+ .spieler-rolle{font-size:12px}
  .spieler-punkte{font-size:21px;min-width:24px}
  .info-zeile{gap:4px;min-height:22px}
- .chip{padding:3px 8px;font-size:10px}
- .sos-chip{font-size:10px;padding:3px 7px}
+ .chip{padding:3px 8px;font-size:12px}
+ .sos-chip{font-size:12px;padding:3px 7px}
  .brett-rahmen{width:min(96vw,46vh,500px);border-radius:20px;padding:7px}
  .brett{border-radius:14px;gap:3px;padding:3px}
  .zelle{border-width:1px;border-radius:14%}
@@ -276,7 +276,7 @@ html[data-stil="klassisch"] .buchstabe-knopf::after{content:"✦";position:absol
  .buchstaben-wahl{width:min(96vw,420px);gap:8px}
  .buchstabe-knopf{min-height:64px;border-radius:17px}
  .buchstabe-knopf .bk{font-size:34px}
- .buchstabe-knopf .bk-deko{bottom:5px;font-size:9px}
+ .buchstabe-knopf .bk-deko{bottom:5px;font-size:12px}
  .blatt{padding:16px 14px;border-radius:22px}
 }
 @media (max-height:700px) and (min-width:641px){
@@ -285,6 +285,7 @@ html[data-stil="klassisch"] .buchstabe-knopf::after{content:"✦";position:absol
  .buchstabe-knopf{min-height:62px}
 }
 </style>
+<link rel="stylesheet" href="../../schrift.css">
 </head>
 <body>
 <div class="deko deko-klassisch" aria-hidden="true"><span class="d1">✦</span><span class="d2">✧</span><span class="d3">✦</span><span class="d4">✧</span><span class="d7">✧</span><span class="d8">✦</span></div>

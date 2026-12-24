@@ -1,15 +1,15 @@
-> **Cabo (10.12.2026):** Die alte Online-Fassung und ihre Go-Regeln wurden entfernt. Die lokale Fassung liegt unter `/spiele/kartenspiele/cabo/cabo.html`; der Connector bietet Cabo nicht mehr an.
-
-> Connector 2.0: Architektur, Spielvertrag und Migrationsstand stehen in `CONNECTOR2.md`.
+> Connector 2.0: Architektur, Spielvertrag, aktueller Registerstand und Migrationsstand stehen in `CONNECTOR2.md` (Abschnitt 11: Etappe 3, Stand 23.12.2026).
 
 # Generische Online-Brücke 2.0
 
-Stand: 8. Dezember 2026. Von den **63** Spielen des Registers laufen **31**
-über `TGBruecke` – 26 vollständig, 5 als Hybrid mit eigener Seiten-API
-(Halma, Domino, Gänsespiel, Kniffel, Ship Captain Crew). **4** Spiele hängen
-noch an ihren alten Einzelbrücken, **28** sind Sonderwege ohne
-Brückenanmeldung. Einen Zwei-Client-Nachweis gibt es für **39** Spiele,
-für **24** fehlt er.
+Stand: 23. Dezember 2026. Das Register enthält **84** Spiele in 4 Kategorien
+(73 rundenbasiert, 11 Echtzeit; 67 Standard, 16 Einladung, 1 gemeinsam).
+**49** Spiele melden sich über `TGBruecke.anmelden` an, **4** hängen an ihren
+alten Einzelbrücken (`labBrueckeAn`, `malBrueckeAn`, `quizshowBrueckeAn`,
+`schachBrueckeAn`), **31** haben keine Brückenanmeldung. Die Zwei-Client-Zählung
+dieses Dokuments (39 Nachweise, 24 offen) ist die historische Aufnahme vom
+8. Dezember 2026 (damals 63 Register-Spiele); die aktuelle Prüfübersicht steht
+in `PRUEFUEBERSICHT.md`.
 
 ## Ziel
 
@@ -92,6 +92,11 @@ Ereignisse.
 
 ## Umstellung und Stand
 
+Die Tabelle und die Zählungen 31/4/28 in diesem Abschnitt sind der historische
+Stand vom 8. Dezember 2026 (63 Register-Spiele). Am 23.12.2026 stehen 84
+Spiele im Register: 49 über `TGBruecke.anmelden`, 4 alte Einzelbrücken, 31 ohne
+Brückenanmeldung.
+
 | Spiel | Adapter | Brücke | Zwei Clients |
 |---|---|---|---|
 | Pig | `window.Pick` | `BRUECKE_PIG` | **ja** (8.12.2026) |
@@ -147,7 +152,7 @@ einunddreißig umgestellten Spiele geprüft wurden. Spiele mit eigenem
 Brücken-Skript (`pong-bruecke.js`, `gecko-volley-bruecke.js`,
 `gecko-reborn-bruecke.js`) zählen nicht zu diesen 4.
 
-## Die 28 Sonderwege
+## Die 28 Sonderwege (Stand 08.12.2026)
 
 Diese Spiele haben keine `TGBruecke`-Anmeldung. Sie übertragen ihren Stand
 über eine eigene Seiten-API oder ein eigenes Brücken-Skript. Am 8.12.2026 aus
@@ -197,7 +202,7 @@ dem 8.12.2026 auch über `?room=&id=` selbst auf online, ohne Aufruf von außen.
 Für sie gilt dieselbe Regel: Umstellung auf `TGBruecke` erst nach einem
 Zwei-Client-Nachweis. Nur für einen Teil von ihnen liegt einer vor (u. a.
 Tron, Tetris, Bomberman, Pong, Snake, Bubble); insgesamt fehlt ein
-ausreichender Zwei-Client-Test für **24 der 63** Spiele.
+ausreichender Zwei-Client-Test für **24 der damals 63** Spiele.
 
 ## Automatischer Eintritt und Start nach Einladung
 
@@ -224,9 +229,10 @@ Wer ein Spiel online geöffnet hat, lädt damit ein. Der Eingeladene klickt nur
    im Plan.
 
 Der Connector kennt dabei **keine Spielregel** und keine Sonderbehandlung je
-Spiel: Er benutzt nur `spielApi` (Aktionspfad) und – falls vorhanden – `min`
-aus der Spieleliste. Ohne `min` gilt 2; strengere Regeln setzt das Spiel selbst
-durch (z. B. „braucht mindestens zwei Spieler“), und der Plan bleibt offen.
+Spiel: Er benutzt den Vertrag aus dem Register (`vertragFuer`/`apiFuer`) mit
+API-Pfad, `min`/`max`, `eintritt` und den Eintrittsschritten. Ohne `min` gilt 2;
+strengere Regeln setzt das Spiel selbst durch (z. B. „braucht mindestens zwei
+Spieler“), und der Plan bleibt offen.
 
 ### Sicherheit und Ausnahmen
 

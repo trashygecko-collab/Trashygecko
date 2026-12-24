@@ -137,7 +137,7 @@ input[type="text"]{width:132px}
 .karteBox::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:3px}
 .karteBox::-webkit-scrollbar-track{background:#ffffff08}
 .legende{display:flex;gap:6px;flex-wrap:wrap;padding:7px 2px 0}
-.legende span{font-size:10.5px;color:#9fb3bd;background:#0a1a2399;border:1px solid #ffffff14;
+.legende span{font-size:12px;color:#9fb3bd;background:#0a1a2399;border:1px solid #ffffff14;
  padding:2px 7px;border-radius:999px;white-space:nowrap}
 
 .seitenleiste{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -281,7 +281,7 @@ html[data-risiko-stil="buben"] .hinweisToast{background:#16181bf2;border-color:#
  .reihe > .etikett{min-width:100%}
  .menueleiste{padding:8px}
  .knopf{font-size:12.5px;padding:8px 11px}
- .titel{font-size:10.5px}
+ .titel{font-size:12px}
  .tg-zurueck{font-size:0 !important;padding:0 !important;width:32px;height:30px;overflow:hidden;
   display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
  .tg-zurueck::after{content:"‹";font-size:19px;line-height:1}
@@ -311,7 +311,7 @@ html[data-risiko-stil="buben"] .hinweisToast{background:#16181bf2;border-color:#
 .stilKarte[data-stil="buben"] .stilText b{color:#e4525b}
 .stilKarte[data-stil="normal"] .stilText b{color:#dcc08a}
 /* Kartenemblem: im Normal-Stil unsichtbar, damit die Referenz exakt bleibt. */
-.stilEmblem{display:none;pointer-events:none;font-family:Georgia,serif;font-weight:700}
+.stilEmblem{display:none;pointer-events:none;font-family:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);font-weight:700}
 #btnVollbild{display:none}
 html[data-risiko-stil="maedchen"] #btnVollbild,html[data-risiko-stil="buben"] #btnVollbild{display:inline-block}
 /* Schmuck am Kartenrand: eigene Welten, im Normal-Stil unsichtbar. */

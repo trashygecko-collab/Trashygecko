@@ -1,5 +1,5 @@
 {
- "hinweis": "Prüfvektor für MauMau: was passt auf die offene Karte, welche Startkarten taugen, und was tun 7 und 8.",
+ "hinweis": "Prüfvektor für MauMau: was passt auf die offene Karte, welche Startkarten taugen, was tun 7 und 8, und was gilt in der Variante ohne Sonderaktionen.",
  "spielbar": [
   {
    "name": "gleiche Farbe",
@@ -188,5 +188,50 @@
    "zieht": 0,
    "ueberspringt": false
   }
- ]
+ ],
+ "varianten": {
+  "hinweis": "Ohne Sonderaktionen: Die 7 ist eine normale Karte (kein Ziehen, kein Aussetzen), die 2 zieht keine Karten und zwingt niemanden zum Ziehen; die 8 setzt weiterhin aus, der Bube wünscht weiterhin eine Farbe.",
+  "ohneSonder": {
+   "startkarten": [
+    {
+     "wert": "7",
+     "erlaubt": true
+    },
+    {
+     "wert": "2",
+     "erlaubt": true
+    },
+    {
+     "wert": "8",
+     "erlaubt": false
+    },
+    {
+     "wert": "B",
+     "erlaubt": false
+    }
+   ],
+   "effekte": [
+    {
+     "wert": "7",
+     "zieht": 0,
+     "ueberspringt": false
+    },
+    {
+     "wert": "2",
+     "zieht": 0,
+     "ueberspringt": false
+    },
+    {
+     "wert": "8",
+     "zieht": 0,
+     "ueberspringt": true
+    },
+    {
+     "wert": "B",
+     "zieht": 0,
+     "ueberspringt": false
+    }
+   ]
+  }
+ }
 }

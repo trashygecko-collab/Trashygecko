@@ -59,7 +59,7 @@
    if (!w) return null;
    const pfad = w.location.pathname || "";
    const suche = w.location.search || "";
-   if (!/\/spiele\/gecko-volley\/gecko-volley\.html$/.test(pfad)) return null;
+   if (!/\/spiele\/arcade\/gecko-volley\/gecko-volley\.html$/.test(pfad)) return null;
    const p = new URLSearchParams(suche);
    if ((p.get("modus") || "").toLowerCase() !== "online") return null;
    const inhalt = w.GeckoVolley;

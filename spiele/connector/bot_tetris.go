@@ -6,7 +6,7 @@ package main
    Tetris ist das einzige Spiel, in dem der Server das Feld nicht kennt: Jede
    Seite rechnet ihr Brett selbst und meldet nur Linien, Leben und Müll
    (tetris.go). Damit ein Bot am Server mitspielen kann, steht hier die
-   Brett-Engine der Spielseite (spiele/tetris/tetris.html) in Go – dieselben
+   Brett-Engine der Spielseite (spiele/arcade/tetris/tetris.html) in Go – dieselben
    sieben Steine, dieselbe 7er-Tüte aus mulberry32(seed), dieselben Drehungen
    samt Versatz, dieselbe Wertung der Reihen und derselbe Müll (2 → 1,
    3 → 2, 4 → 4, Loch zufällig).

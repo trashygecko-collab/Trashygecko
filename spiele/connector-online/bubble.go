@@ -13,7 +13,7 @@ import (
 // eigenes Feld, und der Server rechnet beide Felder selbst – Kugelflug,
 // Anhängen, Dreiergruppen, Sonderkugeln, Absturz, Nachschub, Angriffe und die
 // goldene Linie. Regeln und Maße sind dieselben wie in der lokalen Fassung
-// (spiele/bubbleshooter/bubbleshooter.html): Feld 196 × 560, Kugelradius 13,
+// (spiele/arcade/bubbleshooter/bubbleshooter.html): Feld 196 × 560, Kugelradius 13,
 // sieben Spalten, sechs Startreihen, goldene Linie 66 px über dem Boden,
 // vier Startfarben, Seed 7.
 //

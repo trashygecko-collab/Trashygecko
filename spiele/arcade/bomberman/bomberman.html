@@ -1,0 +1,2029 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b241d">
+<title>Bomberman</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+
+/* Farben je Ansicht: Klassisch wie bisher, Mädchen Zuckerbäckerei,
+   Jungs Neon-Stollen. Alles Weitere haengt an diesen Variablen. */
+body{
+ --bg1:#1d4b3e;--bg2:#123329;--bg3:#0a211b;
+ --text:#efe6d2;
+ --fenster-rand:#d9bc7c66;--fenster-bg:#0f2b23;
+ --titel-leiste:linear-gradient(#1e5645,#144238);--titel-text:#f4e6c2;
+ --kreuz:#e8cd8e;--kreuz-rand:#d9bc7c66;--kreuz-bg:#0b241d;
+ --leiste-bg:#0b241d;--leisten-rand:#d9bc7c33;
+ --knopf-bg:#0f2b23;--knopf-text:#e8cd8e;--knopf-rand:#d9bc7c66;--knopf-hover:#184536;
+ --aktiv-bg:#e8cd8e;--aktiv-text:#0b241d;
+ --chip-bg:#0f2b23;--chip-text:#cfdcd5;--chip-b:#f1dca8;--chip-rand:#d9bc7c33;
+ --tisch-bg:#08120f;--leinwand-rand:#d9bc7c33;--leinwand-bg:#0a1410;
+ --pad-rand:#d9bc7c55;--pad-bg:#123a2e;--pad-text:#e8cd8e;
+ --pad-aktiv-bg:#e8cd8e;--pad-aktiv-text:#0b241d;
+ --pad-bombe-bg:#2a1610;--pad-bombe-text:#ffb08a;--pad-bombe-rand:#ff8a5c88;
+ --meldung-schleier:#04100ccc;--kasten-bg:#0f2b23;--kasten-rand:#d9bc7c;
+ --kasten-titel:#f1dca8;--kasten-text:#d8edd8;
+ --tasten-text:#a9c3b6;--tasten-block:#0b241d;--fuss-text:#a9c3b6;
+ --regel-text:#d8d2bf;--regel-b:#f1dca8;--pi-text:#e8cd8e;--pi-rand:#d9bc7c66;
+ --link:#e8cd8e;
+}
+body[data-stil="maedchen"]{
+ --bg1:#f7a6d4;--bg2:#eb7bc0;--bg3:#c94f92;
+ --text:#4a1c33;
+ --fenster-rand:#ffd0e6;--fenster-bg:#fff7fb;
+ --titel-leiste:linear-gradient(#ffe1ef,#ffd0e5);--titel-text:#5c0f38;
+ --kreuz:#7a1145;--kreuz-rand:#f7b8d4;--kreuz-bg:#ffffff;
+ --leiste-bg:#fff4f9;--leisten-rand:#f7c6dd;
+ --knopf-bg:#ffffff;--knopf-text:#7a1145;--knopf-rand:#f7b8d4;--knopf-hover:#ffe6f1;
+ --aktiv-bg:#eb7bc0;--aktiv-text:#3f0c26;
+ --chip-bg:#ffffff;--chip-text:#6b2a48;--chip-b:#7a1145;--chip-rand:#f7c6dd;
+ --tisch-bg:#ffeaf4;--leinwand-rand:#f7b8d4;--leinwand-bg:#ffeff6;
+ --pad-rand:#f0a9c8;--pad-bg:#ffffff;--pad-text:#7a1145;
+ --pad-aktiv-bg:#eb7bc0;--pad-aktiv-text:#3f0c26;
+ --pad-bombe-bg:#ffe1ef;--pad-bombe-text:#a02356;--pad-bombe-rand:#f07fb0;
+ --meldung-schleier:#fff4f9e8;--kasten-bg:#fffafd;--kasten-rand:#f7b8d4;
+ --kasten-titel:#7a1145;--kasten-text:#5f2b45;
+ --tasten-text:#7a4a60;--tasten-block:#fff4f9;--fuss-text:#7a4a60;
+ --regel-text:#5f2b45;--regel-b:#7a1145;--pi-text:#7a1145;--pi-rand:#f7b8d4;
+ --link:#a02356;
+ color-scheme:light;
+}
+body[data-stil="jungs"],body[data-stil="buben"]{
+ --bg1:#152033;--bg2:#14161a;--bg3:#04070b;
+ --text:#e2f4fa;
+ --fenster-rand:#2b6d7a88;--fenster-bg:#14161a;
+ --titel-leiste:linear-gradient(#12212b,#0a141c);--titel-text:#b9f2ff;
+ --kreuz:#7dffd4;--kreuz-rand:#2b6d7a;--kreuz-bg:#05090d;
+ --leiste-bg:#05090d;--leisten-rand:#22323d;
+ --knopf-bg:#0b141b;--knopf-text:#9de8ff;--knopf-rand:#2b6d7a;--knopf-hover:#1b1e23;
+ --aktiv-bg:#ff4a55;--aktiv-text:#04180a;
+ --chip-bg:#0b141b;--chip-text:#a9d8e6;--chip-b:#b9f2ff;--chip-rand:#22323d;
+ --tisch-bg:#04070b;--leinwand-rand:#2b6d7a;--leinwand-bg:#05090d;
+ --pad-rand:#2b6d7a;--pad-bg:#0b141b;--pad-text:#9de8ff;
+ --pad-aktiv-bg:#ff4a55;--pad-aktiv-text:#04180a;
+ --pad-bombe-bg:#1b0d13;--pad-bombe-text:#ff6a8a;--pad-bombe-rand:#ff4b6e88;
+ --meldung-schleier:#04070bcc;--kasten-bg:#14161a;--kasten-rand:#2b6d7a;
+ --kasten-titel:#b9f2ff;--kasten-text:#c8e6ee;
+ --tasten-text:#8fb3c2;--tasten-block:#0b141b;--fuss-text:#8fb3c2;
+ --regel-text:#c8e6ef;--regel-b:#9de8ff;--pi-text:#9de8ff;--pi-rand:#2b6d7a;
+ --link:#7dffd4;
+ color-scheme:dark;
+}
+
+body{margin:0;padding:6px 6px 14px;
+ background:radial-gradient(circle 900px at 50% -6%,var(--bg1) 0%,var(--bg2) 46%,var(--bg3) 100%) fixed;
+ color:var(--text);font:15px var(--tg-schrift);
+ -webkit-tap-highlight-color:transparent;user-select:none;overflow-x:hidden}
+main{max-width:880px;margin:auto}
+
+.fenster{border:1px solid var(--fenster-rand);border-radius:8px;overflow:hidden;background:var(--fenster-bg);
+ box-shadow:0 6px 18px #00000055}
+.titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;
+ padding:7px 10px;background:var(--titel-leiste);border-bottom:1px solid var(--fenster-rand)}
+.titelleiste .titel{color:var(--titel-text);font-size:14px;letter-spacing:.06em}
+.titelleiste .kreuz{color:var(--kreuz);border:1px solid var(--kreuz-rand);border-radius:4px;
+ width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--kreuz-bg)}
+
+.menueleiste{display:flex;gap:6px;flex-wrap:wrap;padding:7px 8px;background:var(--leiste-bg);
+ border-bottom:1px solid var(--leisten-rand)}
+.menueleiste button{font-family:inherit;font-size:12.5px;padding:7px 10px;border-radius:6px;
+ border:1px solid var(--knopf-rand);background:var(--knopf-bg);color:var(--knopf-text);cursor:pointer}
+.menueleiste button:hover{background:var(--knopf-hover)}
+.menueleiste button.aktiv{background:var(--aktiv-bg);color:var(--aktiv-text);border-color:var(--aktiv-bg);font-weight:bold}
+
+.statuszeile{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px;background:var(--leiste-bg);
+ border-bottom:1px solid var(--leisten-rand);font-size:12.5px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--chip-rand);border-radius:6px;
+ padding:3px 8px;background:var(--chip-bg);color:var(--chip-text)}
+.chip .punkt{width:10px;height:10px;border-radius:50%;box-shadow:0 0 6px currentColor}
+.chip b{font-weight:normal;color:var(--chip-b)}
+.chip .aus{opacity:.45;text-decoration:line-through}
+
+.tisch{padding:8px;background:var(--tisch-bg);display:flex;flex-direction:column;align-items:center;gap:6px}
+.leinwand{position:relative;width:100%;max-width:600px}
+canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--leinwand-rand);
+ background:var(--leinwand-bg);touch-action:none}
+
+/* Steuerung je Spieler: Richtungstasten links, Bombenknopf rechts, dazwischen
+   Luft. Beide Bereiche liegen im Fluss unter dem Spielfeld und verdecken
+   nichts. */
+.pads{display:flex;flex-direction:column;gap:8px;width:100%;max-width:600px}
+.pads:empty{display:none}
+.steuer{display:flex;align-items:center;justify-content:space-between;gap:18px;
+ width:100%;touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+ gap:3px;width:126px;height:126px;touch-action:none;flex:0 0 auto}
+.pad button{font-family:inherit;font-size:15px;border-radius:8px;cursor:pointer;
+ border:1px solid var(--pad-rand);background:var(--pad-bg);color:var(--pad-text);touch-action:none;padding:0}
+.pad button:active{background:var(--pad-aktiv-bg);color:var(--pad-aktiv-text)}
+.pad [data-dir="hoch"]{grid-area:1/2}
+.pad [data-dir="links"]{grid-area:2/1}
+.pad [data-dir="rechts"]{grid-area:2/3}
+.pad [data-dir="runter"]{grid-area:3/2}
+.bombe{flex:0 0 auto;width:92px;height:92px;border-radius:50%;font-family:inherit;
+ font-size:30px;line-height:1;cursor:pointer;touch-action:none;padding:0;
+ border:2px solid var(--pad-bombe-rand);background:var(--pad-bombe-bg);color:var(--pad-bombe-text);
+ box-shadow:0 0 0 4px #00000022}
+.bombe:active{background:var(--pad-aktiv-bg);color:var(--pad-aktiv-text)}
+/* Am PC mit Maus bleibt der Bombenknopf dicht neben dem Kreuz. */
+@media (min-width:1024px){ .steuer{justify-content:flex-start} }
+.pad1 button{border-color:#ff8a5c88}
+.pad2 button{border-color:#5ce0ff88}
+.pad3 button{border-color:#7fe08a88}
+.pad4 button{border-color:#c9a0ff88}
+
+.meldung{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+ background:var(--meldung-schleier);border-radius:8px;padding:14px;text-align:center}
+.meldung .kasten{background:var(--kasten-bg);border:1px solid var(--kasten-rand);border-radius:10px;padding:16px 18px;max-width:330px}
+.meldung h2{margin:0 0 6px;color:var(--kasten-titel);font-weight:normal;letter-spacing:.12em;font-size:18px}
+.meldung p{margin:0 0 12px;color:var(--kasten-text);font-size:14px;line-height:1.5}
+.meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:7px;cursor:pointer;
+ border:1px solid var(--kasten-rand);background:var(--aktiv-bg);color:var(--aktiv-text);font-weight:bold}
+
+.tasten{display:flex;gap:8px;padding:0 8px 8px;background:var(--tisch-bg);flex-wrap:wrap;font-size:12.5px;
+ color:var(--tasten-text)}
+.tasten .block{flex:1 1 190px;border:1px solid var(--leisten-rand);border-radius:7px;padding:7px 9px;background:var(--tasten-block)}
+.pi{display:inline-block;border:1px solid var(--pi-rand);border-radius:4px;padding:1px 5px;
+ font-family:Consolas,monospace;font-size:11.5px;color:var(--pi-text)}
+.fuss{padding:6px 10px 10px;font-size:13px;color:var(--fuss-text);min-height:24px}
+
+/* Handy: Richtungstasten links, Bombenknopf rechts. Der Abstand dazwischen
+   hält die Daumen auseinander, der Knopf ist groß genug für blindes Tippen.
+   Alles bleibt im Fluss unter dem Spielfeld, verdeckt also nichts. */
+@media (max-width:1023px){
+ .steuer{gap:14px}
+ .bombe{width:96px;height:96px;font-size:32px}
+ /* Tastaturhinweise gelten nur am PC; auf dem Handy kosten sie Platz. */
+ .tasten{display:none}
+ .tisch{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ .fuss{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+
+/* Kurze Handys (320 × 568 und ähnlich): Leisten und Abstände einen Hauch
+   enger, damit Steuerkreuz und Bombentaste ohne Scrollen im Bild liegen. */
+@media (max-width:1023px) and (max-height:620px){
+ .menueleiste{padding:4px 8px}
+ .statuszeile{padding:4px 8px}
+ .tisch{padding-top:4px;gap:4px}
+ .pad{width:120px;height:120px}
+ .bombe{width:88px;height:88px}
+}
+#regeln{margin-top:12px;padding:0 10px 10px}
+#regeln summary{cursor:pointer;color:var(--regel-b);font-size:14px;padding:6px 0}
+#regeln ol{margin:0;padding-left:18px;line-height:1.55;font-size:13px;color:var(--regel-text)}
+#regeln li{margin-bottom:5px}
+#regeln b{color:var(--regel-b);font-weight:normal}
+.klein{color:var(--fuss-text);font-size:13px}
+a{color:var(--link)}
+.meldung-knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:2px}
+.meldung-knoepfe button.still{background:var(--leiste-bg);color:var(--kasten-titel);border-color:var(--kasten-rand)}
+.mitte{text-align:center}
+
+/* ---- Red Reactor: Titel in Silber, Rot bleibt der LED-Akzent ------------- */
+body[data-stil="buben"] .titel,
+body[data-stil="buben"] .titelleiste .titel,
+body[data-stil="buben"] .fenster .titel,
+body[data-stil="buben"] h2,
+body[data-stil="buben"] .meldung h2,
+body[data-stil="buben"] #regeln summary {
+  color: #e6e9ec;
+}
+body[data-stil="buben"] .titel,
+body[data-stil="buben"] .titelleiste .titel {
+  text-shadow: none;
+}
+
+/* Red Reactor: Knopfaufschrift in Silber, Rot nur an Kante und Aktiv-Zustand */
+body[data-stil="buben"] button,
+body[data-stil="buben"] .menueleiste button,
+body[data-stil="buben"] .knopf,
+body[data-stil="buben"] select {
+  color: #e6e9ec;
+}
+body[data-stil="buben"] button:hover:not(:disabled),
+body[data-stil="buben"] .menueleiste button:hover,
+body[data-stil="buben"] .knopf:hover:not(:disabled) {
+  color: #ffffff;
+}
+body[data-stil="buben"] button.aktiv,
+body[data-stil="buben"] .menueleiste button.aktiv,
+body[data-stil="buben"] .knopf.aktiv,
+body[data-stil="buben"] button.haupt,
+body[data-stil="buben"] .aktion.haupt,
+body[data-stil="buben"] .meldung button {
+  color: #ffffff;
+  text-shadow: none;
+}
+
+/* Lesbarkeit 3: geprüft 21.11.2026 */
+html[data-stil="buben"] .menueleiste button.aktiv,html[data-stil="buben"] #meldungKnopf{color:#1b0508}
+
+/* ================= Startbildschirm und 2.0-Spielrahmen ================= */
+#app{width:100%;max-width:880px}
+.startbildschirm{
+ display:flex;flex-direction:column;gap:clamp(8px,2vh,16px);
+ padding:clamp(12px,2.8vh,24px) clamp(12px,3vw,26px);
+ background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 58%,var(--bg3) 100%);
+}
+.startkopf{text-align:center}
+.startmarke{display:block;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--tasten-text)}
+.startbildschirm h1{margin:2px 0;font:700 clamp(38px,9vh,64px)/1 var(--tg-schrift);letter-spacing:.08em;
+ color:var(--kasten-titel);text-shadow:0 2px 0 #00000055,0 0 24px var(--fenster-rand)}
+.startunter{margin:0;font-size:clamp(12px,1.8vh,14px);color:var(--pi-text);letter-spacing:.04em}
+.startraster{display:grid;grid-template-columns:minmax(92px,.72fr) minmax(0,1.28fr);gap:clamp(10px,2.4vw,22px);align-items:center;min-width:0}
+.startvorschau{min-width:0}
+.startvorschau canvas{display:block;width:100%;height:auto;aspect-ratio:15/13;background:var(--leinwand-bg);
+ border:1px solid var(--leinwand-rand);border-radius:8px;box-shadow:0 0 18px #00000033}
+.startfuss{display:flex;justify-content:space-between;gap:4px;margin-top:4px;font-size:12px;
+ letter-spacing:.08em;text-transform:uppercase;color:var(--tasten-text)}
+.startfuss b{color:var(--pi-text);font-weight:normal}
+.startoptionen{min-width:0;display:flex;flex-direction:column;gap:7px}
+.starttext{margin:0;font-size:clamp(11px,1.7vh,14px);line-height:1.45;color:var(--text)}
+.startblock{display:flex;flex-direction:column;gap:4px}
+.startlabel{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--tasten-text)}
+.startstil{display:flex;flex-wrap:wrap;gap:4px}
+.startstil button{padding:4px 9px;border-radius:999px;border:1px solid var(--knopf-rand);
+ background:var(--knopf-bg);color:var(--knopf-text);font:inherit;font-size:11px;cursor:pointer}
+.startstil button:hover{background:var(--knopf-hover)}
+.startstil button.aktiv{background:var(--aktiv-bg);border-color:var(--aktiv-bg);color:var(--aktiv-text);font-weight:bold}
+.startspieler{display:flex;flex-wrap:wrap;gap:4px}
+.startspieler button{min-width:42px;padding:5px 10px;border-radius:7px;border:1px solid var(--knopf-rand);
+ background:var(--knopf-bg);color:var(--knopf-text);font:inherit;font-size:12px;cursor:pointer}
+.startspieler button:hover{background:var(--knopf-hover)}
+.startspieler button.aktiv{background:var(--aktiv-bg);border-color:var(--aktiv-bg);color:var(--aktiv-text);font-weight:bold}
+.startinfos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.startinfos div{display:flex;flex-direction:column;gap:1px;padding:4px 6px;border:1px solid var(--leisten-rand);
+ border-radius:6px;background:var(--leiste-bg)}
+.startinfos span{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--tasten-text)}
+.startinfos b{font-size:11px;color:var(--kasten-titel);font-weight:normal}
+.startlos{width:100%;padding:11px 14px;border-radius:8px;border:1px solid var(--kasten-rand);
+ background:linear-gradient(180deg,var(--aktiv-bg),var(--aktiv-bg));color:var(--aktiv-text);
+ font:inherit;font-size:14px;font-weight:bold;letter-spacing:.12em;cursor:pointer}
+.startlos:hover{filter:brightness(1.07)}
+.starthinweis{margin:0;font-size:12px;line-height:1.45;color:var(--tasten-text);text-align:center}
+#spielbereich{width:100%}
+.pause{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+ padding:12px;border-radius:8px;background:var(--meldung-schleier);text-align:center}
+.pause span{font-size:18px;font-weight:bold;letter-spacing:.2em;color:var(--kasten-titel)}
+.pause button{padding:9px 16px;border:1px solid var(--kasten-rand);border-radius:8px;
+ background:var(--kasten-bg);color:var(--kasten-titel);font:inherit;font-size:13px;font-weight:bold;letter-spacing:.1em;cursor:pointer}
+@media(max-width:560px){
+ .startbildschirm{padding:10px 9px;gap:7px}
+ .startraster{grid-template-columns:minmax(76px,.62fr) minmax(0,1.38fr);gap:9px}
+ .startbildschirm h1{font-size:clamp(32px,9vw,46px)}
+ .starttext{font-size:11px;line-height:1.35}
+ .startinfos{grid-template-columns:1fr}
+ .startlos{padding:9px 12px;font-size:13px}
+ .starthinweis{font-size:12px}
+}
+@media(max-width:380px){
+ .startraster{grid-template-columns:1fr}
+ .startvorschau{display:none}
+}
+@media(max-height:560px) and (orientation:landscape){
+ body{padding:3px}
+ .startbildschirm{padding:7px 10px;gap:4px}
+ .startraster{grid-template-columns:1fr;gap:8px}
+ .startvorschau{display:none}
+ .startbildschirm h1{font-size:30px}
+ .startunter{font-size:12px}
+ .starttext{font-size:11px;line-height:1.3}
+ .startinfos{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .startlos{padding:7px 10px;font-size:12px}
+ .starthinweis{display:none}
+}
+</style>
+<link rel="stylesheet" href="../../schrift.css">
+<script src="../../token.js"></script>
+<script src="../../wuerfel-common.js"></script>
+<script src="../../stil.js"></script>
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+</head>
+<body>
+<main class="fenster" id="app">
+
+ <section class="startbildschirm" id="startbildschirm" aria-label="Bomberman – Start">
+  <div class="startkopf">
+   <span class="startmarke">TrashyGecko · Arcade</span>
+   <h1>BOMBERMAN</h1>
+   <p class="startunter">Kisten sprengen · letzter Bomber gewinnt</p>
+  </div>
+  <div class="startraster">
+   <div class="startvorschau">
+    <canvas id="startVorschau" width="180" height="156" aria-label="Vorschau des Bomberman-Feldes"></canvas>
+    <div class="startfuss"><span>Feld 15 × 13</span><b id="startSpielerFuss">2 Spieler</b></div>
+   </div>
+   <div class="startoptionen">
+    <p class="starttext">Zwei bis vier Bomber, ein Tisch voller Kisten. Wer zuerst drei Runden gewinnt, gewinnt das Match. Flammen sprengen Kisten und treffen jeden, der nicht rechtzeitig weg ist.</p>
+    <div class="startblock" id="startSpielerBlock">
+     <span class="startlabel">Spieler</span>
+     <div class="startspieler" id="startSpieler">
+      <button type="button" data-startspieler="2" class="aktiv">2</button>
+      <button type="button" data-startspieler="3">3</button>
+      <button type="button" data-startspieler="4">4</button>
+     </div>
+    </div>
+    <div class="startblock" id="startStilBlock">
+     <span class="startlabel">Ansicht</span>
+     <div class="startstil" id="startStil" data-tg-stil></div>
+    </div>
+    <div class="startinfos">
+     <div><span>Steuerung</span><b>WASD / Pfeile / Touch</b></div>
+     <div><span>Match</span><b>Ziel 3 Runden</b></div>
+    </div>
+    <button type="button" class="startlos" id="startLos">SPIEL STARTEN</button>
+   </div>
+  </div>
+  <p class="starthinweis">Im Spiel: Bombe legen, weggehen, Extras einsammeln. P pausiert.</p>
+ </section>
+
+ <div id="spielbereich" hidden>
+
+ <div class="menueleiste" id="menueleiste">
+  <button id="btnNeu">Neue Partie</button>
+  <button id="btnPause">Pause</button>
+  <button id="btnStartseite">Startseite</button>
+  <span style="width:10px"></span>
+  <button data-spieler="2" class="aktiv">2 Spieler</button>
+  <button data-spieler="3">3 Spieler</button>
+  <button data-spieler="4">4 Spieler</button>
+ </div>
+
+
+ <div class="statuszeile" id="status"></div>
+
+ <div class="tisch">
+  <div class="pads" id="padsOben"></div>
+  <div class="leinwand">
+   <canvas id="leinwand" width="600" height="520"></canvas>
+   <div class="meldung" id="meldung">
+    <div class="kasten">
+     <h2 id="meldungTitel">BOMBERMAN</h2>
+     <p id="meldungText"></p>
+     <button id="meldungKnopf">Los geht's</button>
+     <div class="meldung-knoepfe" id="meldungKnoepfe" hidden></div>
+    </div>
+   </div>
+   <div class="pause" id="pauseFeld" hidden>
+    <span>PAUSE</span>
+    <button type="button" id="weiterKnopf">Weiter</button>
+   </div>
+  </div>
+  <div class="pads" id="padsUnten"></div>
+ </div>
+
+ <div class="tasten">
+  <div class="block"><b>Spieler 1</b> (orange): <span class="pi">W</span><span class="pi">A</span><span class="pi">S</span><span class="pi">D</span> · Bombe <span class="pi">Q</span></div>
+  <div class="block"><b>Spieler 2</b> (blau): <span class="pi">↑</span><span class="pi">←</span><span class="pi">↓</span><span class="pi">→</span> · Bombe <span class="pi">Enter</span></div>
+  <div class="block"><b>Spieler 3</b> (grün): <span class="pi">I</span><span class="pi">J</span><span class="pi">K</span><span class="pi">L</span> · Bombe <span class="pi">U</span></div>
+  <div class="block"><b>Spieler 4</b> (violett): <span class="pi">T</span><span class="pi">F</span><span class="pi">G</span><span class="pi">H</span> · Bombe <span class="pi">V</span> <span class="klein">(oder Ziffernblock)</span></div>
+ </div>
+
+ <div class="fuss">
+  <span id="hinweis">Leertaste oder „Los geht's" startet die Runde.</span>
+ </div>
+
+ <details id="regeln">
+  <summary>Regeln</summary>
+  <ol>
+   <li><b>Ziel:</b> Als letzter Bomber übrig bleiben – wer von einer Flamme erwischt wird, ist raus.</li>
+   <li><b>Bombe:</b> Legen, drei Sekunden warten, dann brennt ein Kreuz in vier Richtungen. Die eigene Bombe ist gefährlich – also weggehen.</li>
+   <li><b>Kisten:</b> Braune Kisten verschwinden in der Flamme. Manchmal steckt etwas darunter.</li>
+   <li><b>Extras:</b> <b>Flamme</b> = größere Explosion, <b>Bombe</b> = eine Bombe mehr gleichzeitig, <b>Tempo</b> = schneller laufen.</li>
+   <li><b>Ketten:</b> Trifft eine Flamme eine andere Bombe, explodiert die sofort mit.</li>
+   <li><b>Partie:</b> Wer zuerst drei Runden gewinnt, gewinnt das Match. Sterben alle gleichzeitig, ist die Runde unentschieden.</li>
+  </ol>
+  <p class="klein mitte"><a href="../../spiele.html">Zurück zur Spieleübersicht</a></p>
+ </details>
+ </div>
+</main>
+
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const leinwand=$("leinwand");
+const ctx=leinwand.getContext("2d");
+const startFeld=$("startbildschirm");
+const spielBereich=$("spielbereich");
+const startLos=$("startLos");
+const startStilBlock=$("startStilBlock");
+const startStilFeld=$("startStil");
+const startSpielerFeld=$("startSpieler");
+const startSpielerFuss=$("startSpielerFuss");
+const startVorschauCanvas=$("startVorschau");
+const startVorschauCtx=startVorschauCanvas.getContext("2d");
+const pauseFeld=$("pauseFeld");
+const pauseKnopf=$("btnPause");
+
+/* Über den Connector: Raum, Kennung und Name stehen in der Adresse. Dann
+   führt der Server Karte, Bomben, Flammen und Runden – hier wird nur gelenkt
+   und gezeichnet. Ohne diese Angaben läuft alles wie bisher lokal am Gerät. */
+const params=new URLSearchParams(location.search);
+const ROOM=(params.get("room")||"").toUpperCase();
+const ID=params.get("id")||"";
+const NAME=params.get("name")||"Spieler";
+const ONLINE=params.get("modus")==="online"&&!!(ROOM&&ID);
+const ONLINE_TASTEN={
+ KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0],
+ ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowRight:[1,0]
+};
+
+const SPALTEN=15, ZEILEN=13, K=40;
+const W=SPALTEN*K, H=ZEILEN*K;          // 600 × 520
+const RADIUS=0.33;                       // Spielerradius in Kacheln
+const BOMBENZEIT=2.4, FLAMMENZEIT=0.62;
+const ZIEL=3;
+
+const FARBEN={
+ 1:{haupt:"#ff8a5c",hell:"#ffc7a6",dunkel:"#a34a26"},
+ 2:{haupt:"#5ce0ff",hell:"#b6f0ff",dunkel:"#1f7d97"},
+ 3:{haupt:"#7fe08a",hell:"#c6f5cc",dunkel:"#2f7a3b"},
+ 4:{haupt:"#c9a0ff",hell:"#e7d6ff",dunkel:"#6b45a3"}
+};
+const NAMEN={1:"Spieler 1",2:"Spieler 2",3:"Spieler 3",4:"Spieler 4"};
+const ECKEN=[[1,1],[13,11],[1,11],[13,1]];
+
+// ------------------------------------------------------------------ Zustand
+let raster=new Uint8Array(SPALTEN*ZEILEN);   // 0 frei, 1 Wand, 2 Kiste
+let spieler=[];
+let bomben=[];
+let flammen=[];
+let powerups=[];
+let trümmer=[];
+let eingabe={};                               // nr -> {dx,dy}
+let anzahl=2;
+let runde=1, zustand="start", vorlauf=0, rundenEnde=false, unentschieden=false;
+let siegesZiel=ZIEL;
+let letzte=0;
+
+/* ---------- Schnittstelle 2.0 ---------- */
+const API_VERSION="2.0.0";
+let startbildschirmOffen=true;
+let pausiert=false;
+let tick=0;
+let matchGemeldet=false;
+let stilVonAussen=false;
+let apiBereit=false;
+
+// ------------------------------------------------------------------ Aufbau
+function neueKarten(){
+ raster=new Uint8Array(SPALTEN*ZEILEN);
+ for(let y=0;y<ZEILEN;y++){
+  for(let x=0;x<SPALTEN;x++){
+   const rand=(x===0||y===0||x===SPALTEN-1||y===ZEILEN-1);
+   const pfeiler=(x%2===0&&y%2===0);
+   if(rand||pfeiler)raster[y*SPALTEN+x]=1;
+  }
+ }
+ // Kisten
+ for(let y=1;y<ZEILEN-1;y++){
+  for(let x=1;x<SPALTEN-1;x++){
+   if(raster[y*SPALTEN+x]!==0)continue;
+   if(Math.random()<0.58)raster[y*SPALTEN+x]=2;
+  }
+ }
+ // Startecken freihalten – erst nach den Kisten, sonst steht der Bomber
+ // wieder in einer Kiste und kommt nicht los.
+ for(const [sx,sy] of ECKEN){
+  for(const [dx,dy] of [[0,0],[1,0],[0,1],[-1,0],[0,-1]]){
+   const x=sx+dx, y=sy+dy;
+   if(x>0&&y>0&&x<SPALTEN-1&&y<ZEILEN-1)raster[y*SPALTEN+x]=0;
+  }
+ }
+}
+
+function neuerSpieler(nr){
+ const [sx,sy]=ECKEN[nr-1];
+ return {
+  nr, x:sx+0.5, y:sy+0.5, dx:0, dy:0,
+  bombenMax:1, feuer:1, tempo:1,
+  leben:true, sieg:0, aufBombe:0, laufT:0, totSeit:0,
+  farbe:FARBEN[nr]
+ };
+}
+
+function neuesSpiel(){
+ bomben=[]; flammen=[]; powerups=[]; trümmer=[]; eingabe={};
+ neueKarten();
+ spieler=[];
+ for(let nr=1;nr<=anzahl;nr++)spieler.push(neuerSpieler(nr));
+ rundenEnde=false;
+ startRunde();
+ zeigeStand();
+}
+
+function startRunde(){
+ bomben=[]; flammen=[]; powerups=[]; trümmer=[]; eingabe={};
+ neueKarten();
+ spieler.forEach((s,i)=>{
+  const [sx,sy]=ECKEN[i];
+  s.x=sx+0.5; s.y=sy+0.5; s.dx=0; s.dy=0;
+  s.bombenMax=1; s.feuer=1; s.tempo=1;
+  s.leben=true; s.aufBombe=0; s.laufT=0; s.totSeit=0;
+ });
+ rundenEnde=false;
+ zustand="laeuft";
+ vorlauf=1.9;
+ meldungZu();
+ zeigeStand();
+ $("hinweis").textContent="Achtung, gleich geht's los …";
+}
+
+function starteSpiel(){
+ if(ONLINE)return false;
+ runde=1; pausiert=false; tick=0; matchGemeldet=false;
+ letzte=performance.now();
+ spieler=[];
+ neuesSpiel();
+ startbildschirmOffen=false;
+ startFeld.hidden=true;
+ spielBereich.hidden=false;
+ pauseFeld.hidden=true;
+ pauseKnopf.textContent="Pause";
+ bauePads();
+ zeigeStand();
+ return true;
+}
+
+function zeigeStart(){
+ startbildschirmOffen=true;
+ pausiert=false;
+ zustand="start";
+ tick=0;
+ runde=1;
+ matchGemeldet=false;
+ letzte=performance.now();
+ spieler=[]; bomben=[]; flammen=[]; powerups=[]; trümmer=[]; eingabe={};
+ meldungZu();
+ pauseFeld.hidden=true;
+ pauseKnopf.textContent="Pause";
+ startFeld.hidden=false;
+ spielBereich.hidden=true;
+ startStilBlock.hidden=stilVonAussen;
+ aktualisiereSpielerWahl();
+ stilKnoepfeMarkieren();
+ const box=$("status");
+ while(box.firstChild)box.removeChild(box.firstChild);
+ try{ startVorschauZeichnen(); }catch(e){}
+ return {ok:true};
+}
+
+function aktualisiereSpielerWahl(){
+ document.querySelectorAll("[data-spieler]").forEach(b=>b.classList.toggle("aktiv",Number(b.dataset.spieler)===anzahl));
+ document.querySelectorAll("[data-startspieler]").forEach(b=>b.classList.toggle("aktiv",Number(b.dataset.startspieler)===anzahl));
+ if(startSpielerFuss)startSpielerFuss.textContent=anzahl+" Spieler";
+ try{ startVorschauZeichnen(); }catch(e){}
+}
+
+const PV_FARBEN={
+ klassisch:{boden1:"#1b3a2c",boden2:"#204634",wand:"#55656f",wandRand:"#222b31",kiste:"#a2642f",kisteRand:"#5d3517"},
+ maedchen:{boden1:"#fff0f7",boden2:"#ffe1ee",wand:"#fff6fa",wandRand:"#eda2c2",kiste:"#ffc2da",kisteRand:"#e86aa2"},
+ jungs:{boden1:"#141312",boden2:"#181716",wand:"#2b2826",wandRand:"#c9d1d9",kiste:"#3a2a1a",kisteRand:"#e0242f"}
+};
+function startVorschauZeichnen(){
+ if(!startVorschauCtx)return;
+ const c=startVorschauCanvas, x=startVorschauCtx;
+ const z=10, ox=Math.round((c.width-SPALTEN*z)/2), oy=Math.round((c.height-ZEILEN*z)/2);
+ const f=PV_FARBEN[stil]||PV_FARBEN.klassisch;
+ x.clearRect(0,0,c.width,c.height);
+ x.fillStyle=f.boden1; x.fillRect(0,0,c.width,c.height);
+ for(let y=0;y<ZEILEN;y++){
+  for(let px=0;px<SPALTEN;px++){
+   const rand=(px===0||y===0||px===SPALTEN-1||y===ZEILEN-1);
+   const pfeiler=(px%2===0&&y%2===0);
+   const kiste=!rand&&!pfeiler&&((px*7+y*13)%11<2)&&!(px<3&&y<3)&&!(px>SPALTEN-4&&y>ZEILEN-4);
+   if(rand||pfeiler){
+    x.fillStyle=f.wand; x.fillRect(ox+px*z,oy+y*z,z,z);
+    x.strokeStyle=f.wandRand; x.lineWidth=1; x.strokeRect(ox+px*z+.5,oy+y*z+.5,z-1,z-1);
+   } else if(kiste){
+    x.fillStyle=f.kiste; x.fillRect(ox+px*z+1,oy+y*z+1,z-2,z-2);
+    x.strokeStyle=f.kisteRand; x.strokeRect(ox+px*z+2.5,oy+y*z+2.5,z-5,z-5);
+   } else {
+    x.fillStyle=(px+y)%2===0?f.boden1:f.boden2; x.fillRect(ox+px*z,oy+y*z,z,z);
+   }
+  }
+ }
+ for(let nr=1;nr<=anzahl;nr++){
+  const [sx,sy]=ECKEN[nr-1];
+  const cx=ox+sx*z+z/2, cy=oy+sy*z+z/2;
+  x.fillStyle=FARBEN[nr].haupt;
+  x.beginPath(); x.arc(cx,cy,z*.38,0,Math.PI*2); x.fill();
+  x.strokeStyle="rgba(0,0,0,.45)"; x.lineWidth=1; x.stroke();
+  x.fillStyle="#fff";
+  x.beginPath(); x.arc(cx-z*.12,cy-z*.06,z*.1,0,Math.PI*2); x.fill();
+  x.beginPath(); x.arc(cx+z*.12,cy-z*.06,z*.1,0,Math.PI*2); x.fill();
+  x.fillStyle="#101820";
+  x.beginPath(); x.arc(cx-z*.12,cy-z*.06,z*.045,0,Math.PI*2); x.fill();
+  x.beginPath(); x.arc(cx+z*.12,cy-z*.06,z*.045,0,Math.PI*2); x.fill();
+ }
+ x.strokeStyle=f.wandRand; x.lineWidth=2; x.strokeRect(1,1,c.width-2,c.height-2);
+}
+
+// ------------------------------------------------------------------ Bombe legen
+function legeBombe(nr){
+ if(zustand!=="laeuft"||vorlauf>0)return false;
+ const s=spieler.find(p=>p.nr===nr);
+ if(!s||!s.leben)return false;
+ const bx=Math.floor(s.x), by=Math.floor(s.y);
+ if(bomben.some(b=>b.x===bx&&b.y===by))return false;
+ if(bomben.filter(b=>b.nr===nr).length>=s.bombenMax)return false;
+ bomben.push({x:bx,y:by,nr,zeit:BOMBENZEIT,radius:s.feuer,explodiert:false,phase:Math.random()*6,freiFuer:nr});
+ return true;
+}
+
+// ------------------------------------------------------------------ Physik
+function kachel(x,y){
+ if(x<0||y<0||x>=SPALTEN||y>=ZEILEN)return 1;
+ return raster[y*SPALTEN+x];
+}
+
+function begehbar(x,y,s){
+ for(const [ox,oy] of [[-RADIUS,-RADIUS],[RADIUS,-RADIUS],[-RADIUS,RADIUS],[RADIUS,RADIUS]]){
+  if(kachel(Math.floor(x+ox),Math.floor(y+oy))!==0)return false;
+ }
+ for(const b of bomben){
+  if(b.freiFuer===s.nr){
+   // Der eigene Bomber darf die Bombe verlassen, solange er sie noch berührt
+   if(x+RADIUS<=b.x||x-RADIUS>=b.x+1||y+RADIUS<=b.y||y-RADIUS>=b.y+1)b.freiFuer=0;
+   continue;
+  }
+  if(x+RADIUS>b.x&&x-RADIUS<b.x+1&&y+RADIUS>b.y&&y-RADIUS<b.y+1)return false;
+ }
+ return true;
+}
+
+function bewege(s,dt){
+ if(!s.leben||vorlauf>0)return;
+ const e=eingabe[s.nr];
+ if(!e)return;
+ const stufe=3.05*s.tempo;
+ const schritt=stufe*dt;
+ let nx=s.x, ny=s.y;
+
+ if(e.dx!==0){
+  ny=s.y+Math.max(-8*dt,Math.min(8*dt,(Math.floor(s.y)+0.5)-s.y));
+  const ziel=s.x+e.dx*schritt;
+  if(begehbar(ziel,ny,s))nx=ziel;
+ } else if(e.dy!==0){
+  nx=s.x+Math.max(-8*dt,Math.min(8*dt,(Math.floor(s.x)+0.5)-s.x));
+  const ziel=s.y+e.dy*schritt;
+  if(begehbar(nx,ziel,s))ny=ziel;
+ }
+ if(nx!==s.x||ny!==s.y){
+  s.x=nx; s.y=ny;
+  s.laufT+=dt;
+  s.letzteRichtung=[e.dx,e.dy];
+ }
+
+ // Power-up einsammeln
+ for(let i=powerups.length-1;i>=0;i--){
+  const p=powerups[i];
+  if(p.x===Math.floor(s.x)&&p.y===Math.floor(s.y)){
+   if(p.art==="bombe")s.bombenMax=Math.min(6,s.bombenMax+1);
+   if(p.art==="feuer")s.feuer=Math.min(6,s.feuer+1);
+   if(p.art==="tempo")s.tempo=Math.min(1.8,s.tempo*1.22);
+   powerups.splice(i,1);
+   zeigeStand();
+  }
+ }
+}
+
+function vielleichtPowerup(x,y){
+ if(Math.random()>0.34)return;
+ const arten=["feuer","feuer","bombe","bombe","tempo"];
+ powerups.push({x,y,art:arten[Math.floor(Math.random()*arten.length)],phase:Math.random()*6});
+}
+
+function explo(b){
+ if(b.explodiert)return;
+ b.explodiert=true;
+ const zellen=[{x:b.x,y:b.y}];
+ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  for(let i=1;i<=b.radius;i++){
+   const tx=b.x+dx*i, ty=b.y+dy*i;
+   const k=kachel(tx,ty);
+   if(k===1)break;
+   zellen.push({x:tx,y:ty});
+   if(k===2){
+    raster[ty*SPALTEN+tx]=0;
+    vielleichtPowerup(tx,ty);
+    trümmer.push({x:tx,y:ty,leben:1,phase:Math.random()*6});
+    break;
+   }
+  }
+ }
+ for(const z of zellen)flammen.push({x:z.x,y:z.y,leben:FLAMMENZEIT,phase:Math.random()*6});
+ // Kettenreaktion
+ for(const z of zellen){
+  for(const b2 of bomben){
+   if(!b2.explodiert&&b2.x===z.x&&b2.y===z.y)explo(b2);
+  }
+ }
+}
+
+function update(dt){
+ if(zustand!=="laeuft"||pausiert)return;
+ tick++;
+ if(vorlauf>0){ vorlauf-=dt; if(vorlauf<=0)$("hinweis").textContent="Los!"; }
+
+ for(const s of spieler)bewege(s,dt);
+
+ // Bomben zünden
+ for(const b of bomben){
+  if(!b.explodiert){
+   b.zeit-=dt;
+   if(b.zeit<=0)explo(b);
+  }
+ }
+ bomben=bomben.filter(b=>!b.explodiert);
+
+ // Flammen leben und töten
+ for(let i=flammen.length-1;i>=0;i--){
+  flammen[i].leben-=dt;
+  if(flammen[i].leben<=0)flammen.splice(i,1);
+ }
+ for(let i=trümmer.length-1;i>=0;i--){
+  trümmer[i].leben-=dt*1.6;
+  if(trümmer[i].leben<=0)trümmer.splice(i,1);
+ }
+ for(const s of spieler){
+  if(!s.leben)continue;
+  const tx=Math.floor(s.x), ty=Math.floor(s.y);
+  if(flammen.some(f=>f.x===tx&&f.y===ty)){
+   s.leben=false; s.totSeit=0;
+   trümmer.push({x:tx,y:ty,leben:1,phase:0,farbe:s.farbe.haupt});
+   zeigeStand();
+  }
+ }
+
+ // Rundenende
+ const lebend=spieler.filter(s=>s.leben);
+ if(lebend.length<=1&&!rundenEnde){
+  rundenEnde=true;
+  if(lebend.length===1){
+   const gewinner=lebend[0];
+   unentschieden=false;
+   gewinner.sieg++;
+   zeigeStand();
+   if(gewinner.sieg>=siegesZiel){
+    zustand="match";
+    meldung("MATCH VORBEI",
+     NAMEN[gewinner.nr]+" gewinnt das Match mit "+gewinner.sieg+" Rundensiegen.",
+     "Neue Partie");
+    $("hinweis").textContent="Tippen oder Leertaste startet eine neue Partie.";
+    if(!matchGemeldet){
+     matchGemeldet=true;
+     apiEreignis("ende",{grund:"gewonnen",punkte:gewinner.sieg,level:1,levelAnzahl:1,
+      tick:tick,runde:runde,sieger:gewinner.nr,spielerzahl:anzahl});
+    }
+   } else {
+    zustand="runde";
+    meldung("RUNDE "+runde,
+     NAMEN[gewinner.nr]+" gewinnt die Runde "+runde+" und steht bei "+gewinner.sieg+(gewinner.sieg===1?" Sieg.":" Siegen."),
+     "Nächste Runde");
+    $("hinweis").textContent="Tippen oder Leertaste für die nächste Runde.";
+   }
+  } else {
+   zustand="runde";
+   unentschieden=true;
+   meldung("UNENTSCHIEDEN",
+    "Alle Bomber sind gleichzeitig hochgegangen. Runde "+runde+" wird wiederholt.",
+    "Noch einmal");
+   $("hinweis").textContent="Tippen oder Leertaste für die nächste Runde.";
+  }
+ }
+}
+
+function weiter(){
+ if(zustand==="match"){ starteSpiel(); return; }
+ if(zustand==="runde"){ if(!unentschieden)runde++; unentschieden=false; startRunde(); return; }
+ if(zustand==="start"){ starteSpiel(); }
+}
+
+// ------------------------------------------------------------------ Zeichnen
+function kachelGrund(x,y){
+ const dunkel=(x+y)%2===0;
+ ctx.fillStyle=dunkel?"#1b3a2c":"#204634";
+ ctx.fillRect(x*K,y*K,K,K);
+ ctx.fillStyle="rgba(255,255,255,0.03)";
+ ctx.fillRect(x*K,y*K,K,2);
+}
+
+function zeichneWand(x,y){
+ const px=x*K, py=y*K;
+ ctx.fillStyle="#3d4a52";
+ ctx.fillRect(px,py,K,K);
+ ctx.fillStyle="#55656f";
+ ctx.fillRect(px+2,py+2,K-4,K-6);
+ ctx.fillStyle="#7d8f99";
+ ctx.fillRect(px+4,py+4,K-8,4);
+ ctx.strokeStyle="#222b31";
+ ctx.lineWidth=1.5;
+ ctx.strokeRect(px+1,py+1,K-2,K-2);
+}
+
+function zeichneKiste(x,y){
+ const px=x*K, py=y*K;
+ ctx.fillStyle="#7a4a22";
+ ctx.fillRect(px+1,py+1,K-2,K-2);
+ ctx.fillStyle="#a2642f";
+ ctx.fillRect(px+3,py+3,K-6,K-6);
+ ctx.strokeStyle="#5d3517";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.moveTo(px+4,py+4); ctx.lineTo(px+K-4,py+K-4);
+ ctx.moveTo(px+K-4,py+4); ctx.lineTo(px+4,py+K-4);
+ ctx.stroke();
+ ctx.strokeStyle="#c78748";
+ ctx.lineWidth=2;
+ ctx.strokeRect(px+3,py+3,K-6,K-6);
+}
+
+function zeichneBombe(b){
+ const cx=b.x*K+K/2, cy=b.y*K+K/2;
+ const puls=1+Math.sin(performance.now()/110+b.phase)*0.07;
+ const r=K*0.34*puls;
+ ctx.save();
+ ctx.fillStyle="rgba(0,0,0,0.45)";
+ ctx.beginPath(); ctx.ellipse(cx,cy+K*0.3,r*0.95,r*0.4,0,0,Math.PI*2); ctx.fill();
+ const g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.2,cx,cy,r);
+ g.addColorStop(0,"#5a5a62");
+ g.addColorStop(0.45,"#20202a");
+ g.addColorStop(1,"#050508");
+ ctx.fillStyle=g;
+ ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+ ctx.strokeStyle="#000"; ctx.lineWidth=1; ctx.stroke();
+ // Zündschnur
+ ctx.strokeStyle="#c9a06a"; ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.moveTo(cx+r*0.4,cy-r*0.75);
+ ctx.quadraticCurveTo(cx+r*0.85,cy-r*1.5,cx+r*0.3,cy-r*1.75);
+ ctx.stroke();
+ // Funke
+ const funke=0.6+Math.abs(Math.sin(performance.now()/90+b.phase))*0.6;
+ ctx.fillStyle="rgba(255,220,120,"+funke+")";
+ ctx.beginPath(); ctx.arc(cx+r*0.3,cy-r*1.75,3+funke*2,0,Math.PI*2); ctx.fill();
+ // Blinklicht
+ if(b.zeit<0.9&&Math.sin(performance.now()/70)>0){
+  ctx.fillStyle="rgba(255,80,60,0.55)";
+  ctx.beginPath(); ctx.arc(cx,cy,r*0.35,0,Math.PI*2); ctx.fill();
+ }
+ ctx.restore();
+}
+
+function zeichneFlamme(f){
+ const px=f.x*K, py=f.y*K;
+ const t=f.leben/FLAMMENZEIT;           // 1 -> 0
+ const s=0.62+0.38*Math.min(1,t*2.2);
+ const cx=px+K/2, cy=py+K/2;
+ ctx.save();
+ ctx.globalAlpha=Math.min(1,t*2.4);
+ const g=ctx.createRadialGradient(cx,cy,K*0.05,cx,cy,K*0.62*s);
+ g.addColorStop(0,"#fffbe0");
+ g.addColorStop(0.35,"#ffd24a");
+ g.addColorStop(0.7,"#ff7a22");
+ g.addColorStop(1,"rgba(180,40,0,0.35)");
+ ctx.fillStyle=g;
+ const r=K*0.52*s;
+ ctx.beginPath();
+ ctx.arc(cx,cy,r,0,Math.PI*2);
+ ctx.fill();
+ // Flammenzacken
+ ctx.globalAlpha=Math.min(1,t*1.8)*0.85;
+ ctx.fillStyle="#ffcf5a";
+ for(let i=0;i<5;i++){
+  const winkel=f.phase+i*1.27+performance.now()/240;
+  const rr=r*(0.55+0.3*Math.abs(Math.sin(winkel)));
+  const ox=Math.cos(winkel*1.7)*r*0.35, oy=Math.sin(winkel*1.3)*r*0.35;
+  ctx.beginPath(); ctx.arc(cx+ox,cy+oy,rr*0.42,0,Math.PI*2); ctx.fill();
+ }
+ ctx.restore();
+}
+
+function zeichnePowerup(p){
+ const cx=p.x*K+K/2, cy=p.y*K+K/2;
+ const bob=Math.sin(performance.now()/260+p.phase)*2;
+ const r=K*0.31;
+ ctx.save();
+ ctx.translate(cx,cy+bob);
+ ctx.fillStyle="rgba(0,0,0,0.4)";
+ ctx.beginPath(); ctx.ellipse(0,r*1.35,r*0.9,r*0.35,0,0,Math.PI*2); ctx.fill();
+ const g=ctx.createRadialGradient(-r*0.3,-r*0.4,r*0.2,0,0,r*1.2);
+ if(p.art==="feuer"){ g.addColorStop(0,"#ffe9a8"); g.addColorStop(1,"#e2551a"); }
+ else if(p.art==="bombe"){ g.addColorStop(0,"#e8f4ff"); g.addColorStop(1,"#2c5a7a"); }
+ else { g.addColorStop(0,"#f0ffe0"); g.addColorStop(1,"#3f7a2c"); }
+ ctx.fillStyle=g;
+ ctx.beginPath();
+ ctx.roundRect?ctx.roundRect(-r,-r,r*2,r*2,r*0.35):ctx.rect(-r,-r,r*2,r*2);
+ ctx.fill();
+ ctx.strokeStyle="#0b241d"; ctx.lineWidth=1.5; ctx.stroke();
+
+ ctx.fillStyle="#0b241d";
+ if(p.art==="feuer"){
+  ctx.beginPath();
+  ctx.moveTo(0,-r*0.7);
+  ctx.quadraticCurveTo(r*0.62,-r*0.1,r*0.28,r*0.55);
+  ctx.quadraticCurveTo(0,r*0.85,-r*0.28,r*0.55);
+  ctx.quadraticCurveTo(-r*0.62,-r*0.1,0,-r*0.7);
+  ctx.fill();
+  ctx.fillStyle="#ffe9a8";
+  ctx.beginPath(); ctx.arc(0,r*0.2,r*0.22,0,Math.PI*2); ctx.fill();
+ } else if(p.art==="bombe"){
+  ctx.beginPath(); ctx.arc(0,r*0.12,r*0.52,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#0b241d"; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(r*0.2,-r*0.4); ctx.quadraticCurveTo(r*0.7,-r*0.75,r*0.35,-r*0.95); ctx.stroke();
+ } else {
+  ctx.beginPath();
+  ctx.moveTo(-r*0.6,r*0.35); ctx.lineTo(0,-r*0.55); ctx.lineTo(r*0.6,r*0.35);
+  ctx.closePath(); ctx.fill();
+  ctx.fillRect(-r*0.16,-r*0.1,r*0.32,r*0.6);
+ }
+ ctx.restore();
+}
+
+function zeichneSpieler(s){
+ const cx=s.x*K, cy=s.y*K;
+ const bob=s.laufT>0?Math.abs(Math.sin(s.laufT*13))*3:0;
+ const r=K*0.33;
+ ctx.save();
+ // Schatten
+ ctx.fillStyle="rgba(0,0,0,0.38)";
+ ctx.beginPath(); ctx.ellipse(cx,cy+r*0.95,r*0.95,r*0.36,0,0,Math.PI*2); ctx.fill();
+ if(!s.leben){
+  ctx.globalAlpha=0.35;
+ }
+ // Körper
+ const g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.45-bob,r*0.2,cx,cy-bob,r*1.15);
+ g.addColorStop(0,s.farbe.hell);
+ g.addColorStop(0.55,s.farbe.haupt);
+ g.addColorStop(1,s.farbe.dunkel);
+ ctx.fillStyle=g;
+ ctx.beginPath(); ctx.arc(cx,cy-bob,r,0,Math.PI*2); ctx.fill();
+ ctx.strokeStyle="rgba(0,0,0,0.45)"; ctx.lineWidth=1.5; ctx.stroke();
+ // Augen
+ const blick=s.letzteRichtung||[0,0];
+ const ox=blick[0]*r*0.16, oy=blick[1]*r*0.16;
+ for(const seite of [-1,1]){
+  const ex=cx+seite*r*0.36+ox, ey=cy-bob-r*0.1+oy;
+  ctx.fillStyle="#ffffff";
+  ctx.beginPath(); ctx.arc(ex,ey,r*0.26,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#101820";
+  ctx.beginPath(); ctx.arc(ex+ox*0.5,ey+oy*0.5,r*0.13,0,Math.PI*2); ctx.fill();
+ }
+ // Helmglanz
+ ctx.fillStyle="rgba(255,255,255,0.35)";
+ ctx.beginPath(); ctx.ellipse(cx-r*0.3,cy-bob-r*0.55,r*0.34,r*0.16,-0.6,0,Math.PI*2); ctx.fill();
+ // Nummer
+ if(!s.leben){
+  ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(255,120,90,0.9)";
+  ctx.font="bold 12px 'Atkinson Hyperlegible', sans-serif";
+  ctx.textAlign="center";
+  ctx.fillText("✕",cx,cy-bob+4);
+ }
+ ctx.restore();
+}
+
+/* ---------------------------- Ansichten ---------------------------- */
+
+// Rahmen je Ansicht
+function rahmenKlassisch(){
+ ctx.strokeStyle="rgba(232,205,142,0.45)";
+ ctx.lineWidth=2;
+ ctx.strokeRect(1,1,W-2,H-2);
+}
+function rahmenMaedchen(){
+ ctx.strokeStyle="rgba(255,255,255,0.9)";
+ ctx.lineWidth=3;
+ ctx.strokeRect(1.5,1.5,W-3,H-3);
+ ctx.strokeStyle="rgba(235,123,192,0.85)";
+ ctx.lineWidth=1.5;
+ ctx.strokeRect(5,5,W-10,H-10);
+}
+function rahmenJungs(){
+ ctx.strokeStyle="rgba(201,209,217,0.7)";
+ ctx.lineWidth=3;
+ ctx.strokeRect(1.5,1.5,W-3,H-3);
+ ctx.strokeStyle="rgba(255,74,85,0.35)";
+ ctx.lineWidth=1;
+ ctx.strokeRect(5,5,W-10,H-10);
+}
+
+/* --- Mädchen: Zuckerbäckerei (Bonbonboden, Zuckensteine, Geschenke) --- */
+function bodenMaedchen(x,y){
+ ctx.fillStyle=(x+y)%2===0?"#fff0f7":"#ffe1ee";
+ ctx.fillRect(x*K,y*K,K,K);
+ ctx.fillStyle="rgba(255,255,255,0.85)";
+ for(let i=0;i<3;i++){
+  const px=x*K+6+((x*7+y*13+i*19)%(K-12));
+  const py=y*K+6+((x*11+y*5+i*23)%(K-12));
+  ctx.beginPath();ctx.arc(px,py,1.5,0,Math.PI*2);ctx.fill();
+ }
+}
+function wandMaedchen(x,y){
+ const px=x*K,py=y*K;
+ ctx.fillStyle="#f2a6c6";
+ ctx.fillRect(px,py,K,K);
+ ctx.fillStyle="#fff6fa";
+ ctx.fillRect(px+2,py+2,K-4,K-4);
+ ctx.strokeStyle="#eda2c2";ctx.lineWidth=1.5;
+ ctx.strokeRect(px+2.5,py+2.5,K-5,K-5);
+ ctx.fillStyle="rgba(255,255,255,0.95)";
+ ctx.beginPath();ctx.arc(px+K*0.3,py+K*0.28,2.4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#ffd0e6";
+ ctx.fillRect(px+K*0.58,py+K*0.64,K*0.22,2.5);
+}
+function kisteMaedchen(x,y){
+ const px=x*K,py=y*K;
+ ctx.fillStyle="#ff8fbd";
+ ctx.fillRect(px+1,py+1,K-2,K-2);
+ ctx.fillStyle="#ffc2da";
+ ctx.fillRect(px+3,py+3,K-6,K-6);
+ ctx.fillStyle="#ffffff";
+ ctx.fillRect(px+K*0.44,py+2,K*0.12,K-4);
+ ctx.fillRect(px+2,py+K*0.44,K-4,K*0.12);
+ ctx.strokeStyle="#ffffff";ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(px+K*0.35,py+K*0.25,K*0.11,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.arc(px+K*0.65,py+K*0.25,K*0.11,0,Math.PI*2);ctx.stroke();
+ ctx.strokeStyle="#e86aa2";ctx.lineWidth=1;
+ ctx.strokeRect(px+2.5,py+2.5,K-5,K-5);
+}
+function bombeMaedchen(b){
+ const cx=b.x*K+K/2, cy=b.y*K+K/2;
+ const puls=1+Math.sin(performance.now()/110+b.phase)*0.07;
+ const r=K*0.34*puls;
+ ctx.save();
+ ctx.fillStyle="rgba(160,40,90,0.25)";
+ ctx.beginPath();ctx.ellipse(cx,cy+K*0.3,r*0.95,r*0.4,0,0,Math.PI*2);ctx.fill();
+ const g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.2,cx,cy,r);
+ g.addColorStop(0,"#ffd0e4");
+ g.addColorStop(0.5,"#ff6fa8");
+ g.addColorStop(1,"#b52a63");
+ ctx.fillStyle=g;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle="rgba(255,255,255,0.75)";
+ ctx.beginPath();ctx.arc(cx-r*0.32,cy-r*0.34,r*0.22,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#f7e6c8";ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.moveTo(cx+r*0.4,cy-r*0.75);
+ ctx.quadraticCurveTo(cx+r*0.85,cy-r*1.5,cx+r*0.3,cy-r*1.75);
+ ctx.stroke();
+ const funke=0.6+Math.abs(Math.sin(performance.now()/90+b.phase))*0.6;
+ ctx.fillStyle="rgba(255,120,180,"+funke+")";
+ ctx.beginPath();ctx.arc(cx+r*0.3,cy-r*1.75,3+funke*2,0,Math.PI*2);ctx.fill();
+ if(b.zeit<0.9&&Math.sin(performance.now()/70)>0){
+  ctx.fillStyle="rgba(255,255,255,0.7)";
+  ctx.beginPath();ctx.arc(cx,cy,r*0.3,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+function flammeMaedchen(f){
+ const px=f.x*K, py=f.y*K;
+ const t=f.leben/FLAMMENZEIT;
+ const sc=0.62+0.38*Math.min(1,t*2.2);
+ const cx=px+K/2, cy=py+K/2;
+ ctx.save();
+ ctx.globalAlpha=Math.min(1,t*2.4);
+ const g=ctx.createRadialGradient(cx,cy,K*0.05,cx,cy,K*0.62*sc);
+ g.addColorStop(0,"#ffffff");
+ g.addColorStop(0.4,"#ffd0e6");
+ g.addColorStop(0.75,"#ff5f9e");
+ g.addColorStop(1,"rgba(180,20,80,0.3)");
+ ctx.fillStyle=g;
+ const r=K*0.52*sc;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+ ctx.globalAlpha=Math.min(1,t*1.8)*0.85;
+ ctx.fillStyle="#ff9ec4";
+ for(let i=0;i<5;i++){
+  const winkel=f.phase+i*1.27+performance.now()/240;
+  const rr=r*(0.55+0.3*Math.abs(Math.sin(winkel)));
+  const ox=Math.cos(winkel*1.7)*r*0.35, oy=Math.sin(winkel*1.3)*r*0.35;
+  ctx.beginPath();ctx.arc(cx+ox,cy+oy,rr*0.42,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+function spielerMaedchen(s){
+ const cx=s.x*K, cy=s.y*K;
+ const bob=s.laufT>0?Math.abs(Math.sin(s.laufT*13))*3:0;
+ const r=K*0.33;
+ ctx.save();
+ ctx.fillStyle="rgba(120,40,70,0.22)";
+ ctx.beginPath();ctx.ellipse(cx,cy+r*0.95,r*0.95,r*0.36,0,0,Math.PI*2);ctx.fill();
+ if(!s.leben)ctx.globalAlpha=0.35;
+ const g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.45-bob,r*0.2,cx,cy-bob,r*1.15);
+ g.addColorStop(0,s.farbe.hell);
+ g.addColorStop(0.55,s.farbe.haupt);
+ g.addColorStop(1,s.farbe.dunkel);
+ ctx.fillStyle=g;
+ ctx.beginPath();ctx.arc(cx,cy-bob,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.stroke();
+ // Augen mit Wimpern
+ const blick=s.letzteRichtung||[0,0];
+ const ox=blick[0]*r*0.16, oy=blick[1]*r*0.16;
+ for(const seite of [-1,1]){
+  const ex=cx+seite*r*0.34+ox, ey=cy-bob-r*0.06+oy;
+  ctx.fillStyle="#ffffff";
+  ctx.beginPath();ctx.arc(ex,ey,r*0.27,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#2a1220";
+  ctx.beginPath();ctx.arc(ex+ox*0.5,ey+oy*0.5,r*0.15,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#2a1220";ctx.lineWidth=1.3;
+  ctx.beginPath();
+  ctx.moveTo(ex+seite*r*0.1,ey-r*0.22);
+  ctx.lineTo(ex+seite*r*0.22,ey-r*0.34);
+  ctx.stroke();
+ }
+ // Wangen
+ ctx.fillStyle="rgba(255,120,160,0.45)";
+ for(const seite of [-1,1]){
+  ctx.beginPath();ctx.arc(cx+seite*r*0.62,cy-bob+r*0.18,r*0.14,0,Math.PI*2);ctx.fill();
+ }
+ // Schleife im Haar
+ ctx.fillStyle="#ffffff";
+ ctx.beginPath();ctx.arc(cx-r*0.3,cy-bob-r*0.85,r*0.2,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(cx+r*0.12,cy-bob-r*0.9,r*0.2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#ff5f9e";
+ ctx.beginPath();ctx.arc(cx-r*0.09,cy-bob-r*0.86,r*0.09,0,Math.PI*2);ctx.fill();
+ if(!s.leben){
+  ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(200,40,90,0.95)";
+  ctx.font="bold 12px 'Atkinson Hyperlegible', sans-serif";
+  ctx.textAlign="center";
+  ctx.fillText("✕",cx,cy-bob+4);
+ }
+ ctx.restore();
+}
+
+/* --- Jungs: Neon-Stollen (Stahl, Acidflammen, Visiere) --- */
+function bodenJungs(x,y){
+ const px=x*K,py=y*K;
+ ctx.fillStyle=(x+y)%2===0?"#141312":"#181716";
+ ctx.fillRect(px,py,K,K);
+ ctx.strokeStyle="rgba(201,209,217,0.07)";
+ ctx.lineWidth=1;
+ ctx.strokeRect(px+0.5,py+0.5,K-1,K-1);
+}
+function wandJungs(x,y){
+ const px=x*K,py=y*K;
+ ctx.fillStyle="#1b1a19";
+ ctx.fillRect(px,py,K,K);
+ ctx.fillStyle="#2b2826";
+ ctx.fillRect(px+2,py+2,K-4,K-4);
+ ctx.strokeStyle="rgba(201,209,217,0.5)";
+ ctx.lineWidth=1.5;
+ ctx.strokeRect(px+2.5,py+2.5,K-5,K-5);
+ ctx.fillStyle="rgba(255,74,85,0.8)";
+ ctx.beginPath();ctx.arc(px+K*0.24,py+K*0.24,1.8,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(px+K*0.76,py+K*0.76,1.8,0,Math.PI*2);ctx.fill();
+}
+function kisteJungs(x,y){
+ const px=x*K,py=y*K;
+ ctx.fillStyle="#241a12";
+ ctx.fillRect(px+1,py+1,K-2,K-2);
+ ctx.fillStyle="#3a2a1a";
+ ctx.fillRect(px+3,py+3,K-6,K-6);
+ ctx.save();
+ ctx.beginPath();ctx.rect(px+3,py+3,K-6,K-6);ctx.clip();
+ ctx.strokeStyle="rgba(224,36,47,0.5)";ctx.lineWidth=3;
+ for(let i=-K;i<K*2;i+=9){
+  ctx.beginPath();ctx.moveTo(px+i,py+K);ctx.lineTo(px+i+K,py);ctx.stroke();
+ }
+ ctx.restore();
+ ctx.strokeStyle="#e0242f";ctx.lineWidth=1.5;
+ ctx.strokeRect(px+3,py+3,K-6,K-6);
+}
+function bombeJungs(b){
+ const cx=b.x*K+K/2, cy=b.y*K+K/2;
+ const puls=1+Math.sin(performance.now()/110+b.phase)*0.07;
+ const r=K*0.34*puls;
+ ctx.save();
+ ctx.fillStyle="rgba(0,0,0,0.6)";
+ ctx.beginPath();ctx.ellipse(cx,cy+K*0.3,r*0.95,r*0.4,0,0,Math.PI*2);ctx.fill();
+ const g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.15,cx,cy,r);
+ g.addColorStop(0,"#4e5a63");
+ g.addColorStop(0.4,"#1b1a19");
+ g.addColorStop(1,"#060708");
+ ctx.fillStyle=g;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="rgba(255,74,85,0.85)";ctx.lineWidth=2;ctx.stroke();
+ ctx.strokeStyle="rgba(255,74,85,0.22)";ctx.lineWidth=5;ctx.stroke();
+ ctx.strokeStyle="#a49e9b";ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.moveTo(cx+r*0.4,cy-r*0.75);
+ ctx.quadraticCurveTo(cx+r*0.85,cy-r*1.5,cx+r*0.3,cy-r*1.75);
+ ctx.stroke();
+ const funke=0.6+Math.abs(Math.sin(performance.now()/90+b.phase))*0.6;
+ ctx.fillStyle="rgba(201,209,217,"+funke+")";
+ ctx.beginPath();ctx.arc(cx+r*0.3,cy-r*1.75,3+funke*2,0,Math.PI*2);ctx.fill();
+ if(b.zeit<0.9&&Math.sin(performance.now()/70)>0){
+  ctx.fillStyle="rgba(255,74,85,0.5)";
+  ctx.beginPath();ctx.arc(cx,cy,r*0.32,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+function flammeJungs(f){
+ const px=f.x*K, py=f.y*K;
+ const t=f.leben/FLAMMENZEIT;
+ const sc=0.62+0.38*Math.min(1,t*2.2);
+ const cx=px+K/2, cy=py+K/2;
+ ctx.save();
+ ctx.globalAlpha=Math.min(1,t*2.4);
+ const g=ctx.createRadialGradient(cx,cy,K*0.05,cx,cy,K*0.62*sc);
+ g.addColorStop(0,"#f47b89");
+ g.addColorStop(0.35,"#d3d0cf");
+ g.addColorStop(0.72,"#ff4a55");
+ g.addColorStop(1,"rgba(20,120,60,0.28)");
+ ctx.fillStyle=g;
+ const r=K*0.52*sc;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+ ctx.globalAlpha=Math.min(1,t*1.8)*0.7;
+ ctx.strokeStyle="rgba(242,255,255,0.85)";ctx.lineWidth=2;
+ for(let i=0;i<3;i++){
+  const winkel=f.phase+i*2.1+performance.now()/320;
+  const rr=r*(0.5+0.25*Math.abs(Math.sin(winkel)));
+  ctx.beginPath();ctx.arc(cx,cy,rr,0,Math.PI*2);ctx.stroke();
+ }
+ ctx.restore();
+}
+function spielerJungs(s){
+ const cx=s.x*K, cy=s.y*K;
+ const bob=s.laufT>0?Math.abs(Math.sin(s.laufT*13))*3:0;
+ const r=K*0.33;
+ ctx.save();
+ ctx.fillStyle="rgba(0,0,0,0.55)";
+ ctx.beginPath();ctx.ellipse(cx,cy+r*0.95,r*0.95,r*0.36,0,0,Math.PI*2);ctx.fill();
+ if(!s.leben)ctx.globalAlpha=0.35;
+ const g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.45-bob,r*0.2,cx,cy-bob,r*1.15);
+ g.addColorStop(0,s.farbe.hell);
+ g.addColorStop(0.55,s.farbe.haupt);
+ g.addColorStop(1,s.farbe.dunkel);
+ ctx.fillStyle=g;
+ ctx.beginPath();ctx.arc(cx,cy-bob,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="rgba(201,209,217,0.85)";ctx.lineWidth=2;ctx.stroke();
+ // Visier mit Blickrichtung
+ const blick=s.letzteRichtung||[0,0];
+ const ox=blick[0]*r*0.18, oy=blick[1]*r*0.18;
+ ctx.fillStyle="#14161a";
+ ctx.beginPath();
+ ctx.ellipse(cx+ox,cy-bob-r*0.05+oy,r*0.62,r*0.34,0,0,Math.PI*2);
+ ctx.fill();
+ ctx.strokeStyle="rgba(255,74,85,0.9)";ctx.lineWidth=1.5;
+ ctx.beginPath();
+ ctx.ellipse(cx+ox,cy-bob-r*0.05+oy,r*0.62,r*0.34,0,0,Math.PI*2);
+ ctx.stroke();
+ ctx.fillStyle="#e0242f";
+ for(const seite of [-1,1]){
+  ctx.beginPath();
+  ctx.arc(cx+ox+seite*r*0.24,cy-bob-r*0.05+oy,r*0.1,0,Math.PI*2);
+  ctx.fill();
+ }
+ // Helmglanz
+ ctx.fillStyle="rgba(255,255,255,0.28)";
+ ctx.beginPath();ctx.ellipse(cx-r*0.3,cy-bob-r*0.6,r*0.3,r*0.14,-0.6,0,Math.PI*2);ctx.fill();
+ if(!s.leben){
+  ctx.globalAlpha=1;
+  ctx.fillStyle="rgba(255,90,120,0.95)";
+  ctx.font="bold 12px 'Atkinson Hyperlegible', sans-serif";
+  ctx.textAlign="center";
+  ctx.fillText("✕",cx,cy-bob+4);
+ }
+ ctx.restore();
+}
+
+// Welche Zeichenfunktion je Ansicht: Klassisch ist unverändert, die Extras
+// (Flamme/Bombe/Tempo) bleiben in allen Ansichten dieselben Kärtchen.
+const ANSICHTEN={
+ klassisch:{boden:kachelGrund,wand:zeichneWand,kiste:zeichneKiste,bombe:zeichneBombe,
+            flamme:zeichneFlamme,powerup:zeichnePowerup,spieler:zeichneSpieler,
+            rahmen:rahmenKlassisch,schutt:"#c78748"},
+ maedchen:{boden:bodenMaedchen,wand:wandMaedchen,kiste:kisteMaedchen,bombe:bombeMaedchen,
+           flamme:flammeMaedchen,powerup:zeichnePowerup,spieler:spielerMaedchen,
+           rahmen:rahmenMaedchen,schutt:"#ffb3d4"},
+ jungs:{boden:bodenJungs,wand:wandJungs,kiste:kisteJungs,bombe:bombeJungs,
+        flamme:flammeJungs,powerup:zeichnePowerup,spieler:spielerJungs,
+        rahmen:rahmenJungs,schutt:"#ff4a55"}
+};
+
+let stil="klassisch";
+function apiEreignis(was,detail){
+ try{ window.dispatchEvent(new CustomEvent("bomberman:"+was,{detail:detail||{}})); }catch(e){}
+}
+function apiStilIntern(name){
+ if(name==="normal"||name==="klassisch")return "klassisch";
+ if(name==="buben")return "jungs";
+ return name;
+}
+function apiStilZentral(name){
+ if(name==="normal"||name==="klassisch")return "klassisch";
+ if(name==="buben"||name==="jungs")return "buben";
+ return "maedchen";
+}
+function apiStil(){
+ const intern=window.TGStil?TGStil.hole():(document.documentElement.dataset.stil||"klassisch");
+ return intern==="klassisch"?"normal":intern;
+}
+function apiStilPruefen(name){ return name==="normal"||name==="klassisch"||name==="maedchen"||name==="buben"; }
+function stilKnoepfeMarkieren(){
+ if(!startStilFeld)return;
+ const soll=apiStil()==="normal"?"klassisch":apiStil();
+ for(const b of startStilFeld.querySelectorAll("button[data-stil]")){
+  const an=b.dataset.stil===soll;
+  b.classList.toggle("aktiv",an);
+  b.setAttribute("aria-pressed",an?"true":"false");
+ }
+}
+function stilSetzen(name){
+ let intern=apiStilIntern(name);
+ if(!ANSICHTEN[intern])intern="klassisch";
+ stil=intern;
+ document.body.dataset.stil=intern;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=intern==="maedchen"?"#eb7bc0":intern==="jungs"?"#04070b":"#0b241d";
+ if(startStilBlock)startStilBlock.hidden=stilVonAussen;
+ stilKnoepfeMarkieren();
+ try{ zeichne(); startVorschauZeichnen(); }catch(e){}
+}
+let startStil=TGStil.lokal({ klassisch: "klassisch", maedchen: "maedchen", buben: "jungs" });
+stilSetzen(startStil);
+TGStil.beiWechsel(()=>stilSetzen(TGStil.lokal({ klassisch: "klassisch", maedchen: "maedchen", buben: "jungs" })));
+
+function zeichne(){
+ // Boden
+ const A=ANSICHTEN[stil]||ANSICHTEN.klassisch;
+ for(let y=0;y<ZEILEN;y++)for(let x=0;x<SPALTEN;x++)A.boden(x,y);
+
+ // Wände und Kisten
+ for(let y=0;y<ZEILEN;y++){
+  for(let x=0;x<SPALTEN;x++){
+   const v=raster[y*SPALTEN+x];
+   if(v===1)A.wand(x,y);
+   else if(v===2)A.kiste(x,y);
+  }
+ }
+
+ for(const p of powerups)A.powerup(p);
+ for(const b of bomben)A.bombe(b);
+ for(const s of spieler)if(s.leben)A.spieler(s);
+ for(const t of trümmer){
+  ctx.globalAlpha=t.leben*0.5;
+  ctx.fillStyle=A.schutt||t.farbe||"#c78748";
+  ctx.beginPath();
+  ctx.arc(t.x*K+K/2+(Math.random()-0.5)*10,t.y*K+K/2+(Math.random()-0.5)*10,6*t.leben+3,0,Math.PI*2);
+  ctx.fill();
+  ctx.globalAlpha=1;
+ }
+ for(const f of flammen)A.flamme(f);
+ for(const s of spieler)if(!s.leben&&s.totSeit<2)A.spieler(s);
+
+ // Vorlauf-Zähler
+ if(vorlauf>0&&zustand==="laeuft"){
+  const n=Math.ceil(vorlauf);
+  const text=vorlauf<=0.55?"LOS!":String(Math.max(1,n-1));
+  ctx.save();
+  ctx.globalAlpha=0.85;
+  ctx.fillStyle="rgba(4,16,12,0.55)";
+  ctx.fillRect(0,H/2-52,W,104);
+  ctx.fillStyle="#f7e9c4";
+  ctx.font="bold 62px 'Atkinson Hyperlegible', sans-serif";
+  ctx.textAlign="center";
+  ctx.fillText(text,W/2,H/2+22);
+  ctx.restore();
+ }
+
+ // Rahmen
+ A.rahmen();
+}
+
+// ------------------------------------------------------ Schnittstelle 2.0
+function istObjekt(v){ return !!v&&typeof v==="object"&&!Array.isArray(v); }
+function istBedienziel(ziel){
+ return !!(ziel&&(ziel.tagName==="BUTTON"||ziel.tagName==="SELECT"||ziel.tagName==="INPUT"||
+  ziel.tagName==="TEXTAREA"||ziel.tagName==="A"||ziel.isContentEditable));
+}
+function apiStart(konfiguration){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(konfiguration!==undefined&&konfiguration!==null&&!istObjekt(konfiguration)){
+  return {ok:false, fehler:"konfiguration-muss-objekt-sein"};
+ }
+ const d=konfiguration||{};
+ for(const feld of Object.keys(d)){
+  if(feld!=="stil"&&feld!=="spielerzahl")return {ok:false, fehler:"unbekanntes-feld", feld:feld};
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"stil")){
+  if(typeof d.stil!=="string")return {ok:false, fehler:"stil-muss-text-sein"};
+  if(!apiStilPruefen(d.stil))return {ok:false, fehler:"unbekannter-stil"};
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"spielerzahl")){
+  if(!Number.isInteger(d.spielerzahl)||d.spielerzahl<2||d.spielerzahl>4){
+   return {ok:false, fehler:"spielerzahl-muss-2-bis-4-sein"};
+  }
+ }
+ const nurStil=Object.prototype.hasOwnProperty.call(d,"stil")&&
+  !Object.prototype.hasOwnProperty.call(d,"spielerzahl");
+ if(nurStil){
+  stilVonAussen=true;
+  if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(apiStilZentral(d.stil));
+  else stilSetzen(d.stil);
+  startStilBlock.hidden=true;
+  return {ok:true, gestartet:false, stil:apiStil(), stilWahl:false};
+ }
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!startbildschirmOffen&&zustand!=="match")return {ok:false, fehler:"spiel-laeuft"};
+ if(Object.prototype.hasOwnProperty.call(d,"stil")){
+  stilVonAussen=true;
+  if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(apiStilZentral(d.stil));
+  else stilSetzen(d.stil);
+  startStilBlock.hidden=true;
+ }
+ if(Object.prototype.hasOwnProperty.call(d,"spielerzahl")){
+  anzahl=d.spielerzahl;
+  aktualisiereSpielerWahl();
+ }
+ starteSpiel();
+ return {ok:true, gestartet:true, stil:apiStil(), stilWahl:!stilVonAussen,
+  spielerzahl:anzahl, level:1, levelAnzahl:1};
+}
+
+function apiPause(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(startbildschirmOffen||zustand!=="laeuft")return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(pausiert)return {ok:true, pausiert:true};
+ pausiert=true;
+ pauseFeld.hidden=false;
+ pauseKnopf.textContent="Weiter";
+ apiEreignis("pausiert",{tick:tick});
+ return {ok:true, pausiert:true};
+}
+
+function apiResume(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(startbildschirmOffen||zustand!=="laeuft")return {ok:false, fehler:"spiel-laeuft-nicht"};
+ if(!pausiert)return {ok:true, pausiert:false};
+ pausiert=false;
+ pauseFeld.hidden=true;
+ pauseKnopf.textContent="Pause";
+ letzte=performance.now();
+ apiEreignis("weiter",{tick:tick});
+ return {ok:true, pausiert:false};
+}
+
+function apiStop(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:true, ignoriert:true};
+ zeigeStart();
+ return {ok:true};
+}
+
+function apiNeu(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ starteSpiel();
+ return {ok:true, gestartet:true};
+}
+
+function apiNaechste(){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(ONLINE){
+  if(!fern)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  if(fern.status==="runde"){ tu("weiter"); return {ok:true, runde:fern.runde}; }
+  if(fern.status==="ende"){ tu("reset"); return {ok:true, gestartet:true}; }
+  return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ }
+ if(startbildschirmOffen)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(zustand==="runde"){ weiter(); return {ok:true, runde:runde}; }
+ if(zustand==="match"){ starteSpiel(); return {ok:true, gestartet:true}; }
+ return {ok:false, fehler:"aktion-nicht-erlaubt"};
+}
+
+function apiRichtung(d){
+ if(!d||typeof d.x!=="number"||typeof d.y!=="number")return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!Number.isFinite(d.x)||!Number.isFinite(d.y))return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(d.x!==0&&d.y!==0)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(Math.abs(d.x)+Math.abs(d.y)>1)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ const nr=d.spieler===undefined?1:d.spieler;
+ if(!Number.isInteger(nr)||nr<1||nr>anzahl)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(ONLINE){
+  if(!lenkenOnline(d.x,d.y))return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  return {ok:true, tick:tick};
+ }
+ if(startbildschirmOffen||pausiert||zustand!=="laeuft")return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ const s=spieler.find(p=>p.nr===nr);
+ if(!s||!s.leben)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ setzeRichtung(nr,d.x,d.y);
+ return {ok:true, tick:tick};
+}
+
+function apiBombe(d){
+ const nr=d&&d.spieler!==undefined?d.spieler:1;
+ if(!Number.isInteger(nr)||nr<1||nr>anzahl)return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(ONLINE){
+  if(!bombeOnline())return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  return {ok:true, tick:tick};
+ }
+ if(startbildschirmOffen||pausiert||zustand!=="laeuft")return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ if(!legeBombe(nr))return {ok:false, fehler:"aktion-nicht-erlaubt"};
+ return {ok:true, tick:tick};
+}
+
+function apiAktion(name,daten){
+ if(!apiBereit)return {ok:false, fehler:"spiel-nicht-bereit"};
+ if(typeof name!=="string")return {ok:false, fehler:"unbekannte-aktion"};
+ if(daten!==undefined&&daten!==null&&!istObjekt(daten))return {ok:false, fehler:"daten-muessen-objekt-sein"};
+ const d=daten||{};
+ if(name==="start")return apiStart(d);
+ if(name==="pause")return apiPause();
+ if(name==="weiter"||name==="resume")return apiResume();
+ if(name==="naechste"||name==="naechste-runde")return apiNaechste();
+ if(name==="startseite")return apiStop();
+ if(name==="neu")return apiNeu();
+ if(name==="stil")return apiStart({stil:d.stil});
+ if(name==="spielerzahl")return apiStart({spielerzahl:d.spielerzahl});
+ if(name==="richtung")return apiRichtung(d);
+ if(name==="bombe")return apiBombe(d);
+ return {ok:false, fehler:"unbekannte-aktion"};
+}
+
+function apiZustand(){
+ const e=eingabe[1]||{dx:0,dy:0};
+ return {
+  laeuft:zustand==="laeuft", pausiert:pausiert, tick:tick,
+  richtung:{x:e.dx||0,y:e.dy||0}, level:1, levelAnzahl:1,
+  punkte:Math.max(0,...spieler.map(s=>s.sieg)),
+  extras:powerups.map(p=>({x:p.x,y:p.y,type:p.art})),
+  startbildschirm:ONLINE?false:startbildschirmOffen,
+  beendet:zustand==="match", runde:runde, ziel:siegesZiel,
+  spielerzahl:anzahl, online:ONLINE, stil:apiStil(), stilWahl:!stilVonAussen,
+  spieler:spieler.map(s=>({nr:s.nr,x:s.x,y:s.y,leben:!!s.leben,sieg:s.sieg,
+   bombenMax:s.bombenMax,feuer:s.feuer,tempo:s.tempo})),
+  bomben:bomben.map(b=>({x:b.x,y:b.y,nr:b.nr,zeit:b.zeit,radius:b.radius})),
+  flammen:flammen.map(f=>({x:f.x,y:f.y,leben:f.leben}))
+ };
+}
+
+function apiEinstellungen(){
+ return {
+  stile:["normal","maedchen","buben"], stil:apiStil(), stilWahl:!stilVonAussen,
+  level:1, levelAnzahl:1, spielerzahlen:[2,3,4], spielerzahl:anzahl,
+  modi:ONLINE?["online"]:["lokal"], modus:ONLINE?"online":"lokal", online:ONLINE
+ };
+}
+
+const schnittstelle={
+ version:API_VERSION, name:"Bomberman",
+ get bereit(){ return apiBereit; },
+ whenReady(){ return Promise.resolve({ok:true,version:API_VERSION}); },
+ start:apiStart, einstellungen:apiEinstellungen, zustand:apiZustand,
+ startbildschirm:apiStop, stop:apiStop, pause:apiPause, resume:apiResume, aktion:apiAktion
+};
+if(Object.freeze)Object.freeze(schnittstelle);
+window.Bomberman=schnittstelle;
+
+startLos.addEventListener("click",()=>{ apiStart({}); });
+startStilFeld.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-stil]");
+ if(!b||stilVonAussen)return;
+ if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(b.dataset.stil);
+ else stilSetzen(b.dataset.stil);
+});
+startSpielerFeld.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-startspieler]");
+ if(!b)return;
+ anzahl=Number(b.dataset.startspieler);
+ aktualisiereSpielerWahl();
+});
+pauseKnopf.addEventListener("click",()=>{ if(pausiert)apiResume(); else apiPause(); });
+$("weiterKnopf").addEventListener("click",()=>{ apiResume(); });
+$("btnStartseite").addEventListener("click",()=>{
+ if(ONLINE&&typeof window.tgVerlassen==="function"){ window.tgVerlassen(); return; }
+ apiStop();
+});
+
+/* ---------------------------------------------------------------- Online */
+
+/* Über den Connector: Raum, Kennung und Name stehen in der Adresse. Dann führt
+   der Server Karte, Bomben, Flammen und Runden – hier wird nur gelenkt,
+   „Bombe“ gedrückt und gezeichnet. Ohne diese Angaben läuft alles lokal. */
+let fern=null, holeLaeuft=false, holeTimer=0, letzterEndstand="";
+let letzteLenkung=0, letzteRichtung="";
+let meinNr=1, padNr=0;
+
+/* Der Server schickt das Raster als Lauflängen ("0x120,1x4,2x9"). */
+function rasterAusLauflaengen(text){
+ const r=new Uint8Array(SPALTEN*ZEILEN);
+ let i=0;
+ for(const teil of String(text||"").split(",")){
+  if(!teil)continue;
+  const stueck=teil.split("x");
+  const wert=Number(stueck[0])||0, anzahl=Number(stueck[1])||0;
+  for(let k=0;k<anzahl&&i<r.length;k++)r[i++]=wert;
+ }
+ return r;
+}
+
+async function holen(){
+ if(!ONLINE||holeLaeuft)return;
+ holeLaeuft=true;
+ try{
+  const r=await fetch("/api/bomberman?room="+encodeURIComponent(ROOM)+"&id="+encodeURIComponent(ID),{cache:"no-store"});
+  if(r.status===403){
+   $("hinweis").textContent="Du bist nicht mehr im Raum – bitte über den Connector neu einsteigen.";
+   return;
+  }
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  uebernehmen(d.game||null);
+ }catch(e){
+  $("hinweis").textContent="Verbindung sucht …";
+ }finally{
+  holeLaeuft=false;
+  clearTimeout(holeTimer);
+  holeTimer=setTimeout(holen,fern&&fern.status==="spiel"?110:700);
+ }
+}
+
+async function tu(aktion,felder){
+ if(!ONLINE)return null;
+ try{
+  const r=await fetch("/api/bomberman?room="+encodeURIComponent(ROOM)+"&action="+encodeURIComponent(aktion),{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify(Object.assign({id:ID},felder||{}))
+  });
+  const text=await r.text();
+  if(!r.ok){
+   $("hinweis").textContent=text.trim()||("Fehler "+r.status);
+   return null;
+  }
+  const d=JSON.parse(text);
+  if(d.game)uebernehmen(d.game);
+  return d.game||null;
+ }catch(e){
+  $("hinweis").textContent="Verbindung fehlgeschlagen.";
+  return null;
+ }
+}
+
+/* Serverstand in die Anzeige übernehmen: dieselbe Karte, dieselben Bomben und
+   Flammen – gezeichnet wird mit denselben Funktionen wie lokal. */
+function uebernehmen(g){
+ fern=g;
+ if(!g){
+  zustand="start";
+  onlineMeldung("BOMBERMAN","Noch kein Tisch in diesem Raum.",[
+   {label:"Tisch eröffnen",haupt:true,aktion:()=>tu("create")}
+  ]);
+  zeichne();
+  return;
+ }
+
+ zustand=g.status==="spiel"?"laeuft":g.status==="runde"?"runde":g.status==="ende"?"match":"start";
+ raster=rasterAusLauflaengen(g.raster);
+ spieler=(g.spieler||[]).map(p=>({
+  nr:p.nr, x:p.x, y:p.y, dx:p.dx, dy:p.dy,
+  bombenMax:p.bombenMax, feuer:p.feuer, tempo:p.tempo,
+  leben:p.leben, sieg:p.sieg, aufBombe:0, laufT:p.laufT, totSeit:p.totSeit,
+  letzteRichtung:[p.blickX,p.blickY],
+  farbe:FARBEN[p.nr]||FARBEN[1]
+ }));
+ (g.spieler||[]).forEach(p=>{ NAMEN[p.nr]=p.name; });
+ bomben=(g.bomben||[]).map(b=>({x:b.x,y:b.y,nr:b.nr,zeit:b.rest,radius:b.radius,phase:b.phase}));
+ flammen=(g.flammen||[]).map(f=>({x:f.x,y:f.y,leben:f.rest,phase:f.phase}));
+ powerups=(g.powerups||[]).map(p=>({x:p.x,y:p.y,art:p.art,phase:p.phase}));
+ trümmer=[];
+ runde=g.runde;
+ vorlauf=g.vorlauf||0;
+ meinNr=g.du>=0?g.spieler[g.du].nr:1;
+ if(meinNr!==padNr)bauePads();
+ zeigeStand();
+
+ const stand=(g.spieler||[]).map(p=>p.name+" "+p.sieg).join(" : ");
+ if(g.status==="spiel"){
+  meldungZu();
+  $("hinweis").textContent=g.note||"Wer zuletzt übrig bleibt, gewinnt die Runde.";
+ }else if(g.status==="runde"){
+  onlineMeldung("RUNDE "+g.runde,(g.meldung||"")+" Stand "+stand+".",[
+   {label:"Nächste Runde",haupt:true,aktion:()=>tu("weiter")}
+  ]);
+  $("hinweis").textContent=g.note||"";
+ }else if(g.status==="ende"){
+  const kennung=g.id+"|"+g.runde+"|"+g.sieger;
+  if(kennung!==letzterEndstand){
+   letzterEndstand=kennung;
+   const sieger=g.spieler.find(p=>p.name===g.sieger);
+   apiEreignis("ende",{grund:"gewonnen",punkte:sieger?sieger.sieg:0,level:1,levelAnzahl:1,
+    tick:tick,runde:g.runde,sieger:g.sieger,spielerzahl:(g.spieler||[]).length});
+   onlineMeldung("MATCH VORBEI",(g.meldung||"")+" Endstand "+stand+".",[
+    {label:"Neue Partie",haupt:true,aktion:()=>tu("reset")}
+   ]);
+  }
+  $("hinweis").textContent=g.note||"";
+ }else{
+  zeigeLobby(g);
+ }
+ zeichne();
+}
+
+function zeigeLobby(g){
+ const meiner=g.du>=0?g.spieler[g.du]:null;
+ const knoepfe=[];
+ if(!meiner){
+  knoepfe.push({label:"Mitspielen",haupt:true,aktion:()=>tu("join")});
+ }else{
+  if(g.hostId===ID){
+   knoepfe.push({label:"Partie starten",
+    aus:g.spieler.length<2,
+    aktion:()=>tu("start")});
+  }
+ }
+ const namen=g.spieler.map(p=>p.name+(p.id===g.hostId?" · Gastgeber":"")).join("  ·  ");
+ const text=(g.spieler.length<2
+  ?"Ein Platz ist noch frei – wer mitspielen will, drückt MITSPIELEN. "
+  :"Der Gastgeber startet die Partie. ")+namen;
+ onlineMeldung("BOMBERMAN",text+" "+g.note,knoepfe);
+ $("hinweis").textContent=g.note||"";
+}
+
+// Lenken und Bombe über den Server: gleiche Richtung kurz hintereinander nicht spammen.
+function lenkenOnline(dx,dy){
+ if(!fern||fern.status!=="spiel")return false;
+ const kennung=dx+","+dy, jetzt=performance.now();
+ if(kennung===letzteRichtung&&jetzt-letzteLenkung<120)return true;
+ letzteLenkung=jetzt;
+ letzteRichtung=kennung;
+ tu("richtung",{dx:dx,dy:dy});
+ return true;
+}
+
+function bombeOnline(){
+ if(!fern||fern.status!=="spiel")return false;
+ tu("bombe");
+ return true;
+}
+
+// Steuerkreuz für den eigenen Bomber (Handy).
+function bauePadOnline(){
+ const oben=$("padsOben"), unten=$("padsUnten");
+ while(oben.firstChild)oben.removeChild(oben.firstChild);
+ while(unten.firstChild)unten.removeChild(unten.firstChild);
+ // Eine Reihe: Richtungstasten links, Bombenknopf rechts.
+ const reihe=document.createElement("div");
+ reihe.className="steuer";
+ const pad=document.createElement("div");
+ pad.className="pad pad"+meinNr;
+ [["hoch","▲"],["links","◀"],["rechts","▶"],["runter","▼"]].forEach(([dir,text])=>{
+  const b=document.createElement("button");
+  b.type="button";
+  b.dataset.dir=dir;          // sonst greifen die Raster-Regeln (Kreuz) nicht
+  b.textContent=text;
+  const richtung={hoch:[0,-1],runter:[0,1],links:[-1,0],rechts:[1,0]}[dir];
+  b.addEventListener("pointerdown",e=>{
+   e.preventDefault();
+   lenkenOnline(richtung[0],richtung[1]);
+  });
+  const los=()=>lenkenOnline(0,0);
+  b.addEventListener("pointerup",los);
+  b.addEventListener("pointerleave",los);
+  b.addEventListener("pointercancel",los);
+  pad.appendChild(b);
+ });
+ const bombe=document.createElement("button");
+ bombe.type="button";
+ bombe.className="bombe";
+ bombe.textContent="✸";
+ bombe.setAttribute("aria-label","Bombe legen");
+ bombe.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  bombeOnline();
+ });
+ reihe.appendChild(pad);
+ reihe.appendChild(bombe);
+ unten.appendChild(reihe);
+ padNr=meinNr;
+}
+
+// Hauptknopf im Meldungsfenster (für Tippen und Leertaste).
+function hauptKnopf(){
+ const box=$("meldungKnoepfe");
+ if(box&&!box.hidden){
+  const b=[...box.querySelectorAll("button")].find(k=>!k.disabled);
+  if(b){ b.click(); return; }
+ }
+ if(!$("meldung").hidden&&!$("meldungKnopf").hidden)$("meldungKnopf").click();
+}
+
+/* Online braucht mehr als einen Knopf (Start, nächste Runde). */
+function onlineMeldung(titel,text,knoepfe){
+ $("meldungTitel").textContent=titel;
+ $("meldungText").textContent=text;
+ $("meldungKnopf").hidden=true;
+ const box=$("meldungKnoepfe");
+ box.innerHTML="";
+ box.hidden=false;
+ (knoepfe||[]).forEach(k=>{
+  const b=document.createElement("button");
+  b.type="button";
+  b.textContent=k.label;
+  if(!k.haupt)b.className="still";
+  b.disabled=!!k.aus;
+  b.onclick=()=>{ if(k.aktion)k.aktion(); };
+  box.appendChild(b);
+ });
+ $("meldung").hidden=false;
+}
+
+// ------------------------------------------------------------------ Schleife
+function schleife(zeit){
+ const dt=Math.min(0.05,(zeit-letzte)/1000||0);
+ letzte=zeit;
+ if(!ONLINE){
+  if(!pausiert&&!startbildschirmOffen)update(dt);
+  spieler.forEach(s=>{ if(!s.leben)s.totSeit+=dt; });
+ }
+ zeichne();
+ requestAnimationFrame(schleife);
+}
+
+// ------------------------------------------------------------------ Bedienung
+function setzeRichtung(nr,dx,dy){
+ if(dx===0&&dy===0)delete eingabe[nr];
+ else eingabe[nr]={dx,dy};
+}
+
+const TASTEN={
+ KeyW:[1,0,-1],KeyA:[1,-1,0],KeyS:[1,0,1],KeyD:[1,1,0],KeyQ:[1,"bombe"],
+ ArrowUp:[2,0,-1],ArrowLeft:[2,-1,0],ArrowDown:[2,0,1],ArrowRight:[2,1,0],Enter:[2,"bombe"],
+ KeyI:[3,0,-1],KeyJ:[3,-1,0],KeyK:[3,0,1],KeyL:[3,1,0],KeyU:[3,"bombe"],
+ KeyT:[4,0,-1],KeyF:[4,-1,0],KeyG:[4,0,1],KeyH:[4,1,0],KeyV:[4,"bombe"],
+ Numpad8:[4,0,-1],Numpad4:[4,-1,0],Numpad5:[4,0,1],Numpad6:[4,1,0],Numpad0:[4,"bombe"]
+};
+const gedrueckt=new Map();
+
+window.addEventListener("keydown",e=>{
+ if(ONLINE){
+  if(e.code==="Space"||e.code==="Enter"){
+   e.preventDefault();
+   if(!$("meldung").hidden)hauptKnopf();
+   else bombeOnline();
+   return;
+  }
+  const r=ONLINE_TASTEN[e.code];
+  if(r){ e.preventDefault(); lenkenOnline(r[0],r[1]); }
+  return;
+ }
+ if(startbildschirmOffen&&(e.code==="Space"||e.code==="Enter")&&!istBedienziel(e.target)){
+  e.preventDefault();
+  apiStart({});
+  return;
+ }
+ if(e.code==="KeyP"&&!startbildschirmOffen){
+  e.preventDefault();
+  if(pausiert)apiResume(); else apiPause();
+  return;
+ }
+ if(e.code==="Space"){
+  e.preventDefault();
+  if(!$("meldung").hidden)$("meldungKnopf").click();
+  else if(!startbildschirmOffen)weiter();
+  return;
+ }
+ const t=TASTEN[e.code];
+ if(!t)return;
+ e.preventDefault();
+ if(t[1]==="bombe"){ legeBombe(t[0]); return; }
+ gedrueckt.set(e.code,t[0]);
+ setzeRichtung(t[0],t[1],t[2]);
+});
+window.addEventListener("keyup",e=>{
+ if(ONLINE){
+  if(ONLINE_TASTEN[e.code])lenkenOnline(0,0);
+  return;
+ }
+ const t=TASTEN[e.code];
+ if(!t||t[1]==="bombe")return;
+ gedrueckt.delete(e.code);
+ // nur löschen, wenn keine andere Richtungstaste dieses Spielers noch gedrückt ist
+ for(const [code,nr] of gedrueckt)if(nr===t[0])return;
+ setzeRichtung(t[0],0,0);
+});
+
+// Touch-Steuerkreuze
+function bauePads(){
+ if(ONLINE){ bauePadOnline(); return; }
+ const oben=$("padsOben"), unten=$("padsUnten");
+ while (oben.firstChild) oben.removeChild(oben.firstChild); while (unten.firstChild) unten.removeChild(unten.firstChild);
+ const knopf=(nr,dir,text)=>"";
+ for(let nr=1;nr<=anzahl;nr++){
+  // Eine Reihe je Spieler: Richtungstasten links, Bombenknopf rechts.
+  const reihe=document.createElement("div");
+  reihe.className="steuer";
+  const pad=document.createElement("div");
+  pad.className="pad pad"+nr;
+  pad.dataset.nr=nr;
+  [["hoch","▲"],["links","◀"],["rechts","▶"],["runter","▼"]].forEach(([dir,text])=>{
+   const b=document.createElement("button");
+   b.type="button";
+   b.dataset.dir=dir;
+   b.textContent=text;
+   const richtung={hoch:[0,-1],runter:[0,1],links:[-1,0],rechts:[1,0]}[dir];
+   b.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    setzeRichtung(nr,richtung[0],richtung[1]);
+   });
+   const los=()=>setzeRichtung(nr,0,0);
+   b.addEventListener("pointerup",los);
+   b.addEventListener("pointerleave",los);
+   b.addEventListener("pointercancel",los);
+   pad.appendChild(b);
+  });
+  const bombe=document.createElement("button");
+  bombe.type="button";
+  bombe.className="bombe";
+  bombe.textContent="✸";
+  bombe.setAttribute("aria-label","Bombe legen");
+  bombe.addEventListener("pointerdown",e=>{
+   e.preventDefault();
+   legeBombe(nr);
+  });
+  reihe.appendChild(pad);
+  reihe.appendChild(bombe);
+  (nr<=2?unten:oben).appendChild(reihe);
+ }
+}
+
+function zeigeStand(){
+ const box=$("status");
+ while (box.firstChild) box.removeChild(box.firstChild);
+ spieler.forEach(s=>{
+  const c=document.createElement("div");
+  c.className="chip"+(s.leben?"":" aus");
+  c.innerHTML='<span class="punkt" style="background:'+s.farbe.haupt+';color:'+s.farbe.haupt+'"></span>'+
+   '<span>'+NAMEN[s.nr]+'</span><b>'+s.sieg+'</b>'+
+   '<span title="Bomben">💣'+s.bombenMax+'</span>'+
+   '<span title="Reichweite">🔥'+s.feuer+'</span>'+
+   '<span title="Tempo">👟'+s.tempo.toFixed(2).replace(".",",")+'</span>';
+  box.appendChild(c);
+ });
+}
+
+// Meldung
+function meldung(titel,text,knopf){
+ $("meldungTitel").textContent=titel;
+ $("meldungText").textContent=text;
+ $("meldungKnopf").textContent=knopf;
+ $("meldungKnopf").hidden=false;
+ $("meldungKnoepfe").hidden=true;
+ $("meldungKnoepfe").innerHTML="";
+ $("meldung").hidden=false;
+}
+function meldungZu(){ $("meldung").hidden=true; }
+$("meldungKnopf").onclick=()=>{
+ if(zustand==="start"||zustand==="match"){ starteSpiel(); return; }
+ weiter();
+};
+
+$("btnNeu").onclick=()=>{ starteSpiel(); };
+
+document.querySelectorAll("[data-spieler]").forEach(b=>{
+ b.onclick=()=>{
+  anzahl=Number(b.dataset.spieler);
+  aktualisiereSpielerWahl();
+  starteSpiel();
+  $("hinweis").textContent=anzahl+" Spieler spielen.";
+ };
+});
+
+// Start
+if(ONLINE){
+ // Menü und Tastenlegende der lokalen Fassung weg, dafür der Stand vom Server.
+ startbildschirmOffen=false;
+ startFeld.hidden=true;
+ spielBereich.hidden=false;
+ $("menueleiste").hidden=true;
+ const tasten=document.querySelector(".tasten");
+ if(tasten)tasten.hidden=true;
+ raster=new Uint8Array(SPALTEN*ZEILEN);
+ spieler=[neuerSpieler(1),neuerSpieler(2)];
+ zeigeStand();
+ bauePads();
+ $("hinweis").textContent="Spielstand wird geladen …";
+ // Lebenszeichen: Der Raum beendet eine Partie nach 90 s ohne Meldung. Die
+ // Connector-Seite allein reicht am Handy nicht – dort liegt sie im
+ // Hintergrund und meldet sich nur als „nicht aktiv“.
+ WG.leben({room:ROOM,id:ID,name:NAME}).then(holen);
+}else{
+ zeigeStart();
+}
+apiBereit=true;
+apiEreignis("bereit",{version:API_VERSION});
+requestAnimationFrame(zeit=>{ letzte=zeit; schleife(zeit); });
+})();
+</script>
+<script src="../../verlassen.js"></script>
+<script src="../../zurueck.js"></script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
 <script src="../../token.js"></script>
 <script src="../../stil.js"></script>
-<script src="../../brettspiele/wuerfel-common.js"></script>
+<script src="../../wuerfel-common.js"></script>
 <script src="domino-regeln.js"></script>
 <script src="domino-layout.js"></script>
 <meta charset="UTF-8">
@@ -81,7 +81,7 @@ button.aktion.gross{min-height:46px;font-size:15px;width:100%}
 }
 .gegner-links{display:flex;align-items:center;gap:10px;min-width:0}
 .gegner-name{font-size:13px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26ch}
-.gegner-rolle{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.gegner-rolle{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .gegner-karten{display:flex;align-items:center;gap:3px;min-height:24px}
 .rueck-karte{
   display:inline-block;width:13px;height:23px;border-radius:3px;flex:0 0 auto;
@@ -92,7 +92,7 @@ button.aktion.gross{min-height:46px;font-size:15px;width:100%}
 .gegner-mehr{font-size:11px;color:var(--muted);margin-left:2px}
 .gegner-rechts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .gegner-punkte{font-size:12px;color:var(--gold);white-space:nowrap}
-.zug-badge{font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:rgba(0,0,0,.16);white-space:nowrap}
+.zug-badge{font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:rgba(0,0,0,.16);white-space:nowrap}
 .zug-badge.aktiv{border-color:var(--gold);color:#1a1408;background:var(--gold);font-weight:700;box-shadow:0 0 12px rgba(232,205,142,.35)}
 
 .tisch{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
@@ -157,7 +157,7 @@ button.aktion.gross{min-height:46px;font-size:15px;width:100%}
 .hand-stein .punkt.an{background:radial-gradient(circle at 35% 30%,#5a4736,var(--stein-punkt) 62%);transform:scale(.78)}
 .start-badge{
   position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;
-  background:var(--gold);color:#1a1408;border-radius:999px;padding:1px 6px;font-size:9px;font-weight:700;letter-spacing:.04em;
+  background:var(--gold);color:#1a1408;border-radius:999px;padding:1px 6px;font-size:12px;font-weight:700;letter-spacing:.04em;
   box-shadow:0 2px 5px rgba(0,0,0,.35);
 }
 .aktionen{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
@@ -174,11 +174,11 @@ button.aktion.gross{min-height:46px;font-size:15px;width:100%}
   background:linear-gradient(165deg,#143a2d,#0a211b);border:1px solid var(--line);border-radius:18px;
   box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);
 }
-.start-marke{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.start-marke{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
 .start-panel h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1;letter-spacing:.12em;color:var(--gold);text-shadow:0 2px 0 rgba(0,0,0,.35)}
 .start-panel p{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
 .start-gruppe{display:flex;flex-direction:column;gap:7px}
-.start-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.start-label{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .level-reihe{display:flex;gap:6px}
 .level-btn{
   flex:1 1 0;min-height:40px;padding:7px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);
@@ -186,7 +186,7 @@ button.aktion.gross{min-height:46px;font-size:15px;width:100%}
 }
 .level-btn:hover{filter:brightness(1.12)}
 .level-btn.aktiv{border-color:var(--gold);background:linear-gradient(180deg,#3d3320,#241d0f);color:var(--gold);font-weight:700;box-shadow:0 0 12px rgba(232,205,142,.18)}
-.start-oder{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.start-oder{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 .start-fuss{font-size:11px!important;color:var(--muted);line-height:1.35}
 .ergebnis{
   position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;pointer-events:none;
@@ -292,7 +292,7 @@ html[data-stil="buben"] .start-badge{background:#c8ff3d;color:#0b241d}
   .hinweis{font-size:11px}
   .hand-fach{padding:6px 7px 7px;border-radius:14px}
   .hand-kopf{font-size:11px}
-  .hand-kopf .notiz{font-size:10px;max-width:100%;white-space:normal}
+  .hand-kopf .notiz{font-size:12px;max-width:100%;white-space:normal}
   .hand{gap:5px;min-height:calc(var(--hand-h) + 6px)}
   .aktionen button{min-width:84px;min-height:40px;font-size:13px}
   .start-panel{padding:14px 13px 13px;gap:9px}
@@ -309,11 +309,11 @@ html[data-stil="buben"] .start-badge{background:#c8ff3d;color:#0b241d}
   :root{--hand-w:clamp(56px,16vw,68px)}
   .marke b{font-size:15px;letter-spacing:2px}
   .lage{font-size:11px}
-  .stand{font-size:10px}
+  .stand{font-size:12px}
   .gegner-rolle{display:none}
   .gegner-name{max-width:14ch}
-  .gegner-punkte{font-size:10px}
-  .zug-badge{font-size:9px;padding:2px 5px}
+  .gegner-punkte{font-size:12px}
+  .zug-badge{font-size:12px;padding:2px 5px}
   .hand{gap:4px}
   .aktionen button{min-width:78px;font-size:12px}
   .start-panel h1{font-size:27px}

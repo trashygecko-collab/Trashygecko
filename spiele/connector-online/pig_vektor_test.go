@@ -40,7 +40,7 @@ type piggVektor struct {
 
 func piggVektorLesen(t *testing.T) piggVektor {
 	t.Helper()
-	pfad := filepath.Join("..", "brettspiele", "pig", "pig-vektor.json")
+	pfad := filepath.Join("..", "wuerfelspiele", "pig", "pig-vektor.json")
 	roh, err := os.ReadFile(pfad)
 	if err != nil {
 		t.Fatalf("Vektor lesen: %v", err)

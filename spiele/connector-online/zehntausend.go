@@ -12,7 +12,7 @@ import (
 
 // 10.000: sechs Würfel, 2 bis 6 Spieler, Ziel 10.000 Punkte, Speichern erst
 // ab 350 Punkten im Zug. Die Regeln stehen in der Spielseite
-// (spiele/brettspiele/zehntausend/zehntausend-regeln.js). Der Server nimmt
+// (spiele/wuerfelspiele/zehntausend/zehntausend-regeln.js). Der Server nimmt
 // deren Wertung an und prüft nur Auswahl, Grenzen und Zusammenhang.
 const ztMaxPlayers = 6
 const ztZiel = 10000

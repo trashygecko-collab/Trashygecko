@@ -96,7 +96,16 @@ func malPunkte(punkte [][2]float64) [][2]float64 {
 	return sauber
 }
 
+// malenAktiv ist der eigene Nachweis des gemeinsamen Zeichenraums: Es zaehlt
+// allein das vorhandene Malbrett, ohne Statusfeld und unabhaengig von
+// lobbySpiele. Muss unter mu laufen.
+func (r *Room) malenAktiv() bool {
+	return r != nil && r.Mal != nil
+}
+
 // malenHandler beantwortet "was ist auf der Flaeche?" und nimmt neue Striche an.
+// Ein Zeichenraum entsteht ausschliesslich durch action=join; GET und die
+// Zeichenaktionen legen nie still ein neues Malbrett an.
 func malenHandler(w http.ResponseWriter, r *http.Request) {
 	code := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("room")))
 	if code == "" {
@@ -117,8 +126,10 @@ func malenHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Spielraum nicht gefunden", http.StatusNotFound)
 			return
 		}
-		if raum.Mal == nil {
-			raum.Mal = &Malbrett{}
+		if !raum.malenAktiv() {
+			mu.Unlock()
+			http.Error(w, "Kein Zeichenraum geöffnet.", http.StatusNotFound)
+			return
 		}
 		brett := raum.Mal
 
@@ -162,7 +173,7 @@ func malenHandler(w http.ResponseWriter, r *http.Request) {
 		ID      string      `json:"id"`
 		Strokes []MalStrich `json:"strokes"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil && action != "join" {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
 		return
 	}
@@ -181,8 +192,24 @@ func malenHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Spielraum nicht gefunden", http.StatusNotFound)
 		return
 	}
-	if raum.Mal == nil {
-		raum.Mal = &Malbrett{}
+	// Beitritt zur gemeinsamen Flaeche: nur hier entsteht das Malbrett. Ein
+	// vorhandenes Brett bleibt unveraendert – alle behalten denselben
+	// Zeichenraum samt Strichen. Mehrfaches join ist deshalb unschaedlich.
+	if action == "join" {
+		if raum.Mal == nil {
+			raum.Mal = &Malbrett{}
+		}
+		brett := raum.Mal
+		raum.LastActive = time.Now()
+		epoche, stand := brett.Epoch, len(brett.Strokes)
+		mu.Unlock()
+		jsonResponse(w, map[string]any{"ok": true, "aktiv": true, "epoch": epoche, "rev": stand})
+		return
+	}
+	if !raum.malenAktiv() {
+		mu.Unlock()
+		http.Error(w, "Kein Zeichenraum geöffnet.", http.StatusNotFound)
+		return
 	}
 	brett := raum.Mal
 

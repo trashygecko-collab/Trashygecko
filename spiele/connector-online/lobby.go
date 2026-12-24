@@ -107,6 +107,180 @@ func isServerMachine(r *http.Request) bool {
 	return false
 }
 
+// lobbySpielEintrag verbindet ein Raumfeld in der bisherigen Anzeigereihenfolge
+// mit seiner stabilen Spiel-ID aus dem zentralen Register. Die Namen kommen
+// aus dem Register (nameFuer). Nur wo die Raumliste bisher bewusst eine andere
+// Schreibweise zeigte, steht sie als altName daneben. Malen fehlt hier
+// absichtlich: Es hat kein Statusfeld.
+type lobbySpielEintrag struct {
+	id      string
+	aktiv   func(*Room) bool
+	altName string
+}
+
+// lobbyAktiv ist die bisherige Regel für die meisten Partien.
+func lobbyAktiv(status string) bool {
+	return status == "active" || status == "invited"
+}
+
+// lobbyStatus ist die Regel für Spiele mit eigenen Statuswerten: sichtbar,
+// solange die Partie offen ist oder in einem der genannten Zustände läuft.
+func lobbyStatus(status string, weitere ...string) bool {
+	if lobbyAktiv(status) {
+		return true
+	}
+	for _, s := range weitere {
+		if status == s {
+			return true
+		}
+	}
+	return false
+}
+
+// lobbyWuerfel zeigt eine Partie der Würfelsammlung nur unter ihrer eigenen
+// Spiel-ID an: Alle Würfelspiele teilen sich Room.Wuerfel, deshalb genügt der
+// Status allein nicht.
+func lobbyWuerfel(spiel string) func(*Room) bool {
+	return func(r *Room) bool {
+		return r.Wuerfel != nil && r.Wuerfel.Spiel == spiel && lobbyAktiv(r.Wuerfel.Status)
+	}
+}
+
+var lobbySpiele = []lobbySpielEintrag{
+	{"tictactoe", func(r *Room) bool { return r.TicTacToe != nil && lobbyAktiv(r.TicTacToe.Status) }, "TicTacToe"},
+	{"viergewinnt", func(r *Room) bool { return r.VierGewinnt != nil && lobbyAktiv(r.VierGewinnt.Status) }, ""},
+	{"dame", func(r *Room) bool { return r.Dame != nil && lobbyAktiv(r.Dame.Status) }, ""},
+	{"paare", func(r *Room) bool { return r.Paare != nil && lobbyAktiv(r.Paare.Status) }, ""},
+	{"kaesekaestche", func(r *Room) bool { return r.Kaese != nil && lobbyAktiv(r.Kaese.Status) }, ""},
+	{"sim", func(r *Room) bool { return r.Sim != nil && lobbyAktiv(r.Sim.Status) }, ""},
+	{"kalaha", func(r *Room) bool { return r.Kalaha != nil && lobbyAktiv(r.Kalaha.Status) }, ""},
+	{"streichholzspiel", func(r *Room) bool { return r.Streichholz != nil && lobbyAktiv(r.Streichholz.Status) }, "Streichholzspiel"},
+	{"muehle", func(r *Room) bool { return r.Muehle != nil && lobbyAktiv(r.Muehle.Status) }, ""},
+	{"reversi", func(r *Room) bool { return r.Reversi != nil && lobbyAktiv(r.Reversi.Status) }, ""},
+	{"hold", func(r *Room) bool { return r.Hold != nil && lobbyAktiv(r.Hold.Status) }, ""},
+	{"skyjo", func(r *Room) bool { return r.Skyjo != nil && lobbyAktiv(r.Skyjo.Status) }, "Skyjo"},
+	{"romme", func(r *Room) bool { return r.Romme != nil && lobbyAktiv(r.Romme.Status) }, ""},
+	{"canasta", func(r *Room) bool { return r.Canasta != nil && lobbyAktiv(r.Canasta.Status) }, ""},
+	{"skat", func(r *Room) bool { return r.Skat != nil && lobbyAktiv(r.Skat.Status) }, ""},
+	{"schafkopf", func(r *Room) bool { return r.Schafkopf != nil && lobbyAktiv(r.Schafkopf.Status) }, ""},
+	{"doppelkopf", func(r *Room) bool { return r.Doppelkopf != nil && lobbyAktiv(r.Doppelkopf.Status) }, ""},
+	{"bridge", func(r *Room) bool { return r.Bridge != nil && lobbyAktiv(r.Bridge.Status) }, ""},
+	{"watten", func(r *Room) bool { return r.Watten != nil && lobbyAktiv(r.Watten.Status) }, ""},
+	{"binokel", func(r *Room) bool { return r.Binokel != nil && lobbyAktiv(r.Binokel.Status) }, ""},
+	{"cabo", func(r *Room) bool { return r.Cabo != nil && lobbyAktiv(r.Cabo.Status) }, ""},
+	{"gaigel", func(r *Room) bool { return r.Gaigel != nil && lobbyAktiv(r.Gaigel.Status) }, ""},
+	{"ssp", func(r *Room) bool { return r.SSP != nil && lobbyAktiv(r.SSP.Status) }, ""},
+	{"kopfoderzahl", func(r *Room) bool { return r.KopfOderZahl != nil && lobbyAktiv(r.KopfOderZahl.Status) }, ""},
+	{"sos", func(r *Room) bool { return r.SOS != nil && lobbyAktiv(r.SOS.Status) }, ""},
+	{"kniffel", func(r *Room) bool { return r.Kniffel != nil && lobbyAktiv(r.Kniffel.Status) }, ""},
+	{"zehntausend", func(r *Room) bool { return r.ZehnTausend != nil && lobbyAktiv(r.ZehnTausend.Status) }, ""},
+	{"maexchen", func(r *Room) bool { return r.Maexchen != nil && lobbyAktiv(r.Maexchen.Status) }, ""},
+	{"chicago", func(r *Room) bool {
+		return r.Chicago != nil && (lobbyAktiv(r.Chicago.Status) || r.Chicago.Status == "runde")
+	}, ""},
+	{"shipcrew", func(r *Room) bool {
+		return r.ShipCrew != nil && (lobbyAktiv(r.ShipCrew.Status) || r.ShipCrew.Status == "runde")
+	}, ""},
+	{"halma", func(r *Room) bool { return r.Halma != nil && lobbyAktiv(r.Halma.Status) }, ""},
+	{"minensucher", func(r *Room) bool { return r.Minensucher != nil && lobbyAktiv(r.Minensucher.Status) }, ""},
+	{"puzzle15", func(r *Room) bool { return r.Puzzle15 != nil && lobbyAktiv(r.Puzzle15.Status) }, ""},
+	{"sokoban", func(r *Room) bool { return r.Sokoban != nil && lobbyAktiv(r.Sokoban.Status) }, ""},
+	{"bejeweled", func(r *Room) bool { return r.Bejeweled != nil && lobbyAktiv(r.Bejeweled.Status) }, ""},
+	{"samegame", func(r *Room) bool { return r.SameGame != nil && lobbyAktiv(r.SameGame.Status) }, ""},
+	{"sudoku", func(r *Room) bool { return r.Sudoku != nil && lobbyAktiv(r.Sudoku.Status) }, ""},
+	{"schach", func(r *Room) bool { return r.Schach != nil && lobbyAktiv(r.Schach.Status) }, ""},
+	{"go", func(r *Room) bool { return r.Go != nil && lobbyAktiv(r.Go.Status) }, ""},
+	{"backgammon", func(r *Room) bool { return r.Backgammon != nil && lobbyAktiv(r.Backgammon.Status) }, ""},
+	{"sechsundsechzig", func(r *Room) bool {
+		return r.Sechsundsechzig != nil &&
+			(r.Sechsundsechzig.Status == "spiel" || r.Sechsundsechzig.Status == "invited")
+	}, ""},
+	// Die acht Würfelspiele teilen sich Room.Wuerfel und werden über g.Spiel
+	// unterschieden.
+	{"der-turm", lobbyWuerfel("der-turm"), ""},
+	{"eins-bis-sechzehn", lobbyWuerfel("eins-bis-sechzehn"), ""},
+	{"fenster", lobbyWuerfel("fenster"), ""},
+	{"rentmeister", lobbyWuerfel("rentmeister"), ""},
+	{"streichhoelzer", lobbyWuerfel("streichhoelzer"), ""},
+	{"teure-sieben", lobbyWuerfel("teure-sieben"), ""},
+	{"unter-oder-ueber", lobbyWuerfel("unter-oder-ueber"), ""},
+	{"wuerfelpoker", lobbyWuerfel("wuerfelpoker"), ""},
+	{"maumau", func(r *Room) bool { return r.MauMau != nil && lobbyAktiv(r.MauMau.Status) }, ""},
+	{"uno", func(r *Room) bool { return r.Uno != nil && lobbyAktiv(r.Uno.Status) }, ""},
+	{"schwimmen", func(r *Room) bool { return r.Schwimmen != nil && lobbyAktiv(r.Schwimmen.Status) }, ""},
+	{"arschloch", func(r *Room) bool { return r.Arschloch != nil && lobbyAktiv(r.Arschloch.Status) }, ""},
+	{"poker", func(r *Room) bool { return r.Poker != nil && lobbyAktiv(r.Poker.Status) }, ""},
+	{"menschaerger", func(r *Room) bool { return r.Maen != nil && lobbyAktiv(r.Maen.Status) }, ""},
+	{"labyrinth", func(r *Room) bool { return r.Labyrinth != nil && lobbyAktiv(r.Labyrinth.Status) }, ""},
+	{"mastermind", func(r *Room) bool { return r.Mastermind != nil && lobbyAktiv(r.Mastermind.Status) }, ""},
+	{"memory", func(r *Room) bool { return r.Memory != nil && lobbyAktiv(r.Memory.Status) }, ""},
+	{"risiko", func(r *Room) bool { return r.Risiko != nil && lobbyAktiv(r.Risiko.Status) }, ""},
+	{"tetris", func(r *Room) bool { return r.Tetris != nil && lobbyAktiv(r.Tetris.Status) }, ""},
+	{"einsxeins", func(r *Room) bool { return r.Rechen != nil && lobbyAktiv(r.Rechen.Status) }, ""},
+	// Eigene Statuswerte statt active/invited.
+	{"pig", func(r *Room) bool { return r.Pig != nil && lobbyStatus(r.Pig.Status, "spiel") }, ""},
+	{"ferkelspiel", func(r *Room) bool { return r.Ferkel != nil && lobbyStatus(r.Ferkel.Status, "spiel") }, ""},
+	{"doodlejump", func(r *Room) bool { return r.Doodle != nil && lobbyStatus(r.Doodle.Status, "spiel") }, ""},
+	{"bingo", func(r *Room) bool { return r.Bingo != nil && lobbyStatus(r.Bingo.Status, "spiel") }, ""},
+	{"domino", func(r *Room) bool { return r.Domino != nil && lobbyStatus(r.Domino.Status, "spiel") }, ""},
+	{"schlangen", func(r *Room) bool {
+		return r.Schlangen != nil && lobbyStatus(r.Schlangen.Status, "spiel")
+	}, ""},
+	{"gaensespiel", func(r *Room) bool { return r.Gaense != nil && lobbyStatus(r.Gaense.Status, "spiel") }, ""},
+	{"pong", func(r *Room) bool { return r.Pong != nil && lobbyStatus(r.Pong.Status, "spiel") }, ""},
+	{"geckovolley", func(r *Room) bool {
+		return r.GeckoVolley != nil && lobbyStatus(r.GeckoVolley.Status, "spiel")
+	}, ""},
+	{"geckoreborn", func(r *Room) bool {
+		return r.GeckoReborn != nil && lobbyStatus(r.GeckoReborn.Status, "spiel")
+	}, ""},
+	{"geckorunner", func(r *Room) bool {
+		return r.GeckoRunner != nil && lobbyStatus(r.GeckoRunner.Status, "spiel")
+	}, ""},
+	{"bubble", func(r *Room) bool { return r.Bubble != nil && lobbyStatus(r.Bubble.Status, "spiel") }, ""},
+	{"galgen", func(r *Room) bool { return r.Galgen != nil && lobbyStatus(r.Galgen.Status, "spiel") }, ""},
+	{"wortsuche", func(r *Room) bool {
+		return r.Wortsuche != nil && lobbyStatus(r.Wortsuche.Status, "spiel")
+	}, ""},
+	{"tron", func(r *Room) bool { return r.Tron != nil && lobbyStatus(r.Tron.Status, "spiel", "runde") }, ""},
+	{"bomberman", func(r *Room) bool {
+		return r.Bomberman != nil && lobbyStatus(r.Bomberman.Status, "spiel", "runde")
+	}, ""},
+	{"snake", func(r *Room) bool { return r.Snake != nil && lobbyStatus(r.Snake.Status, "spiel", "runde") }, ""},
+	{"schiffe", func(r *Room) bool {
+		return r.Schiffe != nil && lobbyStatus(r.Schiffe.Status, "setzen", "spiel")
+	}, ""},
+	{"siebzehn", func(r *Room) bool {
+		return r.Siebzehn != nil && lobbyStatus(r.Siebzehn.Status, "setzen", "spiel", "bank")
+	}, ""},
+	{"quizshow", func(r *Room) bool {
+		return r.Quiz != nil && lobbyStatus(r.Quiz.Status, "spiel", "aufloesung")
+	}, ""},
+	{"geckowars", func(r *Room) bool {
+		return r.GeckoWars != nil &&
+			(r.GeckoWars.Status == "invited" || r.GeckoWars.Status == "spiel")
+	}, ""},
+	{"c64", func(r *Room) bool {
+		return r.C64 != nil &&
+			(r.C64.Status == "invited" || r.C64.Status == "spiel")
+	}, ""},
+}
+
+// lobbySpielName liefert den Spielnamen für die Raumliste: Die erste aktive
+// Partie in der bisherigen Reihenfolge gewinnt, der Name kommt aus dem Register.
+func (r *Room) lobbySpielName() string {
+	for _, e := range lobbySpiele {
+		if !e.aktiv(r) {
+			continue
+		}
+		if e.altName != "" {
+			return e.altName
+		}
+		return nameFuer(e.id)
+	}
+	return ""
+}
+
 // roomsHandler handles GET (list rooms) and POST (create room).
 func roomsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -124,90 +298,7 @@ func roomsHandler(w http.ResponseWriter, r *http.Request) {
 			// Determine status
 			status := room.gameStatus()
 			// Determine current game name if any
-			game := ""
-			if room.TicTacToe != nil && (room.TicTacToe.Status == "active" || room.TicTacToe.Status == "invited") {
-				game = "TicTacToe"
-			} else if room.VierGewinnt != nil && (room.VierGewinnt.Status == "active" || room.VierGewinnt.Status == "invited") {
-				game = "Vier gewinnt"
-			} else if room.Dame != nil && (room.Dame.Status == "active" || room.Dame.Status == "invited") {
-				game = "Dame"
-			} else if room.Paare != nil && (room.Paare.Status == "active" || room.Paare.Status == "invited") {
-				game = "Paare finden"
-			} else if room.Kaese != nil && (room.Kaese.Status == "active" || room.Kaese.Status == "invited") {
-				game = "Käsekästchen"
-			} else if room.Sim != nil && (room.Sim.Status == "active" || room.Sim.Status == "invited") {
-				game = "Sim"
-			} else if room.Kalaha != nil && (room.Kalaha.Status == "active" || room.Kalaha.Status == "invited") {
-				game = "Kalaha"
-			} else if room.Streichholz != nil && (room.Streichholz.Status == "active" || room.Streichholz.Status == "invited") {
-				game = "Streichholzspiel"
-			} else if room.Muehle != nil && (room.Muehle.Status == "active" || room.Muehle.Status == "invited") {
-				game = "Mühle"
-			} else if room.Reversi != nil && (room.Reversi.Status == "active" || room.Reversi.Status == "invited") {
-				game = "Reversi"
-			} else if room.Hold != nil && (room.Hold.Status == "active" || room.Hold.Status == "invited") {
-				game = "Hold the Line"
-			} else if room.Skyjo != nil && (room.Skyjo.Status == "active" || room.Skyjo.Status == "invited") {
-				game = "Skyjo"
-			} else if room.Romme != nil && (room.Romme.Status == "active" || room.Romme.Status == "invited") {
-				game = "Rommé"
-			} else if room.Canasta != nil && (room.Canasta.Status == "active" || room.Canasta.Status == "invited") {
-				game = "Canasta"
-			} else if room.Skat != nil && (room.Skat.Status == "active" || room.Skat.Status == "invited") {
-				game = "Skat"
-			} else if room.Schafkopf != nil && (room.Schafkopf.Status == "active" || room.Schafkopf.Status == "invited") {
-				game = "Schafkopf"
-			} else if room.Doppelkopf != nil && (room.Doppelkopf.Status == "active" || room.Doppelkopf.Status == "invited") {
-				game = "Doppelkopf"
-			} else if room.Bridge != nil && (room.Bridge.Status == "active" || room.Bridge.Status == "invited") {
-				game = "Bridge"
-			} else if room.Watten != nil && (room.Watten.Status == "active" || room.Watten.Status == "invited") {
-				game = "Watten"
-			} else if room.Binokel != nil && (room.Binokel.Status == "active" || room.Binokel.Status == "invited") {
-				game = "Binokel"
-			} else if room.Cabo != nil && (room.Cabo.Status == "active" || room.Cabo.Status == "invited") {
-				game = "Cabo"
-			} else if room.Gaigel != nil && (room.Gaigel.Status == "active" || room.Gaigel.Status == "invited") {
-				game = "Gaigel"
-			} else if room.SSP != nil && (room.SSP.Status == "active" || room.SSP.Status == "invited") {
-				game = "Schere, Stein, Papier"
-			} else if room.KopfOderZahl != nil && (room.KopfOderZahl.Status == "active" || room.KopfOderZahl.Status == "invited") {
-				game = "Kopf oder Zahl"
-			} else if room.SOS != nil && (room.SOS.Status == "active" || room.SOS.Status == "invited") {
-				game = "SOS"
-			} else if room.Kniffel != nil && (room.Kniffel.Status == "active" || room.Kniffel.Status == "invited") {
-				game = "Kniffel"
-			} else if room.ZehnTausend != nil && (room.ZehnTausend.Status == "active" || room.ZehnTausend.Status == "invited") {
-				game = "10.000"
-			} else if room.Maexchen != nil && (room.Maexchen.Status == "active" || room.Maexchen.Status == "invited") {
-				game = "Lügen Mäxchen"
-			} else if room.Chicago != nil && (room.Chicago.Status == "active" || room.Chicago.Status == "invited" || room.Chicago.Status == "runde") {
-				game = "Chicago"
-			} else if room.ShipCrew != nil && (room.ShipCrew.Status == "active" || room.ShipCrew.Status == "invited" || room.ShipCrew.Status == "runde") {
-				game = "Ship Captain Crew"
-			} else if room.Halma != nil && (room.Halma.Status == "active" || room.Halma.Status == "invited") {
-				game = "Halma"
-			} else if room.Minensucher != nil && (room.Minensucher.Status == "active" || room.Minensucher.Status == "invited") {
-				game = "Minensucher"
-			} else if room.Puzzle15 != nil && (room.Puzzle15.Status == "active" || room.Puzzle15.Status == "invited") {
-				game = "15-Puzzle"
-			} else if room.Sokoban != nil && (room.Sokoban.Status == "active" || room.Sokoban.Status == "invited") {
-				game = "Sokoban"
-			} else if room.Bejeweled != nil && (room.Bejeweled.Status == "active" || room.Bejeweled.Status == "invited") {
-				game = "Bejeweled"
-			} else if room.SameGame != nil && (room.SameGame.Status == "active" || room.SameGame.Status == "invited") {
-				game = "SameGame"
-			} else if room.Sudoku != nil && (room.Sudoku.Status == "active" || room.Sudoku.Status == "invited") {
-				game = "Sudoku"
-			} else if room.Schach != nil && (room.Schach.Status == "active" || room.Schach.Status == "invited") {
-				game = "Schach"
-			} else if room.Go != nil && (room.Go.Status == "active" || room.Go.Status == "invited") {
-				game = "Go"
-			} else if room.Backgammon != nil && (room.Backgammon.Status == "active" || room.Backgammon.Status == "invited") {
-				game = "Backgammon"
-			} else if room.Sechsundsechzig != nil && (room.Sechsundsechzig.Status == "spiel" || room.Sechsundsechzig.Status == "invited") {
-				game = "Sechsundsechzig"
-			}
+			game := room.lobbySpielName()
 			list = append(list, RoomInfo{Code: code, Players: len(room.Players), Created: uhrzeitKurz(room.Created), CreatedAt: room.Created, Owner: room.OwnerName, Status: status, Game: game, Name: room.Name})
 		}
 		mu.Unlock()

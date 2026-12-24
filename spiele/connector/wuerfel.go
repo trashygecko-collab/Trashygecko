@@ -30,17 +30,25 @@ import (
 	"github.com/dop251/goja"
 )
 
-// wuerfelKatalog sind die Würfelspiele, die der Connector anbietet. Die Namen
-// stehen in den Modulen selbst (titel), hier steht nur die Kennung.
-var wuerfelKatalog = []string{
-	"der-turm",
-	"eins-bis-sechzehn", "fenster",
-	"rentmeister",
-	"streichhoelzer", "teure-sieben", "unter-oder-ueber", "wuerfelpoker",
+// wuerfelKatalog liefert die Würfelspiele, die der Connector anbietet, in der
+// Reihenfolge des zentralen Spielregisters. Die Namen stehen in den Modulen
+// selbst (titel), hier stehen nur die Kennungen der Einträge mit API "wuerfel".
+func wuerfelKatalog() []string {
+	liste, err := vertraege()
+	if err != nil {
+		return nil
+	}
+	ids := make([]string, 0)
+	for _, v := range liste {
+		if v.API == "wuerfel" {
+			ids = append(ids, v.ID)
+		}
+	}
+	return ids
 }
 
 func wuerfelBekannt(id string) bool {
-	for _, k := range wuerfelKatalog {
+	for _, k := range wuerfelKatalog() {
 		if k == id {
 			return true
 		}

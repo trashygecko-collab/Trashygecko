@@ -1,0 +1,1478 @@
+<!doctype html>
+<html lang="de">
+<head>
+<script src="../../stil.js"></script>
+<script src="../../token.js"></script>
+<script src="../../wuerfel-common.js"></script>
+<script src="../../spiel-start.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TrashyGecko – Tetris</title>
+<style>
+:root{
+  --bg:#184536;
+  --text:#f6edda;
+  --muted:#a9c3b6;
+  --cyan:#e8cd8e;
+  --line:#12332a;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{height:100%}
+body{
+  margin:0;
+  padding:8px;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:radial-gradient(ellipse at top,#12332a 0%,#184536 68%);
+  color:var(--text);
+  font:16px/1.4 var(--tg-schrift);
+}
+
+.spiel{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+}
+.buehne{
+  display:flex;
+  justify-content:center;
+  width:100%;
+  max-width:min(100%,calc((100vh - 130px)/2),420px);
+}
+@supports (height:100dvh){
+  .buehne{max-width:min(100%,calc((100dvh - 130px)/2),420px)}
+}
+
+.feld{
+  position:relative;
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+}
+.feld canvas{
+  width:100%;
+  aspect-ratio:1/2;
+  display:block;
+  background:#184536;
+  border:1px solid #184536;
+  border-radius:8px;
+  box-shadow:0 0 16px #31e0ff1a;
+  touch-action:none;
+}
+.kopf{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  width:100%;
+  gap:8px;
+  font-size:12px;
+  letter-spacing:1px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+}
+.kopf .gegner{color:var(--text);font-weight:bold;overflow:hidden;text-overflow:ellipsis}
+.kopf .punkte{color:#f4e6c2;font-weight:bold}
+.kopf .stufe{color:#8fd9b6}
+.kopf .linien{margin-left:auto;color:var(--cyan)}
+
+/* Vorschau des naechsten Steins, oben rechts ueber dem Feld */
+.vorschau{position:absolute;top:6px;right:6px;z-index:3;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 5px;
+  border-radius:9px;background:rgba(10,33,27,.74);border:1px solid #2c5a49;
+  box-shadow:0 2px 8px #00000055}
+.vorschau b{font-size:12px;letter-spacing:1px;color:#a9c3b6;font-weight:normal}
+.vorschau canvas{width:56px;height:56px;display:block}
+
+/* Kurzes Wackeln, wenn Reihen geraeumt wurden */
+@keyframes wackeln{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-3px)}
+  50%{transform:translateX(3px)}
+  75%{transform:translateX(-2px)}
+}
+.feld canvas.wackeln{animation:wackeln .18s ease-in-out}
+@media(prefers-reduced-motion:reduce){.feld canvas.wackeln{animation:none}}
+
+.lob{
+  position:absolute;
+  left:50%;top:40%;transform:translate(-50%,-50%);
+  padding:10px 16px;max-width:88%;min-width:58%;
+  border:1px solid var(--cyan);border-radius:12px;
+  background:rgba(24,69,54,.88);color:var(--cyan);
+  font-size:clamp(15px,4.4vw,20px);font-weight:bold;letter-spacing:1px;
+  text-align:center;pointer-events:none;
+  box-shadow:0 0 18px #31e0ff55;z-index:5;
+}
+
+.knoepfe{display:flex;gap:5px;width:100%}
+.knoepfe button{
+  flex:1 1 0;
+  min-width:0;
+  height:52px;
+  padding:0;
+  font-size:20px;
+  line-height:1;
+  color:var(--cyan);
+  background:rgba(10,33,27,.95);
+  border:1px solid #2c5a49;
+  border-radius:10px;
+  cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.knoepfe button:active{border-color:var(--cyan);background:#0f2b23;box-shadow:0 0 14px #31e0ff44}
+
+.verlassen{
+  width:min(520px,100%);
+  margin-top:2px;
+  padding:13px 12px;
+  font-size:14px;
+  letter-spacing:2px;
+  color:#a9c3b6;
+  background:none;
+  border:1px solid #12332a;
+  border-radius:12px;
+  cursor:pointer;
+}
+.verlassen:active{background:#12332a;color:#f6edda}
+
+.ende{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:10px;
+  border-radius:8px;
+  background:rgba(10,33,27,.88);
+  text-align:center;
+}
+.ende span{
+  font-size:15px;
+  font-weight:bold;
+  letter-spacing:2px;
+  line-height:1.35;
+}
+.ende .sieg{color:#b9e3c6;text-shadow:0 0 14px #4dff9e66}
+.ende .nieder{color:#e8b3a6;text-shadow:0 0 14px #ff5c7a66}
+.ende button{
+  padding:11px 16px;
+  font-size:13px;
+  font-weight:bold;
+  letter-spacing:1px;
+  color:var(--cyan);
+  background:#0a211b;
+  border:1px solid #2c5a49;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+@media(max-width:560px){
+  body{padding:4px}
+  .spiel{gap:8px}
+  .feld{gap:4px}
+  .knoepfe button{height:48px}
+  .verlassen{padding:10px 12px;font-size:13px}
+}
+@media(max-width:360px){
+  .knoepfe button{height:48px;font-size:18px}
+  .kopf{font-size:11px}
+}
+
+/* ================= Startbildschirm und 2.0-Spielrahmen ================= */
+body{overflow-x:hidden}
+#app{width:100%;max-width:820px}
+.startbildschirm{
+  width:100%;max-width:720px;margin:0 auto;
+  padding:clamp(14px,3vh,28px) clamp(14px,3vw,30px);
+  display:flex;flex-direction:column;gap:clamp(8px,2vh,16px);
+  border:1px solid #d9bc7c66;border-radius:14px;
+  background:linear-gradient(180deg,#184536 0%,#123329 58%,#0a211b 100%);
+  box-shadow:0 18px 50px #00000055,inset 0 1px 0 #ffffff14;
+}
+.startkopf{text-align:center}
+.startmarke{display:block;font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:#a9c3b6}
+.startbildschirm h1{
+  margin:3px 0 2px;font-size:clamp(38px,8.5vh,70px);line-height:1;
+  letter-spacing:.08em;color:#f1dca8;font-weight:700;
+  text-shadow:0 2px 0 #00000088,0 0 26px #e8cd8e55;
+}
+.startunter{margin:0;font-size:clamp(12px,1.9vh,15px);color:#e8cd8e;letter-spacing:.04em}
+.startraster{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:clamp(10px,2.4vw,22px);align-items:center}
+.startvorschau{min-width:0}
+.startvorschau canvas{
+  display:block;width:100%;height:auto;aspect-ratio:1/2;
+  background:#0a211b;border:1px solid #d9bc7c66;border-radius:9px;
+  box-shadow:0 0 18px #31e0ff1a;
+}
+.startfuss{display:flex;justify-content:space-between;gap:6px;margin-top:4px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#a9c3b6}
+.startfuss b{color:#e8cd8e;font-weight:normal}
+.startoptionen{min-width:0;display:flex;flex-direction:column;gap:8px}
+.starttext{margin:0;font-size:clamp(12px,1.8vh,15px);line-height:1.45;color:#efe6d2}
+.startblock{display:flex;flex-direction:column;gap:4px}
+.startlabel{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#a9c3b6}
+.startstil{display:flex;flex-wrap:wrap;gap:5px}
+.startstil button{
+  padding:5px 10px;border-radius:999px;border:1px solid #d9bc7c66;
+  background:#0f2b23;color:#e8cd8e;font:inherit;font-size:12px;cursor:pointer;
+}
+.startstil button:hover{background:#184536}
+.startstil button.aktiv{background:#e8cd8e;border-color:#e8cd8e;color:#0b241d;font-weight:bold}
+.startinfos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.startinfos div{display:flex;flex-direction:column;gap:1px;padding:5px 7px;border:1px solid #d9bc7c33;border-radius:7px;background:#0f2b23}
+.startinfos span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#a9c3b6}
+.startinfos b{font-size:13px;color:#f4e6c2;font-weight:normal}
+.startlos{
+  width:100%;padding:12px 16px;border-radius:10px;border:1px solid #f1dca8;
+  background:linear-gradient(180deg,#f1dca8,#e8cd8e 55%,#c9a95f);
+  color:#0b241d;font:inherit;font-size:16px;font-weight:bold;letter-spacing:.12em;cursor:pointer;
+  box-shadow:0 4px 0 #00000066,0 0 20px #e8cd8e33;
+}
+.startlos:hover{filter:brightness(1.05)}
+html[data-stil="klassisch"] .startlos,
+html:not([data-stil]) .startlos {
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);border-color:#e6c45c;color:#382407;
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;text-shadow:0 1px 0 #fff6d566;
+}
+html[data-stil="klassisch"] .startlos:hover,
+html:not([data-stil]) .startlos:hover {
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
+}
+html[data-stil="klassisch"] .startlos:active,
+html:not([data-stil]) .startlos:active {
+  filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
+}
+.starthinweis{margin:0;text-align:center;font-size:12px;line-height:1.4;letter-spacing:.03em;color:#a9c3b6}
+html[data-stil="maedchen"] .startbildschirm{
+  background:linear-gradient(180deg,#fff6fa 0%,#ffe1ee 58%,#ffd4e4 100%);
+  border-color:#ef7aa8;color:#3a0f24;box-shadow:0 18px 50px #c2386c33;
+}
+html[data-stil="maedchen"] .startbildschirm h1{color:#8f2450;text-shadow:0 2px 0 #ffffff99,0 0 24px #ff9ec455}
+html[data-stil="maedchen"] .startmarke,html[data-stil="maedchen"] .startlabel,html[data-stil="maedchen"] .startinfos span,html[data-stil="maedchen"] .starthinweis{color:#8a5470}
+html[data-stil="maedchen"] .startunter{color:#a8486b}
+html[data-stil="maedchen"] .starttext{color:#4a1430}
+html[data-stil="maedchen"] .startvorschau canvas{background:#fff6fa;border-color:#ef7aa8}
+html[data-stil="maedchen"] .startinfos div{background:#fff6fa;border-color:#f3a8c6}
+html[data-stil="maedchen"] .startinfos b{color:#3a0f24}
+html[data-stil="maedchen"] .startstil button{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
+html[data-stil="maedchen"] .startstil button.aktiv{background:#c2386c;border-color:#c2386c;color:#fff6fa}
+html[data-stil="buben"] .startbildschirm{
+  background:linear-gradient(180deg,#1e2126 0%,#0c0e11 58%,#050607 100%);
+  border-color:#3a4148;color:#e6e9ec;box-shadow:0 18px 50px #000000aa;
+}
+html[data-stil="buben"] .startbildschirm h1{color:#eef1f3;text-shadow:0 2px 0 #000000,0 0 24px #e0242f55}
+html[data-stil="buben"] .startmarke,html[data-stil="buben"] .startlabel,html[data-stil="buben"] .startinfos span,html[data-stil="buben"] .starthinweis{color:#adb4bc}
+html[data-stil="buben"] .startunter{color:#ff5560}
+html[data-stil="buben"] .starttext{color:#e6e9ec}
+html[data-stil="buben"] .startvorschau canvas{background:#0c0e11;border-color:#e0242f}
+html[data-stil="buben"] .startinfos div{background:#14171b;border-color:#3a4148}
+html[data-stil="buben"] .startinfos b{color:#ffffff}
+html[data-stil="buben"] .startstil button{background:#171a1f;border-color:#3a4148;color:#e6e9ec}
+html[data-stil="buben"] .startstil button.aktiv{background:#e0242f;border-color:#e0242f;color:#ffffff}
+
+#spielbereich{width:100%;display:flex;flex-direction:column;align-items:center;gap:7px}
+#spielbereich .buehne{max-width:min(100%,calc((100dvh - 195px)/2),420px)}
+.menueleiste{display:flex;flex-wrap:wrap;gap:5px;width:100%;max-width:520px;justify-content:flex-end}
+.menueleiste button{
+  min-height:31px;padding:5px 10px;font-size:11px;letter-spacing:.04em;
+  color:#e8cd8e;background:#0f2b23;border:1px solid #d9bc7c66;border-radius:7px;cursor:pointer;
+}
+.menueleiste button:hover{background:#184536;border-color:#e8cd8e}
+.menueleiste button[aria-pressed="true"]{background:#e8cd8e;color:#0b241d}
+html[data-stil="maedchen"] .menueleiste button{color:#8f2450;background:#fff6fa;border-color:#ef7aa8}
+html[data-stil="maedchen"] .menueleiste button:hover{background:#ffe1ee}
+html[data-stil="maedchen"] .menueleiste button[aria-pressed="true"]{background:#c2386c;color:#fff6fa}
+html[data-stil="buben"] .menueleiste button{color:#e6e9ec;background:#171a1f;border-color:#3a4148}
+html[data-stil="buben"] .menueleiste button:hover{background:#2a2f36;border-color:#e0242f}
+html[data-stil="buben"] .menueleiste button[aria-pressed="true"]{background:#e0242f;color:#ffffff}
+.pause{
+  position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:12px;border-radius:8px;background:rgba(10,33,27,.9);text-align:center;
+}
+.pause span{font-size:18px;font-weight:bold;letter-spacing:.2em;color:#f1dca8}
+.pause button{padding:10px 16px;border:1px solid #d9bc7c66;border-radius:9px;background:#0a211b;color:#e8cd8e;font:inherit;font-size:13px;font-weight:bold;letter-spacing:.1em;cursor:pointer}
+html[data-stil="maedchen"] .pause{background:rgba(255,246,250,.94)}
+html[data-stil="maedchen"] .pause span{color:#8f2450}
+html[data-stil="maedchen"] .pause button{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
+html[data-stil="buben"] .pause{background:rgba(17,19,22,.94)}
+html[data-stil="buben"] .pause span{color:#ffffff}
+html[data-stil="buben"] .pause button{background:#171a1f;border-color:#e0242f;color:#e6e9ec}
+
+@media(max-width:560px){
+  .startbildschirm{padding:10px 12px;gap:7px}
+  .startraster{grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);gap:10px}
+  .startbildschirm h1{font-size:clamp(30px,7.5vh,42px)}
+  .starttext{font-size:12px;line-height:1.35}
+  .startinfos{gap:4px}
+  .startinfos div{padding:4px 6px}
+  .startlos{padding:10px 12px;font-size:15px}
+  .startfuss{font-size:12px}
+  .starthinweis{font-size:12px}
+  .menueleiste button{min-height:30px;padding:4px 8px;font-size:12px}
+}
+@media(max-width:380px){
+  .startraster{grid-template-columns:1fr}
+  .startvorschau{display:none}
+}
+@media(max-height:560px) and (orientation:landscape){
+  body{padding:3px}
+  .startbildschirm{padding:7px 12px;gap:4px}
+  .startraster{grid-template-columns:1fr;gap:10px}
+  .startvorschau{display:none}
+  .startbildschirm h1{font-size:30px}
+  .startunter{font-size:12px}
+  .starttext{font-size:11px;line-height:1.3}
+  .startinfos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .startlos{padding:8px 12px;font-size:14px}
+  .starthinweis{display:none}
+  #spielbereich{gap:4px}
+  #spielbereich .buehne{max-width:min(100%,calc((100dvh - 135px)/2),220px)}
+  .menueleiste button{min-height:26px;padding:3px 7px;font-size:12px}
+  .kopf{font-size:12px}
+  .knoepfe button{height:42px;font-size:17px}
+  .verlassen{padding:8px 10px;font-size:11px}
+}
+
+/* ---- Farben des Connectors: Grün und Gold ---- */
+body{background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
+ color:#efe6d2;font-family:var(--tg-schrift)}
+button{background:#0f2b23;border:1px solid #d9bc7c66;color:#e8cd8e;border-radius:7px;font-family:inherit}
+button:hover:not(:disabled){background:#184536}
+button.primary,.primary{background:#e8cd8e;border-color:#d9bc7c;color:#0b241d;font-weight:bold}
+h1,h2,h3{color:#f1dca8;font-weight:normal}
+small,.muted,.hint{color:#a9c3b6}
+
+/* ================= ZENTRALER GRAFIKSTIL: Mädchen (Candy Pop) ================= */
+html[data-stil="maedchen"] body{
+  background:radial-gradient(ellipse at top,#f7a6d4 0%,#eb7bc0 68%);
+  color:#3a0f24;
+}
+html[data-stil="maedchen"] .feld canvas{
+  background:#fff6fa;border-color:#ef7aa8;box-shadow:0 0 18px #ff9ec440;
+}
+html[data-stil="maedchen"] .vorschau{
+  background:rgba(255,246,250,.9);border-color:#ef7aa8;box-shadow:0 2px 8px #c2386c33;
+}
+html[data-stil="maedchen"] .vorschau b{color:#8a5470}
+html[data-stil="maedchen"] .kopf{color:#8a5470}
+html[data-stil="maedchen"] .kopf .gegner{color:#3a0f24}
+html[data-stil="maedchen"] .kopf .punkte{color:#8f2450}
+html[data-stil="maedchen"] .kopf .stufe{color:#a8486b}
+html[data-stil="maedchen"] .kopf .linien{color:#6f2c4b}
+html[data-stil="maedchen"] .lob{
+  border-color:#ef7aa8;background:rgba(255,246,250,.94);color:#8f2450;box-shadow:0 0 18px #ff9ec466;
+}
+html[data-stil="maedchen"] .knoepfe button{
+  color:#c2386c;background:#fff6fa;border-color:#ef7aa8;
+}
+html[data-stil="maedchen"] .knoepfe button:hover{background:#ffe1ee}
+html[data-stil="maedchen"] .verlassen{color:#8a5470}
+
+/* ================= ZENTRALER GRAFIKSTIL: Buben (Red Reactor) ================ */
+html[data-stil="buben"] body{
+  background:radial-gradient(ellipse at top,#1e2126 0%,#08090b 68%);
+  color:#e6e9ec;
+}
+html[data-stil="buben"] .feld canvas{
+  background:#0c0e11;border-color:#e0242f;box-shadow:0 0 18px #e0242f33;
+}
+html[data-stil="buben"] .vorschau{
+  background:rgba(17,19,22,.92);border-color:#3a4148;box-shadow:0 2px 8px #000000aa;
+}
+html[data-stil="buben"] .vorschau b{color:#868d96}
+html[data-stil="buben"] .kopf{color:#868d96}
+html[data-stil="buben"] .kopf .gegner{color:#e6e9ec}
+html[data-stil="buben"] .kopf .punkte{color:#ffffff}
+html[data-stil="buben"] .kopf .stufe{color:#c9d1d9}
+html[data-stil="buben"] .kopf .linien{color:#ff5560}
+html[data-stil="buben"] .lob{
+  border-color:#e0242f;background:rgba(17,19,22,.94);color:#e6e9ec;
+  box-shadow:0 0 18px #e0242f4d;
+}
+html[data-stil="buben"] .knoepfe button{
+  color:#e6e9ec;background:linear-gradient(#22262c,#171a1f);border-color:#3a4148;
+}
+html[data-stil="buben"] .knoepfe button:hover{background:#2a2f36;border-color:#e0242f}
+html[data-stil="buben"] .verlassen{color:#adb4bc}
+
+/* Stil-Token: überschreiben die Variablen des Spiels zentral. */
+html[data-stil="maedchen"]{
+  --bg:#eb7bc0;--panel:#fff6fa;--text:#3a0f24;--muted:#8a5470;
+  --red:#c2386c;--blue:#7b3fa8;--gold:#b06bff;--cyan:#b06bff;--purple:#ef7aa8;
+  --line:#f3a8c6;
+}
+html[data-stil="buben"]{
+  --bg:#050607;--panel:#14171b;--text:#e6e9ec;--muted:#adb4bc;
+  --red:#ff5560;--blue:#c9d1d9;--gold:#e6e9ec;--cyan:#ff5560;--purple:#e0242f;
+  --line:#3a4148;
+}
+/* Lesbarkeit: geprüft 21.11.2026 */
+html[data-stil="maedchen"] #stufe{color:#8a3459}
+html[data-stil="maedchen"] #verlassen{color:#4a1430}
+
+/* Lesbarkeit 3: geprüft 21.11.2026 */
+html[data-stil="maedchen"] #stufe,html[data-stil="maedchen"] #punkte{color:#4a1430}
+
+/* Lesbarkeit 4: geprüft 21.11.2026 */
+html[data-stil="maedchen"] #linien{color:#4a1430}
+</style>
+<link rel="stylesheet" href="../../schrift.css">
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+</head>
+<body>
+
+<main class="spiel" id="app">
+  <section class="startbildschirm" id="startbildschirm" aria-label="Tetris – Start">
+    <div class="startkopf">
+      <span class="startmarke">TrashyGecko · Arcade</span>
+      <h1>TETRIS</h1>
+      <p class="startunter">Steine stapeln, Reihen räumen, oben bleiben.</p>
+    </div>
+    <div class="startraster">
+      <div class="startvorschau">
+        <canvas id="startVorschau" width="160" height="320" aria-label="Vorschau des Tetris-Feldes"></canvas>
+        <div class="startfuss"><span>Feld 10 × 20</span><b>1 Spieler</b></div>
+      </div>
+      <div class="startoptionen">
+        <p class="starttext">Jeder Stein fällt von oben. Volle waagerechte Reihen verschwinden, geben Punkte und machen das Tempo höher. Ist oben kein Platz mehr, endet die Partie.</p>
+        <div class="startblock" id="startStilBlock">
+          <span class="startlabel">Ansicht</span>
+          <div class="startstil" id="startStil" data-tg-stil></div>
+        </div>
+        <div class="startinfos">
+          <div><span>Steuerung</span><b>Pfeile / Wischen</b></div>
+          <div><span>Pause</span><b>P oder Knopf</b></div>
+        </div>
+        <button type="button" class="startlos" id="startLos">SPIEL STARTEN</button>
+      </div>
+    </div>
+    <p class="starthinweis">Im Spiel: ← → bewegen, ↑ drehen, ↓ schneller fallen, Leertaste sofort absetzen. P pausiert.</p>
+  </section>
+
+  <div id="spielbereich" hidden>
+    <div class="menueleiste" id="menueleiste">
+      <button type="button" id="btnVollbild" class="vollbild" aria-pressed="false"><span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span></button>
+      <button type="button" id="btnPause">Pause</button>
+      <button type="button" id="btnStartseite">Startseite</button>
+    </div>
+    <div class="buehne">
+      <div class="feld">
+        <div class="kopf">
+          <span class="gegner" id="gegner" hidden></span>
+          <span class="punkte" id="punkte">0 PUNKTE</span>
+          <span class="stufe" id="stufe">LV 1</span>
+          <span class="linien" id="linien">0 LINIEN</span>
+        </div>
+        <canvas id="feld" width="240" height="480" aria-label="Tetris Spielfeld"></canvas>
+        <div class="vorschau"><b>NÄCHSTER</b><canvas id="vorschau" width="112" height="112"
+          aria-label="Vorschau des nächsten Steins"></canvas></div>
+        <div class="lob" id="lob" hidden></div>
+        <div class="pause" id="pauseKarte" hidden>
+          <span>PAUSE</span>
+          <button type="button" id="btnWeiter">WEITER</button>
+        </div>
+        <div class="ende" id="ende" hidden>
+          <span id="endeText" class="nieder"></span>
+          <button type="button" id="nochmal">NOCHMAL</button>
+        </div>
+      </div>
+    </div>
+    <div class="knoepfe" id="knoepfe">
+      <button type="button" data-tat="links" aria-label="Nach links">←</button>
+      <button type="button" data-tat="linksdrehen" aria-label="Links drehen">↺</button>
+      <button type="button" data-tat="runter" aria-label="Runter">↓</button>
+      <button type="button" data-tat="rechtsdrehen" aria-label="Rechts drehen">↻</button>
+      <button type="button" data-tat="rechts" aria-label="Nach rechts">→</button>
+      <button type="button" data-tat="fallen" aria-label="Sofort fallen lassen">⤓</button>
+    </div>
+    <button type="button" class="verlassen" id="verlassen">ZURÜCK</button>
+  </div>
+</main>
+
+<script src="../../lob.js"></script>
+<script src="../../netz.js"></script>
+<script>
+"use strict";
+
+const SPALTEN = 10;
+const ZEILEN = 20;
+const PX = 24;
+
+const LEER = 0;
+const MUELL = 8;
+
+const FORMEN = {
+  I: [[1,1,1,1]],
+  O: [[1,1],[1,1]],
+  T: [[0,1,0],[1,1,1]],
+  S: [[0,1,1],[1,1,0]],
+  Z: [[1,1,0],[0,1,1]],
+  J: [[1,0,0],[1,1,1]],
+  L: [[0,0,1],[1,1,1]]
+};
+const FARBE = { I: 1, O: 2, T: 3, S: 4, Z: 5, J: 6, L: 7 };
+// Jeder Stein hat seine eigene Farbe – das Feld ist damit auf einen Blick lesbar.
+const FARBEN_SAETZE = {
+  klassisch: { 1:"#3fd6e6", 2:"#f2c53d", 3:"#a973e0", 4:"#4ecb71", 5:"#e25743", 6:"#4b83e0", 7:"#f0932f", 8:"#6d7f76" },
+  /* Candy Pop: sieben gut trennbare Bonbon-Töne */
+  maedchen:  { 1:"#ff8fbd", 2:"#ffd23f", 3:"#b06bff", 4:"#7be0b0", 5:"#ff5f6d", 6:"#7ea6ff", 7:"#ffa06b", 8:"#d9b6c6" },
+  /* Red Reactor: LED-Rot, Silber, Stahl, Kupfer, Tiefrot, Weiß – alle sieben verschieden */
+  buben:     { 1:"#ff5560", 2:"#c9d1d9", 3:"#e0242f", 4:"#d9713c", 5:"#8f1019", 6:"#7e8892", 7:"#eef1f3", 8:"#3a2f33" }
+};
+const FARBEN = Object.assign({}, FARBEN_SAETZE.klassisch);
+// Geräumte Reihen -> Punkte (mal Level).
+const PUNKTE_FUER_REIHEN = [0, 100, 300, 500, 800];
+// Geräumte Reihen -> Müll-Reihen beim Gegner.
+const MUELL_FUER_REIHEN = { 2: 1, 3: 2, 4: 4 };
+const ALLE_STEINE = ["I","O","T","S","Z","J","L"];
+
+/* ---------- Online (nur über den Connector) ---------- */
+const params = new URLSearchParams(location.search);
+const onlineRoom = (params.get("room") || "").trim().toUpperCase();
+const online = params.get("modus") === "online" && onlineRoom !== "";
+let onlineID = (params.get("id") || "").trim();
+if (!onlineID){
+  try {
+    onlineID = sessionStorage.getItem("tg-player-id") || "";
+    if (!onlineID){
+      onlineID = (crypto.randomUUID ? crypto.randomUUID() : "tg-" + Math.random().toString(36).slice(2) + Date.now());
+      sessionStorage.setItem("tg-player-id", onlineID);
+    }
+  } catch (e){
+    onlineID = "tg-" + Math.random().toString(36).slice(2) + Date.now();
+  }
+}
+let onlineStand = null;
+let onlineGegnerName = "";
+let onlineGegnerLinien = 0;
+let onlineLaeuft = false;
+let onlineEnde = false;
+
+/* ---------- Schnittstelle 2.0 ---------- */
+const API_VERSION = "2.0.0";
+let startbildschirmOffen = true;
+let pausiert = false;
+let tick = 0;
+let ergebnisGemeldet = false;
+let beendet = false;
+let stilVonAussen = false;
+let apiBereit = false;
+
+/* ---------- Spielzustand ---------- */
+const canvas = document.getElementById("feld");
+const ctx = canvas.getContext("2d");
+const endeFeld = document.getElementById("ende");
+const endeText = document.getElementById("endeText");
+const linienFeld = document.getElementById("linien");
+const punkteFeld = document.getElementById("punkte");
+const stufeFeld = document.getElementById("stufe");
+const vorschauCanvas = document.getElementById("vorschau");
+const vorschauCtx = vorschauCanvas.getContext("2d");
+const lobFeld = document.getElementById("lob");
+let lobTakt = null;
+
+// Vier Reihen auf einmal: kurz einen Lob-Spruch über dem Feld einblenden.
+function zeigeLob(text){
+  if (!lobFeld || !text) return;
+  lobFeld.textContent = text;
+  lobFeld.hidden = false;
+  if (lobTakt) clearTimeout(lobTakt);
+  lobTakt = setTimeout(() => {
+    lobFeld.hidden = true;
+    lobTakt = null;
+  }, 2400);
+}
+const gegnerFeld = document.getElementById("gegner");
+const startFeld = document.getElementById("startbildschirm");
+const spielBereich = document.getElementById("spielbereich");
+const startLos = document.getElementById("startLos");
+const startStilBlock = document.getElementById("startStilBlock");
+const startVorschauCanvas = document.getElementById("startVorschau");
+const startVorschauCtx = startVorschauCanvas.getContext("2d");
+const pauseFeld = document.getElementById("pauseKarte");
+const pauseKnopf = document.getElementById("btnPause");
+const weiterKnopf = document.getElementById("btnWeiter");
+const startseiteKnopf = document.getElementById("btnStartseite");
+
+let brett = Array.from({ length: ZEILEN }, () => Array(SPALTEN).fill(LEER));
+let form = null;
+let farbe = 0;
+let posX = 0;
+let posY = 0;
+let nummer = 0;
+let linien = 0;
+let punkte = 0;
+let timer = 0;
+let aktiv = false;
+let letzteZeit = 0;
+let zufall = Math.random;
+
+/* ---------- Gemeinsame Steinfolge (gleicher Seed auf beiden Geräten) ---------- */
+function mulberry32(seed){
+  let a = seed >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const folge = [];
+function steinBei(nr){
+  while (folge.length <= nr){
+    const beutel = ALLE_STEINE.slice();
+    for (let i = beutel.length - 1; i > 0; i--){
+      const j = Math.floor(zufall() * (i + 1));
+      const tausch = beutel[i];
+      beutel[i] = beutel[j];
+      beutel[j] = tausch;
+    }
+    for (const stein of beutel) folge.push(stein);
+  }
+  return folge[nr];
+}
+
+/* ---------- Regeln ---------- */
+function drehen(matrix, richtung){
+  const hoehe = matrix.length;
+  const breite = matrix[0].length;
+  const ergebnis = Array.from({ length: breite }, () => Array(hoehe).fill(0));
+  for (let y = 0; y < hoehe; y++){
+    for (let x = 0; x < breite; x++){
+      if (!matrix[y][x]) continue;
+      if (richtung > 0) ergebnis[x][hoehe - 1 - y] = 1;
+      else ergebnis[breite - 1 - x][y] = 1;
+    }
+  }
+  return ergebnis;
+}
+
+function passt(matrix, px, py){
+  for (let y = 0; y < matrix.length; y++){
+    for (let x = 0; x < matrix[y].length; x++){
+      if (!matrix[y][x]) continue;
+      const bx = px + x;
+      const by = py + y;
+      if (bx < 0 || bx >= SPALTEN || by >= ZEILEN) return false;
+      if (by >= 0 && brett[by][bx] !== LEER) return false;
+    }
+  }
+  return true;
+}
+
+function neuesStueck(){
+  const art = steinBei(nummer);
+  nummer += 1;
+  form = FORMEN[art].map(reihe => reihe.slice());
+  farbe = FARBE[art];
+  posX = Math.floor((SPALTEN - form[0].length) / 2);
+  posY = 0;
+  timer = 0;
+  if (!passt(form, posX, posY)){
+    form = null;
+    verliere();
+  }
+}
+
+function bewege(dx, dy){
+  if (!aktiv || pausiert || !form) return false;
+  if (!passt(form, posX + dx, posY + dy)) return false;
+  posX += dx;
+  posY += dy;
+  return true;
+}
+
+function dreheSpieler(richtung){
+  if (!aktiv || pausiert || !form) return;
+  const neu = drehen(form, richtung);
+  for (const versatz of [0, -1, 1, -2, 2]){
+    if (passt(neu, posX + versatz, posY)){
+      form = neu;
+      posX += versatz;
+      return;
+    }
+  }
+}
+
+function einrasten(){
+  for (let y = 0; y < form.length; y++){
+    for (let x = 0; x < form[y].length; x++){
+      if (!form[y][x]) continue;
+      const by = posY + y;
+      const bx = posX + x;
+      if (by >= 0) brett[by][bx] = farbe;
+    }
+  }
+  form = null;
+
+  let volle = 0;
+  const rest = [];
+  for (const reihe of brett){
+    if (reihe.every(wert => wert !== LEER)) volle += 1;
+    else rest.push(reihe);
+  }
+  if (volle){
+    while (rest.length < ZEILEN) rest.unshift(Array(SPALTEN).fill(LEER));
+    brett = rest;
+    punkte += PUNKTE_FUER_REIHEN[volle] * stufeJetzt();
+    linien += volle;
+    zahlenAktualisieren();
+    // Kleiner Schlag aufs Feld: man sieht, dass etwas passiert ist.
+    canvas.classList.remove("wackeln");
+    void canvas.offsetWidth;
+    canvas.classList.add("wackeln");
+    if (volle === 4 && typeof lobSpruch === "function") zeigeLob(lobSpruch(false));
+    muellSenden(volle);
+    synchronisiere({ lines: linien });
+  }
+  neuesStueck();
+}
+
+function schritt(zaehlen){
+  if (!aktiv || pausiert || !form) return;
+  if (zaehlen !== false) tick += 1;
+  if (bewege(0, 1)) return;
+  einrasten();
+}
+
+function intervall(){
+  const stufe = Math.floor(linien / 10);
+  return Math.max(90, 620 - stufe * 55);
+}
+
+/* ---------- Müll ---------- */
+function muellSenden(reihen){
+  const anzahl = MUELL_FUER_REIHEN[reihen] || 0;
+  if (!anzahl || !online) return;
+  // Der Server reicht die Reihen an den Gegner weiter.
+  synchronisiere({ garbage: anzahl });
+}
+
+function muellEmpfangen(anzahl){
+  const loch = Math.floor(Math.random() * SPALTEN);
+  for (let i = 0; i < anzahl; i++){
+    if (brett[0].some(wert => wert !== LEER)){
+      verliere();
+      return;
+    }
+    const reihe = Array(SPALTEN).fill(MUELL);
+    reihe[loch] = LEER;
+    brett.shift();
+    brett.push(reihe);
+  }
+  if (form && !passt(form, posX, posY)) verliere();
+}
+
+/* ---------- Ende ---------- */
+function verliere(){
+  if (!aktiv) return;
+  aktiv = false;
+  pausiert = false;
+  form = null;
+  beendet = true;
+  if (online) synchronisiere({ alive: false });
+  zeigeEnde("GAME OVER", "nieder", "verloren");
+  zeichne();
+}
+
+function zeigeEnde(text, art, grund){
+  onlineEnde = true;
+  beendet = true;
+  endeText.textContent = text;
+  endeText.className = art;
+  endeFeld.hidden = false;
+  pauseFeld.hidden = true;
+  if (!ergebnisGemeldet){
+    ergebnisGemeldet = true;
+    apiEreignis("ende", { grund: grund || "verloren", punkte: punkte, level: stufeJetzt(),
+      levelAnzahl: 1, tick: tick, linien: linien, online: online });
+  }
+}
+
+/* ---------- Zeichnen ---------- */
+function zeichneBlock(x, y, farbwert, blass){
+  ctx.globalAlpha = blass ? 0.26 : 1;
+  ctx.fillStyle = FARBEN[farbwert] || "#6d7f76";
+  ctx.fillRect(x * PX + 1, y * PX + 1, PX - 2, PX - 2);
+  // Helle Kante oben, dunkler Rand unten: der Stein wirkt plastisch.
+  ctx.fillStyle = "rgba(255,255,255,.26)";
+  ctx.fillRect(x * PX + 2, y * PX + 2, PX - 4, 3);
+  ctx.strokeStyle = "rgba(6,22,17,.45)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x * PX + 1.5, y * PX + 1.5, PX - 3, PX - 3);
+  ctx.globalAlpha = 1;
+}
+
+function stufeJetzt(){
+  return 1 + Math.floor(linien / 10);
+}
+
+function zahlenAktualisieren(){
+  punkteFeld.textContent = punkte + " PUNKTE";
+  linienFeld.textContent = linien + (linien === 1 ? " LINIE" : " LINIEN");
+  stufeFeld.textContent = "LV " + stufeJetzt();
+}
+
+// Wo der Stein aufschlaege: als blasser Schatten mitgezeichnet.
+function schattenY(){
+  if (!form) return posY;
+  let y = posY;
+  while (passt(form, posX, y + 1)) y += 1;
+  return y;
+}
+
+function zeichneVorschau(){
+  vorschauCtx.clearRect(0, 0, vorschauCanvas.width, vorschauCanvas.height);
+  if (!aktiv) return;
+  const art = steinBei(nummer);
+  const matrix = FORMEN[art];
+  const zelle = 24;
+  const breite = matrix[0].length, hoehe = matrix.length;
+  const ox = Math.round((vorschauCanvas.width - breite * zelle) / 2);
+  const oy = Math.round((vorschauCanvas.height - hoehe * zelle) / 2);
+  vorschauCtx.fillStyle = FARBEN[FARBE[art]];
+  for (let y = 0; y < hoehe; y++){
+    for (let x = 0; x < breite; x++){
+      if (!matrix[y][x]) continue;
+      const px = ox + x * zelle, py = oy + y * zelle;
+      vorschauCtx.fillRect(px + 1, py + 1, zelle - 2, zelle - 2);
+      vorschauCtx.fillStyle = "rgba(255,255,255,.26)";
+      vorschauCtx.fillRect(px + 2, py + 2, zelle - 4, 3);
+      vorschauCtx.fillStyle = FARBEN[FARBE[art]];
+    }
+  }
+}
+
+function zeichne(){
+  ctx.clearRect(0, 0, SPALTEN * PX, ZEILEN * PX);
+
+  ctx.strokeStyle = "rgba(111,143,128,.10)";
+  ctx.lineWidth = 1;
+  for (let x = 1; x < SPALTEN; x++){
+    ctx.beginPath();
+    ctx.moveTo(x * PX + 0.5, 0);
+    ctx.lineTo(x * PX + 0.5, ZEILEN * PX);
+    ctx.stroke();
+  }
+  for (let y = 1; y < ZEILEN; y++){
+    ctx.beginPath();
+    ctx.moveTo(0, y * PX + 0.5);
+    ctx.lineTo(SPALTEN * PX, y * PX + 0.5);
+    ctx.stroke();
+  }
+
+  for (let y = 0; y < ZEILEN; y++){
+    for (let x = 0; x < SPALTEN; x++){
+      if (brett[y][x] !== LEER) zeichneBlock(x, y, brett[y][x]);
+    }
+  }
+
+  if (form){
+    // Zuerst der Schatten, dann der Stein selbst.
+    const ziel = schattenY();
+    if (ziel > posY){
+      for (let y = 0; y < form.length; y++){
+        for (let x = 0; x < form[y].length; x++){
+          if (!form[y][x]) continue;
+          zeichneBlock(posX + x, ziel + y, farbe, true);
+        }
+      }
+    }
+    for (let y = 0; y < form.length; y++){
+      for (let x = 0; x < form[y].length; x++){
+        if (!form[y][x]) continue;
+        const by = posY + y;
+        if (by < 0) continue;
+        zeichneBlock(posX + x, by, farbe);
+      }
+    }
+  }
+  zeichneVorschau();
+}
+
+/* ---------- Schleife ---------- */
+function schleife(zeit){
+  if (!letzteZeit) letzteZeit = zeit;
+  const dt = Math.min(150, zeit - letzteZeit);
+  letzteZeit = zeit;
+
+  if (aktiv && !pausiert && form){
+    timer += dt;
+    if (timer >= intervall()){
+      timer = 0;
+      schritt();
+    }
+    zeichne();
+  }
+  requestAnimationFrame(schleife);
+}
+
+/* ---------- Startbildschirm ---------- */
+function startVorschauZeichnen(){
+  if (!startVorschauCtx) return;
+  const c = startVorschauCanvas, x = startVorschauCtx;
+  const z = 14, ox = Math.round((c.width - SPALTEN * z) / 2), oy = Math.round((c.height - ZEILEN * z) / 2);
+  x.clearRect(0, 0, c.width, c.height);
+  x.strokeStyle = "rgba(111,143,128,.16)";
+  x.lineWidth = 1;
+  for (let i = 1; i < SPALTEN; i++){
+    x.beginPath(); x.moveTo(ox + i * z + .5, oy); x.lineTo(ox + i * z + .5, oy + ZEILEN * z); x.stroke();
+  }
+  for (let i = 1; i < ZEILEN; i++){
+    x.beginPath(); x.moveTo(ox, oy + i * z + .5); x.lineTo(ox + SPALTEN * z, oy + i * z + .5); x.stroke();
+  }
+  const steine = [
+    [0, 19, 5], [1, 19, 5], [2, 19, 5], [3, 19, 5],
+    [0, 18, 3], [1, 18, 3], [2, 18, 3], [3, 18, 6],
+    [0, 17, 2], [1, 17, 2], [2, 17, 2], [3, 17, 2],
+    [0, 16, 4], [1, 16, 4], [2, 16, 4], [3, 16, 1],
+    [0, 15, 7], [1, 15, 7], [2, 15, 7], [3, 15, 7]
+  ];
+  for (const [bx, by, f] of steine){
+    const px = ox + bx * z, py = oy + by * z;
+    x.fillStyle = FARBEN[f] || "#6d7f76";
+    x.fillRect(px + 1, py + 1, z - 2, z - 2);
+    x.fillStyle = "rgba(255,255,255,.26)";
+    x.fillRect(px + 2, py + 2, z - 4, 3);
+  }
+}
+
+function zeigeStart(){
+  if (online) return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  startbildschirmOffen = true;
+  pausiert = false;
+  beendet = false;
+  aktiv = false;
+  form = null;
+  timer = 0;
+  tick = 0;
+  punkte = 0;
+  linien = 0;
+  nummer = 0;
+  brett = Array.from({ length: ZEILEN }, () => Array(SPALTEN).fill(LEER));
+  endeFeld.hidden = true;
+  pauseFeld.hidden = true;
+  spielBereich.hidden = true;
+  startFeld.hidden = false;
+  startStilBlock.hidden = stilVonAussen;
+  pauseKnopf.textContent = "Pause";
+  zahlenAktualisieren();
+  startVorschauZeichnen();
+  return {ok:true};
+}
+
+function startAnsicht(){
+  startbildschirmOffen = false;
+  startFeld.hidden = true;
+  spielBereich.hidden = false;
+  pauseFeld.hidden = true;
+  pauseKnopf.textContent = "Pause";
+}
+
+/* ---------- Start ---------- */
+function starteSpiel(seed){
+  const basis = Math.round(seed) || Math.floor(Math.random() * 2 ** 31);
+  zufall = mulberry32(basis);
+  folge.length = 0;
+  brett = Array.from({ length: ZEILEN }, () => Array(SPALTEN).fill(LEER));
+  nummer = 0;
+  linien = 0;
+  punkte = 0;
+  timer = 0;
+  letzteZeit = 0;
+  tick = 0;
+  pausiert = false;
+  beendet = false;
+  ergebnisGemeldet = false;
+  onlineEnde = false;
+  aktiv = true;
+  endeFeld.hidden = true;
+  startAnsicht();
+  zahlenAktualisieren();
+  neuesStueck();
+  zeichne();
+}
+
+/* ---------- Online-Abgleich ---------- */
+function synchronisiere(zusatz){
+  if (!online) return;
+  const daten = {
+    id: onlineID,
+    lines: linien,
+    alive: aktiv,
+    garbage: 0,
+    taken: 0,
+    ...zusatz
+  };
+  fetch("/api/tetris?room=" + encodeURIComponent(onlineRoom) + "&action=sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(daten)
+  }).catch(() => {});
+}
+
+function zeigeGegner(){
+  if (!online || !onlineGegnerName) {
+    gegnerFeld.hidden = true;
+    return;
+  }
+  gegnerFeld.hidden = false;
+  gegnerFeld.textContent = onlineGegnerName + " · " + onlineGegnerLinien +
+    (onlineGegnerLinien === 1 ? " LINIE" : " LINIEN");
+}
+
+async function holeStand(){
+  try {
+    const antwort = await fetch("/api/tetris?room=" + encodeURIComponent(onlineRoom) + "&id=" + encodeURIComponent(onlineID), { cache: "no-store" });
+    if (!antwort.ok) return;
+    const spiel = (await antwort.json()).game;
+    onlineStand = spiel;
+    if (!spiel) return;
+
+    const ichRot = spiel.redId === onlineID;
+    onlineGegnerName = ichRot ? spiel.blueName : spiel.redName;
+    onlineGegnerLinien = ichRot ? spiel.blueLines : spiel.redLines;
+    const meineLinien = ichRot ? spiel.redLines : spiel.blueLines;
+    const meinMuell = ichRot ? spiel.redGarbage : spiel.blueGarbage;
+    zeigeGegner();
+
+    if (spiel.status === "active"){
+      if (!onlineLaeuft){
+        onlineLaeuft = true;
+        starteSpiel(spiel.seed);
+      }
+      if (meinMuell > 0){
+        muellEmpfangen(meinMuell);
+        synchronisiere({ taken: meinMuell });
+      }
+      if (meineLinien > linien) {
+        linien = meineLinien;
+        linienFeld.textContent = linien + (linien === 1 ? " LINIE" : " LINIEN");
+      }
+    }
+
+    if (spiel.status === "finished"){
+      onlineLaeuft = false;
+      const sieger = spiel.winner;
+      const ichSieger = (sieger === "red" && ichRot) || (sieger === "blue" && !ichRot);
+      const grund = sieger ? (ichSieger ? "gewonnen" : "verloren") : "unentschieden";
+      if (!onlineEnde || !ergebnisGemeldet){
+        if (sieger) zeigeEnde(ichSieger ? "GEWONNEN" : "GAME OVER", ichSieger ? "sieg" : "nieder", grund);
+        else zeigeEnde("SPIEL BEENDET", "nieder", grund);
+      }
+    }
+
+    if (spiel.status === "invited"){
+      onlineGegnerName = ichRot ? spiel.blueName : spiel.redName;
+      zeigeGegner();
+    }
+  } catch (e){ /* Netz weg – beim nächsten Takt erneut */ }
+}
+
+setInterval(() => {
+  if (!online) return;
+  holeStand();
+}, 500);
+
+/* ---------- Bedienung ---------- */
+const knoepfe = document.getElementById("knoepfe");
+
+// Stein sofort bis zum Aufschlag fallen lassen: zwei Punkte je Feld.
+function fallen(){
+  if (!aktiv || pausiert || !form) return;
+  let schritte = 0;
+  while (bewege(0, 1)) schritte += 1;
+  punkte += schritte * 2;
+  einrasten();
+  zahlenAktualisieren();
+  zeichne();
+}
+
+function tat(tatName){
+  if (!aktiv || pausiert || !form) return;
+  tick += 1;
+  if (tatName === "links") bewege(-1, 0);
+  else if (tatName === "rechts") bewege(1, 0);
+  else if (tatName === "linksdrehen") dreheSpieler(-1);
+  else if (tatName === "rechtsdrehen") dreheSpieler(1);
+  else if (tatName === "fallen"){ fallen(); return; }
+  else if (tatName === "runter"){
+    if (bewege(0, 1)) punkte += 1;
+    else schritt(false);
+    zahlenAktualisieren();
+  }
+  zeichne();
+}
+
+knoepfe.addEventListener("pointerdown", ereignis => {
+  const knopf = ereignis.target.closest("button");
+  if (!knopf) return;
+  ereignis.preventDefault();
+  const wie = knopf.dataset.tat;
+  tat(wie);
+  if (wie === "runter"){
+    if (knopf._takt) clearInterval(knopf._takt);
+    knopf._takt = setInterval(() => {
+      if (!aktiv || pausiert){ clearInterval(knopf._takt); knopf._takt = null; return; }
+      tat("runter");
+    }, 85);
+  }
+});
+
+function taktStoppen(){
+  knoepfe.querySelectorAll("button").forEach(knopf => {
+    if (knopf._takt){ clearInterval(knopf._takt); knopf._takt = null; }
+  });
+}
+knoepfe.addEventListener("pointerup", taktStoppen);
+knoepfe.addEventListener("pointerleave", taktStoppen);
+knoepfe.addEventListener("pointercancel", taktStoppen);
+
+// Ziehen auf dem Feld: waagerecht bewegen, kurzes Tippen links/rechts ebenso.
+let startX = null;
+let startY = null;
+let gezogen = 0;
+canvas.addEventListener("pointerdown", ereignis => {
+  if (!aktiv || pausiert) return;
+  startX = ereignis.clientX;
+  startY = ereignis.clientY;
+  gezogen = 0;
+  try { canvas.setPointerCapture(ereignis.pointerId); } catch (e){}
+});
+canvas.addEventListener("pointermove", ereignis => {
+  if (startX === null || !aktiv || pausiert) return;
+  const dx = ereignis.clientX - startX;
+  const weite = Math.max(14, canvas.clientWidth / SPALTEN);
+  while (Math.abs(dx - gezogen) >= weite){
+    const richtung = dx > gezogen ? 1 : -1;
+    const vorher = posX;
+    tat(richtung > 0 ? "rechts" : "links");
+    if (posX !== vorher) gezogen += richtung * weite;
+    else break;
+  }
+  zeichne();
+});
+canvas.addEventListener("pointerup", ereignis => {
+  if (startX === null) return;
+  const dx = ereignis.clientX - startX;
+  const dy = ereignis.clientY - startY;
+  // Kurz nach unten wischen laesst den Stein fallen, kurzes Tippen schiebt ihn
+  // um ein Feld nach links oder rechts.
+  if (dy > 46 && Math.abs(dy) > Math.abs(dx) && aktiv && !pausiert){
+    tat("fallen");
+  } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && aktiv && !pausiert){
+    const links = ereignis.clientX < canvas.getBoundingClientRect().left + canvas.clientWidth / 2;
+    tat(links ? "links" : "rechts");
+  }
+  startX = null;
+  startY = null;
+  gezogen = 0;
+});
+canvas.addEventListener("pointercancel", () => {
+  startX = null;
+  startY = null;
+  gezogen = 0;
+});
+
+// Tastatur am PC: Pfeile bewegen und drehen, Leertaste lässt fallen.
+window.addEventListener("keydown", (ereignis) => {
+  if ((ereignis.key === "p" || ereignis.key === "P") && !ereignis.repeat){
+    ereignis.preventDefault();
+    pauseUmschalten();
+    return;
+  }
+  if (startbildschirmOffen && (ereignis.key === "Enter" || ereignis.key === " ") && !istBedienziel(ereignis.target)){
+    ereignis.preventDefault();
+    apiStart({});
+    return;
+  }
+  const belegung = {
+    ArrowLeft: "links", ArrowRight: "rechts", ArrowDown: "runter",
+    ArrowUp: "rechtsdrehen", " ": "fallen", z: "linksdrehen", y: "linksdrehen"
+  };
+  const was = belegung[ereignis.key];
+  if (!was) return;
+  ereignis.preventDefault();
+  tat(was);
+});
+
+document.getElementById("nochmal").addEventListener("click", async () => {
+  endeFeld.hidden = true;
+  if (online){
+    onlineEnde = false;
+    onlineLaeuft = false;
+    await fetch("/api/tetris?room=" + encodeURIComponent(onlineRoom) + "&action=reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: onlineID })
+    }).catch(() => {});
+    holeStand();
+    return;
+  }
+  apiStart({});
+});
+
+document.getElementById("verlassen").addEventListener("click", () => {
+  // Online bleibt das Verlassen der Partie beim Spiel selbst.
+  if (online && typeof window.tgVerlassen === "function"){
+    window.tgVerlassen();
+    return;
+  }
+  // Alleine: gemeinsame Rückkehr (Rahmen schließen bzw. Tab schließen).
+  if (typeof window.tgZurueck === "function"){
+    window.tgZurueck();
+    return;
+  }
+  location.href = "../../spiele.html";
+});
+
+/* ---------- Schnittstelle 2.0 ---------- */
+
+/* Aktionen: start, pause, weiter, neu, startseite, stil {stil}, links,
+   rechts, linksdrehen, rechtsdrehen, runter, fallen. start({stil}) allein
+   stellt nur die Ansicht um; start() beginnt eine Partie. */
+function istObjekt(v){ return !!v && typeof v === "object" && !Array.isArray(v); }
+function istBedienziel(ziel){
+  return !!(ziel && (ziel.tagName === "BUTTON" || ziel.tagName === "SELECT" || ziel.tagName === "INPUT" ||
+    ziel.tagName === "TEXTAREA" || ziel.tagName === "A" || ziel.isContentEditable));
+}
+function apiEreignis(was, detail){
+  try{ window.dispatchEvent(new CustomEvent("tetris:" + was, { detail: detail || {} })); }catch(e){}
+}
+function apiStilIntern(name){ return name === "normal" ? "klassisch" : name; }
+function apiStil(){
+  const intern = window.TGStil ? TGStil.hole() : (document.documentElement.dataset.stil || "klassisch");
+  return intern === "klassisch" ? "normal" : intern;
+}
+function apiStilPruefen(name){ return name === "normal" || name === "klassisch" || name === "maedchen" || name === "buben"; }
+function stilSetzen(name){
+  const intern = apiStilIntern(name);
+  if (window.TGStil){
+    TGStil.setze(intern);
+  } else {
+    document.documentElement.dataset.stil = intern;
+  }
+  Object.assign(FARBEN, FARBEN_SAETZE[intern] || FARBEN_SAETZE.klassisch);
+  startStilBlock.hidden = stilVonAussen;
+  try{ zeichne(); zeichneVorschau(); startVorschauZeichnen(); }catch(e){}
+}
+
+function apiStart(konfiguration){
+  if (!apiBereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+  if (konfiguration !== undefined && konfiguration !== null && !istObjekt(konfiguration)){
+    return {ok:false, fehler:"konfiguration-muss-objekt-sein"};
+  }
+  const d = konfiguration || {};
+  const felder = Object.keys(d);
+  for (const feld of felder){
+    if (feld !== "stil") return {ok:false, fehler:"unbekanntes-feld", feld:feld};
+  }
+  if (Object.prototype.hasOwnProperty.call(d, "stil")){
+    if (typeof d.stil !== "string") return {ok:false, fehler:"stil-muss-text-sein"};
+    if (!apiStilPruefen(d.stil)) return {ok:false, fehler:"unbekannter-stil"};
+    stilVonAussen = true;
+    stilSetzen(d.stil);
+    return {ok:true, gestartet:false, stil:apiStil(), stilWahl:false};
+  }
+  if (online && !onlineLaeuft){
+    return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  }
+  if (activeGameRunning()) return {ok:false, fehler:"spiel-laeuft"};
+  starteSpiel();
+  return {ok:true, gestartet:true, stil:apiStil(), stilWahl:!stilVonAussen, level:1, levelAnzahl:1};
+}
+
+function activeGameRunning(){ return aktiv && !beendet && !startbildschirmOffen; }
+
+function apiPause(){
+  if (!apiBereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+  if (!aktiv || startbildschirmOffen || beendet) return {ok:false, fehler:"spiel-laeuft-nicht"};
+  if (pausiert) return {ok:true, pausiert:true};
+  pausiert = true;
+  pauseFeld.hidden = false;
+  pauseKnopf.textContent = "Weiter";
+  apiEreignis("pausiert", {tick:tick});
+  return {ok:true, pausiert:true};
+}
+
+function apiResume(){
+  if (!apiBereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+  if (!aktiv || startbildschirmOffen || beendet) return {ok:false, fehler:"spiel-laeuft-nicht"};
+  if (!pausiert) return {ok:true, pausiert:false};
+  pausiert = false;
+  pauseFeld.hidden = true;
+  pauseKnopf.textContent = "Pause";
+  letzteZeit = performance.now();
+  apiEreignis("weiter", {tick:tick});
+  return {ok:true, pausiert:false};
+}
+
+function pauseUmschalten(){
+  if (pausiert) return apiResume();
+  return apiPause();
+}
+
+function apiStop(){
+  if (!apiBereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+  if (online) return {ok:true, ignoriert:true};
+  zeigeStart();
+  return {ok:true};
+}
+
+function apiNeu(){
+  if (!apiBereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+  if (online || startbildschirmOffen) return {ok:false, fehler:"aktion-nicht-erlaubt"};
+  starteSpiel();
+  return {ok:true, gestartet:true};
+}
+
+function apiAktion(name, daten){
+  if (!apiBereit) return {ok:false, fehler:"spiel-nicht-bereit"};
+  if (typeof name !== "string") return {ok:false, fehler:"unbekannte-aktion"};
+  if (daten !== undefined && daten !== null && !istObjekt(daten)) return {ok:false, fehler:"daten-muessen-objekt-sein"};
+  const d = daten || {};
+  if (name === "start") return apiStart(d);
+  if (name === "pause") return apiPause();
+  if (name === "weiter") return apiResume();
+  if (name === "startseite") return apiStop();
+  if (name === "neu") return apiNeu();
+  if (name === "stil") return apiStart({stil:d.stil});
+  if (["links","rechts","linksdrehen","rechtsdrehen","runter","fallen"].includes(name)){
+    if (!aktiv || pausiert || startbildschirmOffen || beendet) return {ok:false, fehler:"aktion-nicht-erlaubt"};
+    tat(name);
+    return {ok:true, tick:tick};
+  }
+  return {ok:false, fehler:"unbekannte-aktion"};
+}
+
+function apiZustand(){
+  return {
+    laeuft: aktiv,
+    pausiert: pausiert,
+    tick: tick,
+    richtung: {x:0, y:1},
+    level: stufeJetzt(),
+    levelAnzahl: 1,
+    punkte: punkte,
+    extras: [],
+    startbildschirm: online ? (!onlineLaeuft && !onlineStand) : startbildschirmOffen,
+    beendet: beendet,
+    linien: linien,
+    naechster: steinBei(nummer),
+    stein: form ? form.map(r => r.slice()) : null,
+    position: {x:posX, y:posY},
+    brett: brett.map(r => r.slice()),
+    gegner: online ? onlineGegnerName : "",
+    online: online,
+    stil: apiStil(),
+    stilWahl: !stilVonAussen
+  };
+}
+
+function apiEinstellungen(){
+  return {
+    stile: ["normal","maedchen","buben"],
+    stil: apiStil(),
+    stilWahl: !stilVonAussen,
+    level: 1,
+    levelAnzahl: 1,
+    modi: online ? ["online"] : ["solo"],
+    modus: online ? "online" : "solo",
+    online: online
+  };
+}
+
+const schnittstelle = {
+  version: API_VERSION,
+  name: "Tetris",
+  get bereit(){ return apiBereit; },
+  whenReady(){ return Promise.resolve({ok:true, version:API_VERSION}); },
+  start: apiStart,
+  einstellungen: apiEinstellungen,
+  zustand: apiZustand,
+  startbildschirm: apiStop,
+  stop: apiStop,
+  pause: apiPause,
+  resume: apiResume,
+  aktion: apiAktion
+};
+if (Object.freeze) Object.freeze(schnittstelle);
+window.Tetris = schnittstelle;
+
+/* Bedienung des Rahmens und des Startbildschirms. */
+startLos.addEventListener("click", () => { apiStart({}); });
+pauseKnopf.addEventListener("click", () => { pauseUmschalten(); });
+weiterKnopf.addEventListener("click", () => { apiResume(); });
+startseiteKnopf.addEventListener("click", () => {
+  if (online && typeof window.tgVerlassen === "function"){ window.tgVerlassen(); return; }
+  zeigeStart();
+});
+if (window.TGSpiel && TGSpiel.vollbild && document.getElementById("btnVollbild")){
+  TGSpiel.vollbild.knopf(document.getElementById("btnVollbild"), {textAn:"Vollbild beenden", textAus:"Vollbild"});
+}
+
+
+/* ---------- Los ---------- */
+zeichne();
+requestAnimationFrame(schleife);
+
+if (online){
+  // Online beginnt die Partie, sobald der Connector den Serverstand meldet.
+  startbildschirmOffen = false;
+  startFeld.hidden = true;
+  spielBereich.hidden = false;
+  // Lebenszeichen: Der Raum beendet eine Partie nach 90 s ohne Meldung. Die
+  // Connector-Seite allein reicht am Handy nicht – dort liegt sie im
+  // Hintergrund und meldet sich nur als "nicht aktiv".
+  WG.leben({ room: onlineRoom, id: onlineID, name: (params.get("name") || "").trim() })
+    .then(holeStand);
+} else {
+  zeigeStart();
+}
+/* Zentraler Grafikstil: Steine und Feld folgen der persönlichen Wahl. */
+(function () {
+  function paletteSetzen() {
+    var stil = window.TGStil ? TGStil.hole() : "klassisch";
+    var satz = FARBEN_SAETZE[stil] || FARBEN_SAETZE.klassisch;
+    Object.assign(FARBEN, satz);
+    startStilBlock.hidden = stilVonAussen;
+    try { zeichne(); zeichneVorschau(); startVorschauZeichnen(); } catch (e) { /* vor dem ersten Bild */ }
+  }
+  paletteSetzen();
+  if (window.TGStil) TGStil.beiWechsel(paletteSetzen);
+})();
+apiBereit = true;
+apiEreignis("bereit", {version:API_VERSION});
+</script>
+
+<script src="../../zurueck.js" data-kein-knopf="1">
+</script>
+<style>
+/* Klassisch: Start- und Hauptknöpfe aus Goldmetall. */
+html[data-stil="normal"] .primary, html[data-stil="normal"] .startknopf, html[data-stil="normal"] .start-knopf, html[data-stil="normal"] .aktion.haupt, html[data-stil="normal"] .knopf.gold, html[data-stil="normal"] .blattKnopf .primary, html[data-stil="normal"] .start .haupt, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startknopf, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .aktion.haupt, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .knopf.gold, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .blattKnopf .primary, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start .haupt {
+  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);border-color:#e6c45c;color:#382407;
+  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;text-shadow:0 1px 0 #fff6d566;
+}
+html[data-stil="normal"] .primary:hover, html[data-stil="normal"] .startknopf:hover, html[data-stil="normal"] .start-knopf:hover, html[data-stil="normal"] .aktion.haupt:hover, html[data-stil="normal"] .knopf.gold:hover, html[data-stil="normal"] .blattKnopf .primary:hover, html[data-stil="normal"] .start .haupt:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startknopf:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .aktion.haupt:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .knopf.gold:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .blattKnopf .primary:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start .haupt:hover {
+  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
+}
+html[data-stil="normal"] .primary:active, html[data-stil="normal"] .startknopf:active, html[data-stil="normal"] .start-knopf:active, html[data-stil="normal"] .aktion.haupt:active, html[data-stil="normal"] .knopf.gold:active, html[data-stil="normal"] .blattKnopf .primary:active, html[data-stil="normal"] .start .haupt:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .startknopf:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .aktion.haupt:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .knopf.gold:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .blattKnopf .primary:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start .haupt:active {
+  filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
+}
+</style>
+</body>
+</html>

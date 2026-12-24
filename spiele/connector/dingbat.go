@@ -14,9 +14,9 @@ package main
 //     ROM-Daten laufen direkt über den WebRTC-Datenkanal der Browser.
 //
 // Die ROMs liegen außerhalb des Repos (Urheberrecht): Standard ist
-// <Homepage>/spiele/dingbat/roms, überschreibbar mit TG_DINGBAT_ROMS.
+// <Homepage>/spiele/retro/dingbat/roms, überschreibbar mit TG_DINGBAT_ROMS.
 // Die Titelzuordnung darf auch neben dem ROM-Ordner liegen
-// (<Homepage>/spiele/dingbat/bibliothek.json) oder mit TG_DINGBAT_BIBLIOTHEK
+// (<Homepage>/spiele/retro/dingbat/bibliothek.json) oder mit TG_DINGBAT_BIBLIOTHEK
 // auf eine eigene Datei zeigen. So behält ein Datenträger auf dem Server die
 // Titel, auch wenn die ROMs woanders liegen.
 
@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	dingbatPraefix       = "spiele/dingbat"
+	dingbatPraefix       = "spiele/retro/dingbat"
 	dingbatMaxRelay      = 256 * 1024
 	dingbatWarteFrist    = 10 * time.Minute
 	dingbatMaxRomGroesse = 64 << 20
@@ -61,7 +61,7 @@ func dingbatRomOrdner() string {
 	if home == "" {
 		return ""
 	}
-	return filepath.Join(home, "spiele", "dingbat", "roms")
+	return filepath.Join(home, "spiele", "retro", "dingbat", "roms")
 }
 
 // DingbatSpiel ist eine Karte der Spieleliste. Die Feldnamen sind dieselben wie
@@ -89,8 +89,8 @@ type dingbatEintrag struct {
 // dingbatBibliothekPfad sucht die Datei mit der Titelzuordnung. Reihenfolge:
 //  1. TG_DINGBAT_BIBLIOTHEK (direkter Dateipfad)
 //  2. bibliothek.json im ROM-Ordner
-//  3. bibliothek.json neben dem ROM-Ordner (spiele/dingbat/bibliothek.json)
-//  4. <Homepage>/spiele/dingbat/bibliothek.json
+//  3. bibliothek.json neben dem ROM-Ordner (spiele/retro/dingbat/bibliothek.json)
+//  4. <Homepage>/spiele/retro/dingbat/bibliothek.json
 //
 // Fehlt überall eine Datei, kommt ein leerer Pfad zurück.
 func dingbatBibliothekPfad() string {
@@ -106,7 +106,7 @@ func dingbatBibliothekPfad() string {
 		kandidaten = append(kandidaten, filepath.Join(filepath.Dir(ordner), "bibliothek.json"))
 	}
 	if home != "" {
-		kandidaten = append(kandidaten, filepath.Join(home, "spiele", "dingbat", "bibliothek.json"))
+		kandidaten = append(kandidaten, filepath.Join(home, "spiele", "retro", "dingbat", "bibliothek.json"))
 	}
 	for _, p := range kandidaten {
 		if info, err := os.Stat(p); err == nil && !info.IsDir() {

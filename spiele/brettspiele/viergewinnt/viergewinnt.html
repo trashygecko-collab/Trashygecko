@@ -14,7 +14,7 @@
   --flaeche2:#123b2f; --linie:#2b5b49; --text:#f4ecd8; --muted:#b9c9b9;
   --gold:#e7c56b; --gold2:#b98b37; --rot:#dc4a45; --gelb:#f0c64e;
   --loch:#04100c; --loch-rand:#1d4a3a; --schatten:#0009;
-  --radius:18px; --kopf-schrift:Georgia,"Times New Roman",serif;
+  --radius:18px; --kopf-schrift:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
   --start-bg:linear-gradient(155deg,#123c30,#09251c 55%,#071a14);
   --start-rand:#a88943; --knopf:#d5b25f; --knopf-text:#241a07;
 }
@@ -24,7 +24,7 @@ html[data-stil="maedchen"]{
   --flaeche2:#ffeaf3; --linie:#efbfd4; --text:#4b2033; --muted:#815069;
   --gold:#c94d7e; --gold2:#a93b67; --rot:#ff6f93; --gelb:#ad84ef;
   --loch:#f7dce8; --loch-rand:#eab3ca; --schatten:#b75d8426;
-  --radius:22px; --kopf-schrift:"Trebuchet MS",Verdana,sans-serif;
+  --radius:22px; --kopf-schrift:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
   --start-bg:linear-gradient(150deg,#fffafd,#fff1f7 55%,#fbe7f0);
   --start-rand:#eaa6c1; --knopf:#df6f9b; --knopf-text:#fffafd;
 }
@@ -34,7 +34,7 @@ html[data-stil="buben"]{
   --flaeche2:#191f25; --linie:#39434b; --text:#e7ebee; --muted:#9ba5ad;
   --gold:#c9a25e; --gold2:#816332; --rot:#c32632; --gelb:#c8d0d6;
   --loch:#040608; --loch-rand:#3b454d; --schatten:#000b;
-  --radius:9px; --kopf-schrift:"Arial Narrow",Impact,sans-serif;
+  --radius:9px; --kopf-schrift:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
   --start-bg:linear-gradient(145deg,#1b2026,#0d1115 55%,#07090b);
   --start-rand:#6f161d; --knopf:#9e1f29; --knopf-text:#fff4f4;
 }
@@ -212,7 +212,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
 .blatt p{margin:0 0 13px;color:var(--muted);font-size:14px;line-height:1.45}
 .blatt__werte{list-style:none;display:flex;justify-content:center;gap:18px;padding:11px 0;margin:0 0 15px;border-top:1px solid var(--linie);border-bottom:1px solid var(--linie)}
 .blatt__werte b{display:block;font-size:19px;color:var(--text)}
-.blatt__werte span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.blatt__werte span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .blatt__knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 @media (max-height:620px){
   .kopf{padding-block:7px}.start{margin-block:6px;padding:14px 18px}.start__kopf{padding-bottom:7px}
@@ -224,7 +224,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
   .kopf h1{font-size:16px}.kopf h1 span{display:none}.kopf{padding-inline:10px}
   main{padding-inline:8px}.start{padding:16px 13px;border-radius:18px}
   .unter{font-size:13px}.wahl--klein{flex:1 1 88px}.wahl--stil{flex-basis:100px;padding-left:31px}
-  .status{font-size:12px;padding:8px 10px}.status__zuege{font-size:10px}
+  .status{font-size:12px;padding:8px 10px}.status__zuege{font-size:12px}
   .brettrahmen{border-radius:12px}.leiste .knopf{flex:1 1 30%;padding:11px 6px;font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){

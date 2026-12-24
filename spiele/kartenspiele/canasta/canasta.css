@@ -89,7 +89,7 @@ button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 }
 #app.zeigt-start #start { display: grid; }
 .startText { display: flex; flex-direction: column; justify-content: center; gap: clamp(7px, 1.3vh, 12px); min-width: 0; }
-.marke { margin: 0; font-size: 10px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
+.marke { margin: 0; font-size:12px; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
 .logo {
   margin: 0; font-size: clamp(48px, 10vh, 92px); line-height: .88; letter-spacing: .02em;
   color: var(--gold-hell); font-weight: 800;
@@ -102,7 +102,7 @@ html[data-stil="buben"] .logo { color: #f0d489; text-shadow: 0 3px 0 #000, 0 0 2
 .infos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .infos li {
   padding: 5px 9px; border-radius: 8px; background: var(--panel); border: 1px solid var(--rand2);
-  font-size: 10.5px; color: var(--muted);
+  font-size:12px; color: var(--muted);
 }
 .infos b { display: block; font-size: 15px; color: var(--gold-hell); font-weight: 800; }
 .kurzRegeln { margin: 2px 0 0; padding-left: 18px; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
@@ -121,7 +121,7 @@ html[data-stil="buben"] .logo { color: #f0d489; text-shadow: 0 3px 0 #000, 0 0 2
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   border: 1px solid var(--rand2); flex: 0 0 auto;
 }
-.kasten h2 { margin: 0 0 6px; font-size: 10px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.kasten h2 { margin: 0 0 6px; font-size:12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
 .zeile { display: flex; flex-direction: column; align-items: stretch; gap: 5px; font-size: 11.5px; color: var(--text); }
 .klein { margin: 6px 0 0; font-size: 11px; line-height: 1.4; color: var(--muted); }
 .wahlReihe { display: flex; gap: 5px; flex-wrap: nowrap; width: 100%; }
@@ -164,7 +164,7 @@ html[data-stil="buben"] .figurAktionen .knopf.haupt {
 .hauptKnopf:disabled, .zweitKnopf:disabled, .knopf:disabled { opacity: .42; cursor: not-allowed; filter: saturate(.6); transform: none; }
 .zweitKnopf { background: transparent; color: var(--gold-hell); font-weight: 500; }
 .zweitKnopf:hover { background: color-mix(in srgb, var(--gold) 12%, transparent); }
-.fussnote { margin: 0; font-size: 10.5px; line-height: 1.4; color: var(--muted); }
+.fussnote { margin: 0; font-size:12px; line-height: 1.4; color: var(--muted); }
 
 /* ---------------------------------------------------------------- Tisch */
 #spiel { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; background: radial-gradient(90% 70% at 50% 0%, var(--tisch2), var(--tisch) 70%); }
@@ -181,10 +181,10 @@ html[data-stil="buben"] .figurAktionen .knopf.haupt {
 .gegner.aktiv { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--akzent) 55%, transparent); }
 html[data-stil="buben"] .gegner.aktiv { border-color: var(--akzent); box-shadow: 0 0 0 2px #d92b3555; }
 .gegner .gName { font-size: 12px; font-weight: 700; max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gegner .gInfo { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.gegner .gInfo { font-size:12px; color: var(--muted); white-space: nowrap; }
 .gegner .gPunkte { font-size: 11px; color: var(--gold); font-weight: 700; white-space: nowrap; }
 .gegner .gBadge {
-  font-size: 8.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  font-size:12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
   padding: 1px 5px; border-radius: 999px; border: 1px solid var(--rand); color: var(--gold-hell); white-space: nowrap;
 }
 .gegner.aktiv .gBadge { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel)); }
@@ -212,7 +212,7 @@ html[data-stil="buben"] .gegner.aktiv { border-color: var(--akzent); box-shadow:
 .stapel:disabled, .ablage:disabled { cursor: default; }
 .stapel.ziehbar { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--akzent) 60%, transparent)); }
 .ablage.ziehbar .karte { box-shadow: 0 0 0 2px var(--akzent), 0 8px 18px var(--schatten); }
-.stapelText { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.2; }
+.stapelText { font-size:12px; color: var(--muted); text-align: center; line-height: 1.2; }
 .stapelText b { color: var(--gold-hell); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Figuren auf dem Tisch */
@@ -376,7 +376,7 @@ html[data-stil="buben"] .karte .k-mitte b { text-shadow: 0 1px 0 #ffffff88; }
 #dialogBlatt .ergebnisText { margin: 0 0 8px; font-size: 13px; line-height: 1.45; }
 .punkteTabelle { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 12px; }
 .punkteTabelle th, .punkteTabelle td { padding: 5px 4px; border-bottom: 1px solid var(--rand2); text-align: left; vertical-align: top; }
-.punkteTabelle th { color: var(--muted); font-weight: 600; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; }
+.punkteTabelle th { color: var(--muted); font-weight: 600; font-size:12px; letter-spacing: .05em; text-transform: uppercase; }
 .punkteTabelle td.zahl { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .punkteTabelle tr.ich td { color: var(--gold-hell); font-weight: 650; }
 .punkteTabelle tr.sieger td:first-child { color: var(--gold); font-weight: 800; }
@@ -384,7 +384,7 @@ html[data-stil="buben"] .karte .k-mitte b { text-shadow: 0 1px 0 #ffffff88; }
 .restChip {
   display: inline-flex; align-items: center; justify-content: center; min-width: 22px; padding: 1px 4px;
   border-radius: 4px; background: var(--karte); color: var(--karte-tinte); border: 1px solid var(--karte-rand);
-  font-size: 10px; font-weight: 750; line-height: 1.4; white-space: nowrap;
+  font-size:12px; font-weight: 750; line-height: 1.4; white-space: nowrap;
 }
 .restChip.rot { color: var(--suit-red); }
 .restChip.joker { color: var(--k-joker); }
@@ -407,26 +407,26 @@ html[data-stil="buben"] .karte .k-mitte b { text-shadow: 0 1px 0 #ffffff88; }
   .kopfInfo { display: none; }
   .titel { font-size: 13px; letter-spacing: .14em; }
   .topAktionen { gap: 4px; }
-  .topAktionen button { font-size: 10.5px; padding: 5px 7px; }
-  .topLeiste .tg-zurueck { font-size: 10.5px; padding: 4px 7px; }
+  .topAktionen button { font-size:12px; padding: 5px 7px; }
+  .topLeiste .tg-zurueck { font-size:12px; padding: 4px 7px; }
   #gegnerReihe { gap: 4px; padding: 5px 5px 2px; }
   .gegner { padding: 4px 6px; gap: 5px; flex: 1 1 auto; justify-content: center; }
   .gegner .gName { font-size: 11px; max-width: 9ch; }
-  .gegner .gInfo, .gegner .gPunkte { font-size: 9.5px; }
-  .gegner .gBadge { font-size: 7.5px; padding: 0 4px; }
+  .gegner .gInfo, .gegner .gPunkte { font-size:12px; }
+  .gegner .gBadge { font-size:12px; padding: 0 4px; }
   #tischBereich { padding: 5px 6px 8px; gap: 6px; }
   #tischMitte { gap: 18px; }
   .stapel, .ablage { width: clamp(48px, 15vw, 64px); }
-  .stapelText { font-size: 9.5px; }
+  .stapelText { font-size:12px; }
   .figur { padding: 5px 6px 6px; }
-  .figurKopf { font-size: 10px; gap: 5px; margin-bottom: 3px; }
+  .figurKopf { font-size:12px; gap: 5px; margin-bottom: 3px; }
   .figurKarten .karte { width: clamp(32px, 9.4vw, 44px); }
   .figurAktionen .knopf { min-height: 34px; padding: 6px 9px; font-size: 11px; }
   #handReihe { min-height: 88px; padding: 19px 8px 5px; gap: 3px; }
   #handReihe .karte { width: clamp(48px, 14.5vw, 62px); }
   #aktionen { padding: 4px 7px 7px; }
   #aktionsKnoepfe .knopf { min-height: 38px; padding: 8px 11px; font-size: 11.5px; }
-  #hinweis { font-size: 10.5px; line-height: 1.3; }
+  #hinweis { font-size:12px; line-height: 1.3; }
   .blatt { padding: 15px 13px 13px; }
   .dialog p, .dialog li { font-size: 12.5px; }
 }
@@ -453,11 +453,11 @@ html[data-stil="buben"] .karte .k-mitte b { text-shadow: 0 1px 0 #ffffff88; }
 .teamKopf { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
 .teamKopf b { color: var(--gold-hell); font-size: 11.5px; }
 .teamKopf .teamPunkte { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
-.teamKopf .teamZusatz { color: var(--muted); font-size: 10.5px; }
-.rot3Reihe { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 10.5px; color: var(--muted); }
-.rot3Chip { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 17px; padding: 0 4px; border-radius: 5px; background: var(--karte); color: var(--k-rot); border: 1px solid var(--karte-rand); font-weight: 700; font-size: 10.5px; }
+.teamKopf .teamZusatz { color: var(--muted); font-size:12px; }
+.rot3Reihe { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size:12px; color: var(--muted); }
+.rot3Chip { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 17px; padding: 0 4px; border-radius: 5px; background: var(--karte); color: var(--k-rot); border: 1px solid var(--karte-rand); font-weight: 700; font-size:12px; }
 .teamLeer { font-size: 11px; color: var(--muted); padding: 3px 2px; }
-.fgMarke { font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold-hell); letter-spacing: .03em; }
+.fgMarke { font-size:12px; font-weight: 700; padding: 1px 5px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold-hell); letter-spacing: .03em; }
 .fgMarke.gemischt { border-color: var(--rand); color: var(--muted); }
 
 .ergebnisHands { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 6px; }
@@ -487,8 +487,55 @@ html[data-stil="buben"] .karte .k-mitte b { text-shadow: 0 1px 0 #ffffff88; }
 .sitz .sitzNr { color: var(--muted); width: 1.2em; }
 .sitz .sitzName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sitz.ich { border-color: var(--gold); }
-.sitz .sitzTag { font-size: 9px; color: var(--muted); }
+.sitz .sitzTag { font-size:12px; color: var(--muted); }
 .sitzLeer { color: var(--muted); font-style: italic; }
 .onlineKnoepfe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .onlineKnoepfe:empty { display: none; }
 .onlineKnoepfe .knopf { padding: 8px 13px; font-size: 12.5px; }
+
+/* TABLET-REGELN-2026-12-24
+   Tablet: Hochformat 701-1024 px und Querformat mit Touch.
+   Auf einem 10-Zoll-Tablet (etwa 800 x 1280 CSS-Pixel) lagen viele
+   Beschriftungen und Knoepfe in kleinen Desktop-Groessen (9 bis 13 px).
+   Diese Regeln heben Texte, Abstaende und Tippflaechen an. Smartphone
+   (bis 700 px) und Desktop mit Maus bleiben unveraendert. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+  .topLeiste { min-height: 54px; padding: 8px 14px; gap: 12px; }
+  .titel { font-size: 19px; }
+  .kopfInfo { font-size: 15px; }
+  .topAktionen button { font-size: 15px; padding: 10px 14px; min-height: 42px; }
+  .marke { font-size: 12.5px; }
+  .unter { font-size: 19px; }
+  .intro { font-size: 18px; line-height: 1.5; }
+  .infos li { font-size: 13px; padding: 7px 11px; }
+  .infos b { font-size: 19px; }
+  .kurzRegeln { font-size: 15px; line-height: 1.5; }
+  .wahl { font-size: 15px; padding: 11px 10px; min-height: 44px; }
+  .wahlReihe { gap: 7px; }
+  .hauptKnopf { font-size: 18px; padding: 15px 24px; min-height: 52px; }
+  .zweitKnopf, .knopf { font-size: 16px; padding: 12px 18px; min-height: 46px; }
+  .fussnote { font-size: 13.5px; }
+  .onlineText { font-size: 15px; }
+  .onlineKnoepfe .knopf { font-size: 15px; padding: 10px 15px; }
+  .sitz { font-size: 15px; padding: 8px 11px; }
+  .reizInfo { font-size: 14px; }
+  .infoChip { font-size: 13px; padding: 5px 11px; }
+  .infoChip b { font-size: 15px; }
+  .stichLabel { font-size: 13px; }
+  .stichName { font-size: 12px; }
+  .stichLeer { font-size: 14px; }
+  .handKopf { font-size: 13.5px; }
+  .handKopf b { font-size: 15px; }
+  .rolle { font-size: 11px; }
+  .blatt { font-size: 16px; }
+  .klein { font-size: 14px; line-height: 1.45; }
+}
+
+/* TABLET-REGELN-2026-12-24: Kartenvorschau auf dem Tablet (Hochformat).
+   Die Karten sind absolut gesetzt und ragten bei groesserer Info-Zeile in
+   die Zeile darueber. Mehr Hoehe schafft Abstand. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait) {
+  .vorschau { height: 132px; margin: 2px 0 4px; }
+  .vorschau .karte { width: 84px; }
+}

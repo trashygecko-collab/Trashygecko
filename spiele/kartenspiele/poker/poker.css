@@ -125,7 +125,7 @@ html[data-stil="maedchen"],html[data-stil="buben"]{--karte-text:var(--text)}
  background:radial-gradient(ellipse at 50% 35%,#2d6b59 0%,#174738 55%,#0b2d23 100%);
  border:3px solid #b9975b;box-shadow:inset 0 0 35px #0008,0 10px 24px #0006;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden}
 .szeneFilz:after{content:"";position:absolute;inset:10px;border:1px solid #ffffff1c;border-radius:50%}
-.szeneMarke{position:relative;z-index:1;font-size:10px;letter-spacing:.18em;color:#f1dca8cc;border:1px solid #f1dca855;border-radius:99px;padding:4px 9px}
+.szeneMarke{position:relative;z-index:1;font-size:12px;letter-spacing:.18em;color:#f1dca8cc;border:1px solid #f1dca855;border-radius:99px;padding:4px 9px}
 .szeneKarten{position:relative;z-index:1;display:flex;padding-left:12px}
 .szeneKarte{width:41px;height:58px;margin-left:-12px;border-radius:5px;background:#f6edda;color:#17251e;border:1px solid #d9bc7c;
  display:flex;flex-direction:column;align-items:center;justify-content:center;font:bold 15px/1 Georgia,serif;box-shadow:0 4px 8px #0005;transform:rotate(-7deg)}
@@ -142,12 +142,12 @@ html[data-stil="maedchen"],html[data-stil="buben"]{--karte-text:var(--text)}
 .szeneChips i:nth-child(2n){background:#c96b5e;border-color:#f0b3a4}
 .szeneChips i:nth-child(3n){background:#7da8c9;border-color:#d8e8f4}
 .startInhalt{display:flex;flex-direction:column;justify-content:center;min-width:0}
-.augenbraue{margin:0;text-transform:uppercase;letter-spacing:.2em;font-size:10px;color:var(--gold);opacity:.85}
+.augenbraue{margin:0;text-transform:uppercase;letter-spacing:.2em;font-size:12px;color:var(--gold);opacity:.85}
 h1{margin:4px 0 8px;text-align:left;font-size:clamp(42px,7vw,64px);letter-spacing:.02em;line-height:.95}
 .untertitel{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.5;max-width:34em}
 .startWahl{display:grid;gap:11px}
 .feld{display:block}
-.feldTitel{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.feldTitel{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
 .knopfReihe{display:flex;gap:6px;flex-wrap:wrap}
 .knopfReihe button{flex:1 1 auto;min-width:64px;padding:8px 9px;font-size:13px;font-weight:normal;background:var(--panel);color:var(--gold);border:1px solid var(--rand-6)}
 .knopfReihe button[aria-pressed="true"]{background:var(--gold);color:var(--leiste);border-color:var(--gold);font-weight:bold}
@@ -159,7 +159,7 @@ h1{margin:4px 0 8px;text-align:left;font-size:clamp(42px,7vw,64px);letter-spacin
 /* ---------- Spielkopf, Ergebnis, Pause ---------- */
 #spiel{margin-top:4px}
 .spielKopf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:0 2px}
-.titelBlock .augenbraue{font-size:9px}
+.titelBlock .augenbraue{font-size:12px}
 .titelBlock h2{margin:2px 0 0;font-size:22px;letter-spacing:.08em}
 .spielKnoepfe{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .spielKnoepfe button{padding:7px 9px;font-size:12px}
@@ -209,7 +209,7 @@ h1{margin:4px 0 8px;text-align:left;font-size:clamp(42px,7vw,64px);letter-spacin
  .startKarte{padding:12px;gap:9px}
  .startSzene{display:none}
  .startWahl{gap:9px}
- .feldTitel{margin-bottom:4px;font-size:10px}
+ .feldTitel{margin-bottom:4px;font-size:12px}
  .knopfReihe button{min-width:52px;font-size:12px;padding:6px 6px}
  .spielKnoepfe button{font-size:11px;padding:6px 7px}
  .gegner{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -256,7 +256,7 @@ html[data-variante="strip"] .szeneChips i:nth-child(2n){background:#d98a9f;borde
 .variantenReihe{gap:8px}
 .variantenReihe button{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:9px 11px}
 .variantenReihe .varName{font-size:13.5px;font-weight:bold;line-height:1.2}
-.variantenReihe .varSub{font-size:10.5px;font-weight:normal;opacity:.8;line-height:1.2}
+.variantenReihe .varSub{font-size:12px;font-weight:normal;opacity:.8;line-height:1.2}
 #stufeFeld[hidden],#gegnerFeld[hidden],#zielwertFeld[hidden],#stripFeld[hidden]{display:none!important}
 
 .feld select{font:inherit;font-size:12.5px;padding:6px 8px;border-radius:6px;border:1px solid var(--rand-6);
@@ -299,7 +299,7 @@ html[data-variante="strip"] .szeneChips i:nth-child(2n){background:#d98a9f;borde
 .fortschritt i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),var(--gold-hell));transition:width .45s ease}
 .kleidungsSlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .kleidungsSlot{display:flex;align-items:center;gap:3px;padding:3px 4px;border-radius:5px;border:1px solid var(--rand-4);
- background:var(--panel);font-size:10px;line-height:1.15;min-width:0;overflow:hidden}
+ background:var(--panel);font-size:12px;line-height:1.15;min-width:0;overflow:hidden}
 .kleidungsSlot .slotIcon{font-size:13px;flex:0 0 auto}
 .kleidungsSlot .slotName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kleidungsSlot.an{border-color:var(--rand-6);color:var(--gold-hell)}
@@ -317,7 +317,7 @@ html[data-variante="strip"] .szeneChips i:nth-child(2n){background:#d98a9f;borde
 .sitz.ausgestiegen{opacity:.55}
 .sitz.ausgestiegen .figur{filter:grayscale(1)}
 .sitz .handName{font-size:11px;color:var(--gold-hell);margin-top:3px}
-.sitz .marken{text-transform:uppercase;letter-spacing:.05em;font-size:10px}
+.sitz .marken{text-transform:uppercase;letter-spacing:.05em;font-size:12px}
 .garderobe .slotName{max-width:100%}
 
 @keyframes ablegen{
@@ -350,7 +350,7 @@ html[data-variante="strip"] .szeneChips i:nth-child(2n){background:#d98a9f;borde
 @media (max-width:390px){
  .gegnerZeile{grid-template-columns:52px minmax(0,1fr) minmax(0,1.1fr)}
  .kleidungsSlots{gap:3px}
- .kleidungsSlot{font-size:9.5px;padding:3px}
+ .kleidungsSlot{font-size:12px;padding:3px}
  .garderobe{padding:6px}
 }
 @media (prefers-reduced-motion:reduce){

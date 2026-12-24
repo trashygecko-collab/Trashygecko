@@ -1,6 +1,6 @@
 package main
 
-/* Prüfvektor für Kniffel (spiele/brettspiele/kniffel/kniffel-vektor.json).
+/* Prüfvektor für Kniffel (spiele/wuerfelspiele/kniffel/kniffel-vektor.json).
 
    Die Punkte rechnet die Spielseite (kniffel-regeln.js); das prüft
    arbeit/kniffel_regeln_pruefen.js. Der Server hält noch die Feldreihenfolge,
@@ -28,7 +28,7 @@ type kniffelVektor struct {
 }
 
 func TestKniffelVektorStimmt(t *testing.T) {
-	roh, err := os.ReadFile("../brettspiele/kniffel/kniffel-vektor.json")
+	roh, err := os.ReadFile("../wuerfelspiele/kniffel/kniffel-vektor.json")
 	if err != nil {
 		t.Fatalf("Vektor nicht lesbar: %v", err)
 	}

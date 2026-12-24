@@ -47,7 +47,7 @@ type mdmVektor struct {
 
 func mdmVektorLesen(t *testing.T) mdmVektor {
 	t.Helper()
-	pfad := filepath.Join("..", "brettspiele", "mastermind", "mastermind-vektor.json")
+	pfad := filepath.Join("..", "puzzlespiele", "mastermind", "mastermind-vektor.json")
 	roh, err := os.ReadFile(pfad)
 	if err != nil {
 		t.Fatalf("Vektor lesen: %v", err)

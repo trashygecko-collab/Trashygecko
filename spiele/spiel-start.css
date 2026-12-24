@@ -36,7 +36,7 @@
 /* ---------------------------------------------------------------- Knöpfe */
 
 .arcade-knopf{
-  font:inherit;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  font:inherit;font-size:var(--tg-knopf,15px);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
   padding:10px 16px;border-radius:9px;cursor:pointer;white-space:nowrap;
   color:var(--hell,#f4e6c2);
   background:var(--panel,#0f2b23);
@@ -83,33 +83,33 @@
 
 .arcade-start__kopf{text-align:center}
 .arcade-start__marke{
-  margin:0 0 4px;font-size:10px;letter-spacing:.28em;text-transform:uppercase;
+  margin:0 0 4px;font-size:var(--tg-marke,12px);letter-spacing:.28em;text-transform:uppercase;
   color:var(--muted,#a9c3b6)}
 .arcade-start__titel{
   margin:0;font-size:clamp(34px,8.4vh,74px);line-height:.98;letter-spacing:.06em;
   font-weight:700;color:var(--gold-hell,#f1dca8);
   text-shadow:0 2px 0 var(--schatten-tief,#00000088),0 0 26px var(--gold,#e8cd8e)55}
 .arcade-start__unterzeile{
-  margin:4px 0 0;font-size:clamp(12px,1.9vh,15px);color:var(--gold,#e8cd8e);
+  margin:4px 0 0;font-size:var(--tg-regel,15px);color:var(--gold,#e8cd8e);
   letter-spacing:.06em}
 
 .arcade-start__inhalt{
   display:grid;gap:clamp(8px,1.8vh,16px);
   grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
 .arcade-start__text{
-  margin:0;grid-column:1/-1;color:var(--text,#efe6d2);font-size:clamp(13px,1.8vh,16px);
-  line-height:1.5;text-align:center;text-wrap:pretty}
+  margin:0;grid-column:1/-1;color:var(--text,#efe6d2);font-size:var(--tg-text,16px);
+  line-height:var(--tg-zeile,1.5);text-align:center;text-wrap:pretty}
 
 .arcade-start__abschnitt{
-  margin:0 0 4px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted,#a9c3b6)}
+  margin:0 0 4px;font-size:var(--tg-marke,12px);letter-spacing:.2em;text-transform:uppercase;color:var(--muted,#a9c3b6)}
 
 .arcade-start__steuerung,.arcade-start__infos{margin:0;padding:0;list-style:none}
 .arcade-start__steuerung li{
-  display:flex;align-items:center;gap:8px;padding:3px 0;font-size:clamp(12px,1.7vh,14px);
+  display:flex;align-items:center;gap:8px;padding:3px 0;font-size:var(--tg-regel,15px);
   color:var(--text,#efe6d2)}
 .arcade-start__steuerung .taste{
   display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;
-  padding:0 6px;border-radius:5px;font-size:11px;font-weight:700;
+  padding:0 6px;border-radius:5px;font-size:var(--tg-marke,12px);font-weight:700;
   background:var(--leiste,#0b241d);border:1px solid var(--rand-1,#d9bc7c66);
   box-shadow:0 2px 0 var(--schatten,#00000055);color:var(--gold,#e8cd8e)}
 
@@ -120,11 +120,11 @@
 .arcade-start__infos .wert{
   font-size:clamp(14px,2vh,17px);font-weight:700;color:var(--hell,#f4e6c2);
   font-variant-numeric:tabular-nums;line-height:1.1}
-.arcade-start__infos .was{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#a9c3b6)}
+.arcade-start__infos .was{font-size:var(--tg-marke,12px);letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#a9c3b6)}
 
 .arcade-start__knoepfe{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
 .arcade-start__fussnote{
-  margin:0;text-align:center;font-size:11px;color:var(--muted,#a9c3b6);letter-spacing:.04em}
+  margin:0;text-align:center;font-size:var(--tg-hinweis,13px);color:var(--muted,#a9c3b6);letter-spacing:.04em}
 
 .arcade-szene{display:block;width:100%;height:auto;max-height:26vh;border-radius:8px}
 
@@ -140,14 +140,14 @@
 .arcade-blatt__titel{
   margin:0 0 6px;font-size:clamp(20px,3.6vh,28px);letter-spacing:.14em;text-transform:uppercase;
   color:var(--gold-hell,#f1dca8);font-weight:700}
-.arcade-blatt__text{margin:0 0 10px;color:var(--text,#efe6d2);font-size:clamp(13px,1.9vh,15px);line-height:1.5}
+.arcade-blatt__text{margin:0 0 10px;color:var(--text,#efe6d2);font-size:var(--tg-regel,15px);line-height:var(--tg-zeile-regel,1.55)}
 .arcade-blatt__werte{
   margin:0 0 12px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .arcade-blatt__werte li{
   background:var(--buehne,#08120f);border:1px solid var(--rand-3,#d9bc7c33);border-radius:7px;
   padding:6px 8px;display:flex;flex-direction:column;gap:1px}
 .arcade-blatt__werte .wert{font-weight:700;color:var(--hell,#f4e6c2);font-variant-numeric:tabular-nums}
-.arcade-blatt__werte .was{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#a9c3b6)}
+.arcade-blatt__werte .was{font-size:var(--tg-marke,12px);letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#a9c3b6)}
 .arcade-blatt__knoepfe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 
 /* ---------------------------------------------------------------- Schmale Geräte */
@@ -266,6 +266,16 @@ details.start-hilfe[open] .start-liste{
     font-size:clamp(26px,8.5vw,36px)!important;line-height:1.08!important;
     margin-top:6px!important;margin-bottom:8px!important;
     overflow-wrap:anywhere!important}
+
+  /* Abschnitts-Ueberschriften innerhalb eines Startblocks (z. B. Arkanoid:
+     "Grafikstil", "Schwierigkeit") sind Marken, keine Haupttitel. Die
+     Titelgroesse oben liess sie am Handy mitten im Wort umbrechen. */
+  :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
+      .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
+      .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
+      .start-karte,.einrichten) :is(.start-block,.einst-block) h2{
+    font-size:12px!important;line-height:1.3!important;
+    letter-spacing:.2em!important;margin:4px 0!important;overflow-wrap:normal!important}
 
   /* Rückwege sind ebenfalls echte Aktionen, keine 20-px-Textzeile. */
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
@@ -483,4 +493,70 @@ html[data-stil="normal"] .arcade-knopf--haupt:active,
 body[data-stil="normal"] .arcade-knopf--haupt:active,
 html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .arcade-knopf--haupt:active {
   filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
+}
+
+/* ==========================================================================
+   Tablet: Hochformat 701-1024 px und Querformat mit Touch
+   --------------------------------------------------------------------------
+   Die 768-900-Regeln oben gelten fuer schmale Fenster und liefern dieselbe
+   Lesbarkeit wie am Handy (16 px). Auf einem 10-Zoll-Tablet (etwa 800 x 1280
+   CSS-Pixel) bekommen Starttexte, Beschriftungen und Knoepfe etwas mehr
+   Groesse und Tippflaeche. Smartphone (bis 700 px) und Desktop mit Maus
+   bleiben unveraendert. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+  .arcade-start__marke{font-size:var(--tg-marke)}
+  .arcade-start__unterzeile{font-size:var(--tg-regel)}
+  .arcade-start__text{font-size:var(--tg-text);line-height:var(--tg-zeile)}
+  .arcade-start__abschnitt{font-size:var(--tg-marke)}
+  .arcade-start__inhalt{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}
+  .arcade-start__steuerung li{font-size:var(--tg-text-klein);padding:4px 0}
+  .arcade-start__steuerung .taste{min-width:32px;height:28px;font-size:var(--tg-knopf-klein)}
+  .arcade-start__infos .wert{font-size:clamp(17px,2.2vh,20px)}
+  .arcade-start__infos .was{font-size:var(--tg-marke)}
+  .arcade-start__fussnote{font-size:var(--tg-hinweis)}
+  .arcade-knopf--haupt{min-height:52px;font-size:clamp(17px,2.2vh,20px);padding:15px 28px}
+  .arcade-blatt__titel{font-size:clamp(24px,3.8vh,30px)}
+  .arcade-blatt__text{font-size:var(--tg-regel)}
+  .arcade-blatt__werte .was{font-size:var(--tg-marke)}
+  details.start-hilfe>summary{min-height:52px;font-size:17px}
+  details.start-hilfe[open] .start-regeln,
+  details.start-hilfe[open] .start-liste{font-size:17px!important;line-height:1.5!important}
+  :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
+      .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
+      .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
+      .start-karte,.einrichten) :is(p,li,label,select,input,textarea,
+      .start-text,.startText,.start-satz,.start-unter,.start-unterzeile,
+      .startInfo,.start-info,.start-hinweis,.startHinweis,.so-gehts,
+      .arcade-start__text,.arcade-start__unterzeile,
+      .back,.start-zurueck,.start-back-link){font-size:17.5px!important;line-height:1.5!important}
+  :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
+      .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
+      .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
+      .start-karte,.einrichten) :is(a[data-tg-zurueck],a[href$="spiele.html"],
+      a[href*="/connector"],a.zurueck,a.start-zurueck,a.start-back-link){
+    min-height:52px!important;font-size:17px!important;padding:10px 14px!important}
+  :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
+      .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
+      .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
+      .start-karte,.einrichten) :is(h2,.startBlock h2,.block__titel){font-size:20px!important;line-height:1.25!important}
+  :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
+      .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
+      .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
+      .start-karte,.einrichten) :is(button,.knopf,.start-knopf,.startKnopf,
+      .startknopf,.startlos,.hauptKnopf,.arcade-knopf,.chip,.seg,.stufe,
+      .wahl,.choice,.modus-karte,.back,.start-zurueck,.start-back-link,
+      .primary-button,.ghost-button,a.start-knopf,a.knopf,a.haupt,a.back,
+      a.start-back-link,details>summary){
+    min-height:52px!important;font-size:17.5px!important;line-height:1.2!important;
+    white-space:normal!important;touch-action:manipulation!important}
+  :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
+      .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
+      .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
+      .start-karte,.einrichten) :is(button,.knopf,.start-knopf,.startKnopf,
+      .startknopf,.startlos,.hauptKnopf,.arcade-knopf,.chip,.wahl) :is(small,span,b){font-size:inherit!important}
+  :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
+      .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
+      .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
+      .start-karte,.einrichten) :is(input,select,textarea){min-height:52px!important;font-size:17.5px!important;max-width:100%!important}
 }

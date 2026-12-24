@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DURST – Level-Editor</title>
+<style>
+:root{--bg:#0a211b;--panel:#0f2b23;--line:#2c5a49;--pink:#e8cd8e;--cyan:#d9bc7c;--gold:#f0d59a;--text:#efe6d2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Consolas,Monaco,monospace}
+#app{max-width:1250px;margin:auto;padding:14px}
+h1{margin:0 0 12px;text-align:center;color:var(--pink);letter-spacing:5px;text-shadow:0 0 9px #e8cd8e}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px;margin:10px 0}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button,select,input,textarea{font: bold 14px Consolas,monospace;color:var(--text);background:#12332a;border:1px solid #2c5a49;border-radius:6px;padding:9px}
+button{cursor:pointer}button:hover{background:#184536;border-color:var(--pink)}
+button.active{background:#1d4a3a;border:2px solid var(--cyan);color:#fff}
+#palette{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));gap:7px}
+.tool{display:flex;align-items:center;gap:8px;justify-content:flex-start;min-height:54px}
+.swatch{width:28px;height:28px;display:grid;place-items:center;border:1px solid #aaa;border-radius:4px;font-size:17px;color:#080808;flex:none}
+#boardWrap{width:min(100%,900px);margin:12px auto;background:#000;border:3px solid #12332a;padding:4px;box-shadow:0 0 16px #0b241d;line-height:0}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+#counts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:12px;color:#d9c9df}
+.count{padding:5px 8px;border:1px solid #543d5c;border-radius:5px}
+textarea{width:100%;min-height:210px;resize:vertical;background:#0d0a10;color:#d8faff;font-weight:normal;font-size:13px;line-height:1.45}
+.small{font-size:12px;color:#b9a9bf;line-height:1.5}
+.warn{color:#ffd35a}.good{color:#75f0a5}
+.section-title{color:var(--cyan);font-size:14px;margin:0 0 9px}
+#message{min-height:20px;text-align:center;color:var(--gold);font-size:12px}
+@media(max-width:650px){#app{padding:8px}#palette{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:9px}button,select,input{font-size:12px;padding:8px}}
+</style>
+<link rel="stylesheet" href="../../schrift.css">
+</head>
+<body>
+<div id="app">
+<h1>DURST – LEVEL-EDITOR</h1>
+<div class="panel toolbar">
+  <label>Level: <select id="levelSelect"></select></label>
+  <button id="addLevel">+ NEUES LEVEL</button>
+  <button id="renameLevel">UMBENENNEN</button>
+  <button id="deleteLevel">LEVEL LÖSCHEN</button>
+</div>
+<div class="panel">
+  <h2 class="section-title">FELD AUSWÄHLEN – DANACH INS SPIELFELD KLICKEN</h2>
+  <div id="palette">
+    <button class="tool" data-tile="0"><span class="swatch" style="background:#111;color:#eee">·</span>0 – Leer</button>
+    <button class="tool" data-tile="1"><span class="swatch" style="background:#777">■</span>1 – Mauer</button>
+    <button class="tool active" data-tile="2"><span class="swatch" style="background:#a66b36">·</span>2 – Sand</button>
+    <button class="tool" data-tile="3"><span class="swatch" style="background:#aaaeb7">●</span>3 – Stein</button>
+    <button class="tool" data-tile="4"><span class="swatch" style="background:#e04a3c">☠</span>4 – Gegner</button>
+    <button class="tool" data-tile="5"><span class="swatch" style="background:#39d8e8">☺</span>5 – Spieler</button>
+    <button class="tool" data-tile="6"><span class="swatch" style="background:#e7b52e">🍺</span>6 – Bier</button>
+  </div>
+  <p class="small">Tipp: Linke Maustaste gedrückt halten und über mehrere Felder ziehen. Auf dem Handy kannst du die Felder mit dem Finger übermalen. Der Editor verwendet dieselben Grafiken wie das Spiel aus dem Ordner <b>bilder</b>.</p>
+</div>
+<div id="boardWrap"><canvas id="board" width="800" height="480"></canvas></div>
+<div id="counts"></div>
+<div id="message"></div>
+<div class="panel toolbar">
+<button id="fillSand">ALLES AUF SAND</button>
+<button id="fillEmpty">ALLES LEEREN</button>
+<button id="wallSand">MAUER RUNDHERUM · SAND INNEN</button>
+<button id="wallEmpty">MAUER RUNDHERUM · INNEN LEER</button>
+<button id="validate">LEVEL PRÜFEN</button>
+<button id="copy">LEVELCODE KOPIEREN</button>
+</div>
+<div class="panel">
+  <h2 class="section-title">LEVELCODE FÜR DAS SPIEL</h2>
+  <p class="small">Hier werden nur die Level-Blöcke ausgegeben – ohne <code>const LEVELS = [</code> und ohne <code>];</code>. Jeden Block kannst du direkt in deine LEVELS-Liste übernehmen. Jede Zeile hat genau 20 Zeichen, jedes Level genau 12 Zeilen.</p>
+  <textarea id="output" spellcheck="false"></textarea>
+  <div class="toolbar"><button id="refresh">CODE AKTUALISIEREN</button><button id="download">CODE ALS TXT SPEICHERN</button></div>
+</div>
+<div class="panel">
+  <h2 class="section-title">LEVEL AUS CODE LADEN</h2>
+  <p class="small">Hier kannst du einen oder mehrere Level-Blöcke aus der Ausgabe einfügen. Eingefügte Level werden hinten angehängt; vorhandene Level bleiben erhalten.</p>
+  <textarea id="importText" placeholder='{"name":"Level 1","map":["11111111111111111111", "... insgesamt 12 Zeilen ..."]}'></textarea>
+  <div class="toolbar"><button id="import">EINGEFÜGTEN LEVEL LADEN</button></div>
+</div>
+</div>
+<script>
+(()=> {
+'use strict';
+const W=20,H=12,S=40,STORE='durst-level-editor-v1';
+const board=document.getElementById('board'),ctx=board.getContext('2d');
+const $=id=>document.getElementById(id);
+const names={0:'Leer',1:'Mauer',2:'Sand',3:'Stein',4:'Gegner',5:'Spieler',6:'Bier'};
+const files={1:'mauer',2:'sand',3:'stein',4:'gegner',5:'spieler',6:'bier'};
+const colors={0:'#090909',1:'#6e6874',2:'#a66b36',3:'#aaaeb7',4:'#e04a3c',5:'#39d8e8',6:'#e7b52e'};
+const symbols={0:'',1:'■',2:'·',3:'●',4:'☠',5:'☺',6:'🍺'};
+const images={};
+for(const [id,file] of Object.entries(files)){const im=new Image();im.src='bilder/'+file+'.png';im.onload=draw;images[id]=im;}
+function createDefaultMap(){
+ const map=Array.from({length:H},()=>Array(W).fill(2));
+ map[0][0]=1;
+ return map;
+}
+let levels=[{name:'Level 1',map:createDefaultMap()}];
+let current=0,selected=2,painting=false;
+function save(){try{localStorage.setItem(STORE,JSON.stringify({levels,current}));}catch(e){}}
+function loadSaved(){try{const d=JSON.parse(localStorage.getItem(STORE));if(d&&Array.isArray(d.levels)&&d.levels.length){levels=d.levels;current=Math.max(0,Math.min(d.current||0,levels.length-1));}}catch(e){}}
+function rows(level){return level.map.map(row=>row.join(''));}
+function draw(){
+ ctx.clearRect(0,0,board.width,board.height);ctx.fillStyle='#000';ctx.fillRect(0,0,board.width,board.height);
+ const m=levels[current].map;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const v=m[y][x],im=images[v],px=x*S,py=y*S;
+  if(v!==0&&im&&im.complete&&im.naturalWidth)ctx.drawImage(im,px,py,S,S);
+  else if(v!==0){ctx.fillStyle=colors[v];ctx.fillRect(px+1,py+1,S-2,S-2);ctx.fillStyle='#111';ctx.font='bold 21px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbols[v],px+20,py+20);}
+  if(v===0){ctx.fillStyle='#090909';ctx.fillRect(px+1,py+1,S-2,S-2);}
+  ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=1;ctx.strokeRect(px+.5,py+.5,S,S);
+ }
+ updateCounts();
+}
+function updateCounts(){
+ const c=Array(7).fill(0);for(const row of levels[current].map)for(const v of row)c[v]++;
+ $('counts').innerHTML=c.map((n,i)=>`<span class="count">${i} ${names[i]}: <b>${n}</b></span>`).join('');
+}
+function setTile(x,y,v){if(x<0||y<0||x>=W||y>=H)return;levels[current].map[y][x]=v;draw();save();}
+function coords(e){const r=board.getBoundingClientRect();return {x:Math.floor((e.clientX-r.left)/r.width*W),y:Math.floor((e.clientY-r.top)/r.height*H)};}
+board.addEventListener('pointerdown',e=>{e.preventDefault();painting=true;board.setPointerCapture(e.pointerId);const p=coords(e);setTile(p.x,p.y,selected);});
+board.addEventListener('pointermove',e=>{if(!painting)return;const p=coords(e);setTile(p.x,p.y,selected);});
+board.addEventListener('pointerup',()=>painting=false);board.addEventListener('pointercancel',()=>painting=false);
+document.querySelectorAll('[data-tile]').forEach(b=>b.addEventListener('click',()=>{selected=Number(b.dataset.tile);document.querySelectorAll('[data-tile]').forEach(x=>x.classList.toggle('active',x===b));}));
+function refreshSelect(){ $('levelSelect').innerHTML=levels.map((l,i)=>`<option value="${i}">${escapeHtml(l.name||'Level '+(i+1))}</option>`).join('');$('levelSelect').value=current;}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function codeBlock(l){return ` {name:${JSON.stringify(l.name)}, map:[\n${rows(l).map(r=>'  '+JSON.stringify(r)).join(',\n')}\n ]}`;}
+function refreshCode(){ $('output').value=levels.map(codeBlock).join(',\n');}
+function validate(){
+ const c=Array(7).fill(0);for(const row of levels[current].map)for(const v of row)c[v]++;
+ const issues=[];if(c[5]!==1)issues.push('Es muss genau eine Spielfigur (5) geben.');if(c[6]!==1)issues.push('Es muss genau ein Bier (6) geben.');
+ const bad=levels[current].map.some(r=>r.length!==W||r.some(v=>!Number.isInteger(v)||v<0||v>6));
+ if(bad)issues.push('Das Raster enthält ungültige Felder oder Zeilen.');
+ $('message').innerHTML=issues.length?'<span class="warn">'+issues.join(' ')+'</span>':'<span class="good">Alles korrekt: 20 × 12 Felder, genau eine Spielfigur und ein Bier.</span>';
+ return !issues.length;
+}
+$('levelSelect').onchange=e=>{current=Number(e.target.value);draw();save();refreshCode();$('message').textContent='';};
+$('addLevel').onclick=()=>{levels.push({name:'Level '+(levels.length+1),map:createDefaultMap()});current=levels.length-1;refreshSelect();draw();refreshCode();save();};
+$('renameLevel').onclick=()=>{const n=prompt('Neuer Levelname:',levels[current].name);if(n&&n.trim()){levels[current].name=n.trim();refreshSelect();refreshCode();save();}};
+$('deleteLevel').onclick=()=>{if(levels.length===1){alert('Mindestens ein Level muss bleiben.');return;}if(!confirm('Dieses Level wirklich löschen?'))return;levels.splice(current,1);current=Math.max(0,current-1);refreshSelect();draw();refreshCode();save();};
+$('fillSand').onclick=()=>{levels[current].map=Array.from({length:H},()=>Array(W).fill(2));draw();refreshCode();save();$('message').textContent='Das ganze Spielfeld ist wieder mit Sand gefüllt.';};
+$('fillEmpty').onclick=()=>{levels[current].map=Array.from({length:H},()=>Array(W).fill(0));draw();refreshCode();save();};
+// Mauer rundherum, Sand innen
+$('wallSand').onclick=()=>{
+ const map=Array.from({length:H},(_,y)=>
+  Array.from({length:W},(_,x)=>
+   (x===0||y===0||x===W-1||y===H-1)?1:2
+  )
+ );
+ levels[current].map=map;
+ draw();refreshCode();save();
+ $('message').textContent='Mauer außen, Sand innen.';
+};
+
+// Mauer rundherum, innen leer
+$('wallEmpty').onclick=()=>{
+ const map=Array.from({length:H},(_,y)=>
+  Array.from({length:W},(_,x)=>
+   (x===0||y===0||x===W-1||y===H-1)?1:0
+  )
+ );
+ levels[current].map=map;
+ draw();refreshCode();save();
+ $('message').textContent='Mauer außen, innen leer.';
+};
+$('validate').onclick=validate;
+$('refresh').onclick=refreshCode;
+$('copy').onclick=async()=>{refreshCode();try{await navigator.clipboard.writeText($('output').value);$('message').textContent='Der komplette LEVELS-Code wurde kopiert.';}catch(e){$('output').focus();$('output').select();$('message').textContent='Bitte den markierten Code mit Strg+C kopieren.';}};
+$('download').onclick=()=>{refreshCode();const blob=new Blob([$('output').value],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='DURST_LEVELS.txt';a.click();URL.revokeObjectURL(a.href);};
+$('import').onclick=()=>{
+ try{
+  let raw=$('importText').value.trim();
+  if(!raw)throw Error('Bitte zuerst einen Levelcode einfügen.');
+
+  // Entfernt die JavaScript-Variablendeklaration der Editor-Ausgabe.
+  raw=raw.replace(/^\s*(?:const|let|var)\s+LEVELS\s*=\s*/,'').trim();
+  if(raw.endsWith(';'))raw=raw.slice(0,-1).trim();
+
+  let incoming;
+  try{
+   const parsed=JSON.parse(raw);
+   incoming=Array.isArray(parsed)?parsed:[parsed];
+  }catch(jsonError){
+   // Die Editor-Ausgabe verwendet JavaScript-Objekte mit name: und map:
+   // statt JSON-Schlüsseln. Die Level-Objekte werden einzeln herausgelesen.
+   let body=raw;
+   if(body.startsWith('[')&&body.endsWith(']'))body=body.slice(1,-1);
+   const blocks=[];
+   let depth=0,start=-1,inString=false,escaped=false;
+   for(let i=0;i<body.length;i++){
+    const ch=body[i];
+    if(inString){
+     if(escaped)escaped=false;
+     else if(ch==='\\')escaped=true;
+     else if(ch==='"')inString=false;
+     continue;
+    }
+    if(ch==='"'){inString=true;continue;}
+    if(ch==='{'){if(depth===0)start=i;depth++;}
+    else if(ch==='}'){
+     depth--;
+     if(depth===0&&start>=0){blocks.push(body.slice(start,i+1));start=-1;}
+     if(depth<0)throw Error('Die geschweiften Klammern im Levelcode stimmen nicht.');
+    }
+   }
+   if(depth!==0||!blocks.length)throw Error('Kein gültiger Level-Block gefunden. Bitte den Code aus „LEVELCODE FÜR DAS SPIEL“ einfügen.');
+   incoming=blocks.map(block=>{
+    const json=block
+     .replace(/([{,]\s*)name\s*:/g,'$1"name":')
+     .replace(/([{,]\s*)map\s*:/g,'$1"map":');
+    return JSON.parse(json);
+   });
+  }
+
+  if(!Array.isArray(incoming)||!incoming.length)throw Error('Der eingefügte Code enthält keine Level.');
+  const imported=incoming.map((d,index)=>{
+   if(!d||!Array.isArray(d.map)||d.map.length!==H)
+    throw Error('Level '+(index+1)+': Es müssen genau 12 Zeilen vorhanden sein.');
+   const m=d.map.map(r=>{
+    if(typeof r!=='string'||r.length!==W||!/^[0-6]{20}$/.test(r))
+     throw Error('Level '+(index+1)+': Jede Zeile muss genau 20 Ziffern von 0 bis 6 enthalten.');
+    return [...r].map(Number);
+   });
+   return {name:String(d.name||'Import Level '+(index+1)),map:m};
+  });
+
+  // Import hängt die Level hinten an, statt das aktuelle Level zu ersetzen.
+  const firstNewIndex=levels.length;
+  levels.push(...imported);
+  current=firstNewIndex;
+  refreshSelect();draw();refreshCode();save();
+  $('message').textContent=imported.length+' Level zusätzlich eingefügt. Vorhandene Level bleiben erhalten.';
+ }catch(e){
+  $('message').textContent='Import fehlgeschlagen: '+e.message;
+ }
+};
+loadSaved();refreshSelect();draw();refreshCode();
+})();
+</script>
+</body>
+</html>

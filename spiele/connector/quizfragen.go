@@ -4,7 +4,7 @@ package main
    FRAGENKATALOG UND ANTWORTDATENBANK DER SCHERZSHOW
 
    Die Fragen liegen NICHT im Spielcode, sondern in einer eigenen Datei neben
-   der Spielseite (spiele/quizshow/fragen.json). Jede Frage speichert nur noch
+   der Spielseite (spiele/quiz-und-partyspiele/quizshow/fragen.json). Jede Frage speichert nur noch
    ihre RICHTIGE Antwort; die drei falschen Antworten entstehen zur Laufzeit
    aus dem Pool der richtigen Antworten aller anderen Fragen.
 
@@ -183,20 +183,20 @@ func quizStufeText(stufe int) string {
 func quizBankPfad() (string, error) {
 	var kandidaten []string
 	if home != "" {
-		kandidaten = append(kandidaten, filepath.Join(home, "spiele", "quizshow", "fragen.json"))
+		kandidaten = append(kandidaten, filepath.Join(home, "spiele", "quiz-und-partyspiele", "quizshow", "fragen.json"))
 	}
 	if hier, err := os.Getwd(); err == nil {
 		kandidaten = append(kandidaten,
-			filepath.Join(hier, "..", "quizshow", "fragen.json"),
-			filepath.Join(hier, "spiele", "quizshow", "fragen.json"),
-			filepath.Join(hier, "quizshow", "fragen.json"))
+			filepath.Join(hier, "..", "quiz-und-partyspiele", "quizshow", "fragen.json"),
+			filepath.Join(hier, "spiele", "quiz-und-partyspiele", "quizshow", "fragen.json"),
+			filepath.Join(hier, "quiz-und-partyspiele", "quizshow", "fragen.json"))
 	}
 	for _, k := range kandidaten {
 		if info, err := os.Stat(k); err == nil && !info.IsDir() {
 			return k, nil
 		}
 	}
-	return "", errors.New("Fragenkatalog nicht gefunden (spiele/quizshow/fragen.json)")
+	return "", errors.New("Fragenkatalog nicht gefunden (spiele/quiz-und-partyspiele/quizshow/fragen.json)")
 }
 
 // quizBankLaden liest und prüft den Katalog.

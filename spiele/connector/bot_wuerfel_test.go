@@ -36,7 +36,7 @@ func wuerfelBotPartie(t *testing.T, spiel, stufe string) *wuerfelPartie {
 }
 
 func TestWuerfelbotSpieltAlleWuerfelspiele(t *testing.T) {
-	for _, spiel := range wuerfelKatalog {
+	for _, spiel := range wuerfelKatalog() {
 		spiel := spiel
 		t.Run(spiel, func(t *testing.T) {
 			for _, stufe := range []string{botLeicht, botMittel, botSchwer} {

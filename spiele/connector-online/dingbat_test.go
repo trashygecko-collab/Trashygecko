@@ -107,10 +107,10 @@ func TestDingbatBibliothekUndRom(t *testing.T) {
 
 func TestDingbatMimeFuerWasm(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "spiele", "dingbat", "app"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "spiele", "retro", "dingbat", "app"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "spiele", "dingbat", "app", "em.wasm"), []byte("x"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "spiele", "retro", "dingbat", "app", "em.wasm"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	alt := home
@@ -119,7 +119,7 @@ func TestDingbatMimeFuerWasm(t *testing.T) {
 
 	srv := httptest.NewServer(routes())
 	defer srv.Close()
-	res, err := http.Get(srv.URL + "/spiele/dingbat/app/em.wasm")
+	res, err := http.Get(srv.URL + "/spiele/retro/dingbat/app/em.wasm")
 	if err != nil {
 		t.Fatal(err)
 	}

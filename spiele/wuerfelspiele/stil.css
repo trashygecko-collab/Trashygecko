@@ -43,7 +43,7 @@ html, body { margin: 0; min-height: 100%; }
 body {
   background: radial-gradient(120% 90% at 50% -10%, var(--schein) 0%, var(--bg) 62%) fixed;
   color: var(--text);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-family: var(--tg-schrift, "Segoe UI", Tahoma, sans-serif); font-size: var(--tg-text, 16px); line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -282,7 +282,7 @@ details.regeln .variante { color: var(--gruen); }
   font-size: 12.5px; line-height: 1.45; color: var(--matt);
 }
 .so-gehts b {
-  color: var(--gold); font-size: 10.5px; font-weight: 600;
+  color: var(--gold); font-size:12px; font-weight: 600;
   letter-spacing: .1em; text-transform: uppercase;
 }
 .so-gehts .so-text { flex: 1 1 220px; min-width: 0; }
@@ -336,7 +336,7 @@ details.regeln .variante { color: var(--gruen); }
 .kombi-kopf { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .kombi-kopf h4 { margin: 0; font-size: 15px; line-height: 1.25; color: var(--text); }
 .kombi-rang {
-  font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+  font-size:12px; letter-spacing: .06em; text-transform: uppercase;
   padding: 1px 7px; border: 1px solid var(--linie); border-radius: 999px; color: var(--gold);
 }
 .kombi-wuerfel { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 6px; }
@@ -538,4 +538,60 @@ html[data-stil="klassisch"] .knopf.haupt:disabled,
 html:not([data-stil]) .knopf.haupt:disabled {
   box-shadow: none;
   text-shadow: none;
+}
+
+/* TABLET-REGELN-2026-12-24
+   Tablet: Hochformat 701-1024 px und Querformat mit Touch.
+   Auf einem 10-Zoll-Tablet (etwa 800 x 1280 CSS-Pixel) lagen viele
+   Beschriftungen und Knoepfe in kleinen Desktop-Groessen (9 bis 13 px).
+   Diese Regeln heben Texte, Abstaende und Tippflaechen an. Smartphone
+   (bis 700 px) und Desktop mit Maus bleiben unveraendert. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+  body { font-size: 17px; }
+  .rahmen { max-width: 960px; padding: 18px 18px 36px; }
+  .kopf { gap: 14px; margin: 6px 0 16px; }
+  .kopf p { font-size: 15.5px; }
+  .kopf .zurueck a { font-size: 15px; padding: 9px 15px; min-height: 42px; display: inline-flex; align-items: center; }
+  .spieler-liste { gap: 10px; }
+  .spieler { padding: 11px 13px; }
+  .spieler .name { font-size: 15.5px; }
+  .spieler .name .jetzt { font-size: 13px; }
+  .spieler .wert { font-size: 25px; }
+  .spieler .neben { font-size: 14px; }
+  .wurf-summe { font-size: 14px; }
+  .wurf-summe b { font-size: 30px; }
+  .hinweis .gross { font-size: 19px; }
+  .hinweis .klein { font-size: 15px; }
+  .knopf { font-size: 17px; min-height: 52px; }
+  .knopf.wahl { font-size: 16px; }
+  .einrichten .mini-titel { font-size: 19px; }
+  .einrichten .stufe-wahl .knopf, .einrichten .stil-wahl .knopf { font-size: 15.5px; min-height: 46px; }
+  .einrichten .anzahl-wahl { font-size: 15px; }
+  .einrichten .anzahl-wahl .anzahl-wert { font-size: 19px; }
+  .leiste .titel { font-size: 14px; }
+  .zahl { min-width: 46px; height: 46px; font-size: 17px; }
+  .tabelle { font-size: 16px; }
+  .tabelle caption, .tabelle th { font-size: 14px; }
+  .tabelle th, .tabelle td { padding: 8px 10px; }
+  .verlauf { font-size: 15px; }
+  .rundenzahl { font-size: 15px; }
+  .sieg b { font-size: 22px; }
+  .sieg p { font-size: 15px; }
+  details.regeln summary { font-size: 16px; padding: 10px 0; min-height: 44px; }
+  details.regeln ol { font-size: 16px; }
+  .so-gehts { font-size: 14.5px; line-height: 1.5; padding-top: 10px; }
+  .so-gehts b { font-size: 12.5px; }
+  .so-mehr { font-size: 13px; min-height: 40px; padding: 8px 14px; }
+  .regeln-kopf h2 { font-size: 23px; }
+  .regeln-zu { font-size: 15px; padding: 8px 14px; min-height: 40px; }
+  .regeln-intro { font-size: 16px; line-height: 1.55; }
+  .regeln-abschnitt h3 { font-size: 13px; }
+  .regeln-abschnitt p { font-size: 16px; line-height: 1.55; }
+  .karte b { font-size: 18px; }
+  .karte span { font-size: 14.5px; }
+  .kombi-kopf h4 { font-size: 17px; }
+  .wuerfel { width: 82px; height: 82px; padding: 10px; }
+  .wurf-flaeche { min-height: 122px; }
+  .regeln-fuss .knopf { min-height: 52px; }
 }

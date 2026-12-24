@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="de" data-stil="klassisch">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f18">
+<link rel="icon" href="data:,">
+<title>Kopf oder Zahl – Münze, Hoch oder Tief &amp; Orakel</title>
+<script src="../../stil.js"></script>
+<style>
+/* =========================================================================
+   Kopf oder Zahl – drei Modi, drei Ansichten (klassisch / Mädchen / Buben).
+   Die Stilwahl kommt ausschließlich aus /spiele/stil.js (html[data-stil]).
+   ========================================================================= */
+:root,
+html[data-stil="klassisch"]{
+ --bg-base:#090c13;
+ --bg-body:
+  radial-gradient(900px 620px at 50% -12%,rgba(232,197,106,.20),transparent 62%),
+  radial-gradient(700px 520px at 96% 92%,rgba(64,106,168,.18),transparent 70%),
+  radial-gradient(680px 520px at 4% 14%,rgba(232,197,106,.10),transparent 70%),
+  linear-gradient(160deg,#0d1220 0%,#090c13 48%,#06080e 100%);
+ --text:#f4ead4;
+ --muted:#b9ad95;
+ --title:#f7dfa0;
+ --panel:#141b28;
+ --panel2:#0e141e;
+ --linie:rgba(232,197,106,.42);
+ --linie-stark:rgba(247,227,161,.78);
+ --akzent:#e8c56a;
+ --akzent2:#f7e3a1;
+ --glow:rgba(232,197,106,.34);
+ --sieg:#a9ee7a;
+ --sieg-glow:rgba(169,238,122,.30);
+ --niederlage:#ff8c84;
+ --fokus:#ffe9a8;
+ --karte-bg:linear-gradient(165deg,#1b2333 0%,#101724 58%,#0b111b 100%);
+ --karte-rand:rgba(232,197,106,.48);
+ --karte-glow:rgba(232,197,106,.24);
+ --wahl-bg:linear-gradient(165deg,#1a2232,#0e141f);
+ --btn-bg:linear-gradient(180deg,#f8e5a8 0%,#e2b95a 52%,#b88a32 100%);
+ --btn-rand:#8d6722;
+ --btn-text:#1b1305;
+ --wuerfel-licht:#fff7df;
+ --wuerfel-hg:#eadcbc;
+ --wuerfel-dunkel:#bfa677;
+ --wuerfel-rand:#a07d3d;
+ --wuerfel-punkt:#191307;
+ --wuerfel-punkt-glow:rgba(255,226,150,.0);
+ --coin-licht:#fff3c4;
+ --coin-1:#f2d37f;
+ --coin-2:#c9983f;
+ --coin-3:#7a5518;
+ --coin-rand:#5a3d0c;
+ --coin-ring:rgba(86,57,8,.45);
+ --coin-innen:rgba(92,61,8,.55);
+ --coin-zeichen:#402a05;
+ --orakel-licht:#e8fbff;
+ --orakel-1:#a9dcff;
+ --orakel-2:#5d7fe0;
+ --orakel-3:#1d1a55;
+ --orakel-kern:rgba(255,233,166,.85);
+ --orakel-glow:rgba(126,196,255,.55);
+ --orakel-fuss1:#d8b35d;
+ --orakel-fuss2:#6d4d1d;
+ --antwort-ja:#b6f37b;
+ --antwort-nein:#ff9a8f;
+ --antwort-glow:rgba(232,197,106,.42);
+ --deko:rgba(247,227,161,.28);
+}
+html[data-stil="maedchen"]{
+ --bg-base:#1d0712;
+ --bg-body:
+  radial-gradient(900px 620px at 50% -14%,rgba(255,111,168,.42),transparent 64%),
+  radial-gradient(780px 560px at 96% 92%,rgba(255,92,158,.30),transparent 70%),
+  radial-gradient(700px 540px at 2% 10%,rgba(242,184,162,.18),transparent 70%),
+  linear-gradient(160deg,#5b1237 0%,#3a0b24 48%,#220611 100%);
+ --text:#ffece4;
+ --muted:#eab9b8;
+ --title:#ffd5c4;
+ --panel:#3a1023;
+ --panel2:#260915;
+ --linie:rgba(242,184,162,.52);
+ --linie-stark:rgba(255,203,183,.85);
+ --akzent:#ff6fa8;
+ --akzent2:#f2b8a2;
+ --glow:rgba(255,111,168,.40);
+ --sieg:#ffd0a6;
+ --sieg-glow:rgba(255,208,166,.32);
+ --niederlage:#ff5f82;
+ --fokus:#ffc4da;
+ --karte-bg:linear-gradient(165deg,#55132f 0%,#360c20 58%,#240714 100%);
+ --karte-rand:rgba(242,184,162,.58);
+ --karte-glow:rgba(255,111,168,.30);
+ --wahl-bg:linear-gradient(165deg,#4d112b,#2b0917);
+ --btn-bg:linear-gradient(180deg,#ffb0d0 0%,#f26aa2 50%,#c33a78 100%);
+ --btn-rand:#8c2452;
+ --btn-text:#36071b;
+ --wuerfel-licht:#ffd2e0;
+ --wuerfel-hg:#7a2347;
+ --wuerfel-dunkel:#4a102c;
+ --wuerfel-rand:#f2b8a2;
+ --wuerfel-punkt:#ffd0df;
+ --wuerfel-punkt-glow:rgba(255,143,190,.55);
+ --coin-licht:#fff0e6;
+ --coin-1:#ffd0bf;
+ --coin-2:#e58d82;
+ --coin-3:#8e3a52;
+ --coin-rand:#5e1a38;
+ --coin-ring:rgba(94,26,56,.42);
+ --coin-innen:rgba(94,26,56,.48);
+ --coin-zeichen:#5b1434;
+ --orakel-licht:#fff0ea;
+ --orakel-1:#ffc1d2;
+ --orakel-2:#ff5f9f;
+ --orakel-3:#5c1035;
+ --orakel-kern:rgba(255,235,214,.9);
+ --orakel-glow:rgba(255,111,168,.62);
+ --orakel-fuss1:#f2b8a2;
+ --orakel-fuss2:#7a2e42;
+ --antwort-ja:#ffd7a8;
+ --antwort-nein:#ff7c95;
+ --antwort-glow:rgba(255,111,168,.48);
+ --deko:rgba(255,150,190,.28);
+}
+html[data-stil="buben"]{
+ --bg-base:#07080b;
+ --bg-body:
+  radial-gradient(900px 620px at 50% -14%,rgba(255,90,31,.22),transparent 62%),
+  radial-gradient(760px 560px at 96% 92%,rgba(255,196,0,.13),transparent 70%),
+  radial-gradient(680px 520px at 2% 16%,rgba(182,255,59,.08),transparent 70%),
+  linear-gradient(160deg,#11100f 0%,#090a0d 50%,#050507 100%);
+ --text:#f4f1e8;
+ --muted:#b6b0a5;
+ --title:#ffe14a;
+ --panel:#17171a;
+ --panel2:#0c0c10;
+ --linie:rgba(255,116,47,.46);
+ --linie-stark:rgba(255,225,74,.82);
+ --akzent:#ff6b1a;
+ --akzent2:#ffe14a;
+ --glow:rgba(255,107,26,.38);
+ --sieg:#b8ff45;
+ --sieg-glow:rgba(184,255,69,.28);
+ --niederlage:#ff4d4d;
+ --fokus:#ffe14a;
+ --karte-bg:linear-gradient(165deg,#1d1b1a 0%,#111114 58%,#0a0a0d 100%);
+ --karte-rand:rgba(255,116,47,.52);
+ --karte-glow:rgba(255,107,26,.28);
+ --wahl-bg:linear-gradient(165deg,#1c1a1a,#0d0d11);
+ --btn-bg:linear-gradient(180deg,#ffb43e 0%,#ff6b1a 52%,#c22f0c 100%);
+ --btn-rand:#7c2008;
+ --btn-text:#160905;
+ --wuerfel-licht:#3d3830;
+ --wuerfel-hg:#23211d;
+ --wuerfel-dunkel:#131211;
+ --wuerfel-rand:#ff6b1a;
+ --wuerfel-punkt:#c3ff3f;
+ --wuerfel-punkt-glow:rgba(195,255,63,.55);
+ --coin-licht:#ffd36a;
+ --coin-1:#ffb13b;
+ --coin-2:#c04a1c;
+ --coin-3:#4a160c;
+ --coin-rand:#2e0e07;
+ --coin-ring:rgba(255,150,50,.32);
+ --coin-innen:rgba(255,196,80,.40);
+ --coin-zeichen:#1b0c04;
+ --orakel-licht:#fff1a8;
+ --orakel-1:#ffc43b;
+ --orakel-2:#ff541a;
+ --orakel-3:#320a08;
+ --orakel-kern:rgba(255,232,120,.88);
+ --orakel-glow:rgba(255,107,26,.60);
+ --orakel-fuss1:#ff8a2a;
+ --orakel-fuss2:#5a1a0c;
+ --antwort-ja:#c6ff50;
+ --antwort-nein:#ff5b4d;
+ --antwort-glow:rgba(255,107,26,.44);
+ --deko:rgba(255,120,50,.30);
+}
+html{color-scheme:dark !important;background:var(--bg-base);}
+*{box-sizing:border-box;}
+[hidden]{display:none !important;}
+html,body{margin:0;padding:0;min-height:100%;}
+body{
+ font-family:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
+ color:var(--text);
+ background:var(--bg-body);
+ background-attachment:fixed;
+ min-height:100dvh;
+ overflow-x:hidden;
+ position:relative;
+ -webkit-tap-highlight-color:transparent;
+}
+/* Die gemeinsame Mädchen-Kulisse von stil.js ist am PC hell. Dieses Spiel
+   bleibt in der Mädchen-Ansicht durchgehend kräftig dunkelrosa. */
+html[data-stil="maedchen"],
+html[data-stil="maedchen"] body{
+ background:
+  radial-gradient(900px 620px at 50% -14%,rgba(255,111,168,.42),transparent 64%),
+  radial-gradient(780px 560px at 96% 92%,rgba(255,92,158,.30),transparent 70%),
+  radial-gradient(700px 540px at 2% 10%,rgba(242,184,162,.18),transparent 70%),
+  linear-gradient(160deg,#5b1237 0%,#3a0b24 48%,#220611 100%) !important;
+ background-color:#2a0718 !important;
+ background-attachment:fixed !important;
+}
+html[data-stil="buben"],
+html[data-stil="buben"] body{
+ background:
+  radial-gradient(900px 620px at 50% -14%,rgba(255,90,31,.22),transparent 62%),
+  radial-gradient(760px 560px at 96% 92%,rgba(255,196,0,.13),transparent 70%),
+  radial-gradient(680px 520px at 2% 16%,rgba(182,255,59,.08),transparent 70%),
+  linear-gradient(160deg,#11100f 0%,#090a0d 50%,#050507 100%) !important;
+ background-color:#07080b !important;
+ background-attachment:fixed !important;
+}
+
+/* --- Kulisse je Stil ---------------------------------------------------- */
+.deko{display:none;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;}
+html[data-stil="klassisch"] .deko-klassisch,
+html[data-stil="maedchen"] .deko-maedchen,
+html[data-stil="buben"] .deko-buben{display:block;}
+.deko span{position:absolute;line-height:1;user-select:none;}
+.deko-klassisch span{color:var(--deko);font-size:26px;text-shadow:0 0 18px var(--glow);}
+.deko-klassisch .d1{left:5%;top:14%;font-size:34px;transform:rotate(12deg);}
+.deko-klassisch .d2{right:7%;top:22%;font-size:22px;}
+.deko-klassisch .d3{left:9%;bottom:12%;font-size:20px;transform:rotate(-14deg);}
+.deko-klassisch .d4{right:6%;bottom:16%;font-size:38px;transform:rotate(9deg);}
+.deko-maedchen span{color:var(--deko);font-size:40px;filter:drop-shadow(0 0 14px rgba(255,111,168,.35));}
+.deko-maedchen .d1{left:4%;top:12%;font-size:48px;transform:rotate(-16deg);}
+.deko-maedchen .d2{right:6%;top:18%;font-size:30px;transform:rotate(14deg);}
+.deko-maedchen .d3{left:11%;bottom:10%;font-size:26px;transform:rotate(10deg);}
+.deko-maedchen .d4{right:5%;bottom:13%;font-size:54px;transform:rotate(-8deg);}
+.deko-buben svg{position:absolute;pointer-events:none;}
+.deko-buben .d-streifen{left:0;right:0;height:9px;background:repeating-linear-gradient(135deg,var(--akzent) 0 10px,#0b0b0d 10px 20px);opacity:.9;}
+.deko-buben .d-s1{top:0;}
+.deko-buben .d-s2{bottom:0;}
+.deko-buben .d-skull{right:3%;bottom:6%;width:150px;height:150px;color:rgba(255,110,50,.14);}
+.deko-buben .d-skull2{left:3%;top:12%;width:92px;height:92px;color:rgba(255,225,74,.11);transform:rotate(-16deg);}
+.deko-buben .d-expl{left:0;top:0;right:0;bottom:0;background:
+ radial-gradient(220px 180px at 92% 84%,rgba(255,107,26,.18),transparent 70%),
+ radial-gradient(160px 140px at 8% 22%,rgba(255,225,74,.09),transparent 70%);}
+
+/* --- Rahmen -------------------------------------------------------------- */
+#app{position:relative;z-index:1;width:100%;max-width:1080px;margin:0 auto;padding:0 14px 16px;min-height:100dvh;display:flex;flex-direction:column;}
+.kopf{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:8px 0 4px;width:100%;}
+.kopf-links{display:flex;align-items:center;gap:8px;min-width:0;}
+.kopf-brand{font-size:13px;font-weight:800;letter-spacing:.10em;text-transform:uppercase;color:var(--title);white-space:nowrap;}
+body[data-ansicht="start"] .kopf-brand,
+body[data-ansicht="warten"] .kopf-brand{visibility:hidden;}
+body[data-ansicht="start"] #btnMenue,
+body[data-ansicht="warten"] #btnMenue{visibility:hidden;pointer-events:none;}
+.modus-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid var(--linie);background:var(--panel);color:var(--akzent2);font-size:12px;font-weight:800;letter-spacing:.03em;white-space:nowrap;}
+.kopf-rechts{display:flex;align-items:center;gap:8px;flex:none;}
+
+.knopf{
+ font:inherit;font-weight:800;border:1px solid var(--btn-rand);border-radius:999px;
+ background:var(--btn-bg);color:var(--btn-text);cursor:pointer;
+ padding:12px 22px;min-height:48px;
+ box-shadow:0 8px 22px rgba(0,0,0,.34), 0 0 20px var(--glow);
+ transition:transform .1s ease, filter .15s ease, box-shadow .15s ease;
+ touch-action:manipulation;
+}
+.knopf:hover{filter:brightness(1.06);}
+.knopf:active{transform:translateY(1px) scale(.99);}
+.knopf:focus-visible{outline:3px solid var(--fokus);outline-offset:3px;}
+.knopf:disabled{opacity:.45;cursor:not-allowed;filter:none;transform:none;box-shadow:none;}
+.knopf.klein{padding:8px 14px;min-height:40px;font-size:12.5px;background:var(--panel);color:var(--text);border:1px solid var(--linie);box-shadow:none;border-radius:12px;}
+.knopf.klein:hover{border-color:var(--linie-stark);}
+.knopf.gross{font-size:clamp(17px,4.6vw,22px);padding:15px 34px;min-height:58px;min-width:min(100%,230px);letter-spacing:.02em;}
+
+main{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;}
+.screen{flex:1;display:flex;flex-direction:column;width:100%;min-height:0;}
+
+/* --- Startbildschirm ----------------------------------------------------- */
+.start{align-items:center;justify-content:center;gap:14px;padding:4px 0 12px;max-width:980px;margin:0 auto;}
+.start-kopf{text-align:center;margin-bottom:2px;}
+.marke{margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--akzent);}
+.start h1{margin:0;font-size:clamp(34px,7.8vw,58px);line-height:1;letter-spacing:.01em;color:var(--title);text-shadow:0 0 34px var(--glow),0 2px 0 rgba(0,0,0,.35);}
+.start .unter{margin:8px 0 0;font-size:clamp(13px,3.4vw,16px);color:var(--muted);line-height:1.35;}
+.modi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%;}
+.modus-karte{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+ min-height:218px;padding:18px 14px 16px;border-radius:22px;
+ border:1px solid var(--karte-rand);background:var(--karte-bg);color:var(--text);
+ cursor:pointer;font:inherit;text-align:center;overflow:hidden;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.36), 0 0 28px var(--karte-glow);
+ transition:transform .14s ease, border-color .18s ease, box-shadow .18s ease;
+ touch-action:manipulation;
+}
+.modus-karte:hover{transform:translateY(-3px);border-color:var(--linie-stark);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 34px rgba(0,0,0,.42),0 0 34px var(--glow);}
+.modus-karte:active{transform:translateY(0) scale(.985);}
+.modus-karte:focus-visible{outline:3px solid var(--fokus);outline-offset:3px;}
+.modus-karte::after{content:"";position:absolute;inset:0;background:radial-gradient(220px 160px at 50% 0%,var(--glow),transparent 72%);opacity:.75;pointer-events:none;}
+.mk-body{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;max-width:100%;}
+.mk-titel{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;font-size:clamp(17px,2.1vw,21px);font-weight:900;line-height:1.15;letter-spacing:.01em;color:var(--title);}
+.mk-emoji{font-size:1.1em;line-height:1;filter:drop-shadow(0 2px 5px rgba(0,0,0,.35));}
+.mk-text{position:relative;z-index:2;font-size:12.5px;line-height:1.35;color:var(--muted);max-width:230px;}
+.mk-deko{position:absolute;z-index:1;pointer-events:none;display:none;}
+.mk-deko-herz{right:12px;top:8px;color:var(--akzent);font-size:20px;opacity:.6;}
+.mk-deko-stern{right:12px;top:9px;color:var(--akzent2);font-size:18px;opacity:.55;}
+.mk-deko-skull{right:10px;top:14px;width:30px;height:30px;color:var(--akzent);opacity:.38;}
+html[data-stil="klassisch"] .mk-deko-stern{display:block;}
+html[data-stil="maedchen"] .mk-deko-herz{display:block;}
+html[data-stil="buben"] .mk-deko-skull{display:block;}
+html[data-stil="buben"] .modus-karte::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:repeating-linear-gradient(135deg,var(--akzent) 0 8px,#101012 8px 16px);z-index:3;opacity:.92;}
+html[data-stil="buben"] .modus-karte{background:linear-gradient(165deg,#211c18 0%,#131214 58%,#0a0a0d 100%);}
+html[data-stil="maedchen"] .modus-karte{background:radial-gradient(180px 140px at 85% 8%,rgba(255,111,168,.30),transparent 70%),linear-gradient(165deg,#6a183e 0%,#45102b 58%,#2b0918 100%);}
+html[data-stil="klassisch"] .modus-karte{background:radial-gradient(200px 150px at 50% 0%,rgba(232,197,106,.12),transparent 72%),linear-gradient(165deg,#1b2333 0%,#101724 58%,#0b111b 100%);}
+
+/* Illustrationen */
+.ill{position:relative;display:block;flex:none;z-index:2;}
+.ill-muenze{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;
+ background:radial-gradient(circle at 32% 26%,var(--coin-licht) 0%,var(--coin-1) 30%,var(--coin-2) 64%,var(--coin-3) 100%);
+ border:3px solid var(--coin-rand);
+ box-shadow:inset 0 0 0 5px var(--coin-ring), inset 0 4px 12px rgba(255,255,255,.32), 0 10px 22px rgba(0,0,0,.42), 0 0 26px var(--glow);
+}
+.ill-muenze::before{content:"";position:absolute;inset:9px;border-radius:50%;border:2px dashed var(--coin-innen);opacity:.75;}
+.ill-muenze .sym{position:relative;z-index:1;font-size:42px;font-weight:900;line-height:1;color:var(--coin-zeichen);text-shadow:0 2px 0 rgba(255,255,255,.28),0 -1px 0 rgba(0,0,0,.35);}
+.t-sym{display:none;align-items:center;justify-content:center;}
+.t-sym svg{width:1em;height:1em;display:block;}
+html[data-stil="klassisch"] .t-sym-k{display:flex;}
+html[data-stil="maedchen"] .t-sym-m{display:flex;}
+html[data-stil="buben"] .t-sym-b{display:flex;}
+
+.ill-wuerfel{width:92px;height:92px;transform:rotate(-8deg);}
+.wuerfel{
+ display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px;padding:11px;
+ border-radius:20%;background:linear-gradient(145deg,var(--wuerfel-licht) 0%,var(--wuerfel-hg) 48%,var(--wuerfel-dunkel) 100%);
+ border:3px solid var(--wuerfel-rand);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.18), inset 0 -8px 14px rgba(0,0,0,.22), 0 12px 26px rgba(0,0,0,.42), 0 0 24px var(--glow);
+}
+.pip{display:block;width:100%;height:100%;min-width:0;min-height:0;border-radius:50%;background:var(--wuerfel-punkt);align-self:center;justify-self:center;box-shadow:inset 0 -2px 2px rgba(0,0,0,.28),0 0 8px var(--wuerfel-punkt-glow);}
+html[data-stil="maedchen"] .pip{background:transparent;box-shadow:none;display:grid;place-items:center;}
+html[data-stil="maedchen"] .pip::before{content:"♥";font-size:clamp(10px,2.4vw,17px);line-height:1;color:var(--wuerfel-punkt);text-shadow:0 0 8px var(--wuerfel-punkt-glow);}
+html[data-stil="buben"] .pip{border-radius:16%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 0 10px var(--wuerfel-punkt-glow);}
+
+.ill-orakel{width:102px;height:106px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;}
+.kugel{position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+ background:radial-gradient(circle at 34% 28%,var(--orakel-licht) 0%,var(--orakel-1) 25%,var(--orakel-2) 62%,var(--orakel-3) 100%);
+ box-shadow:inset -8px -10px 18px rgba(0,0,0,.35), inset 8px 8px 18px rgba(255,255,255,.24), 0 0 28px var(--orakel-glow);
+ border:2px solid rgba(255,255,255,.16);
+}
+.kugel::before{content:"";position:absolute;width:78%;height:38%;left:11%;top:9%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.58),transparent);transform:rotate(-20deg);filter:blur(1px);}
+.kugel::after{content:"";position:absolute;inset:17%;border-radius:50%;background:radial-gradient(circle,var(--orakel-kern),transparent 72%);animation:kugelPuls 3.2s ease-in-out infinite;}
+.kugel .t-sym{position:relative;z-index:2;font-size:34px;line-height:1;color:#fff;text-shadow:0 0 14px var(--orakel-glow),0 0 4px rgba(255,255,255,.6);}
+.kugel-fuss{width:58px;height:15px;border-radius:5px 5px 12px 12px;margin-top:-7px;background:linear-gradient(180deg,var(--orakel-fuss1),var(--orakel-fuss2));box-shadow:0 6px 14px rgba(0,0,0,.42);z-index:3;position:relative;}
+@keyframes kugelPuls{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+
+.stil-block{width:100%;max-width:560px;}
+html[data-stil="klassisch"] [data-tg-start-stil]{border-color:rgba(232,197,106,.36);background:rgba(10,14,22,.62);}
+html[data-stil="maedchen"] [data-tg-start-stil]{border-color:rgba(242,184,162,.48);background:rgba(42,8,24,.62);color:#ffece4;}
+html[data-stil="maedchen"] [data-tg-start-stil] .tg-start-stil__knoepfe button{background:rgba(255,111,168,.12);border-color:rgba(242,184,162,.42);color:#ffece4;}
+html[data-stil="maedchen"] [data-tg-start-stil] .tg-start-stil__knoepfe button[data-stil="maedchen"][aria-pressed="true"]{background:linear-gradient(180deg,#ff9ec6,#e84b90) !important;border-color:#f2b8a2 !important;color:#36071b !important;font-weight:800;}
+html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);background:rgba(11,11,14,.68);}
+.start-fuss{margin:0;font-size:12px;line-height:1.4;color:var(--muted);text-align:center;}
+#startOnlineHinweis{margin:0;font-size:12.5px;font-weight:700;color:var(--akzent2);text-align:center;line-height:1.35;}
+
+/* --- Warten -------------------------------------------------------------- */
+.warten{align-items:center;justify-content:center;text-align:center;gap:10px;padding:20px 8px;}
+.warten-zeichen{font-size:48px;line-height:1;color:var(--title);animation:wartePuls 1.8s ease-in-out infinite;}
+.warten h2{margin:0;font-size:clamp(24px,6vw,34px);color:var(--title);}
+.warten p{margin:0;max-width:440px;font-size:14px;line-height:1.45;color:var(--muted);}
+@keyframes wartePuls{0%,100%{opacity:.6;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
+
+/* --- Spielbühne ---------------------------------------------------------- */
+.modus-kopf{text-align:center;margin:2px 0 10px;}
+.modus-titel{margin:0;font-size:clamp(22px,5vw,34px);line-height:1.1;color:var(--title);text-shadow:0 0 24px var(--glow);}
+.buehne-mitte{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;max-width:680px;margin:0 auto;padding:2px 0 12px;}
+.aktion-zone,.anim-zone,.ergebnis-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;}
+.hinweis{margin:0;font-size:clamp(14px,3.8vw,17px);font-weight:700;color:var(--text);text-align:center;line-height:1.35;}
+.hinweis:empty{display:none;}
+.rolle-zeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:4px;}
+.rolle{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;border:1px solid var(--linie);background:var(--panel);font-size:13.5px;font-weight:800;color:var(--text);line-height:1.2;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);}
+.rolle.ich{border-color:var(--akzent);box-shadow:0 0 0 1px var(--glow) inset,0 6px 16px rgba(0,0,0,.24);}
+.rolle .r-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rolle .r-wert{color:var(--akzent2);}
+.rolle.richtig{border-color:var(--sieg);color:var(--sieg);box-shadow:0 0 18px var(--sieg-glow);}
+.rolle.richtig .r-wert{color:var(--sieg);}
+.rolle.falsch{opacity:.6;}
+.wahl-reihe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:100%;max-width:500px;}
+.gross-wahl{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+ min-height:124px;padding:14px 10px;border-radius:20px;
+ border:1px solid var(--karte-rand);background:var(--wahl-bg);color:var(--text);
+ font:inherit;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 24px rgba(0,0,0,.33),0 0 20px var(--karte-glow);
+ transition:transform .12s ease,border-color .16s ease,box-shadow .16s ease;
+ touch-action:manipulation;
+}
+.gross-wahl:hover{transform:translateY(-2px);border-color:var(--linie-stark);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 14px 28px rgba(0,0,0,.38),0 0 28px var(--glow);}
+.gross-wahl:active{transform:translateY(0) scale(.985);}
+.gross-wahl:focus-visible{outline:3px solid var(--fokus);outline-offset:3px;}
+.gw-ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:2px solid var(--linie);background:var(--panel2);color:var(--akzent2);font-size:20px;font-weight:900;line-height:1;box-shadow:0 0 16px var(--glow);}
+.gw-gross{font-size:clamp(24px,6vw,32px);font-weight:900;line-height:1;color:var(--title);}
+.gw-sub{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+
+.erg-gross{font-size:clamp(60px,17vw,104px);font-weight:900;line-height:.95;letter-spacing:.04em;text-align:center;color:var(--title);text-shadow:0 4px 0 rgba(0,0,0,.28),0 0 38px var(--glow);animation:ergPop .42s cubic-bezier(.2,1.35,.4,1);}
+.erg-text{margin:0;font-size:clamp(16px,4.3vw,22px);font-weight:800;line-height:1.35;text-align:center;color:var(--text);max-width:560px;overflow-wrap:anywhere;}
+.erg-paar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}
+@keyframes ergPop{0%{opacity:0;transform:scale(.55) translateY(10px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+
+/* Münze */
+.muenze-wurf{width:clamp(126px,30vw,178px);aspect-ratio:1;display:grid;place-items:center;perspective:900px;}
+.muenze-3d{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:muenzWirbel 1.05s linear infinite;}
+.m-seite{position:absolute;inset:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
+ border:3px solid var(--coin-rand);
+ background:radial-gradient(circle at 32% 26%,var(--coin-licht) 0%,var(--coin-1) 30%,var(--coin-2) 64%,var(--coin-3) 100%);
+ box-shadow:inset 0 0 0 7px var(--coin-ring), inset 0 5px 14px rgba(255,255,255,.32), 0 16px 30px rgba(0,0,0,.45), 0 0 34px var(--glow);
+ color:var(--coin-zeichen);
+}
+.m-seite::before{content:"";position:absolute;inset:11%;border-radius:50%;border:2px dashed var(--coin-innen);opacity:.8;}
+.m-vorn{transform:rotateY(0deg);}
+.m-hinten{transform:rotateY(180deg);}
+.m-bst{position:relative;z-index:1;font-size:clamp(58px,15vw,92px);font-weight:900;line-height:.9;text-shadow:0 2px 0 rgba(255,255,255,.28),0 -1px 0 rgba(0,0,0,.35);}
+.m-wort{position:relative;z-index:1;font-size:clamp(10px,2.4vw,13px);font-weight:900;letter-spacing:.16em;text-transform:uppercase;opacity:.82;}
+@keyframes muenzWirbel{0%{transform:rotateY(0deg) rotateX(8deg)}100%{transform:rotateY(360deg) rotateX(8deg)}}
+.muenze-ergebnis{width:clamp(112px,26vw,154px);aspect-ratio:1;display:grid;place-items:center;perspective:900px;animation:muenzPop .5s cubic-bezier(.2,1.35,.4,1);}
+.muenze-ergebnis .muenze-3d{animation:none;transition:transform .5s cubic-bezier(.2,1.2,.4,1);transform:rotateY(0deg);}
+.muenze-ergebnis.zeigt-zahl .muenze-3d{transform:rotateY(180deg);}
+@keyframes muenzPop{0%{opacity:0;transform:scale(.6) translateY(12px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+
+/* Würfel */
+.wuerfel-gross{width:clamp(126px,30vw,170px);aspect-ratio:1;padding:clamp(14px,4vw,20px);gap:clamp(5px,1.8vw,9px);}
+.wuerfel.rollt{animation:wuerfelWirbel .38s linear infinite;}
+.wuerfel.landet{animation:wuerfelPop .5s cubic-bezier(.2,1.35,.4,1);}
+@keyframes wuerfelWirbel{
+ 0%{transform:rotate(0deg) translateY(0) scale(1)}
+ 25%{transform:rotate(90deg) translateY(-9px) scale(1.04)}
+ 50%{transform:rotate(180deg) translateY(2px) scale(.97)}
+ 75%{transform:rotate(270deg) translateY(-6px) scale(1.03)}
+ 100%{transform:rotate(360deg) translateY(0) scale(1)}
+}
+@keyframes wuerfelPop{0%{opacity:.2;transform:scale(.5) rotate(-38deg)}100%{opacity:1;transform:scale(1) rotate(0deg)}}
+.erg-wuerfel-reihe{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,26px);flex-wrap:wrap;}
+.erg-zahl{font-size:clamp(58px,16vw,112px);font-weight:900;line-height:.9;color:var(--title);text-shadow:0 4px 0 rgba(0,0,0,.28),0 0 34px var(--glow);animation:ergPop .42s cubic-bezier(.2,1.35,.4,1);}
+.erg-kat{font-size:clamp(34px,9vw,64px);font-weight:900;line-height:1;letter-spacing:.06em;color:var(--akzent2);text-shadow:0 0 30px var(--glow);animation:ergPop .42s cubic-bezier(.2,1.35,.4,1);}
+
+/* Orakel */
+.ill-orakel.gross{width:clamp(130px,34vw,170px);height:auto;}
+.ill-orakel.gross .kugel{width:100%;aspect-ratio:1;height:auto;}
+.ill-orakel.gross .kugel .t-sym{font-size:clamp(46px,12vw,64px);}
+.ill-orakel.gross .kugel-fuss{width:62%;height:clamp(14px,4vw,20px);}
+.frage-feld{
+ width:100%;max-width:560px;min-height:64px;max-height:32vh;resize:none;overflow-y:auto;
+ font:inherit;font-size:16px;line-height:1.4;font-weight:600;
+ color:var(--text);background:var(--panel2);border:1.5px solid var(--linie);border-radius:16px;
+ padding:13px 15px;outline:none;box-shadow:inset 0 2px 10px rgba(0,0,0,.28);
+ transition:border-color .15s ease,box-shadow .15s ease;
+}
+.frage-feld::placeholder{color:var(--muted);opacity:.75;}
+.frage-feld:focus{border-color:var(--akzent2);box-shadow:inset 0 2px 10px rgba(0,0,0,.28),0 0 0 3px var(--glow);}
+.orakel-hinweis{margin:0;font-size:12px;line-height:1.35;color:var(--muted);text-align:center;max-width:520px;}
+.kugel-anim{position:relative;width:clamp(156px,42vw,236px);aspect-ratio:1;display:grid;place-items:center;}
+.kugel-anim::before{content:"";position:absolute;inset:-16%;border-radius:50%;border:2px solid var(--orakel-glow);opacity:.4;animation:ringPuls 1.2s ease-out infinite;}
+.kugel-anim::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 18%,var(--orakel-glow) 34%,transparent 54% 100%);opacity:.42;filter:blur(7px);animation:ringDrehen 1.5s linear infinite;}
+.kugel-anim .kugel{position:relative;z-index:1;width:100%;height:100%;animation:kugelSchweben 1.8s ease-in-out infinite;}
+.kugel-anim .kugel .t-sym{font-size:clamp(58px,15vw,84px);}
+.orakel-wartet{margin:0;font-size:clamp(14px,3.8vw,17px);font-weight:800;letter-spacing:.05em;color:var(--title);text-align:center;animation:wartePuls 1.5s ease-in-out infinite;}
+@keyframes ringPuls{0%{transform:scale(.72);opacity:.55}100%{transform:scale(1.08);opacity:0}}
+@keyframes ringDrehen{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes kugelSchweben{0%,100%{transform:translateY(0) scale(.98);filter:brightness(.96)}50%{transform:translateY(-8px) scale(1.02);filter:brightness(1.12)}}
+.frage-zeige{width:100%;max-width:600px;max-height:24vh;overflow-y:auto;margin:0;padding:0 4px;font-size:clamp(14px,3.8vw,18px);font-style:italic;line-height:1.4;color:var(--muted);text-align:center;overflow-wrap:anywhere;word-break:break-word;}
+.orakel-antwort{font-size:clamp(74px,22vw,160px);font-weight:900;line-height:.9;letter-spacing:.03em;text-align:center;animation:antwortPop .58s cubic-bezier(.2,1.4,.4,1);}
+.orakel-antwort.ja{color:var(--antwort-ja);text-shadow:0 0 46px var(--sieg-glow),0 6px 0 rgba(0,0,0,.3);}
+.orakel-antwort.nein{color:var(--antwort-nein);text-shadow:0 0 46px rgba(255,80,80,.25),0 6px 0 rgba(0,0,0,.3);}
+@keyframes antwortPop{0%{opacity:0;transform:scale(.35) rotate(-4deg)}55%{transform:scale(1.08) rotate(1deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+
+/* --- Handy --------------------------------------------------------------- */
+@media (max-width:720px){
+ #app{padding:0 10px 12px;}
+ .kopf{min-height:46px;padding:6px 0 2px;}
+ .kopf-brand{display:none;}
+ .modus-chip{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+ .knopf.klein{min-height:38px;padding:7px 11px;font-size:12px;}
+ .start{gap:10px;justify-content:flex-start;padding-top:2px;}
+ .start h1{font-size:clamp(32px,10vw,44px);}
+ .marke{font-size:12px;}
+ .start .unter{font-size:13px;margin-top:5px;}
+ .modi-grid{grid-template-columns:1fr;gap:9px;}
+ .modus-karte{flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;min-height:92px;padding:11px 13px;border-radius:18px;}
+ .modus-karte .ill{flex:none;}
+ .modus-karte .ill-muenze{width:66px;height:66px;}
+ .modus-karte .ill-muenze .sym{font-size:30px;}
+ .modus-karte .ill-wuerfel{width:66px;height:66px;padding:8px;gap:4px;}
+ .modus-karte .pip::before{font-size:clamp(8px,2vw,13px);}
+ .modus-karte .ill-orakel{width:70px;height:74px;}
+ .modus-karte .ill-orakel .kugel{width:58px;height:58px;}
+ .modus-karte .ill-orakel .kugel .t-sym{font-size:24px;}
+ .modus-karte .ill-orakel .kugel-fuss{width:40px;height:11px;}
+ .modus-karte .mk-body{align-items:flex-start;gap:3px;}
+ .modus-karte .mk-text{max-width:100%;}
+ .modus-karte::after{display:none;}
+ .mk-body{display:flex;flex-direction:column;gap:3px;min-width:0;}
+ .modus-karte .mk-titel{font-size:17px;}
+ .modus-karte .mk-text{font-size:12px;}
+ .mk-deko-herz,.mk-deko-stern{right:10px;top:6px;font-size:16px;}
+ .mk-deko-skull{right:9px;top:12px;width:24px;height:24px;}
+ .stil-block{max-width:100%;}
+ .stil-block .tg-start-stil{margin-bottom:4px;}
+ .start-fuss{font-size:11px;}
+ .modus-kopf{margin-bottom:4px;}
+ .buehne-mitte{gap:10px;justify-content:flex-start;padding-top:6px;flex:1;}
+ .wahl-reihe{gap:10px;}
+ .gross-wahl{min-height:104px;border-radius:16px;padding:10px 8px;}
+ .gw-ico{width:34px;height:34px;font-size:17px;}
+ .knopf.gross{min-height:54px;padding:14px 26px;}
+ .m-seite .m-bst{font-size:clamp(54px,16vw,76px);}
+ .ergebnis-zone{gap:11px;}
+ .frage-zeige{max-height:22vh;}
+}
+@media (max-width:360px){
+ .modus-karte{min-height:84px;padding:9px 11px;gap:10px;}
+ .modus-karte .ill-muenze,.modus-karte .ill-wuerfel{width:58px;height:58px;}
+ .modus-karte .ill-orakel{width:62px;height:66px;}
+ .modus-karte .ill-orakel .kugel{width:52px;height:52px;}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important;}
+}
+</style>
+<link rel="stylesheet" href="../../schrift.css">
+</head>
+<body data-ansicht="start">
+<div class="deko deko-klassisch" aria-hidden="true">
+ <span class="d1">✦</span><span class="d2">✦</span><span class="d3">✦</span><span class="d4">✦</span>
+</div>
+<div class="deko deko-maedchen" aria-hidden="true">
+ <span class="d1">♥</span><span class="d2">♥</span><span class="d3">♥</span><span class="d4">♥</span>
+</div>
+<div class="deko deko-buben" aria-hidden="true">
+ <span class="d-streifen d-s1"></span><span class="d-streifen d-s2"></span>
+ <span class="d-expl"></span>
+ <svg class="d-skull" viewBox="0 0 64 64" focusable="false"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
+ <svg class="d-skull2" viewBox="0 0 64 64" focusable="false"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
+</div>
+
+<div id="app">
+ <header class="kopf">
+  <div class="kopf-links">
+   <button class="knopf klein" id="btnMenue" type="button">‹ Menü</button>
+   <span class="kopf-brand">Kopf oder Zahl</span>
+   <span class="modus-chip" id="modusChip" hidden></span>
+  </div>
+  <div class="kopf-rechts">
+   <button class="knopf klein" id="knopfVollbild" type="button">Vollbild</button>
+  </div>
+ </header>
+
+ <main id="buehne">
+  <!-- Startbildschirm mit den drei Modi und der gemeinsamen Stilauswahl -->
+  <section class="screen start" id="startBildschirm" aria-labelledby="startTitel">
+   <div class="start-kopf">
+    <p class="marke">Drei Modi · ein Spiel</p>
+    <h1 id="startTitel">Kopf oder Zahl</h1>
+    <p class="unter">Wähle deinen Modus – allein oder zu zweit.</p>
+   </div>
+
+   <div class="modi-grid" id="modiGrid" role="group" aria-label="Spielmodus wählen">
+    <button class="modus-karte" data-modus="kopf" type="button">
+     <span class="mk-deko mk-deko-stern" aria-hidden="true">✦</span>
+     <span class="mk-deko mk-deko-herz" aria-hidden="true">♥</span>
+     <svg class="mk-deko mk-deko-skull" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
+     <span class="ill ill-muenze" aria-hidden="true"><span class="sym t-sym t-sym-k">K</span><span class="sym t-sym t-sym-m">♥</span><span class="sym t-sym t-sym-b"><svg viewBox="0 0 64 64"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg></span></span>
+     <span class="mk-body"><span class="mk-titel"><span class="mk-emoji" aria-hidden="true">🪙</span>Kopf oder Zahl</span><span class="mk-text">Münze werfen und richtig tippen.</span></span>
+    </button>
+    <button class="modus-karte" data-modus="hoch" type="button">
+     <span class="mk-deko mk-deko-stern" aria-hidden="true">✦</span>
+     <span class="mk-deko mk-deko-herz" aria-hidden="true">♥</span>
+     <svg class="mk-deko mk-deko-skull" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
+     <span class="ill ill-wuerfel wuerfel" aria-hidden="true"><span class="pip" style="grid-area:1/1"></span><span class="pip" style="grid-area:1/3"></span><span class="pip" style="grid-area:2/2"></span><span class="pip" style="grid-area:3/1"></span><span class="pip" style="grid-area:3/3"></span></span>
+     <span class="mk-body"><span class="mk-titel"><span class="mk-emoji" aria-hidden="true">🎲</span>Hoch oder Tief</span><span class="mk-text">Würfeln und auf die richtige Hälfte setzen.</span></span>
+    </button>
+    <button class="modus-karte" data-modus="orakel" type="button">
+     <span class="mk-deko mk-deko-stern" aria-hidden="true">✦</span>
+     <span class="mk-deko mk-deko-herz" aria-hidden="true">♥</span>
+     <svg class="mk-deko mk-deko-skull" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
+     <span class="ill ill-orakel" aria-hidden="true"><span class="kugel"><span class="t-sym t-sym-k">✦</span><span class="t-sym t-sym-m">♥</span><span class="t-sym t-sym-b"><svg viewBox="0 0 64 64"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg></span></span><span class="kugel-fuss"></span></span>
+     <span class="mk-body"><span class="mk-titel"><span class="mk-emoji" aria-hidden="true">🔮</span>Orakel</span><span class="mk-text">Stell eine Frage und lass das Orakel antworten.</span></span>
+    </button>
+   </div>
+
+   <p id="startOnlineHinweis" hidden></p>
+   <div class="stil-block">
+    <div data-tg-start-stil></div>
+   </div>
+   <p class="start-fuss">Das Orakel ist reine Unterhaltung und keine echte Vorhersage.</p>
+  </section>
+
+  <!-- Warten auf Mitspieler / Start -->
+  <section class="screen warten" id="wartenBildschirm" hidden aria-live="polite">
+   <span class="warten-zeichen" aria-hidden="true">…</span>
+   <h2 id="warteTitel">Warte auf Mitspieler …</h2>
+   <p id="warteText">Du sitzt am Tisch. Sobald der zweite Spieler beitritt, geht es los.</p>
+  </section>
+
+  <!-- Spielbereich der drei Modi -->
+  <section class="screen modus" id="modusBildschirm" hidden>
+   <div class="modus-kopf">
+    <h2 class="modus-titel" id="modusTitel"></h2>
+   </div>
+
+   <!-- A) Kopf oder Zahl -->
+   <div class="buehne-mitte" id="kopfBereich" hidden>
+    <div class="rolle-zeile" id="kopfRollen" hidden></div>
+
+    <div class="aktion-zone" id="kopfBereit">
+     <p class="hinweis" id="kopfPrompt"></p>
+     <div class="wahl-reihe" id="kopfWahl">
+      <button class="gross-wahl" type="button" data-seite="kopf"><span class="gw-ico">K</span><span class="gw-gross">Kopf</span></button>
+      <button class="gross-wahl" type="button" data-seite="zahl"><span class="gw-ico">Z</span><span class="gw-gross">Zahl</span></button>
+     </div>
+     <button class="knopf gross" id="btnMuenzeWerfen" type="button" hidden>Münze werfen</button>
+    </div>
+
+    <div class="anim-zone" id="kopfAnim" hidden aria-hidden="true">
+     <div class="muenze-wurf">
+      <div class="muenze-3d">
+       <div class="m-seite m-vorn"><span class="m-bst">K</span><span class="m-wort">Kopf</span></div>
+       <div class="m-seite m-hinten"><span class="m-bst">Z</span><span class="m-wort">Zahl</span></div>
+      </div>
+     </div>
+    </div>
+
+    <div class="ergebnis-zone" id="kopfErg" hidden aria-live="polite">
+     <div class="muenze-ergebnis" id="muenzeFinal" aria-hidden="true">
+      <div class="muenze-3d">
+       <div class="m-seite m-vorn"><span class="m-bst">K</span><span class="m-wort">Kopf</span></div>
+       <div class="m-seite m-hinten"><span class="m-bst">Z</span><span class="m-wort">Zahl</span></div>
+      </div>
+     </div>
+     <div class="erg-gross" id="kopfErgWert"></div>
+     <p class="erg-text" id="kopfErgText"></p>
+     <button class="knopf gross" id="btnKopfNochmal" type="button">Nochmal</button>
+    </div>
+   </div>
+
+   <!-- B) Hoch oder Tief -->
+   <div class="buehne-mitte" id="hochBereich" hidden>
+    <div class="rolle-zeile" id="hochRollen" hidden></div>
+
+    <div class="aktion-zone" id="hochBereit">
+     <p class="hinweis" id="hochPrompt"></p>
+     <div class="wahl-reihe" id="hochWahl">
+      <button class="gross-wahl" type="button" data-kat="hoch"><span class="gw-ico">▲</span><span class="gw-gross">Hoch</span><span class="gw-sub">4 · 5 · 6</span></button>
+      <button class="gross-wahl" type="button" data-kat="tief"><span class="gw-ico">▼</span><span class="gw-gross">Tief</span><span class="gw-sub">1 · 2 · 3</span></button>
+     </div>
+     <button class="knopf gross" id="btnWuerfel" type="button" hidden>Würfeln</button>
+    </div>
+
+    <div class="anim-zone" id="hochAnim" hidden aria-hidden="true">
+     <div class="wuerfel wuerfel-gross rollt" id="wuerfelAnim"></div>
+    </div>
+
+    <div class="ergebnis-zone" id="hochErg" hidden aria-live="polite">
+     <div class="wuerfel wuerfel-gross landet" id="wuerfelFinal" aria-hidden="true"></div>
+     <div class="erg-wuerfel-reihe">
+      <span class="erg-zahl" id="hochErgZahl"></span>
+      <span class="erg-kat" id="hochErgKat"></span>
+     </div>
+     <p class="erg-text" id="hochErgText"></p>
+     <button class="knopf gross" id="btnHochNochmal" type="button">Nochmal</button>
+    </div>
+   </div>
+
+   <!-- C) Orakel -->
+   <div class="buehne-mitte" id="orakelBereich" hidden>
+    <div class="aktion-zone" id="orakelBereit">
+     <div class="ill-orakel gross" aria-hidden="true">
+      <span class="kugel"><span class="t-sym t-sym-k">✦</span><span class="t-sym t-sym-m">♥</span><span class="t-sym t-sym-b"><svg viewBox="0 0 64 64"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg></span></span>
+      <span class="kugel-fuss"></span>
+     </div>
+     <p class="hinweis" id="orakelPrompt"></p>
+     <textarea class="frage-feld" id="orakelFrage" rows="2" placeholder="Stell dem Orakel deine Frage …" aria-label="Deine Frage an das Orakel" autocomplete="off" spellcheck="false"></textarea>
+     <button class="knopf gross" id="btnOrakelFragen" type="button">Orakel fragen</button>
+     <p class="orakel-hinweis">Nur zur Unterhaltung – keine echte Vorhersage.</p>
+    </div>
+
+    <div class="anim-zone" id="orakelAnim" hidden aria-hidden="true">
+     <div class="kugel-anim">
+      <span class="kugel"><span class="t-sym t-sym-k">✦</span><span class="t-sym t-sym-m">♥</span><span class="t-sym t-sym-b"><svg viewBox="0 0 64 64"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg></span></span>
+     </div>
+     <p class="orakel-wartet">Das Orakel denkt nach …</p>
+    </div>
+
+    <div class="ergebnis-zone" id="orakelErg" hidden aria-live="polite">
+     <p class="frage-zeige" id="orakelFrageZeige"></p>
+     <div class="orakel-antwort" id="orakelAntwort"></div>
+     <p class="orakel-hinweis">Nur zur Unterhaltung – keine echte Vorhersage.</p>
+     <button class="knopf gross" id="btnOrakelNochmal" type="button">Nochmal</button>
+    </div>
+   </div>
+  </section>
+ </main>
+</div>
+
+<script src="../../spiel-start.js"></script>
+<script>
+(function () {
+"use strict";
+
+var VERSION = "1.0";
+var MODI = {
+ kopf: { name: "Kopf oder Zahl" },
+ hoch: { name: "Hoch oder Tief" },
+ orakel: { name: "Orakel" }
+};
+var ROLLEN = {
+ kopf: ["kopf", "zahl"],
+ hoch: ["hoch", "tief"]
+};
+var TEXT_KOPF = { kopf: "Kopf", zahl: "Zahl" };
+var TEXT_HOCH = { hoch: "Hoch", tief: "Tief" };
+
+var S = {
+ version: VERSION, stil: "klassisch",
+ online: false, status: "start",
+ modus: "", phase: "menue", runde: 0,
+ spieler: [
+  { id: "", name: "Spieler 1" },
+  { id: "", name: "Wartet auf Mitspieler …" }
+ ],
+ ichId: "", ichName: "Du", ichSitz: 0, hostId: "",
+ ergebnis: null, wahl: "", frage: "",
+ startbildschirm: true, lokalMenue: true,
+ anzeige: "bereit", animKey: "", rohResultKey: "",
+ standKey: "", onlineRoh: null, note: "",
+ animTimer: 0, wuerfelTimer: 0, wuerfelBild: 1
+};
+
+var el = {};
+var onlineRahmen = /[?&]modus=online(?:&|$)/.test(window.location.search);
+
+function $(id) { return document.getElementById(id); }
+function istObjekt(w) { return w !== null && typeof w === "object" && !Array.isArray(w); }
+function ereignis(name, detail) {
+ try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) {}
+}
+function timerWeg(t) { if (t) { try { window.clearTimeout(t); } catch (e) {} } return 0; }
+function intervalWeg(t) { if (t) { try { window.clearInterval(t); } catch (e) {} } return 0; }
+function clearAlleTimer() {
+ S.animTimer = timerWeg(S.animTimer);
+ S.wuerfelTimer = intervalWeg(S.wuerfelTimer);
+}
+
+/* ---------------------------------------------------------------- Zufall */
+function zufallByte() {
+ try {
+  if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+   var a = new Uint8Array(1);
+   window.crypto.getRandomValues(a);
+   return a[0];
+  }
+ } catch (e) {}
+ return Math.floor(Math.random() * 256) & 255;
+}
+function zufallBit() {
+ if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+  return zufallByte() & 1;
+ }
+ return Math.random() < 0.5 ? 0 : 1;
+}
+function zufallWuerfel() {
+ if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+  for (var i = 0; i < 100; i++) {
+   var b = zufallByte();
+   if (b < 252) return (b % 6) + 1;
+  }
+ }
+ return Math.floor(Math.random() * 6) + 1;
+}
+
+/* ---------------------------------------------------------------- Stil */
+function stilWert(w) {
+ if (w === "normal" || w === "klassisch") return "klassisch";
+ if (w === "maedchen" || w === "buben") return w;
+ return "klassisch";
+}
+function aktuellerStil() {
+ if (window.TGStil && typeof TGStil.hole === "function") return stilWert(TGStil.hole());
+ try { return stilWert(localStorage.getItem("tg-stil")); } catch (e) { return "klassisch"; }
+}
+function stilSetzen(w) {
+ var n = stilWert(w);
+ S.stil = n;
+ document.documentElement.setAttribute("data-stil", n);
+ var meta = document.querySelector('meta[name="theme-color"]');
+ if (meta) meta.setAttribute("content", n === "maedchen" ? "#2a0718" : n === "buben" ? "#07080b" : "#0b0f18");
+}
+
+/* ---------------------------------------------------------------- Spielstand */
+function rolleFuer(sitz, modus) {
+ var m = modus || S.modus;
+ if (ROLLEN[m]) return ROLLEN[m][sitz === 1 ? 1 : 0];
+ return "";
+}
+function rollenText(rolle) {
+ if (TEXT_KOPF[rolle]) return TEXT_KOPF[rolle];
+ if (TEXT_HOCH[rolle]) return TEXT_HOCH[rolle];
+ return "";
+}
+function spielerName(sitz) {
+ var p = S.spieler[sitz];
+ if (p && p.name) return p.name;
+ return "Spieler " + (sitz + 1);
+}
+function spielerById(id) {
+ if (!id) return null;
+ for (var i = 0; i < S.spieler.length; i++) if (S.spieler[i].id === id) return S.spieler[i];
+ return null;
+}
+function onlineWartend() {
+ return S.online && (S.status !== "active" || !S.spieler[1].id);
+}
+function zeigeStart() {
+ if (onlineWartend()) return false;
+ if (S.online) return !!S.lokalMenue || S.phase === "menue";
+ return !!S.startbildschirm;
+}
+function setzeSpieler(liste) {
+ var alt = S.spieler;
+ S.spieler = [];
+ for (var i = 0; i < 2; i++) {
+  var roh = Array.isArray(liste) ? liste[i] : null;
+  if (roh && istObjekt(roh)) {
+   S.spieler.push({
+    id: String(roh.id || ""),
+    name: String(roh.name && String(roh.name).length ? roh.name : (i === 0 ? "Spieler 1" : "Spieler 2"))
+   });
+  } else {
+   S.spieler.push({ id: "", name: i === 0 ? (alt[0] && alt[0].name) || "Spieler 1" : "Wartet auf Mitspieler …" });
+  }
+ }
+ if (S.ichId) {
+  if (S.spieler[1].id === S.ichId) S.ichSitz = 1;
+  else if (S.spieler[0].id === S.ichId) S.ichSitz = 0;
+ }
+}
+
+/* ---------------------------------------------------------------- Ergebnis aufbauen */
+function ergebnisAusServer(e) {
+ if (!e || !istObjekt(e)) return null;
+ var modus = MODI[e.modus] ? e.modus : S.modus;
+ var out = {
+  runde: Number(e.runde) || S.runde || 1,
+  modus: modus,
+  wert: String(e.wert || ""),
+  zahl: Number(e.zahl) || 0,
+  kategorie: String(e.kategorie || ""),
+  frage: typeof e.frage === "string" ? e.frage : "",
+  antwort: String(e.antwort || ""),
+  siegerId: String(e.siegerId || ""),
+  text: String(e.text || ""),
+  richtig: false
+ };
+ if (out.modus === "kopf" || out.modus === "hoch") {
+  var sieger = spielerById(out.siegerId);
+  out.richtig = !!(sieger && sieger.id && sieger.id === S.ichId);
+ } else if (S.ichSitz === 0 || S.ichSitz === 1) {
+  out.richtig = true;
+ }
+ return out;
+}
+
+/* ---------------------------------------------------------------- Meldungen an den Connector */
+function waehleModus(modus) {
+ if (!MODI[modus]) return false;
+ if (S.online) {
+  if (onlineWartend()) return false;
+  if (S.status !== "active") return false;
+  S.frage = "";
+  ereignis("kopfoderzahl:modus", { modus: modus });
+  return true;
+ }
+ clearAlleTimer();
+ S.startbildschirm = false;
+ S.lokalMenue = false;
+ S.status = "active";
+ S.modus = modus;
+ S.runde = (Number(S.runde) || 0) + 1;
+ S.phase = "bereit";
+ S.anzeige = "bereit";
+ S.ergebnis = null;
+ S.wahl = "";
+ S.frage = "";
+ S.animKey = "";
+ S.rohResultKey = "";
+ zeichneAlles();
+ return true;
+}
+
+function waehleSeite(seite) {
+ if (S.online || S.status !== "active" || S.modus !== "kopf" || S.phase !== "bereit" || S.anzeige !== "bereit") return false;
+ if (seite !== "kopf" && seite !== "zahl") return false;
+ clearAlleTimer();
+ S.wahl = seite;
+ var wert = zufallBit() === 1 ? "zahl" : "kopf";
+ var label = TEXT_KOPF[wert];
+ S.ergebnis = {
+  runde: S.runde, modus: "kopf", wert: wert, zahl: 0, kategorie: "",
+  frage: "", antwort: "", siegerId: "",
+  text: "Die Münze zeigt " + label + ".",
+  richtig: wert === seite
+ };
+ S.phase = "ergebnis";
+ S.animKey = "solo:" + S.runde + ":kopf:" + wert + ":" + seite;
+ starteAnimation();
+ return true;
+}
+
+function waehleKategorie(kat) {
+ if (S.online || S.status !== "active" || S.modus !== "hoch" || S.phase !== "bereit" || S.anzeige !== "bereit") return false;
+ if (kat !== "hoch" && kat !== "tief") return false;
+ clearAlleTimer();
+ S.wahl = kat;
+ var zahl = zufallWuerfel();
+ var kategorie = zahl >= 4 ? "hoch" : "tief";
+ S.ergebnis = {
+  runde: S.runde, modus: "hoch", wert: kategorie, zahl: zahl, kategorie: kategorie,
+  frage: "", antwort: "", siegerId: "",
+  text: "Gewürfelt: " + zahl + " – " + TEXT_HOCH[kategorie] + ".",
+  richtig: kategorie === kat
+ };
+ S.phase = "ergebnis";
+ S.animKey = "solo:" + S.runde + ":hoch:" + zahl + ":" + kat;
+ starteAnimation();
+ return true;
+}
+
+function starteAnimation() {
+ clearAlleTimer();
+ S.anzeige = "animiert";
+ S.wuerfelBild = zufallWuerfel();
+ if (S.modus === "hoch") {
+  if (el.wuerfelAnim) setzeWuerfelPips(el.wuerfelAnim, S.wuerfelBild);
+  S.wuerfelTimer = window.setInterval(function () {
+   if (S.anzeige !== "animiert" || S.phase !== "ergebnis") return;
+   S.wuerfelBild = zufallWuerfel();
+   if (el.wuerfelAnim) setzeWuerfelPips(el.wuerfelAnim, S.wuerfelBild);
+  }, 85);
+ }
+ var dauer = S.modus === "kopf" ? 2200 : (S.modus === "hoch" ? 1900 : 2500);
+ zeichneAlles();
+ S.animTimer = window.setTimeout(function () {
+  S.animTimer = 0;
+  S.wuerfelTimer = intervalWeg(S.wuerfelTimer);
+  if (S.phase !== "ergebnis") return;
+  S.anzeige = "ergebnis";
+  zeichneAlles();
+  ereignis("kopfoderzahl:ergebnis", { modus: S.modus, runde: S.runde });
+ }, dauer);
+}
+
+function werfenAktion() {
+ if (S.phase !== "bereit" || (S.modus !== "kopf" && S.modus !== "hoch")) return false;
+ if (S.online) {
+  if (S.status !== "active" || onlineWartend()) return false;
+  ereignis("kopfoderzahl:werfen", {});
+  return true;
+ }
+ return false;
+}
+
+function frageOrakel() {
+ if (S.status !== "active" || S.modus !== "orakel" || S.phase !== "bereit") return false;
+ var roh = el.orakelFrage ? String(el.orakelFrage.value || "") : String(S.frage || "");
+ var frage = roh.trim();
+ if (!frage) return false;
+ S.frage = roh;
+ if (S.online) {
+  if (onlineWartend()) return false;
+  ereignis("kopfoderzahl:orakel", { frage: frage });
+  return true;
+ }
+ clearAlleTimer();
+ var antwort = zufallBit() === 1 ? "ja" : "nein";
+ S.frage = frage;
+ S.ergebnis = {
+  runde: S.runde, modus: "orakel", wert: antwort, zahl: 0, kategorie: "",
+  frage: frage, antwort: antwort, siegerId: "",
+  text: "Das Orakel sagt: " + (antwort === "ja" ? "JA" : "NEIN") + ".",
+  richtig: true
+ };
+ S.phase = "ergebnis";
+ S.animKey = "solo:" + S.runde + ":orakel:" + antwort + ":" + frage.length;
+ starteAnimation();
+ return true;
+}
+
+function nochmal() {
+ if (S.phase !== "ergebnis") return { ok: false, fehler: "kein-ergebnis" };
+ if (S.online) {
+  if (S.status !== "active" || onlineWartend()) return { ok: false, fehler: "nicht-erlaubt" };
+  ereignis("kopfoderzahl:neu", {});
+  return { ok: true, online: true };
+ }
+ clearAlleTimer();
+ S.runde = (Number(S.runde) || 0) + 1;
+ S.phase = "bereit";
+ S.anzeige = "bereit";
+ S.ergebnis = null;
+ S.wahl = "";
+ S.frage = "";
+ S.animKey = "";
+ S.rohResultKey = "";
+ zeichneAlles();
+ return { ok: true, runde: S.runde };
+}
+
+function zumStart() {
+ if (S.online) {
+  if (S.status === "active") {
+   S.lokalMenue = true;
+   S.frage = "";
+   zeichneAlles();
+   return { ok: true, online: true, menue: true };
+  }
+  return { ok: true, online: true };
+ }
+ clearAlleTimer();
+ S.online = false;
+ S.startbildschirm = true;
+ S.lokalMenue = true;
+ S.status = "start";
+ S.modus = "";
+ S.phase = "menue";
+ S.runde = 0;
+ S.ergebnis = null;
+ S.wahl = "";
+ S.frage = "";
+ S.anzeige = "bereit";
+ S.animKey = "";
+ S.rohResultKey = "";
+ S.standKey = "";
+ zeichneAlles();
+ return { ok: true };
+}
+
+/* ---------------------------------------------------------------- Online */
+function starteOnline(info) {
+ if (!S.online) {
+  clearAlleTimer();
+  S.online = true;
+  S.status = "invited";
+  S.modus = "";
+  S.phase = "menue";
+  S.runde = 0;
+  S.ergebnis = null;
+  S.wahl = "";
+  S.frage = "";
+  S.anzeige = "bereit";
+  S.animKey = "";
+  S.rohResultKey = "";
+  S.standKey = "";
+  S.onlineRoh = null;
+  S.lokalMenue = true;
+  S.startbildschirm = false;
+  S.hostId = "";
+  S.spieler = [
+   { id: "", name: "Spieler 1" },
+   { id: "", name: "Wartet auf Mitspieler …" }
+  ];
+ }
+ if (istObjekt(info)) {
+  if (typeof info.id === "string" && info.id) S.ichId = info.id;
+  if (typeof info.name === "string" && info.name) S.ichName = info.name;
+ }
+ if (S.onlineRoh) standUebernehmen(S.onlineRoh);
+ else zeichneAlles();
+ return { ok: true, gestartet: S.status === "active", online: true, name: S.ichName };
+}
+
+function standUebernehmen(game) {
+ var g = game;
+ if (g && istObjekt(g)) {
+  if (g.game !== undefined && g.spieler === undefined) g = g.game;
+  else if (g.spiel !== undefined && g.spieler === undefined) g = g.spiel;
+ }
+ if (g !== null && g !== undefined && !istObjekt(g)) g = null;
+ if (g === null || g === undefined) {
+  if (!S.online && !onlineRahmen) return { ok: false, fehler: "nicht-online" };
+  clearAlleTimer();
+  if (!S.online) {
+   S.online = true;
+   S.ichId = S.ichId || "";
+   S.ichName = S.ichName || "Du";
+   S.status = "invited";
+   S.startbildschirm = false;
+  }
+  S.onlineRoh = null;
+  S.status = "invited";
+  S.modus = "";
+  S.phase = "menue";
+  S.runde = 0;
+  S.ergebnis = null;
+  S.anzeige = "bereit";
+  S.animKey = "";
+  S.rohResultKey = "";
+  S.standKey = "";
+  S.lokalMenue = true;
+  S.frage = "";
+  S.hostId = "";
+  S.spieler = [
+   { id: "", name: "Spieler 1" },
+   { id: "", name: "Wartet auf Mitspieler …" }
+  ];
+  zeichneAlles();
+  return { ok: true };
+ }
+ if (!S.online) {
+  if (!onlineRahmen) return { ok: false, fehler: "nicht-online" };
+  S.online = true;
+  S.startbildschirm = false;
+  S.ichName = S.ichName || "Du";
+  S.ichId = S.ichId || "";
+  S.lokalMenue = true;
+  S.phase = "menue";
+  S.status = "invited";
+  S.spieler = [
+   { id: "", name: "Spieler 1" },
+   { id: "", name: "Wartet auf Mitspieler …" }
+  ];
+ }
+ var altRunde = S.runde, altModus = S.modus, altPhase = S.phase;
+ var altStatus = S.status, altLokal = S.lokalMenue;
+ var altResultKey = S.rohResultKey;
+
+ var status = typeof g.status === "string" && (g.status === "invited" || g.status === "active") ? g.status : "invited";
+ var modus = MODI[g.modus] ? g.modus : "";
+ if (status !== "active") modus = "";
+ var runde = Number(g.runde) || 0;
+ var phase = g.phase === "bereit" || g.phase === "ergebnis" ? g.phase : "menue";
+ if (status !== "active") phase = "menue";
+ if (status === "active" && modus === "") phase = "menue";
+ S.onlineRoh = g;
+ S.status = status;
+ S.hostId = typeof g.hostId === "string" ? g.hostId : "";
+ S.modus = modus;
+ S.runde = runde;
+ S.phase = phase;
+ S.note = typeof g.note === "string" ? g.note : "";
+ setzeSpieler(g.spieler);
+
+ var spielerKey = S.spieler.map(function (p) { return p.id + ":" + p.name; }).join(",");
+ var resultKey = "";
+ var e = null;
+ if (phase === "ergebnis" && g.ergebnis && istObjekt(g.ergebnis)) {
+  e = ergebnisAusServer(g.ergebnis);
+  if (e) resultKey = [runde, modus, e.wert, e.zahl, e.kategorie, e.frage, e.antwort, e.siegerId].join("|");
+ }
+ var neuerKey = [status, S.modus, S.runde, S.phase, resultKey, spielerKey, S.hostId].join("#");
+ if (neuerKey === S.standKey) return { ok: true, unveraendert: true };
+ var ersterStand = S.standKey === "";
+ S.standKey = neuerKey;
+
+ var sollAnimieren = false;
+ if (phase === "menue") {
+  clearAlleTimer();
+  S.ergebnis = null;
+  S.anzeige = "bereit";
+  S.animKey = "";
+  S.rohResultKey = "";
+  S.lokalMenue = true;
+  S.frage = "";
+ } else if (phase === "bereit") {
+  clearAlleTimer();
+  S.ergebnis = null;
+  S.anzeige = "bereit";
+  S.animKey = "";
+  S.rohResultKey = "";
+  var neuerModus = modus !== altModus;
+  var neueRunde = runde !== altRunde;
+  if (altPhase === "ergebnis" || altPhase === "menue" || neuerModus || neueRunde) S.frage = "";
+  if (S.lokalMenue) {
+   if (altPhase !== "bereit" || neuerModus || neueRunde || altStatus !== "active") S.lokalMenue = false;
+  }
+ } else if (phase === "ergebnis") {
+  S.ergebnis = e;
+  if (!e) {
+   S.ergebnis = null;
+   S.anzeige = "bereit";
+  } else if (resultKey !== altResultKey) {
+   S.rohResultKey = resultKey;
+   S.animKey = resultKey;
+   if (S.lokalMenue && !ersterStand) {
+    S.anzeige = "ergebnis";
+   } else {
+    S.lokalMenue = false;
+    sollAnimieren = true;
+   }
+  }
+ }
+ if (sollAnimieren) {
+  starteAnimation();
+  return { ok: true };
+ }
+ zeichneAlles();
+ return { ok: true };
+}
+
+/* ---------------------------------------------------------------- Anzeige */
+function cacheEls() {
+ el.start = $("startBildschirm");
+ el.warten = $("wartenBildschirm");
+ el.modusScreen = $("modusBildschirm");
+ el.modiGrid = $("modiGrid");
+ el.btnMenue = $("btnMenue");
+ el.knopfVollbild = $("knopfVollbild");
+ el.modusChip = $("modusChip");
+ el.startOnline = $("startOnlineHinweis");
+ el.warteTitel = $("warteTitel");
+ el.warteText = $("warteText");
+ el.modusTitel = $("modusTitel");
+ el.kopfBereich = $("kopfBereich");
+ el.kopfRollen = $("kopfRollen");
+ el.kopfBereit = $("kopfBereit");
+ el.kopfPrompt = $("kopfPrompt");
+ el.kopfWahl = $("kopfWahl");
+ el.btnMuenzeWerfen = $("btnMuenzeWerfen");
+ el.kopfAnim = $("kopfAnim");
+ el.kopfErg = $("kopfErg");
+ el.muenzeFinal = $("muenzeFinal");
+ el.kopfErgWert = $("kopfErgWert");
+ el.kopfErgText = $("kopfErgText");
+ el.btnKopfNochmal = $("btnKopfNochmal");
+ el.hochBereich = $("hochBereich");
+ el.hochRollen = $("hochRollen");
+ el.hochBereit = $("hochBereit");
+ el.hochPrompt = $("hochPrompt");
+ el.hochWahl = $("hochWahl");
+ el.btnWuerfel = $("btnWuerfel");
+ el.hochAnim = $("hochAnim");
+ el.wuerfelAnim = $("wuerfelAnim");
+ el.hochErg = $("hochErg");
+ el.wuerfelFinal = $("wuerfelFinal");
+ el.hochErgZahl = $("hochErgZahl");
+ el.hochErgKat = $("hochErgKat");
+ el.hochErgText = $("hochErgText");
+ el.btnHochNochmal = $("btnHochNochmal");
+ el.orakelBereich = $("orakelBereich");
+ el.orakelBereit = $("orakelBereit");
+ el.orakelPrompt = $("orakelPrompt");
+ el.orakelFrage = $("orakelFrage");
+ el.btnOrakelFragen = $("btnOrakelFragen");
+ el.orakelAnim = $("orakelAnim");
+ el.orakelErg = $("orakelErg");
+ el.orakelFrageZeige = $("orakelFrageZeige");
+ el.orakelAntwort = $("orakelAntwort");
+ el.btnOrakelNochmal = $("btnOrakelNochmal");
+}
+
+function pipHtml(zahl) {
+ var positionen = {
+  1: [[2, 2]],
+  2: [[1, 1], [3, 3]],
+  3: [[1, 1], [2, 2], [3, 3]],
+  4: [[1, 1], [1, 3], [3, 1], [3, 3]],
+  5: [[1, 1], [1, 3], [2, 2], [3, 1], [3, 3]],
+  6: [[1, 1], [1, 3], [2, 1], [2, 3], [3, 1], [3, 3]]
+ };
+ var pos = positionen[zahl] || positionen[1];
+ var s = "";
+ for (var i = 0; i < pos.length; i++) {
+  s += '<span class="pip" style="grid-area:' + pos[i][0] + "/" + pos[i][1] + '"></span>';
+ }
+ return s;
+}
+function setzeWuerfelPips(ziel, zahl) {
+ if (!ziel) return;
+ ziel.innerHTML = pipHtml(Number(zahl) === 0 ? 1 : Math.min(6, Math.max(1, Number(zahl))));
+}
+
+function leereErgebnisseAusser(modus, ansicht) {
+ if (modus !== "kopf" || ansicht !== "ergebnis") {
+  if (el.kopfErg) el.kopfErg.hidden = true;
+  if (el.kopfErgWert) el.kopfErgWert.textContent = "";
+  if (el.kopfErgText) el.kopfErgText.textContent = "";
+  if (el.muenzeFinal) el.muenzeFinal.className = "muenze-ergebnis";
+ }
+ if (modus !== "hoch" || ansicht !== "ergebnis") {
+  if (el.hochErg) el.hochErg.hidden = true;
+  if (el.hochErgZahl) el.hochErgZahl.textContent = "";
+  if (el.hochErgKat) el.hochErgKat.textContent = "";
+  if (el.hochErgText) el.hochErgText.textContent = "";
+ }
+ if (modus !== "orakel" || ansicht !== "ergebnis") {
+  if (el.orakelErg) el.orakelErg.hidden = true;
+  if (el.orakelFrageZeige) el.orakelFrageZeige.textContent = "";
+  if (el.orakelAntwort) { el.orakelAntwort.textContent = ""; el.orakelAntwort.className = "orakel-antwort"; }
+ }
+}
+
+function zeichneRollen(ziel, modus, e, ansicht) {
+ if (!ziel) return;
+ ziel.textContent = "";
+ if (!S.online) { ziel.hidden = true; return; }
+ ziel.hidden = false;
+ var rollen = ROLLEN[modus] || [];
+ for (var sitz = 0; sitz < 2; sitz++) {
+  var p = S.spieler[sitz];
+  var span = document.createElement("span");
+  span.className = "rolle" + (sitz === S.ichSitz ? " ich" : "");
+  if (ansicht === "ergebnis" && e && rollen.length) {
+   var wert = e.modus === "kopf" ? (e.wert === "kopf" ? "kopf" : "zahl") : (e.kategorie === "hoch" ? "hoch" : "tief");
+   if (e.siegerId && p && p.id === e.siegerId) span.className += " richtig";
+   else if (e.siegerId) span.className += " falsch";
+  }
+  var name = document.createElement("span");
+  name.className = "r-name";
+  var pName = spielerName(sitz);
+  var binIch = !!(sitz === S.ichSitz && ((p && p.id && p.id === S.ichId) || (!S.ichId && sitz === 0)));
+  name.textContent = pName + (binIch && pName !== "Du" ? " (Du)" : "");
+  var wertEl = document.createElement("span");
+  wertEl.className = "r-wert";
+  wertEl.textContent = rollen[sitz] ? rollenText(rollen[sitz]) : "—";
+  span.appendChild(name);
+  span.appendChild(wertEl);
+  ziel.appendChild(span);
+ }
+}
+
+function zeichneKopf(ansicht) {
+ var e = S.ergebnis;
+ zeichneRollen(el.kopfRollen, "kopf", e, ansicht);
+ el.kopfBereit.hidden = ansicht !== "bereit";
+ el.kopfAnim.hidden = ansicht !== "animiert";
+ el.kopfErg.hidden = ansicht !== "ergebnis";
+ if (ansicht !== "ergebnis") {
+  el.kopfErgWert.textContent = "";
+  el.kopfErgText.textContent = "";
+  el.muenzeFinal.className = "muenze-ergebnis";
+  return;
+ }
+ if (!e) return;
+ el.kopfWahl.hidden = S.online;
+ el.btnMuenzeWerfen.hidden = !S.online;
+ el.muenzeFinal.className = "muenze-ergebnis " + (e.wert === "zahl" ? "zeigt-zahl" : "zeigt-kopf");
+ el.kopfErgWert.textContent = e.wert === "zahl" ? "ZAHL" : "KOPF";
+ var text = "";
+ if (S.online) {
+  var sieger = spielerById(e.siegerId);
+  var name = sieger && sieger.name ? sieger.name : "Jemand";
+  if (!sieger || !sieger.id || !e.siegerId) text = "Niemand hat richtig getippt.";
+  else if (e.siegerId === S.ichId) text = "Du (" + name + ") hast richtig getippt.";
+  else text = name + " hat richtig getippt.";
+ } else {
+  var tipp = S.wahl === "zahl" ? "Zahl" : "Kopf";
+  text = "Dein Tipp: " + tipp + " · " + (e.richtig ? "Du hast richtig getippt!" : "Leider falsch.");
+ }
+ el.kopfErgText.textContent = text;
+}
+
+function zeichneHoch(ansicht) {
+ var e = S.ergebnis;
+ zeichneRollen(el.hochRollen, "hoch", e, ansicht);
+ el.hochBereit.hidden = ansicht !== "bereit";
+ el.hochAnim.hidden = ansicht !== "animiert";
+ el.hochErg.hidden = ansicht !== "ergebnis";
+ if (ansicht !== "ergebnis") {
+  el.hochErgZahl.textContent = "";
+  el.hochErgKat.textContent = "";
+  el.hochErgText.textContent = "";
+  return;
+ }
+ if (!e) return;
+ var zahl = Number(e.zahl) || 1;
+ var kat = e.kategorie === "hoch" || e.wert === "hoch" ? "hoch" : "tief";
+ setzeWuerfelPips(el.wuerfelFinal, zahl);
+ el.hochErgZahl.textContent = String(zahl);
+ el.hochErgKat.textContent = kat === "hoch" ? "HOCH" : "TIEF";
+ var text = "";
+ if (S.online) {
+  var sieger = spielerById(e.siegerId);
+  var name = sieger && sieger.name ? sieger.name : "Jemand";
+  if (!sieger || !sieger.id || !e.siegerId) text = "Niemand hat richtig getippt.";
+  else if (e.siegerId === S.ichId) text = "Du (" + name + ") hast richtig getippt.";
+  else text = name + " hat richtig getippt.";
+ } else {
+  var tipp = S.wahl === "tief" ? "Tief" : "Hoch";
+  text = "Dein Tipp: " + tipp + " · " + (e.richtig ? "Du hast richtig getippt!" : "Leider falsch.");
+ }
+ el.hochErgText.textContent = text;
+}
+
+function zeichneOrakel(ansicht) {
+ var e = S.ergebnis;
+ el.orakelBereit.hidden = ansicht !== "bereit";
+ el.orakelAnim.hidden = ansicht !== "animiert";
+ el.orakelErg.hidden = ansicht !== "ergebnis";
+ if (ansicht !== "bereit") {
+  if (el.orakelFrageZeige) el.orakelFrageZeige.textContent = "";
+  if (el.orakelAntwort) { el.orakelAntwort.textContent = ""; el.orakelAntwort.className = "orakel-antwort"; }
+  if (ansicht === "ergebnis" && e) {
+   el.orakelFrageZeige.textContent = "„" + String(e.frage || "") + "“";
+   var antwort = (e.antwort || e.wert) === "ja" ? "ja" : "nein";
+   el.orakelAntwort.textContent = antwort === "ja" ? "JA" : "NEIN";
+   el.orakelAntwort.className = "orakel-antwort " + antwort;
+  }
+  return;
+ }
+ if (el.orakelFrage.value !== S.frage) el.orakelFrage.value = S.frage;
+ el.btnOrakelFragen.disabled = String(S.frage || "").trim().length === 0;
+ var meta = document.querySelector('meta[name="theme-color"]');
+ if (meta) meta.setAttribute("content", S.stil === "maedchen" ? "#2a0718" : S.stil === "buben" ? "#07080b" : "#0b0f18");
+ // Textarea passend wachsen lassen.
+ try {
+  el.orakelFrage.style.height = "auto";
+  var h = el.orakelFrage.scrollHeight;
+  if (h > 0) el.orakelFrage.style.height = Math.min(Math.max(h, 64), Math.floor(window.innerHeight * 0.30)) + "px";
+ } catch (err) {}
+}
+
+function zeichneSpiel() {
+ var modus = S.modus;
+ if (!MODI[modus]) return;
+ el.modusTitel.textContent = MODI[modus].name;
+ if (el.modusChip) { el.modusChip.textContent = MODI[modus].name; el.modusChip.hidden = false; }
+ el.kopfBereich.hidden = modus !== "kopf";
+ el.hochBereich.hidden = modus !== "hoch";
+ el.orakelBereich.hidden = modus !== "orakel";
+
+ var ansicht = "bereit";
+ if (S.phase === "ergebnis") ansicht = S.anzeige === "ergebnis" ? "ergebnis" : "animiert";
+ else if (S.phase !== "bereit") ansicht = "bereit";
+
+ leereErgebnisseAusser(modus, ansicht);
+
+ if (modus === "kopf") {
+  if (ansicht === "bereit") {
+   el.kopfWahl.hidden = S.online;
+   el.btnMuenzeWerfen.hidden = !S.online;
+   if (S.online) {
+    el.kopfPrompt.textContent = "";
+    el.btnMuenzeWerfen.disabled = false;
+   } else {
+    el.kopfPrompt.textContent = "Worauf tippst du?";
+   }
+  }
+  zeichneKopf(ansicht);
+ } else if (modus === "hoch") {
+  if (ansicht === "bereit") {
+   el.hochWahl.hidden = S.online;
+   el.btnWuerfel.hidden = !S.online;
+   if (S.online) {
+    el.hochPrompt.textContent = "";
+    el.btnWuerfel.disabled = false;
+   } else {
+    el.hochPrompt.textContent = "Hoch oder Tief?";
+   }
+  }
+  zeichneHoch(ansicht);
+ } else if (modus === "orakel") {
+  if (ansicht === "bereit") {
+   el.orakelPrompt.textContent = S.online ? "Stellt dem Orakel eine Frage." : "Stelle dem Orakel eine Frage.";
+  }
+  zeichneOrakel(ansicht);
+ }
+}
+
+function zeichneWarten() {
+ var host = !!(S.ichId && S.hostId && S.ichId === S.hostId);
+ var beide = !!(S.spieler[0].id && S.spieler[1].id);
+ if (!S.hostId) {
+  el.warteTitel.textContent = "Verbinde …";
+  el.warteText.textContent = "Warte auf den Tisch …";
+ } else if (S.status === "invited") {
+  el.warteTitel.textContent = "Warte auf Mitspieler …";
+  if (host) {
+   el.warteText.textContent = beide
+    ? "Beide sitzen am Tisch. Starte oben im Connector mit „Los“."
+    : "Du sitzt am Tisch. Sobald der zweite Spieler beitritt, starte oben im Connector mit „Los“.";
+  } else {
+   el.warteText.textContent = "Du sitzt am Tisch. Der Gastgeber startet die Partie, sobald beide Plätze belegt sind.";
+  }
+ } else {
+  el.warteTitel.textContent = "Warte auf Mitspieler …";
+  el.warteText.textContent = "Du sitzt am Tisch. Sobald der zweite Spieler beitritt, geht es los.";
+ }
+}
+
+function zeichneAlles() {
+ var start = zeigeStart();
+ var warten = onlineWartend();
+ var spiel = !start && !warten;
+ el.start.hidden = !start;
+ el.warten.hidden = !warten;
+ el.modusScreen.hidden = !spiel;
+ document.body.dataset.ansicht = start ? "start" : (warten ? "warten" : "spiel");
+ if (el.btnMenue) el.btnMenue.hidden = !spiel;
+ if (el.modusChip) el.modusChip.hidden = !spiel || !S.modus;
+ if (el.modusChip && spiel && S.modus) el.modusChip.textContent = MODI[S.modus] ? MODI[S.modus].name : "";
+ if (start) {
+  var hinweis = "";
+  if (S.online && !onlineWartend()) {
+   hinweis = "Online zu zweit: " + spielerName(0) + " und " + spielerName(1) + " – wählt einen Modus.";
+  }
+  el.startOnline.textContent = hinweis;
+  el.startOnline.hidden = !hinweis;
+  return;
+ }
+ if (warten) { zeichneWarten(); return; }
+ zeichneSpiel();
+}
+
+/* ---------------------------------------------------------------- Events */
+function orakelKnopfAktualisieren() {
+ if (!el.btnOrakelFragen) return;
+ el.btnOrakelFragen.disabled = String(el.orakelFrage.value || "").trim().length === 0;
+}
+function orakelFeldWachsen() {
+ try {
+  el.orakelFrage.style.height = "auto";
+  var h = el.orakelFrage.scrollHeight;
+  if (h > 0) el.orakelFrage.style.height = Math.min(Math.max(h, 64), Math.floor(window.innerHeight * 0.30)) + "px";
+ } catch (e) {}
+}
+
+function bindeEvents() {
+ el.modiGrid.addEventListener("click", function (ev) {
+  var b = ev.target && ev.target.closest ? ev.target.closest("[data-modus]") : null;
+  if (!b) return;
+  waehleModus(b.dataset.modus);
+ });
+ el.btnMenue.addEventListener("click", function () { zumStart(); });
+ el.kopfWahl.addEventListener("click", function (ev) {
+  var b = ev.target && ev.target.closest ? ev.target.closest("[data-seite]") : null;
+  if (!b) return;
+  waehleSeite(b.dataset.seite);
+ });
+ el.btnMuenzeWerfen.addEventListener("click", function () { werfenAktion(); });
+ el.hochWahl.addEventListener("click", function (ev) {
+  var b = ev.target && ev.target.closest ? ev.target.closest("[data-kat]") : null;
+  if (!b) return;
+  waehleKategorie(b.dataset.kat);
+ });
+ el.btnWuerfel.addEventListener("click", function () { werfenAktion(); });
+ el.btnOrakelFragen.addEventListener("click", function () { frageOrakel(); });
+ el.orakelFrage.addEventListener("input", function () {
+  S.frage = el.orakelFrage.value;
+  orakelKnopfAktualisieren();
+  orakelFeldWachsen();
+ });
+ el.orakelFrage.addEventListener("keydown", function (ev) {
+  if (ev.key === "Enter" && !ev.shiftKey) {
+   ev.preventDefault();
+   frageOrakel();
+  }
+ });
+ el.btnKopfNochmal.addEventListener("click", function () { nochmal(); });
+ el.btnHochNochmal.addEventListener("click", function () { nochmal(); });
+ el.btnOrakelNochmal.addEventListener("click", function () { nochmal(); });
+ if (window.TGSpiel && TGSpiel.vollbild && el.knopfVollbild) {
+  try { TGSpiel.vollbild.knopf(el.knopfVollbild, { textAn: "Vollbild aus", textAus: "Vollbild" }); } catch (e) {}
+ }
+ if (window.TGStil && typeof TGStil.beiWechsel === "function") {
+  TGStil.beiWechsel(function (wert) {
+   stilSetzen(wert || aktuellerStil());
+   zeichneAlles();
+  });
+ }
+}
+
+/* ---------------------------------------------------------------- Öffentliche Schnittstelle */
+function start(optionen) {
+ if (optionen !== undefined && optionen !== null && !istObjekt(optionen)) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
+ var o = optionen || {};
+ var schluessel = Object.keys(o);
+ for (var i = 0; i < schluessel.length; i++) {
+  if (["stil", "online"].indexOf(schluessel[i]) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: schluessel[i] };
+ }
+ if (typeof o.stil === "string") stilSetzen(o.stil);
+ if (schluessel.length === 1 && schluessel[0] === "stil") return { ok: true, gestartet: false, stil: S.stil, online: S.online };
+ if (istObjekt(o.online)) return starteOnline(o.online);
+ if (S.online) {
+  S.lokalMenue = false;
+  zeichneAlles();
+  return { ok: true, gestartet: S.status === "active", online: true, status: S.status };
+ }
+ return { ok: true, gestartet: false, online: false, startbildschirm: true };
+}
+
+function aktion(name, daten) {
+ if (typeof name !== "string") return { ok: false, fehler: "unbekannte-aktion" };
+ if (daten !== undefined && daten !== null && !istObjekt(daten)) return { ok: false, fehler: "daten-muessen-objekt-sein" };
+ var d = daten || {};
+ switch (name) {
+  case "stand":
+   if (daten === null || daten === undefined) return standUebernehmen(null);
+   return standUebernehmen(d.game !== undefined ? d.game : (d.spiel !== undefined ? d.spiel : d));
+  case "modus":
+   return { ok: waehleModus(typeof d.modus === "string" ? d.modus : "") };
+  case "waehlen":
+   if (d.wert === "kopf" || d.wert === "zahl") return { ok: waehleSeite(d.wert) };
+   if (d.wert === "hoch" || d.wert === "tief") return { ok: waehleKategorie(d.wert) };
+   return { ok: false, fehler: "wahl-fehlt" };
+  case "werfen":
+   return { ok: werfenAktion() };
+  case "orakel":
+   if (typeof d.frage !== "string") return { ok: false, fehler: "frage-fehlt" };
+   if (el.orakelFrage) { el.orakelFrage.value = d.frage; S.frage = d.frage; orakelKnopfAktualisieren(); }
+   return { ok: frageOrakel() };
+  case "neu":
+   return nochmal();
+  case "menue":
+  case "zurStart":
+   return zumStart();
+  case "start":
+   return start({});
+  default:
+   return { ok: false, fehler: "unbekannte-aktion" };
+ }
+}
+
+function einstellungen() {
+ return {
+  stil: S.stil, stile: ["klassisch", "maedchen", "buben"], stilWahl: true,
+  modi: ["kopf", "hoch", "orakel"], modus: S.modus,
+  online: S.online, spieler: 2, hostId: S.hostId
+ };
+}
+
+function zustand() {
+ var sichtbar = S.anzeige === "ergebnis" ? S.ergebnis : null;
+ var e = null;
+ if (sichtbar) {
+  e = {
+   runde: sichtbar.runde, modus: sichtbar.modus, wert: sichtbar.wert,
+   zahl: sichtbar.zahl, kategorie: sichtbar.kategorie,
+   frage: sichtbar.frage, antwort: sichtbar.antwort,
+   siegerId: sichtbar.siegerId, text: sichtbar.text,
+   richtig: !!sichtbar.richtig
+  };
+ }
+ return {
+  version: VERSION, stil: S.stil, online: S.online, status: S.status,
+  modus: S.modus, modusName: MODI[S.modus] ? MODI[S.modus].name : "",
+  phase: S.phase, anzeige: S.anzeige, runde: S.runde,
+  spieler: S.spieler.map(function (p) { return { id: p.id, name: p.name }; }),
+  ichId: S.ichId, ichName: S.ichName, ichSitz: S.ichSitz, hostId: S.hostId,
+  eigeneRolle: rolleFuer(S.ichSitz, S.modus),
+  gegnerRolle: rolleFuer(1 - S.ichSitz, S.modus),
+  ergebnis: e,
+  wahl: S.wahl,
+  frage: S.online && S.phase === "bereit" ? S.frage : "",
+  startbildschirm: zeigeStart(),
+  warten: onlineWartend(),
+  laeuft: S.status === "active" && S.phase === "bereit",
+  animiert: S.anzeige === "animiert",
+  note: S.note
+ };
+}
+
+function init() {
+ cacheEls();
+ var startStil = document.querySelector("[data-tg-start-stil]");
+ if (startStil && window.TGStil && typeof TGStil.startSteuerung === "function") {
+  try { TGStil.startSteuerung(startStil); } catch (e) {}
+ }
+ stilSetzen(aktuellerStil());
+ if (onlineRahmen) {
+  S.online = true;
+  try {
+   var qp = new URLSearchParams(window.location.search);
+   if (qp.get("id")) S.ichId = String(qp.get("id"));
+   if (qp.get("name")) S.ichName = String(qp.get("name"));
+  } catch (e) {}
+  S.status = "invited";
+  S.startbildschirm = false;
+  S.lokalMenue = true;
+  S.phase = "menue";
+  S.spieler = [
+   { id: "", name: "Spieler 1" },
+   { id: "", name: "Wartet auf Mitspieler …" }
+  ];
+ }
+ bindeEvents();
+ zeichneAlles();
+ window.setTimeout(function () { ereignis("kopfoderzahl:bereit", { version: VERSION }); }, 0);
+}
+
+window.KopfOderZahl = {
+ version: VERSION, bereit: true,
+ whenReady: function () { return Promise.resolve({ ok: true, version: VERSION }); },
+ start: start, aktion: aktion, einstellungen: einstellungen, zustand: zustand,
+ sicht: zustand,
+ konfig: function () { return { stil: S.stil, modus: S.modus, online: S.online, status: S.status, modi: ["kopf", "hoch", "orakel"] }; },
+ startbildschirm: function () { return zumStart(); },
+ stop: function () { return zumStart(); },
+ stand: function (game) { return standUebernehmen(game); },
+ weiter: function () { return nochmal(); },
+ zurStart: function () { return zumStart(); },
+ orakelFrage: function (frage) { return aktion("orakel", { frage: String(frage || "") }); }
+};
+Object.freeze(window.KopfOderZahl);
+init();
+})();
+</script>
+</body>
+</html>

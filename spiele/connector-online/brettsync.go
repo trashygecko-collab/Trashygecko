@@ -57,14 +57,18 @@ type SyncGame struct {
 
 const syncStandMax = 256 * 1024 // ein Stand bleibt weit darunter
 
-type syncArt struct {
-	Name     string
-	Min, Max int
-}
-
-var syncArten = map[string]syncArt{
-	"labyrinth":    {Name: "Das verrückte Labyrinth", Min: 2, Max: 4},
-	"menschaerger": {Name: "Mensch ärgere dich nicht", Min: 2, Max: 4},
+// syncSpielRegeln liefert Name, Mindest- und Höchstspielerzahl aus dem
+// zentralen Spielvertrag. Die beiden Spielarten sind dieselben, die syncFeld
+// bedient; alles andere bleibt unbekannt.
+func syncSpielRegeln(art string) (name string, minZahl, maxZahl int, bekannt bool) {
+	if art != "labyrinth" && art != "menschaerger" {
+		return "", 0, 0, false
+	}
+	v, ok := vertragFuer(art)
+	if !ok {
+		return "", 0, 0, false
+	}
+	return v.Name, v.Min, v.Max, true
 }
 
 // syncFeld liefert den Platz im Raum, an dem die Partie dieser Art liegt.
@@ -160,7 +164,7 @@ func maenSyncHandler(w http.ResponseWriter, r *http.Request) { syncHandler(w, r,
 
 // syncHandler bedient beide Spiele: ?room=…&action=… (POST) bzw. GET.
 func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
-	regeln, bekannt := syncArten[art]
+	regelnName, minZahl, maxZahl, bekannt := syncSpielRegeln(art)
 	if !bekannt {
 		http.Error(w, "Unbekanntes Spiel", http.StatusBadRequest)
 		return
@@ -257,18 +261,18 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 	switch action {
 	case "create":
 		if g != nil && g.Status != "finished" {
-			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine "+regeln.Name+"-Partie.")
+			fehler(http.StatusConflict, "In diesem Spielraum läuft bereits eine "+regelnName+"-Partie.")
 			return
 		}
 		anzahl := input.Anzahl
-		if anzahl < regeln.Min || anzahl > regeln.Max {
-			anzahl = regeln.Min
+		if anzahl < minZahl || anzahl > maxZahl {
+			anzahl = minZahl
 		}
 		neu := &SyncGame{
 			ID: randomCode(), Status: "invited", Anzahl: anzahl, MenschSitze: anzahl, Current: 0,
 			Sieger: -1, ZugNr: 0, Version: 1, HostID: input.ID,
 			Spieler: []SyncSpieler{{ID: input.ID, Name: player.Name, Platz: 0}},
-			Note:    player.Name + " eröffnet " + regeln.Name + ".",
+			Note:    player.Name + " eröffnet " + regelnName + ".",
 		}
 		if art == "labyrinth" {
 			neu.Groesse = 7
@@ -289,7 +293,7 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 		}
 		*feld = neu
 		room.addMessage(Message{
-			Name: player.Name, Text: "eröffnet " + regeln.Name + ".",
+			Name: player.Name, Text: "eröffnet " + regelnName + ".",
 			Time: uhrzeit(time.Now()), SenderID: input.ID,
 		})
 
@@ -297,7 +301,7 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 	// rejoin auch in einer laufenden Partie (Handy gesperrt, Neuladen).
 	case "join", "rejoin":
 		if g == nil {
-			fehler(http.StatusConflict, "Es läuft gerade keine "+regeln.Name+"-Partie.")
+			fehler(http.StatusConflict, "Es läuft gerade keine "+regelnName+"-Partie.")
 			return
 		}
 		if g.Status == "finished" {
@@ -343,8 +347,8 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 			return
 		}
 		anzahl := input.Anzahl
-		if anzahl < regeln.Min || anzahl > regeln.Max {
-			fehler(http.StatusBadRequest, "Die Spielerzahl muss zwischen "+strconv.Itoa(regeln.Min)+" und "+strconv.Itoa(regeln.Max)+" liegen.")
+		if anzahl < minZahl || anzahl > maxZahl {
+			fehler(http.StatusBadRequest, "Die Spielerzahl muss zwischen "+strconv.Itoa(minZahl)+" und "+strconv.Itoa(maxZahl)+" liegen.")
 			return
 		}
 		if len(g.Spieler) > anzahl {
@@ -366,8 +370,8 @@ func syncHandler(w http.ResponseWriter, r *http.Request, art string) {
 			fehler(http.StatusForbidden, "Nur der Gastgeber startet die Partie.")
 			return
 		}
-		if len(g.Spieler) < regeln.Min {
-			fehler(http.StatusConflict, regeln.Name+" braucht mindestens "+strconv.Itoa(regeln.Min)+" Spieler.")
+		if len(g.Spieler) < minZahl {
+			fehler(http.StatusConflict, regelnName+" braucht mindestens "+strconv.Itoa(minZahl)+" Spieler.")
 			return
 		}
 		if len(g.Spieler) < g.Anzahl {

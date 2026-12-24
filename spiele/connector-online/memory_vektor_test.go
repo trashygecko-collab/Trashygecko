@@ -44,7 +44,7 @@ type memrVektor struct {
 
 func memrVektorLesen(t *testing.T) memrVektor {
 	t.Helper()
-	pfad := filepath.Join("..", "brettspiele", "memory", "memory-vektor.json")
+	pfad := filepath.Join("..", "puzzlespiele", "memory", "memory-vektor.json")
 	roh, err := os.ReadFile(pfad)
 	if err != nil {
 		t.Fatalf("Vektor lesen: %v", err)

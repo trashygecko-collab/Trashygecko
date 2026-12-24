@@ -40,6 +40,11 @@ type wsVerbindung struct {
 	net.Conn
 	leser *bufio.Reader
 	mu    sync.Mutex
+	// Geteilte Nachrichten: Der Browser zerlegt große Texte (etwa einen
+	// C64-Schnappschuss) in mehrere Fragmente. Sie werden hier wieder
+	// zusammengesetzt, bevor die Nutzdaten an den Aufrufer gehen.
+	fragOp    byte
+	fragDaten []byte
 }
 
 // wsAufwerten beantwortet den Upgrade-Wunsch und übernimmt die Verbindung.
@@ -75,50 +80,84 @@ func wsAufwerten(w http.ResponseWriter, r *http.Request) (*wsVerbindung, error) 
 	return &wsVerbindung{Conn: conn, leser: puffer.Reader}, nil
 }
 
-// lesen liefert Opcode und Nutzdaten des nächsten vollständigen Rahmens.
+// lesen liefert Opcode und Nutzdaten der nächsten vollständigen Nachricht.
+// Geteilte Nachrichten (FIN = 0) werden bis zum letzten Fragment gesammelt.
 func (c *wsVerbindung) lesen() (byte, []byte, error) {
-	kopf := make([]byte, 2)
-	if _, err := io.ReadFull(c.leser, kopf); err != nil {
-		return 0, nil, err
-	}
-	op := kopf[0] & 0x0f
-	maskiert := kopf[1]&0x80 != 0
-	laenge := uint64(kopf[1] & 0x7f)
-	switch laenge {
-	case 126:
-		b := make([]byte, 2)
-		if _, err := io.ReadFull(c.leser, b); err != nil {
+	for {
+		kopf := make([]byte, 2)
+		if _, err := io.ReadFull(c.leser, kopf); err != nil {
 			return 0, nil, err
 		}
-		laenge = uint64(binary.BigEndian.Uint16(b))
-	case 127:
-		b := make([]byte, 8)
-		if _, err := io.ReadFull(c.leser, b); err != nil {
-			return 0, nil, err
+		fin := kopf[0]&0x80 != 0
+		op := kopf[0] & 0x0f
+		maskiert := kopf[1]&0x80 != 0
+		laenge := uint64(kopf[1] & 0x7f)
+		switch laenge {
+		case 126:
+			b := make([]byte, 2)
+			if _, err := io.ReadFull(c.leser, b); err != nil {
+				return 0, nil, err
+			}
+			laenge = uint64(binary.BigEndian.Uint16(b))
+		case 127:
+			b := make([]byte, 8)
+			if _, err := io.ReadFull(c.leser, b); err != nil {
+				return 0, nil, err
+			}
+			laenge = binary.BigEndian.Uint64(b)
 		}
-		laenge = binary.BigEndian.Uint64(b)
-	}
-	if laenge > wsMaxLen {
-		return 0, nil, errors.New("Rahmen zu groß")
-	}
-	var maske [4]byte
-	if maskiert {
-		if _, err := io.ReadFull(c.leser, maske[:]); err != nil {
-			return 0, nil, err
+		if laenge > wsMaxLen {
+			return 0, nil, errors.New("Rahmen zu groß")
 		}
-	}
-	daten := make([]byte, laenge)
-	if laenge > 0 {
-		if _, err := io.ReadFull(c.leser, daten); err != nil {
-			return 0, nil, err
+		var maske [4]byte
+		if maskiert {
+			if _, err := io.ReadFull(c.leser, maske[:]); err != nil {
+				return 0, nil, err
+			}
 		}
-	}
-	if maskiert {
-		for i := range daten {
-			daten[i] ^= maske[i%4]
+		daten := make([]byte, laenge)
+		if laenge > 0 {
+			if _, err := io.ReadFull(c.leser, daten); err != nil {
+				return 0, nil, err
+			}
 		}
+		if maskiert {
+			for i := range daten {
+				daten[i] ^= maske[i%4]
+			}
+		}
+		// Steuerrahmen dürfen zwischen Fragmenten stehen. Sie werden sofort
+		// geliefert, ohne den angefangenen Text zu verwerfen.
+		if op&0x08 != 0 {
+			return op, daten, nil
+		}
+		if op == 0 {
+			// Fortsetzung einer geteilten Nachricht.
+			if c.fragOp == 0 {
+				return 0, nil, errors.New("Fortsetzung ohne Anfang")
+			}
+			if len(c.fragDaten)+len(daten) > wsMaxLen {
+				c.fragOp = 0
+				c.fragDaten = nil
+				return 0, nil, errors.New("Nachricht zu groß")
+			}
+			c.fragDaten = append(c.fragDaten, daten...)
+			if !fin {
+				continue
+			}
+			ergebnis := c.fragDaten
+			ergebnisOp := c.fragOp
+			c.fragOp = 0
+			c.fragDaten = nil
+			return ergebnisOp, ergebnis, nil
+		}
+		if !fin {
+			c.fragOp = op
+			c.fragDaten = append(c.fragDaten[:0], daten...)
+			continue
+		}
+		return op, daten, nil
 	}
-	return op, daten, nil
 }
 
 // schreiben schickt einen unmaskierten Rahmen (Server → Browser).

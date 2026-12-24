@@ -1,4 +1,4 @@
-> **Cabo (10.12.2026):** Die alte Online-Fassung und ihre Go-Regeln wurden entfernt. Die lokale Fassung liegt unter `/spiele/kartenspiele/cabo/cabo.html`; der Connector bietet Cabo nicht mehr an.
+> **Stand 23.12.2026:** Registerbestand, Vertrag und Spielanbindung sind nach Etappe 3 aktualisiert; die aktuellen Zahlen und Änderungen stehen in Abschnitt 11.
 
 # Connector 2.0
 
@@ -25,10 +25,13 @@ Connector-Raum (server.go): Identität, Raum, Chat, Anwesenheit, Token
         +—— Übertragung: Profil „runde“ = HTTP, Profil „echtzeit“ = /api/echtzeit
 ```
 
-- **Eine Quelle für Spieldaten:** `spiele/multiplayer-register.js` (63 Spiele).
-  Kennung, Name, Seite, API, `min`, `max`, `profil`, `eintritt`, `art`, optional
-  `fensterApi` und `einstellungen`. Der Go-Teil liest sie über
-  `spielvertrag.go`; die Seite liest sie über `/api/vertrag`. Kein Teil des
+- **Eine Quelle für Spieldaten:** `spiele/multiplayer-register.js` (84 Spiele
+  in 4 Kategorien: 15 Würfel-, 18 Karten-, 32 Brettspiele und 19 weitere
+  Multiplayer-Spiele). Kennung, Name, Seite, API, `min`, `max`, `profil`,
+  `eintritt`, `art`, optional `fensterApi`, `einstellungen` und `felder`. Der
+  Go-Teil liest sie über die gemeinsame Einlesegrundlage
+  (`spielregister_lesen.go`, `spielregister.go`) und `spielvertrag.go`; die
+  Seite liest sie über `/api/vertrag` bzw. `/api/spiele`. Kein Teil des
   Connectors führt eine eigene Spieleliste.
 - **Eine Identität, ein Raum:** Kennung, Token, Gerät, Chat, Anwesenheit gelten
   für alle Spiele und beide Profile. Der private Raum einer Einladung ist ein
@@ -47,7 +50,7 @@ Connector-Raum (server.go): Identität, Raum, Chat, Anwesenheit, Token
   "id": "cabo", "name": "Cabo", "pfad": "/spiele/…/cabo.html", "api": "cabo",
   "art": "tisch", "profil": "runde", "eintritt": "standard",
   "min": 2, "max": 4, "einstellungen": {"…": "…"},
-  "aktionen": ["create", "join", "ready", "start"]
+  "aktionen": ["create", "join", "start"]
 }
 ```
 
@@ -56,10 +59,10 @@ Connector-Raum (server.go): Identität, Raum, Chat, Anwesenheit, Token
 | `id`, `name`, `pfad` | Kennung in der Adresse, Anzeigename, Spielseite |
 | `api` | Endpunkt ohne `/api/`; der Connector hängt ihn davor |
 | `profil` | `runde` (HTTP) oder `echtzeit` (Kanal) |
-| `eintritt` | `standard` (create/join/ready/start), `einladung` (invite/accept im Spiel), `gemeinsam` (nur beitreten) |
+| `eintritt` | `standard` (create/join/start), `einladung` (invite/accept im Spiel), `gemeinsam` (nur beitreten) |
 | `min`, `max` | erforderliche und höchste Spielerzahl – zentrale Quelle für Einladung und Start |
 | `einstellungen` | vom Spiel hinterlegte Startwerte (z. B. Rundenzahl, Variante); der Connector erfindet keine |
-| `fensterApi` | Name der Fensterschnittstelle (`window.GeckoVolley`); ersetzt den Eintrag in der alten Namensliste |
+| `fensterApi` | Name der Fensterschnittstelle (`window.GeckoVolley`); wird vor der verbliebenen Legacy-Namensliste in `connector.html` ausgewertet |
 | `aktionen` | was der Connector selbst aufruft – abgeleitet aus `eintritt` |
 
 Die **Fensterschnittstelle** eines Spiels bleibt wie in Schnittstelle 2.0:
@@ -80,10 +83,12 @@ Connector-Seite angeschlossen werden kann.
    die Spielseite.
 4. Sobald **alle reservierten Plätze** ihre Seite gemeldet haben
    (`POST /api/partie … action=seite`) und `min` erreicht ist, ruft der Server
-   die Spiel-API auf: `create` (Host), dann `join` für **alle** (wiederholbar,
-   falls die Seite den Tisch schon selbst eröffnet hat), dann `ready` für alle,
-   dann `start` – von jedem Platz aus, bis das Spiel einen annimmt (bei
-   Echtzeitspielen eröffnet die Seite den Tisch, ihr Host ist der richtige).
+   die Eintrittsschritte aus dem Vertrag auf (`Eintrittsschritte`): `create`
+   (Host), dann `join` für **alle** (wiederholbar, falls die Seite den Tisch
+   schon selbst eröffnet hat), dann `start` – von jedem Platz aus, bis das
+   Spiel einen annimmt (bei Echtzeitspielen eröffnet die Seite den Tisch, ihr
+   Host ist der richtige). Einladungsspiele laufen über `invite`/`accept`,
+   die gemeinsame Fläche (`malen`) nur über `join`.
 5. „Läuft“ gilt erst, wenn das Spiel den Start annimmt. Sonst bleibt der Plan
    offen und `fehler` nennt den Grund des Spiels („zu wenige Spieler“ …).
 
@@ -100,10 +105,14 @@ in die laufende Partie (`GET /api/partie` ohne Raum).
 | Aktionen | `POST /api/<spiel>?action=…` | Eingaben über den Kanal (`{t:"i",s,x,j}`), Bestätigung je Sequenz |
 | Wiederverbindung | Neuladen, `autoWiederAufnehmen` | Kanal neu verbinden, erster Schnappschuss sofort |
 | Wer rechnet | das Spiel (Server) | Simulation im Spiel, Kanal transportiert nur |
-| Spiele heute | 54 | 9 (pong, geckovolley, geckoreborn, tron, bomberman, bubble, snake, schlangen, doodlejump) |
+| Spiele heute | 73 | 11 (doodlejump, bejeweled, schlangen, pong, geckovolley, geckoreborn, geckorunner, tron, bomberman, bubble, snake) |
 
 Beide Profile benutzen dieselbe Anmeldung, Identität, Raumverwaltung, Einladung
 und Wiederaufnahme. Der Unterschied liegt ausschließlich in der Übertragung.
+Stand 23.12.2026 tragen 11 Spiele das Registerprofil `echtzeit`; der gemeinsame
+Kanal `/api/echtzeit` ist derzeit nur für Gecko Volley angeschlossen. Die
+übrigen zehn Echtzeitprofile sind noch nicht an diesen Kanal angebunden
+(siehe Abschnitt 9 Punkt 5).
 
 ## 5. Spielbrücke (Client)
 
@@ -142,26 +151,33 @@ noch Einladung noch Übertragung selbst.
 
 1. Seite bauen, die lokal allein läuft (Offline bleibt Pflicht) und im Fenster
    `window.<Name>` mit `start`, `bereit`, `zustand`, `aktion` anbietet.
-2. Spiel-API mit `create`, `join`, `ready`, `start` und den eigenen Aktionen
-   (Go: `spielApi`-Eintrag).
+2. Spiel-API mit `create`, `join`, `start` und den eigenen Aktionen; eigene
+   Einladungsspiele behalten `invite`/`accept`, die gemeinsame Fläche nur
+   `join`. Der Connector hält keine eigene `spielApi`-Liste; API-Name und Rolle
+   kommen aus dem Register.
 3. Registereintrag in `spiele/multiplayer-register.js`: `id`, `name`, `kat`,
    `pfad`, `api`, `min`, `max`, `profil`, `eintritt`, `art`, `text`, bei Bedarf
-   `fensterApi` und `einstellungen`.
+   `fensterApi`, `einstellungen` und `felder`.
 4. `go test ./...` – `spielvertrag_test.go` prüft Vollständigkeit, Profil,
-   Eintritt und die Übereinstimmung mit `spielApi`.
+   Eintritt und den Vertrag aus dem Register.
 5. Zwei Clients: Einladung → Annahme → Auto-Start → Aktion → Zustand →
    Neuladen (Wiederaufnahme).
 
-## 7. Migrationsstand aller 63 Spiele
+## 7. Migrationsstand (historische Messung vom 08.12.2026)
+
+Die folgende Tabelle ist die Aufnahme vom 08.12.2026 (damals 63 Register-Spiele,
+62 Tabellenzeilen). Sie beschreibt den damaligen Eintrittslauf, nicht den
+heutigen Bestand; die 22 Spiele, die in der Tabelle fehlen, und die aktuellen
+Registerzahlen stehen in Abschnitt 11.
 
 Gemessen am 08.12.2026 gegen einen laufenden Connector: je Spiel ein eigener
-privater Raum, zwei Spieler, dann `create`/`join`/`ready`/`start` und
-Zustandsabruf. „trägt“ heißt: der einheitliche Eintritt funktioniert mit der
-echten Spiel-API. Die Spalte „create/join/start“ nennt die Statuscodes des
-Eintrittslaufs; ein `400` heißt, dass die Spiel-API diese Aktion nicht kennt
-(eigene Einladung `invite/accept`), nicht dass der Eintritt trägt. Nach dem
-Register stehen 45 Spiele auf `standard`, 17 auf `einladung`, 1 auf
-`gemeinsam` (malen).
+privater Raum, zwei Spieler, dann `create`/`join`/`start` und Zustandsabruf.
+„trägt“ heißt: der einheitliche Eintritt funktioniert mit der echten Spiel-API.
+Die Spalte „create/join/start“ nennt die Statuscodes des Eintrittslaufs; ein
+`400` heißt, dass die Spiel-API diese Aktion nicht kennt (eigene Einladung
+`invite/accept`), nicht dass der Eintritt trägt. Damaliger Registerstand: 45
+Spiele auf `standard`, 17 auf `einladung`, 1 auf `gemeinsam` (malen); heute
+gilt 67/16/1 (siehe Abschnitt 11).
 
 Nachtrag 8.12.2026: Die acht Würfelspiele, Doodle Jump und Risiko haben eine
 Statuszeile im Connector (Titel, Am-Zug/Phase, Ergebnis; im leeren Raum
@@ -236,31 +252,34 @@ selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 | `wortsuche` | tisch | runde | 2–6 | 200/200/200 | trägt |
 | `malen` | gemeinsam | runde | 2–8 | 400/400/400 | kein Start (Malbrett) |
 
-### Was am Eintritt noch fehlt
+### Eintrittsstand und offene Sonderfälle (Stand 23.12.2026)
 
-- **17 Spiele mit eigener Einladung** (`art: einladung`): tictactoe,
-  viergewinnt, dame, paare, kaesekaestche, sim, kalaha, streichholzspiel,
-  muehle, reversi, hold, mastermind, memory, schach, go, backgammon, tetris.
-  Ihre API kennt `invite/accept/decline` statt `create/join/ready/start`; ein
-  `create` quittiert sie mit 400. Neun von ihnen (tictactoe, viergewinnt,
-  dame, muehle, reversi, mastermind, memory, go, backgammon) laufen trotzdem
-  über `TGBruecke` und sind mit zwei Clients geprüft. Die übrigen acht
-  (paare, kaesekaestche, sim, kalaha, streichholzspiel, hold, tetris, schach)
-  sind Sonderwege bzw. alte Brücke; für einen einheitlichen Eintritt bekommen
-  sie einen Adapter (invite → create, accept → join) oder die vier
-  Standardaktionen.
-- **`halma`**: create verlangt eine Variante/Spielerzahl („Für Klassisches
-  Halma sind 2, 4 Spieler erlaubt“). Einstellungen im Register hinterlegen.
-- **`shipcrew`**: create verlangt `runden` (1, 3, 5 oder 10).
+Das Register führt 67 Spiele mit `eintritt: standard`, 16 mit `eintritt: einladung` und 1 mit `eintritt: gemeinsam` (`malen`). Die 16
+Einladungsspiele laufen über `Eintrittsschritte` (`invite`/`accept`), die
+gemeinsame Fläche nur über `join`. `art: einladung` tragen 17 Spiele; `paare`
+ist davon bewusst ein Tischspiel mit Eintritt `standard` (`art: einladung`,
+Felder `kind`/`pairs`, Standard `numbers`/8). Seine frühere Sonderbehandlung
+im Startrumpf ist entfernt; `EinstellungenNormalisieren` nimmt die alten
+Schreibweisen `art`/`paare` weiter an und bildet sie auf `kind`/`pairs` ab.
+
+- **`halma`**: Die Standardwerte kommen aus dem Register (`angebotStandard`);
+  Klassisches Halma erlaubt 2 oder 4 Spieler, Sternhalma 2, 3, 4 oder 6.
+- **`shipcrew`**: Standard sind 3 Runden (`runden: 3` im Register); ausdrücklich
+  gewählte Werte 1, 3, 5 und 10 bleiben möglich.
 - **`risiko`**: eigener Raumablauf (`modus`, `pause`); der Gastgeber startet
   direkt – braucht einen Adapter.
-- **`uno`**: startet direkt, sobald der Gastgeber es auslöst.
+- **`uno`**: startet direkt, sobald der Gastgeber es auslöst; die Aktionsnamen
+  werden über den Laufzeit-Dispatch (`dynamisch`) aus `detail.aktion` gelesen.
 - **`arschloch`**: min 3 – der Eintritt trägt, sobald drei Spieler eingeladen
   sind (Probe mit zwei Spielern ergibt zu Recht 409).
 - **`malen`**: gemeinsames Brett ohne Start (Profil `runde`, Eintritt
   `gemeinsam`).
+- **Bewusste Sonderfälle bleiben:** `onlineStartbar` (8 Spiele), der
+  Laufzeit-Dispatch der Brücke und Kompatibilitätsaliase wie
+  `SPIEL_ID_ALIASE` (`pick`/`pig`), `partieKuerzel` und die alten
+  Paare-Schreibweisen werden nicht entfernt.
 
-## 8. Getestet und nur untersucht
+## 8. Getestet und nur untersucht (Stand 08.12.2026)
 
 **Mit mehreren Clients durchgespielt (echte Browser, echter Server):**
 
@@ -306,15 +325,16 @@ selbst an (Zwei-Client-Läufe, siehe Abschnitt 10).
 | Uno, Poker, Schwimmen, Skyjo (leerer Raum) | runde | keine Partie: eigener Hinweis + „Tisch eröffnen“ → Lobby mit einem Platz und Lobby-Knopf (Skyjo über 404) | je 6 Prüfungen grün |
 
 **Nur gemessen (ein Eintrittslauf je Spiel, keine Partie gespielt):** 24 der
-62 Spiele – Statuscodes und Zustand, kein Spielzug. Für diese 24 fehlt ein
-ausreichender Zwei-Client-Test; 38 Spiele haben einen, davon 4 bis zum
-Spielende. Kein Spiel ist offline.
+damals 62 Tabellen-Spiele – Statuscodes und Zustand, kein Spielzug. Für diese
+24 fehlt ein ausreichender Zwei-Client-Test; 38 Spiele hatten einen, davon 4
+bis zum Spielende. Kein Spiel ist offline. Neuere Prüfungen ab 10.12.2026
+stehen in `PRUEFUEBERSICHT.md`.
 
 **Nur statisch geprüft:** die Fensterschnittstellen der Spiele, die noch keine
 `TGBruecke`-Anmeldung haben (ihre Seiten und ihre Go-APIs wurden gelesen, nicht
 im Browser gespielt).
 
-## 9. Offene Punkte
+## 9. Offene Punkte (Stand 08.12.2026; aktuelle Einordnung in Abschnitt 11)
 
 1. Eintrittsadapter für die 17 Einladungsspiele (invite/accept → standard).
 2. `halma`, `shipcrew`, `risiko`, `uno` mit hinterlegten Startwerten bzw.
@@ -391,3 +411,89 @@ Brücke beim Anhängen je Dokument einmal `start` und startet ihren eigenen
 Takt. Geprüft mit zwei Clients: Würfeln kommt beim Server an, beide Seiten
 zeigen denselben Wurf, Zugwechsel und zweiter Wurf laufen (11 Prüfungen),
 die 14 Brettspiele bleiben grün.
+
+## 11. Etappe 3: aktueller Register- und Vertragsstand (23.12.2026)
+
+### Registerbestand
+
+- `spiele/multiplayer-register.js` enthält **84 Spiele in 4 Kategorien**:
+  15 Würfelspiele, 18 Kartenspiele, 32 Brettspiele und 19 weitere
+  Multiplayer-Spiele.
+- **Profile:** 73 Spiele sind rundenbasiert (`runde`), 11 laufen in Echtzeit
+  (`echtzeit`: doodlejump, bejeweled, schlangen, pong, geckovolley,
+  geckoreborn, geckorunner, tron, bomberman, bubble, snake).
+- **Eintrittsarten:** 67 Spiele stehen auf `standard`, 16 auf `einladung`, 1
+  auf `gemeinsam` (`malen`). Davon unabhängig ist `art`: 66 `tisch`, 17
+  `einladung`, 1 `gemeinsam`; `paare` hat `eintritt: standard` und
+  `art: einladung`.
+- **Acht Würfelspiele mit `api: "wuerfel"`:** der-turm, eins-bis-sechzehn,
+  fenster, rentmeister, streichhoelzer, teure-sieben, unter-oder-ueber und
+  wuerfelpoker.
+
+### Gemeinsame Register- und Vertragsfunktionen aus Etappe 1
+
+- `spielregister_lesen.go`: gemeinsame Einlesegrundlage mit `registerObjekt`,
+  `registerParsen`, `registerAusObjekt`, `registerEinlesen` und
+  `registerPruefen`; `/api/spiele` und `/api/vertrag` prüfen dasselbe Register.
+- `spielregister.go`: `registerAktuell` liefert die geprüfte Registerinstanz für
+  `/api/spiele` und die Vertragsbildung.
+- `spielvertrag.go`: `vertraege`, `registerAusText`, `vertraegeAusRegister`,
+  `vertragFuer`, `spielerzahl`, `eintrittsRumpf`, `apiFuer`, `nameFuer`,
+  `istTisch`, `istGemeinsam`, `Eintrittsschritte`,
+  `EinstellungenNormalisieren`, `EinstellungenZusammenfassung` und
+  `EinstellungenRumpf` bilden die gemeinsame Vertrags- und Einstellungsschicht.
+
+### Registerbasierte Metadaten in den Go-Dateien
+
+- `brettsync.go`: `syncSpielRegeln(art)` holt Name, Mindest- und
+  Höchstspielerzahl über `vertragFuer`; die früheren lokalen `syncArt`- und
+  `syncArten`-Metadaten sind entfernt. Die Beschränkung auf die beiden
+  unterstützten Arten (`labyrinth`, `menschaerger`) bleibt lokal.
+- `wuerfel.go`: `wuerfelKatalog()` leitet die acht Kennungen in
+  Registerreihenfolge aus `vertraege()` ab und nimmt alle Einträge mit
+  `v.API == "wuerfel"`; die Namen stehen in den JS-Regelmodulen.
+- `angebot.go`: `angebotStandard(spiel, schluessel)` liest den Standard zuerst
+  aus dem Feld und sonst aus den Optionen des Vertrags; `spielName` nutzt
+  `nameFuer`. Damit kommen die bisherigen Standardwerte aus dem Register:
+  Halma (`klassisch`/2), Minensucher (`gemeinsam`/`anfaenger`), 15-Puzzle
+  (`vier`), Paare (`numbers`/8) und Ship Captain Crew (`runden`: 3).
+- `leave.go`: `mitID` setzt für die acht abweichenden Anzeigenamen stabile
+  Register-IDs (`wuerfel`, `paare`, `streichholzspiel`, `hold`, `maumau`,
+  `schwimmen`, `einsxeins`, `siebzehn`); `partieKuerzel` bleibt für die
+  Anzeigenamen, `partieKennung` löst übrige Namen über `vertraege()` auf. Die
+  Sammelpartie `Würfelspiel` (`id="wuerfel"`) passt über
+  `apiFuer(ziel)=="wuerfel"` zu allen acht Würfelspielen.
+- `lobby.go`: `lobbySpiele` enthält weiterhin genau die **41 bisherigen
+  Lobby-Spiele in ihrer bisherigen Auswahl und Reihenfolge**; `lobbySpielEintrag`
+  verbindet Raumfeld, `aktiv`-Regel und optionalen `altName`. `lobbySpielName()`
+  nimmt die Namen aus dem Register (`nameFuer`), behält die historischen
+  Schreibweisen `TicTacToe` (`tictactoe`), `Streichholzspiel`
+  (`streichholzspiel`) und `Skyjo` (`skyjo`) und die Sonderstatus `runde`
+  (`chicago`, `shipcrew`) sowie `spiel` (`sechsundsechzig`). **43
+  Register-Spiele** sind weiterhin nicht Teil dieser Lobby-Ausgabe.
+
+### Weitere Etappe-3-Änderungen an API und Spielanbindung
+
+- **`spielvertrag.go` (Paare):** Die redundante Paare-Sonderbehandlung in
+  `EinstellungenRumpf` ist entfernt; der Startrumpf besteht nur noch aus
+  `eintrittsRumpf` und den normalisierten gewählten Feldern. Die
+  Kompatibilitätsaliase in `EinstellungenNormalisieren` (`art` → `kind`,
+  `paare` → `pairs`) bleiben für ältere Aufrufer erhalten; `art` und `paare`
+  erscheinen nicht mehr im erzeugten Rumpf.
+- **`shipcrew`:** Standard sind **3 Runden** (`einstellungen.runden: 3` im
+  Register; `felder` bietet 1, 3, 5 und 10 mit Standard 3). `angebotStandard`
+  liefert ohne Angabe 3; ausdrücklich gewählte Werte 1, 3, 5 und 10 werden
+  weiter durchgereicht.
+- **`connector.html`:** Aus `SPIEL_API_NAMEN` wurden **40 doppelte API-Namen**
+  aus dem Register entfernt; **22 Legacy-/Singleplayer-Namen** bleiben erhalten
+  (SuperPimmelchen, VoigtZone, GoldMiner, Solitaer, PacMan, Pong, Malen,
+  Arkanoid, ShipCaptainCrew, SteineSolitaer, BubbleShooter, FlappyBird, Snake,
+  SpaceInvaders, Tetris, Tron, Flipper, Bomberman, LabyrinthPlus, TowerBloxx,
+  Durst, Rotlicht). `baueSpiele` übernimmt `fensterApi`; `apiImRahmen` nutzt
+  zuerst `SUPPORTED_GAMES`/`fensterApi` und fällt auf `TGBruecke.vertrag`
+  zurück.
+- **Bewusste Sonderfälle bleiben:** `onlineStartbar` mit seinen acht Einträgen
+  (`maumau`, `arschloch`, `poker`, `schwimmen`, `sechsundsechzig`, `siebzehn`,
+  `uno`, `cabo`), der Laufzeit-Dispatch der Brücke (`dynamisch`, u. a. für
+  `uno:aktion`), `SPIEL_ABFRAGEN`, `gameStateFor` und `SPIEL_ID_ALIASE`
+  (`pick` ↔ `pig`) werden nicht entfernt.

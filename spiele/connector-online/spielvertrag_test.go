@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 // Der Vertrag muss für jedes registrierte Spiel vollständig und widerspruchsfrei
 // sein – sonst kann Einladung oder Spielstart nicht generisch arbeiten.
@@ -178,4 +181,43 @@ func mussVertraege(t *testing.T) []Spielvertrag {
 		t.Fatalf("Spielverträge nicht lesbar: %v", err)
 	}
 	return liste
+}
+
+// Paare finden bleibt trotz art=einladung ein Tischspiel mit Einstieg
+// standard. Der Startrumpf kommt aus dem Vertrag; alte Schreibweisen art/paare
+// werden weiter normalisiert, ohne dass es dafür einen eigenen Sonderblock im
+// Rumpf braucht.
+func TestPaareVertragUndStartrumpf(t *testing.T) {
+	v := vertragMit(t, "paare")
+	if v.Art != "einladung" || v.Eintritt != "standard" ||
+		!reflect.DeepEqual(v.Aktionen, []string{"create", "join", "start"}) {
+		t.Fatalf("paare-Vertrag weicht ab: %+v", v)
+	}
+	if len(v.Felder) != 2 || v.Felder[0].Schluessel != "kind" || v.Felder[1].Schluessel != "pairs" {
+		t.Fatalf("paare-Felder weichen ab: %+v", v.Felder)
+	}
+
+	gewaehlt, fehler := EinstellungenNormalisieren("paare", map[string]any{"art": "letters", "paare": 12})
+	if fehler != "" {
+		t.Fatalf("alte Paare-Schreibweise abgelehnt: %s", fehler)
+	}
+	if !reflect.DeepEqual(gewaehlt, map[string]any{"kind": "letters", "pairs": 12}) {
+		t.Fatalf("alte Paare-Schreibweise falsch normalisiert: %v", gewaehlt)
+	}
+
+	rumpf := EinstellungenRumpf("paare", "abc", map[string]any{"kind": "letters", "pairs": 12})
+	if rumpf["id"] != "abc" || rumpf["kind"] != "letters" || !feldWertGleich(rumpf["pairs"], 12) {
+		t.Fatalf("Paare-Startrumpf weicht ab: %v", rumpf)
+	}
+	if _, da := rumpf["art"]; da {
+		t.Fatalf("Paare-Startrumpf enthält altes Feld art: %v", rumpf)
+	}
+	if _, da := rumpf["paare"]; da {
+		t.Fatalf("Paare-Startrumpf enthält altes Feld paare: %v", rumpf)
+	}
+
+	standard := EinstellungenRumpf("paare", "abc", nil)
+	if !feldWertGleich(standard["kind"], "numbers") || !feldWertGleich(standard["pairs"], 8) {
+		t.Fatalf("Paare-Standardrumpf weicht ab: %v", standard)
+	}
 }

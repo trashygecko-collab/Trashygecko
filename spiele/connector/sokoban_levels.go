@@ -1,6 +1,6 @@
 package main
 
-// Sokoban-Level: dieselben 100 Karten wie in spiele/sokoban/level.js.
+// Sokoban-Level: dieselben 100 Karten wie in spiele/puzzlespiele/sokoban/level.js.
 // Start2 ist der Startplatz des zweiten Spielers: ein freies Feld ohne Ziel,
 // das weder auf dem Loesungsweg der Einzelspieler-Figur noch auf einem
 // Kistenweg liegt. Damit bleibt jedes Level auch zu zweit loesbar, wenn

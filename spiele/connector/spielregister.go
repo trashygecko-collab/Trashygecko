@@ -7,15 +7,21 @@ package main
 // Es bleibt also bei einer einzigen Liste; der Server ist nur eine zweite Tür
 // dahinter. Fehlt die Datei wirklich, antwortet er mit 404 und die Seite zeigt
 // den Grund an, statt eine leere Auswahl zu lassen.
+//
+// Die Datei wird genau einmal eingelesen und geprüft (registerAktuell);
+// /api/spiele, /api/vertrag und die Online-Sperre nutzen dieselbe Instanz.
 
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 )
 
 // registerDatei sucht /spiele/multiplayer-register.js neben der Seite.
@@ -35,75 +41,121 @@ func registerDatei() (string, error) {
 			return k, nil
 		}
 	}
-	return "", errors.New("Spieleliste nicht gefunden")
+	return "", errRegisterNichtGefunden
 }
 
-// spielRegister liefert { kategorien, spiele } als JSON.
-func spielRegister(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
+// registerDaten ist die eine eingelesene und geprüfte Registrierung. Aus ihr
+// bedienen sich /api/spiele (Objekt), /api/vertrag (Vertraege) und die
+// Online-Sperre (Inhalt).
+type registerDaten struct {
+	Pfad      string
+	Inhalt    Register
+	Objekt    string
+	Vertraege []Spielvertrag
+}
+
+var (
+	registerMu      sync.Mutex
+	registerCache   *registerDaten
+	registerQuelle  string
+	registerStand   time.Time
+	registerGroesse int64
+)
+
+// registerAktuell liefert die eine geprüfte Registrierung. Sie wird nur neu
+// gelesen, wenn sich Pfad, Änderungszeit oder Größe der Datei geändert haben.
+func registerAktuell() (*registerDaten, error) {
 	pfad, err := registerDatei()
 	if err != nil {
-		http.Error(w, `{"fehler":"Spieleliste nicht gefunden"}`, http.StatusNotFound)
-		return
+		return nil, err
+	}
+	info, err := os.Stat(pfad)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", errRegisterNichtLesbar, err)
+	}
+	registerMu.Lock()
+	defer registerMu.Unlock()
+	if registerCache != nil && pfad == registerQuelle &&
+		info.ModTime().Equal(registerStand) && info.Size() == registerGroesse {
+		return registerCache, nil
 	}
 	roh, err := os.ReadFile(pfad)
 	if err != nil {
-		http.Error(w, `{"fehler":"Spieleliste nicht lesbar"}`, http.StatusInternalServerError)
-		return
+		return nil, fmt.Errorf("%w: %v", errRegisterNichtLesbar, err)
 	}
-	text := string(roh)
-	i := strings.Index(text, "window.TGMultiplayer")
-	if i < 0 {
-		http.Error(w, `{"fehler":"Spieleliste hat ein unerwartetes Format"}`, http.StatusInternalServerError)
-		return
+	objekt, err := registerObjekt(string(roh))
+	if err != nil {
+		return nil, err
 	}
-	rest := text[i:]
-	j := strings.Index(rest, "=")
-	k := strings.LastIndex(rest, "};")
-	if j < 0 || k < j {
-		http.Error(w, `{"fehler":"Spieleliste hat ein unerwartetes Format"}`, http.StatusInternalServerError)
-		return
+	inhalt, err := registerAusObjekt(objekt)
+	if err != nil {
+		return nil, err
 	}
-	objekt := strings.TrimSpace(rest[j+1 : k+1])
-	if !json.Valid([]byte(objekt)) {
-		http.Error(w, `{"fehler":"Spieleliste ist kein gültiges JSON"}`, http.StatusInternalServerError)
+	if err := registerPruefen(inhalt); err != nil {
+		return nil, fmt.Errorf("%w: %v", errRegisterUngueltig, err)
+	}
+	daten := &registerDaten{
+		Pfad:      pfad,
+		Inhalt:    inhalt,
+		Objekt:    objekt,
+		Vertraege: vertraegeAusRegister(inhalt),
+	}
+	registerCache = daten
+	registerQuelle = pfad
+	registerStand = info.ModTime()
+	registerGroesse = info.Size()
+	return daten, nil
+}
+
+// spieleFehler antwortet mit {"fehler": text} als Fehlerkörper.
+func spieleFehler(w http.ResponseWriter, status int, text string) {
+	b, _ := json.Marshal(map[string]string{"fehler": text})
+	http.Error(w, string(b), status)
+}
+
+// spielRegister liefert { kategorien, spiele } als JSON aus der einen
+// geprüften Registerinstanz. Ausgegeben wird das unveränderte JSON-Objekt der
+// Registerdatei.
+func spielRegister(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	daten, err := registerAktuell()
+	if err != nil {
+		switch {
+		case errors.Is(err, errRegisterNichtGefunden):
+			spieleFehler(w, http.StatusNotFound, "Spieleliste nicht gefunden")
+		case errors.Is(err, errRegisterNichtLesbar):
+			spieleFehler(w, http.StatusInternalServerError, "Spieleliste nicht lesbar")
+		case errors.Is(err, errKeinRegister):
+			spieleFehler(w, http.StatusInternalServerError, "Spieleliste hat ein unerwartetes Format")
+		case errors.Is(err, errRegisterJSON):
+			spieleFehler(w, http.StatusInternalServerError, "Spieleliste ist kein gültiges JSON")
+		case errors.Is(err, errRegisterUngueltig):
+			spieleFehler(w, http.StatusInternalServerError, err.Error())
+		default:
+			spieleFehler(w, http.StatusInternalServerError, "Spieleliste nicht lesbar")
+		}
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	if _, err := io.WriteString(w, objekt); err != nil {
+	if _, err := io.WriteString(w, daten.Objekt); err != nil {
 		return
 	}
 }
 
-// registerKennzeichen nennt zu einem Spiel nur die Felder, die der Server für die
-// Online-Sperre braucht.
-type registerKennzeichen struct {
-	ID     string `json:"id"`
-	API    string `json:"api"`
-	Online *bool  `json:"online"`
-	Min    int    `json:"min"`
+// spielOhneOnlineAus liest das Kennzeichen aus dem Registertext (über die
+// gemeinsame Einlesegrundlage). Der zweite Rückgabewert sagt, ob das Spiel
+// überhaupt gefunden wurde. Fehlt "online", gilt das Spiel wie bisher als
+// onlinefähig.
+func spielOhneOnlineAus(text, name string) (bool, bool) {
+	reg, err := registerParsen(text)
+	if err != nil {
+		return false, false
+	}
+	return spielOhneOnlineIn(reg, name)
 }
 
-// spielOhneOnlineAus liest das Kennzeichen aus dem Registertext. Der zweite
-// Rückgabewert sagt, ob das Spiel überhaupt gefunden wurde. Fehlt "online",
-// gilt das Spiel wie bisher als onlinefähig.
-func spielOhneOnlineAus(text, name string) (bool, bool) {
-	i := strings.Index(text, "window.TGMultiplayer")
-	if i < 0 {
-		return false, false
-	}
-	rest := text[i:]
-	j := strings.Index(rest, "=")
-	k := strings.LastIndex(rest, "};")
-	if j < 0 || k < j {
-		return false, false
-	}
-	var reg struct {
-		Spiele []registerKennzeichen `json:"spiele"`
-	}
-	if err := json.Unmarshal([]byte(strings.TrimSpace(rest[j+1:k+1])), &reg); err != nil {
-		return false, false
-	}
+// spielOhneOnlineIn prüft das Kennzeichen in einer bereits gelesenen Liste.
+func spielOhneOnlineIn(reg Register, name string) (bool, bool) {
 	for _, s := range reg.Spiele {
 		if s.ID != name && s.API != name {
 			continue
@@ -113,22 +165,19 @@ func spielOhneOnlineAus(text, name string) (bool, bool) {
 	return false, false
 }
 
-// spielOhneOnline beantwortet dieselbe Frage anhand der Spieleliste auf der
-// Platte. Wird bei create/join mitgeschickt: Eine ausgeblendete Schaltfläche
-// allein wäre keine Sperre, ein direkter Aufruf muss ebenso scheitern.
+// spielOhneOnline beantwortet dieselbe Frage anhand der einen geprüften
+// Registerinstanz. Wird bei create/join mitgeschickt: Eine ausgeblendete
+// Schaltfläche allein wäre keine Sperre, ein direkter Aufruf muss ebenso
+// scheitern.
 func spielOhneOnline(name string) bool {
 	if name == "" {
 		return false
 	}
-	pfad, err := registerDatei()
+	daten, err := registerAktuell()
 	if err != nil {
 		return false
 	}
-	roh, err := os.ReadFile(pfad)
-	if err != nil {
-		return false
-	}
-	ohne, _ := spielOhneOnlineAus(string(roh), name)
+	ohne, _ := spielOhneOnlineIn(daten.Inhalt, name)
 	return ohne
 }
 
@@ -145,22 +194,11 @@ func spielAusPfad(pfad string) string {
 }
 
 // spielMinAus liest die erforderliche Spielerzahl eines Spiels aus dem
-// Registertext. 0 bedeutet: kein Eintrag gefunden.
+// Registertext (über die gemeinsame Einlesegrundlage). 0 bedeutet: kein
+// Eintrag gefunden.
 func spielMinAus(text, name string) int {
-	i := strings.Index(text, "window.TGMultiplayer")
-	if i < 0 {
-		return 0
-	}
-	rest := text[i:]
-	j := strings.Index(rest, "=")
-	k := strings.LastIndex(rest, "};")
-	if j < 0 || k < j {
-		return 0
-	}
-	var reg struct {
-		Spiele []registerKennzeichen `json:"spiele"`
-	}
-	if err := json.Unmarshal([]byte(strings.TrimSpace(rest[j+1:k+1])), &reg); err != nil {
+	reg, err := registerParsen(text)
+	if err != nil {
 		return 0
 	}
 	for _, s := range reg.Spiele {

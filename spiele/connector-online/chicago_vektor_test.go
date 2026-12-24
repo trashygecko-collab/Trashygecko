@@ -1,7 +1,7 @@
 package main
 
 // Prüft die zwei Wertungsfälle, die der Server selbst rechnet, gegen den
-// gemeinsamen Prüfvektor (../brettspiele/chicago/chicago-vektor.json).
+// gemeinsamen Prüfvektor (../wuerfelspiele/chicago/chicago-vektor.json).
 // Die Regel steht in chicago-regeln.js; hier steht nur die Ausnahme.
 
 import (
@@ -27,7 +27,7 @@ type chVektorDatei struct {
 	Drehen  []chVektorDrehen `json:"drehen"`
 }
 
-const chVektorPfad = "../brettspiele/chicago/chicago-vektor.json"
+const chVektorPfad = "../wuerfelspiele/chicago/chicago-vektor.json"
 
 func TestChicagoVektorStimmt(t *testing.T) {
 	roh, err := os.ReadFile(chVektorPfad)

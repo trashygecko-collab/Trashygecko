@@ -9,7 +9,7 @@
 <title>Gänsespiel</title>
 <script src="../../stil.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
-<link rel="stylesheet" href="../../brettspiele/wuerfel.css">
+<link rel="stylesheet" href="../../wuerfel.css">
 <style>
 :root{
 /* Klassisches, warmes Spielbrett: Holztisch, Wiese, Pergamentfelder. */
@@ -132,7 +132,7 @@ html[data-stil="buben"] body{
 .wg-sp .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .wg-sp b{font-size:11px;white-space:nowrap;color:var(--wg-gold)}
 .wg-sp.dran{border-color:var(--wg-gold);background:var(--wg-btn-dran);box-shadow:0 0 0 1px color-mix(in srgb,var(--wg-gold) 45%,transparent),0 0 12px color-mix(in srgb,var(--wg-gold) 22%,transparent)}
-.dran-marke{display:none;font-size:9px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 5px;border-radius:999px;background:var(--wg-gold);color:var(--wg-haupt-text);white-space:nowrap}
+.dran-marke{display:none;font-size:12px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 5px;border-radius:999px;background:var(--wg-gold);color:var(--wg-haupt-text);white-space:nowrap}
 .wg-sp.dran .dran-marke{display:inline-block}
 .wg-fehler:empty{display:none}
 .wg-notiz{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -153,7 +153,7 @@ html[data-stil="buben"] body{
 .gaense-start-text{margin:0 auto;max-width:54ch;font-size:14px;line-height:1.5;color:var(--wg-muted)}
 .gaense-optionen{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;text-align:left}
 .gaense-feld{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--wg-feld) 58%,transparent);border:1px solid var(--wg-line)}
-.gaense-marke{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--wg-muted)}
+.gaense-marke{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--wg-muted)}
 .gaense-segmente{display:flex;flex-wrap:wrap;gap:6px}
 .gaense-seg{
   flex:1 1 0;min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--wg-line);
@@ -557,7 +557,7 @@ html[data-stil="normal"] .wg-btn.haupt:hover:not(:disabled){
 </div>
 
 <script src="../../sound.js"></script>
-<script src="../../brettspiele/wuerfel-common.js"></script>
+<script src="../../wuerfel-common.js"></script>
 <script>
 (() => {
 "use strict";

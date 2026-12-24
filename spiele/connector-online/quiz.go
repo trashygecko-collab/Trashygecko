@@ -5,7 +5,7 @@ package main
 
    Ein reines Scherzfragen-Quiz: keine Wissensfragen, nur Wortspiele,
    Denkfallen und absurde Situationen. Die Fragen stehen im Katalog
-   (quizfragen.go, spiele/quizshow/fragen.json) – im Spielcode steht keine
+   (quizfragen.go, spiele/quiz-und-partyspiele/quizshow/fragen.json) – im Spielcode steht keine
    einzige.
 
    Zwei Modi:

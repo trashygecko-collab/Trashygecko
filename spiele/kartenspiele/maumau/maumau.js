@@ -10,7 +10,8 @@
 
    Lokale Aktionen: ziehen, legen {index}, behalten, farbe {suit}, mau,
    erwischen, neu, regeln. Konfiguration: modus (bot|lokal), stufe, spielerzahl
-   (2–4), stil, namen; online zusätzlich online {id,name,marke}.
+   (2–4), variante (klassisch|ohne-sonder), stil, namen; online zusätzlich
+   online {id,name,marke}.
    ========================================================================== */
 (function () {
   "use strict";
@@ -33,6 +34,7 @@
   const STUFEN = ["leicht", "mittel", "schwer"];
   const STILE = ["normal", "maedchen", "buben"];
   const MODI = ["bot", "lokal"];
+  const VARIANTEN = ["klassisch", "ohne-sonder"];
   const FARBEN = {
     "♥": "HERZ", "♦": "KARO", "♠": "PIK", "♣": "KREUZ"
   };
@@ -45,6 +47,8 @@
   let modus = "bot";
   let stufe = "mittel";
   let spielerzahl = 2;
+  let variante = "klassisch";
+  let mauKlickLaeuft = false;
 
   let spiel = null;
   let pausiert = false;
@@ -87,6 +91,36 @@
   function kopie(karte) { return karte ? { suit: karte.suit, value: karte.value } : null; }
   function kopieHand(hand) { return (hand || []).map(kopie); }
   function farbeRot(suit) { return suit === "♥" || suit === "♦"; }
+  function varianteNormal(wert) {
+    return wert === "ohne-sonder" ? "ohne-sonder" : "klassisch";
+  }
+  function varianteText(wert) {
+    if (varianteNormal(wert) === "ohne-sonder") {
+      return "Ohne Sonderaktionen: Die 7 und die 2 sind normale Karten (kein Ziehen, kein Aussetzen). Die 8 setzt weiterhin aus, der Bube wünscht eine Farbe.";
+    }
+    return "Bisherige Regeln: Die 7 lässt den Nächsten zwei Karten ziehen und aussetzen, die 8 setzt aus, der Bube wünscht eine Farbe.";
+  }
+  function regelText(wert) {
+    if (varianteNormal(wert) === "ohne-sonder") {
+      return "Gleiche Farbe oder gleicher Wert ablegen. In dieser Variante sind die 7 und die 2 normale Karten: Eine 7 zieht keine Karten und setzt nicht aus, eine 2 zwingt niemanden zum Kartenziehen. Eine 8 setzt den Nächsten weiterhin aus, ein Bube wünscht eine neue Farbe.";
+    }
+    return "Gleiche Farbe oder gleicher Wert ablegen. Eine 7 lässt den Nächsten zwei Karten ziehen und aussetzen, eine 8 setzt den Nächsten aus, ein Bube wünscht eine neue Farbe.";
+  }
+  function aktualisiereRegeln(wert) {
+    const p = $("regelGrund");
+    if (p) p.textContent = regelText(wert);
+  }
+  // Zeigt oder verbirgt den MAU-Knopf. Beim Erscheinen holt er sich in den
+  // sichtbaren Bereich, damit er auch auf kleinen Bildschirmen erreichbar ist.
+  function mauKnopf(zeigen) {
+    const b = $("mauButton");
+    if (!b) return;
+    const warVersteckt = b.classList.contains("hidden");
+    b.classList.toggle("hidden", !zeigen);
+    if (zeigen && warVersteckt) {
+      try { b.scrollIntoView({ block: "nearest" }); } catch (e) { /* ok */ }
+    }
+  }
   function nameVonSeat(seat) {
     if (onlineSpiel && onlineSpiel.seats && onlineSpiel.seats[seat]) return onlineSpiel.seats[seat].name;
     if (spiel && spiel.players[seat]) return spiel.players[seat].name;
@@ -147,6 +181,8 @@
     if (pf) pf.classList.toggle("hidden", modus === "online");
     const of = $("onlineFeld");
     if (of) of.classList.toggle("hidden", modus !== "online");
+    const vf = $("varianteFeld");
+    if (vf) vf.classList.toggle("hidden", modus === "online");
     aktualisiereStart();
   }
   function setzeStufe(neu) {
@@ -163,6 +199,15 @@
     });
     aktualisiereStart();
   }
+  function setzeVariante(neu) {
+    variante = varianteNormal(neu);
+    document.querySelectorAll("#regelWahl button[data-variante]").forEach(b => {
+      b.setAttribute("aria-pressed", b.dataset.variante === variante ? "true" : "false");
+    });
+    const t = $("varianteText");
+    if (t) t.textContent = varianteText(variante);
+    aktualisiereRegeln(variante);
+  }
   function aktualisiereStart() {
     const t = $("stufeText");
     if (t) {
@@ -178,6 +223,8 @@
     if (pf) pf.classList.toggle("hidden", modus === "online");
     const of = $("onlineFeld");
     if (of) of.classList.toggle("hidden", modus !== "online");
+    const vf = $("varianteFeld");
+    if (vf) vf.classList.toggle("hidden", modus === "online");
     const n = $("spielerzahlText");
     if (n) n.textContent = modus === "online" ? "" : (modus === "bot"
       ? "Du gegen " + (spielerzahl - 1) + " Computer."
@@ -261,6 +308,7 @@
     spiel = {
       modus: cfg.modus,
       stufe: cfg.stufe,
+      variante: varianteNormal(cfg.variante),
       players: namen.map((name, i) => ({
         name: name,
         bot: cfg.modus === "bot" && i > 0,
@@ -289,7 +337,7 @@
       }
     }
     let erste = spiel.deck.pop();
-    while (erste && !MauMauRegeln.startkarteErlaubt(erste.value)) {
+    while (erste && !MauMauRegeln.startkarteErlaubt(erste.value, spiel.variante)) {
       spiel.deck.unshift(erste);
       erste = spiel.deck.pop();
     }
@@ -375,9 +423,9 @@
     if (karte.value !== "B") spiel.wished = "";
     const n = spiel.players.length;
 
-    if (MauMauRegeln.ueberspringt(karte.value)) {
+    if (MauMauRegeln.ueberspringt(karte.value, spiel.variante)) {
       const opfer = spiel.players[(spiel.current + 1) % n];
-      const zieht = MauMauRegeln.ziehtKarten(karte.value);
+      const zieht = MauMauRegeln.ziehtKarten(karte.value, spiel.variante);
       for (let i = 0; i < zieht; i++) {
         const k = karteZiehen();
         if (k) opfer.hand.push(k);
@@ -534,6 +582,7 @@
       modus: spiel.modus,
       stufe: spiel.stufe,
       spielerzahl: spiel.players.length,
+      variante: spiel.variante,
       namen: spiel.players.map(p => p.name)
     };
     starteLokal(cfg);
@@ -571,15 +620,16 @@
     const knapp = naechster.hand.length <= 2;
     let best = kandidaten[0], bestWert = -1e9;
 
+    const sonder7 = varianteNormal(s.variante) === "klassisch";
     for (const i of kandidaten) {
       const k = hand[i];
       let wert = 5;
-      if (k.value === "7") wert = 10;
+      if (k.value === "7" && sonder7) wert = 10;
       else if (k.value === "8") wert = 8;
       else if (k.value === "B") wert = 7;
       else if (k.value === "A") wert = 6;
       if (knapp) {
-        if (k.value === "7") wert += 6;
+        if (k.value === "7" && sonder7) wert += 6;
         if (k.value === "8") wert += 5;
       }
       if ((anzahl[k.suit] || 0) > 1) wert += anzahl[k.suit];
@@ -639,11 +689,13 @@
       const bots = s.players.some(q => q.bot);
       if (!bots) return;
       const chance = s.stufe === "leicht" ? 35 : (s.stufe === "mittel" ? 72 : 100);
-      const wartezeit = s.stufe === "leicht" ? 900 : (s.stufe === "mittel" ? 650 : 380);
+      // Dem Spieler bleiben mindestens fünf Sekunden für die MAU-Ansage; erst
+      // danach darf ein Bot ihn erwischen. Weitere Versuche kommen im Abstand.
+      const wartezeit = botMauVersuche === 0 ? 5500 : 1200;
       botTimer = setTimeout(() => {
         if (spiel !== s || spiel.status !== "active" || pausiert || spiel.pendingMau !== seat) return;
         botMauVersuche++;
-        const treffer = Math.random() * 100 < chance || botMauVersuche > 2;
+        const treffer = Math.random() * 100 < chance || botMauVersuche > 3;
         if (treffer) lokalErwischen(true);
         else planenBots();
       }, wartezeit);
@@ -821,7 +873,8 @@
     $("drawButton").disabled = !(ichDran && !s.choosing && s.pendingMau < 0 && !s.drawn && !s.passOffen);
     $("keepButton").classList.toggle("hidden", !(ichDran && s.drawn && !s.passOffen));
     $("keepButton").disabled = !ichDran || pausiert;
-    $("mauButton").classList.toggle("hidden", !(s.pendingMau === viewer && p.hand.length === 1 && !p.bot && !s.passOffen));
+    mauKnopf(s.pendingMau === viewer && p.hand.length === 1 && !p.bot && !s.passOffen);
+    aktualisiereRegeln(s.variante);
     $("catchButton").classList.toggle("hidden", !(s.pendingMau >= 0 && !(s.modus === "bot" && s.pendingMau === 0) && !s.passOffen));
     $("catchButton").disabled = pausiert || s.status !== "active";
 
@@ -895,10 +948,11 @@
     }
 
     $("suitChoice").classList.toggle("hidden", !(v.mustChooseSuit && viewer === v.current && !pausiert));
-    $("drawButton").disabled = !(ichDran && !v.drawn && !v.mustChooseSuit && !pausiert);
-    $("keepButton").classList.toggle("hidden", !(ichDran && v.drawn && !pausiert));
+    const wartetAufMau = v.pendingMau >= 0 && v.pendingMau !== viewer;
+    $("drawButton").disabled = !(ichDran && !v.drawn && !v.mustChooseSuit && !pausiert && !wartetAufMau);
+    $("keepButton").classList.toggle("hidden", !(ichDran && v.drawn && !pausiert && !wartetAufMau));
     $("keepButton").disabled = !ichDran || pausiert;
-    $("mauButton").classList.toggle("hidden", !(v.pendingMau === viewer && viewer >= 0 && !pausiert));
+    mauKnopf(v.pendingMau === viewer && viewer >= 0 && !pausiert && v.status === "active");
     $("catchButton").classList.toggle("hidden", !(v.pendingMau >= 0 && v.pendingMau !== viewer && viewer >= 0 && !pausiert));
     $("catchButton").disabled = pausiert || v.status !== "active";
 
@@ -908,6 +962,7 @@
     $("btnPause").setAttribute("aria-pressed", pausiert ? "true" : "false");
     $("btnStart").classList.add("hidden");
 
+    aktualisiereRegeln(v.variante);
     if (v.status === "finished") {
       $("winnerName").textContent = v.winner || "Niemand";
       $("endText").textContent = "Die letzte Karte ist gelegt.";
@@ -993,6 +1048,8 @@
       stufe: stufe,
       spielerzahl: spielerzahl,
       spielerzahlen: [2, 3, 4],
+      variante: variante,
+      varianten: VARIANTEN.slice(),
       stil: stil,
       stile: STILE.slice(),
       stilWahl: !stilExtern
@@ -1009,7 +1066,7 @@
         amZug: -1, spieler: [], hand: [], playable: [], top: null,
         deckCount: 0, wished: "", drawn: null, pendingMau: -1,
         winner: "", status: "invited", note: onlineHinweis, mustChooseSuit: false,
-        you: -1, online: true
+        variante: "klassisch", you: -1, online: true
       };
       if (!v) return Object.assign(leer, { online: true });
       return {
@@ -1038,6 +1095,7 @@
         status: v.status,
         note: onlineHinweis || v.note || "",
         mustChooseSuit: !!v.mustChooseSuit,
+        variante: varianteNormal(v.variante),
         you: v.you,
         online: true
       };
@@ -1051,7 +1109,7 @@
         amZug: -1, spieler: [], hand: [], playable: [], top: null,
         deckCount: 0, wished: "", drawn: null, pendingMau: -1,
         winner: "", status: "start", note: "", mustChooseSuit: false,
-        you: -1, online: false
+        variante: variante, you: -1, online: false
       };
     }
 
@@ -1086,6 +1144,7 @@
       winner: spiel.winner || "",
       status: spiel.status,
       note: spiel.note || "",
+      variante: varianteNormal(spiel.variante),
       mustChooseSuit: !!spiel.choosing && spiel.current === viewer,
       you: viewer,
       online: false,
@@ -1098,7 +1157,7 @@
     if (konfig === undefined || konfig === null) konfig = {};
     if (typeof konfig !== "object" || Array.isArray(konfig)) return fehler("konfiguration-muss-objekt-sein");
 
-    const erlaubt = ["modus", "stufe", "spielerzahl", "stil", "online", "namen"];
+    const erlaubt = ["modus", "stufe", "spielerzahl", "variante", "stil", "online", "namen"];
     for (const key of Object.keys(konfig)) {
       if (erlaubt.indexOf(key) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: key };
     }
@@ -1150,6 +1209,10 @@
     if (!Number.isInteger(neueZahl) || neueZahl < 2 || neueZahl > 4) {
       return fehler("spielerzahl-muss-2-bis-4-sein");
     }
+    const neueVariante = konfig.variante === undefined ? variante : konfig.variante;
+    if (typeof neueVariante !== "string" || VARIANTEN.indexOf(neueVariante) < 0) {
+      return fehler("unbekannte-variante");
+    }
     let namen;
     if (konfig.namen !== undefined) {
       if (!Array.isArray(konfig.namen)) return fehler("namen-muessen-liste-sein");
@@ -1161,6 +1224,7 @@
     modus = neuerModus;
     stufe = neueStufe;
     spielerzahl = neueZahl;
+    setzeVariante(neueVariante);
     setzeModus(modus);
     setzeStufe(stufe);
     setzeSpielerzahl(spielerzahl);
@@ -1168,12 +1232,14 @@
       modus: modus,
       stufe: stufe,
       spielerzahl: spielerzahl,
+      variante: variante,
       namen: namen
     });
     return ok({
       modus: modus,
       stufe: stufe,
       spielerzahl: spielerzahl,
+      variante: variante,
       stil: stil,
       spielerAnzahl: spielerzahl
     });
@@ -1336,6 +1402,9 @@
   document.querySelectorAll("#spielerzahl button[data-anzahl]").forEach(b => {
     b.addEventListener("click", () => setzeSpielerzahl(b.dataset.anzahl));
   });
+  document.querySelectorAll("#regelWahl button[data-variante]").forEach(b => {
+    b.addEventListener("click", () => setzeVariante(b.dataset.variante));
+  });
   document.querySelectorAll("#stilWahl button[data-stil]").forEach(b => {
     b.addEventListener("click", () => {
       const wert = b.dataset.stil;
@@ -1354,7 +1423,14 @@
   $("drawPile").addEventListener("click", () => onlineModus ? onlineTu("ziehen") : spieleLokal("ziehen"));
   $("drawButton").addEventListener("click", () => onlineModus ? onlineTu("ziehen") : spieleLokal("ziehen"));
   $("keepButton").addEventListener("click", () => onlineModus ? onlineTu("behalten") : spieleLokal("behalten"));
-  $("mauButton").addEventListener("click", () => onlineModus ? onlineTu("mau") : spieleLokal("mau"));
+  $("mauButton").addEventListener("click", () => {
+    // Eine Ansage gilt genau einmal: Ein zweiter Klick während des Sendens
+    // wird nicht weitergereicht (der Server lehnt doppelte Ansagen ohnehin ab).
+    if (mauKlickLaeuft) return;
+    mauKlickLaeuft = true;
+    setTimeout(() => { mauKlickLaeuft = false; }, 1500);
+    if (onlineModus) onlineTu("mau"); else spieleLokal("mau");
+  });
   $("catchButton").addEventListener("click", () => onlineModus ? onlineTu("erwischen") : spieleLokal("erwischen"));
   $("suitChoice").querySelectorAll("button[data-suit]").forEach(b => {
     b.addEventListener("click", () => onlineModus ? onlineTu("farbe", { suit: b.dataset.suit }) : spieleLokal("farbe", { suit: b.dataset.suit }));
@@ -1397,6 +1473,7 @@
       setzeStilWert(stilAusZentral(wert), false);
     });
   }
+  setzeVariante("klassisch");
   setzeModus("bot");
   setzeStufe("mittel");
   setzeSpielerzahl(2);

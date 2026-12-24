@@ -48,7 +48,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .gegnerKopf{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;margin-bottom:3px;flex-wrap:wrap;min-height:19px}
 .gegnerName{font-size:clamp(11px,1.35vw,13.5px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .gegnerPunkte{font-size:clamp(10px,1.1vw,11.5px);color:var(--leise);white-space:nowrap}
-.badge{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:1px 5px;border-radius:20px;
+.badge{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:1px 5px;border-radius:20px;
   background:var(--gold);color:#241a04;line-height:1.35;white-space:nowrap}
 .badge.cabo{background:#dc9a30;color:#211603}
 .gegnerKarten{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap}
@@ -126,7 +126,7 @@ button.karte:active:not(.leer){transform:translateY(1px)}
 #ablageBild{width:var(--stapel-w);aspect-ratio:5/7;border-radius:10px}
 #ablageBild .karte{width:100%;height:100%;border-radius:10px}
 #ablageBild .karteNr{display:none}
-.stapelText{font-size:clamp(9.5px,1.1vw,11px);color:var(--leise);line-height:1.2}
+.stapelText{font-size:12px;color:var(--leise);line-height:1.2}
 .stapelZahl{position:absolute;top:-6px;right:-9px;min-width:22px;height:22px;padding:0 5px;border-radius:12px;
   background:#0a261d;border:1px solid #3a7a61;font-size:11px;font-weight:800;display:grid;place-items:center;color:var(--text);z-index:4}
 #gezogenChip{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
@@ -236,15 +236,15 @@ button.karte:active:not(.leer){transform:translateY(1px)}
   #gegner[data-anzahl="1"]{--gegner-w:clamp(56px,20vw,76px)}
   .gegnerKopf{gap:3px;margin-bottom:2px;min-height:17px}
   .gegnerName{font-size:11px}
-  .gegnerPunkte{font-size:10px}
-  .badge{font-size:7.5px;padding:0 4px}
+  .gegnerPunkte{font-size:12px}
+  .badge{font-size:12px;padding:0 4px}
   .gegnerKarten{display:grid;grid-template-columns:repeat(2,auto);gap:3px;justify-content:center}
   #meine{display:grid;grid-template-columns:repeat(2,auto);gap:6px;justify-content:center}
   #ich{padding:5px 6px 7px;border-radius:14px}
   #ichKopf{margin-bottom:3px;min-height:18px}
   #tisch{padding:5px 6px;border-radius:18px;gap:3px}
-  #notiz{font-size:10.5px;min-height:13px}
-  .stapelText{font-size:9.5px}
+  #notiz{font-size:12px;min-height:13px}
+  .stapelText{font-size:12px}
   #hinweis{font-size:11.5px;margin-bottom:4px}
   .knopf{min-height:42px;padding:0 12px;font-size:12.5px;border-radius:10px}
   #knoepfe{gap:5px}
@@ -258,22 +258,22 @@ button.karte:active:not(.leer){transform:translateY(1px)}
     gap:4px;padding-top:4px;padding-bottom:5px}
   #kopf{min-height:32px}
   #kopfName{font-size:14px}
-  #kopfStatus{font-size:10px}
+  #kopfStatus{font-size:12px}
   .regelnBtn{min-height:30px;font-size:11px;padding:0 8px}
   #rundNr{width:30px;height:30px;font-size:12px}
   .gegner{padding:2px 1px}
   .gegnerKopf{min-height:15px;margin-bottom:1px}
-  .gegnerName{font-size:10px}
-  .gegnerPunkte{font-size:9px}
+  .gegnerName{font-size:12px}
+  .gegnerPunkte{font-size:12px}
   .gegnerKarten{gap:2px}
   #ich{padding:4px 5px 5px}
   #meine{gap:4px}
   #tisch{padding:3px 5px;gap:2px}
-  #notiz{font-size:9.5px;line-height:1.2;min-height:12px}
-  #hinweis{font-size:10.5px;line-height:1.2;margin-bottom:3px}
+  #notiz{font-size:12px;line-height:1.2;min-height:12px}
+  #hinweis{font-size:12px;line-height:1.2;margin-bottom:3px}
   .knopf{min-height:36px;font-size:11.5px;padding:0 10px}
-  .stapelText{font-size:8.5px}
-  .gezogenLabel{font-size:8.5px}
+  .stapelText{font-size:12px}
+  .gezogenLabel{font-size:12px}
 }
 /* Sehr kleine Geräte (z. B. 320x568): Gegnerkarten einreihig, damit der Tisch Platz behält */
 @media (max-width:780px) and (max-height:600px){
@@ -282,26 +282,26 @@ button.karte:active:not(.leer){transform:translateY(1px)}
   #gegner[data-anzahl="2"]{--gegner-w:clamp(34px,10.5vw,40px)}
   #gegner[data-anzahl="3"]{--gegner-w:clamp(30px,9vw,36px)}
   #kopf{min-height:28px}
-  .regelnBtn{min-height:28px;padding:0 8px;font-size:10.5px}
+  .regelnBtn{min-height:28px;padding:0 8px;font-size:12px}
   #rundNr{width:28px;height:28px;font-size:11px}
   #kopfName{font-size:13px}
-  #kopfStatus{font-size:9.5px}
+  #kopfStatus{font-size:12px}
   .gegner{padding:2px 1px 3px}
   .gegnerKopf{min-height:14px;margin-bottom:1px}
-  .gegnerName{font-size:9.5px}
-  .gegnerPunkte{font-size:8.5px}
-  .badge{font-size:7px;padding:0 3px}
+  .gegnerName{font-size:12px}
+  .gegnerPunkte{font-size:12px}
+  .badge{font-size:12px;padding:0 3px}
   #gegner .gegnerKarten{display:flex;flex-wrap:nowrap;gap:2px}
   #gegner[data-anzahl="3"] .gegnerKarten{display:grid;grid-template-columns:repeat(2,auto);gap:2px}
   #tisch{padding:2px 4px;gap:1px}
-  #notiz{font-size:9px;line-height:1.15;min-height:10px}
-  .stapelText{font-size:8px}
+  #notiz{font-size:12px;line-height:1.15;min-height:10px}
+  .stapelText{font-size:12px}
   #ich{padding:3px 4px 4px}
   #ichKopf{min-height:16px;margin-bottom:2px}
   #meine{gap:3px}
-  #hinweis{font-size:10px;line-height:1.15;margin-bottom:2px}
+  #hinweis{font-size:12px;line-height:1.15;margin-bottom:2px}
   #knoepfe{gap:4px}
-  .knopf{min-height:34px;min-width:44px;padding:0 7px;font-size:10.5px}
+  .knopf{min-height:34px;min-width:44px;padding:0 7px;font-size:12px}
 }
 @media (min-width:781px){
   #gegner[data-anzahl="1"]{--gegner-w:clamp(84px,8.5vw,112px)}
@@ -310,6 +310,7 @@ button.karte:active:not(.leer){transform:translateY(1px)}
   #gegner[data-anzahl="2"] .gegner{max-width:460px}
 }
 </style>
+<link rel="stylesheet" href="../../schrift.css">
 </head>
 <body data-spiel="cabo">
 <div id="app">

@@ -2,7 +2,7 @@ package main
 
 // Prüft Kombinationen, Rangfolge, Gültigkeit und die nächste Ansage des
 // Servers gegen den gemeinsamen Prüfvektor
-// (../brettspiele/maexchen/maexchen-vektor.json). Die Regel der Seite steht in
+// (../wuerfelspiele/maexchen/maexchen-vektor.json). Die Regel der Seite steht in
 // maexchen-regeln.js; weil die Würfel bis zum Aufdecken geheim sind, bleibt
 // der Server der Schiedsrichter.
 
@@ -56,7 +56,7 @@ type mxVektor struct {
 }
 
 func TestMaexchenVektorStimmt(t *testing.T) {
-	roh, err := os.ReadFile("../brettspiele/maexchen/maexchen-vektor.json")
+	roh, err := os.ReadFile("../wuerfelspiele/maexchen/maexchen-vektor.json")
 	if err != nil {
 		t.Fatalf("Vektor lesen: %v", err)
 	}

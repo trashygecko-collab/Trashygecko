@@ -14,7 +14,7 @@ html, body { height: 100%; }
 
 body {
   margin: 0;
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
   color: var(--text);
   background: var(--bg);
   background-attachment: fixed;
@@ -311,7 +311,7 @@ body[data-stil="normal"] {
   --text: #e9e2cf; --muted: #a9b3a3; --titel: #f0d9a2;
   --kopf-bg: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .12));
   --kopf-rand: rgba(214, 178, 96, .3); --kopf-schatten: 0 8px 24px rgba(0, 0, 0, .35);
-  --titel-schrift: Georgia, "Times New Roman", serif;
+  --titel-schrift: var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
   --panel: linear-gradient(180deg, rgba(18, 46, 37, .96), rgba(11, 32, 25, .96));
   --panel-rand: rgba(214, 178, 96, .22); --panel-schatten: 0 14px 34px rgba(0, 0, 0, .38);
   --akzent: #d6b260; --akzent-text: #221a08;
@@ -349,7 +349,7 @@ body[data-stil="maedchen"] {
   --text: #f0e2e8; --muted: #b9a0ae; --titel: #f2ccd6;
   --kopf-bg: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(0, 0, 0, .14));
   --kopf-rand: rgba(226, 166, 143, .28); --kopf-schatten: 0 8px 24px rgba(0, 0, 0, .38);
-  --titel-schrift: Georgia, "Times New Roman", serif;
+  --titel-schrift: var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
   --panel: linear-gradient(180deg, rgba(46, 22, 54, .96), rgba(30, 14, 36, .97));
   --panel-rand: rgba(226, 166, 143, .22); --panel-schatten: 0 14px 34px rgba(0, 0, 0, .42);
   --akzent: #e2a68f; --akzent-text: #2a1120;
@@ -387,7 +387,7 @@ body[data-stil="buben"] {
   --text: #e4e5e6; --muted: #9b9ea5; --titel: #e6e9ec;
   --kopf-bg: linear-gradient(180deg, rgba(255, 255, 255, .05), rgb(5, 5, 6, .22));
   --kopf-rand: rgb(239, 54, 76, .22); --kopf-schatten: 0 8px 24px rgb(5, 5, 6, .5);
-  --titel-schrift: "Segoe UI", system-ui, sans-serif;
+  --titel-schrift: var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);
   --panel: linear-gradient(180deg, rgb(28, 29, 31, .97), rgb(14, 15, 16, .98));
   --panel-rand: rgb(139, 143, 150, .18); --panel-schatten: 0 14px 34px rgb(5, 5, 6, .5);
   --akzent: #e0242f; --akzent-text: #ffffff;

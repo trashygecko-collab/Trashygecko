@@ -8,7 +8,7 @@
 <title>Mensch ärgere dich nicht</title>
 <script src="../../token.js"></script>
 <script src="../../netz.js"></script>
-<script src="../wuerfel-common.js"></script>
+<script src="../../wuerfel-common.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
@@ -214,7 +214,7 @@ button:disabled{cursor:default;opacity:.45}
 }
 .startkarte .unter{margin:0;text-align:center;font-size:12px;color:var(--muted)}
 .wahl{display:flex;flex-direction:column;gap:5px}
-.wahl .titel{font-size:10.5px;letter-spacing:2px;color:var(--muted)}
+.wahl .titel{font-size:12px;letter-spacing:2px;color:var(--muted)}
 .farben-klappe>summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;
   padding:8px 10px;border:1px solid var(--knopfrand);border-radius:9px;
   background:var(--knopf);color:var(--knopftext);font-weight:700;letter-spacing:1.2px;cursor:pointer}
@@ -250,7 +250,7 @@ html[data-stil="buben"] .chip.aktiv{background:#2a1114;color:#ff9aa2;border-colo
   background:var(--startbtn);color:var(--starttext);
 }
 .starten:hover{filter:brightness(1.08)}
-.hinweis{margin:0;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.45}
+.hinweis{margin:0;font-size:12px;color:var(--muted);text-align:center;line-height:1.45}
 
 /* Online-Tisch: Der Startbildschirm bleibt sichtbar, bis der Server die
    Partie wirklich startet. Der Gastgeber stellt hier Sitze und Computer ein;
@@ -261,10 +261,10 @@ html[data-stil="buben"] .chip.aktiv{background:#2a1114;color:#ff9aa2;border-colo
 }
 .online-tisch[hidden]{display:none}
 .online-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.online-kopf strong{font-size:10.5px;letter-spacing:2px;color:var(--gold)}
-.online-kopf span{font-size:10.5px;color:var(--muted)}
+.online-kopf strong{font-size:12px;letter-spacing:2px;color:var(--gold)}
+.online-kopf span{font-size:12px;color:var(--muted)}
 .online-felder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.online-feld{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:var(--muted)}
+.online-feld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .online-feld select{
   width:100%;padding:6px 5px;border-radius:7px;border:1px solid var(--knopfrand);
   background:var(--knopf);color:var(--knopftext);font:inherit;font-weight:700;
@@ -319,15 +319,15 @@ html[data-stil="buben"] .chip.aktiv{background:#2a1114;color:#ff9aa2;border-colo
   .startkarte h1,.startkarte .unter,.startkarte .starten,.startkarte .hinweis{grid-column:1/-1}
   .startkarte h1{font-size:16px}
   .startkarte .unter{display:none}
-  .wahl .titel{font-size:9px}
-  .chip{padding:6px 5px;font-size:10.5px}
+  .wahl .titel{font-size:12px}
+  .chip{padding:6px 5px;font-size:12px}
   .starten{padding:9px;font-size:14px}
   /* Flach: Farbwahl etwas kleiner, damit die Karte ohne Scrollen passt. */
   .farbzeilen{gap:3px}
   .farbpunkte{gap:4px}
   .farbpunkt{width:21px;height:21px}
-  .farbzeile .wer{width:64px;font-size:10.5px}
-  .farbzeile .ton{font-size:10.5px}
+  .farbzeile .wer{width:64px;font-size:12px}
+  .farbzeile .ton{font-size:12px}
 }
 /* Klassisch: Goldmetall wie im Connector. */
 html[data-stil="normal"] .starten, html[data-stil="normal"] .online-knoepfe button.haupt {
@@ -2665,7 +2665,7 @@ if (new URLSearchParams(location.search).has("debug")){
    Ein Tab im Hintergrund – gesperrtes Handy, App-Wechsel, schwaches WLAN –
    meldet sich alle 2,5 s als versteckt und hält über /api/presence alle 30 s
    den Platz im Raum. Ohne das beendet der Raum die Partie nach 90 s Stille.
-   WG.leben steht in brettspiele/wuerfel-common.js und wird von den
+   WG.leben steht in ../../wuerfel-common.js und wird von den
    Würfelspielen genauso benutzt. Ohne ?room=&id= passiert hier nichts, das
    Spiel bleibt im Einzelbetrieb. */
 const ONLINE_RAUM = (new URLSearchParams(location.search).get("room") || "").trim().toUpperCase();
@@ -2700,16 +2700,6 @@ window.MenschAergereDichNicht = Object.freeze({
 <!-- Der Online-Weg braucht den Spielnamensraum: erst laden, wenn das Spiel
      seine Schnittstelle bereitgestellt hat. Ohne ?room=…&id=… in der Adresse
      tut die Datei nichts. -->
-<script>
-/* Online nur auf ausdrücklichen Wunsch (?modus=online). Diesen Parameter setzt
-   der Connector beim Anbieten, Beitreten oder Fortsetzen einer Runde. Ohne ihn
-   bleibt der Startbildschirm mit Einzelspieler, Bot und Spielerzahl die erste
-   Wahl – ein Start über den Connector darf die Modusauswahl nicht ersetzen. */
-const MAEN_ONLINE_WUNSCH = (new URLSearchParams(location.search).get("modus") || "").trim();
-if (MAEN_ONLINE_WUNSCH === "online") window.TG_ONLINE_SPIEL = "maensync";
-</script>
-<!-- Online schickt nur Absichten an den Serverstand (maen.go); der alte
-     Full-State-Relay online-sync.js wird hier nicht mehr geladen. -->
 <script src="menschaerger-fern.js"></script>
 </body>
 </html>

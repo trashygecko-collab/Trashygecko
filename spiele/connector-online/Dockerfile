@@ -33,9 +33,9 @@ RUN rm -rf .git spiele/connector spiele/connector-online
 # gepruefte API (/api/dingbat/rom/<id>, nur fuer Mitglieder des Raums) zu
 # erreichen, nicht als statische Datei. So funktionieren die Spiele auch ohne
 # eigenen Datentraeger (Render Free hat keine Disk).
-RUN mkdir -p /roms && if [ -d spiele/dingbat/roms ]; then cp -a spiele/dingbat/roms/. /roms/ && rm -rf spiele/dingbat/roms; fi
+RUN mkdir -p /roms && if [ -d spiele/retro/dingbat/roms ]; then cp -a spiele/retro/dingbat/roms/. /roms/ && rm -rf spiele/retro/dingbat/roms; fi
 # C64: die Spieleabbilder der Auswahl und die Open-ROMs unter
-# spiele/c64/roms/ sind im Repo und bleiben im Abbild.
+# spiele/retro/c64/roms/ sind im Repo und bleiben im Abbild.
 RUN if [ -d /tmp/smilies ]; then mkdir -p spiele/connector && mv /tmp/smilies spiele/connector/smilies; fi
 # spiele/downloads (fertige ZIPs) liegt ausserhalb des Projekts (arbeit/temp)
 # und ist per .gitignore ausgeschlossen; im Abbild gibt es den Ordner nicht.

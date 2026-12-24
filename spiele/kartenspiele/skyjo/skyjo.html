@@ -44,7 +44,7 @@ html[data-stil="buben"] body{background:radial-gradient(120% 72% at 50% -12%,#1d
 #buehne{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;padding:4px;max-width:1180px;margin:0 auto;min-width:0}
 #buehne > *{min-width:0}
 .kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.kopf h1{margin:0;font-size:16px;letter-spacing:5px;color:var(--gold);font-family:Georgia,serif;font-weight:700;text-shadow:0 1px 0 #00000066}
+.kopf h1{margin:0;font-size:16px;letter-spacing:5px;color:var(--gold);font-family:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);font-weight:700;text-shadow:0 1px 0 #00000066}
 .kopf .kn{padding:0 11px;font-size:12px;min-height:32px}
 button{
   font-family:inherit;font-size:14px;border-radius:9px;padding:8px 12px;cursor:pointer;
@@ -175,7 +175,7 @@ html[data-stil="buben"] .card.weg{border-color:#ffffff22}
 #start{overflow:auto;text-align:left;padding:2px 6px 10px}
 #start .karte-start{background:linear-gradient(180deg,#123a2e,#0b2820);border:1px solid var(--rand);border-radius:16px;padding:14px;margin:0 auto;max-width:560px;
   box-shadow:inset 0 1px 0 #ffffff10,0 14px 34px #00000055}
-#start h2{margin:2px 0 6px;font-size:20px;color:var(--gold);font-family:Georgia,serif;letter-spacing:.06em}
+#start h2{margin:2px 0 6px;font-size:20px;color:var(--gold);font-family:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);letter-spacing:.06em}
 #start p{margin:0 0 8px;font-size:13px;line-height:1.45;color:var(--muted)}
 .felder{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .feld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
@@ -206,11 +206,11 @@ html[data-stil="buben"] #start .karte-start{background:linear-gradient(180deg,#1
 .gegner .gname{font-weight:bold;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gegner .gpunkt{font-variant-numeric:tabular-nums;font-weight:bold;font-size:17px;color:var(--gold);line-height:1;white-space:nowrap}
 .gegner .gpunkt b{font-weight:bold}
-.gegner .gpunkt small{font-size:9px;color:var(--muted);font-weight:normal;margin-left:1px}
-.gegner .gzeile{display:flex;justify-content:space-between;gap:4px;font-size:9.5px;color:var(--muted);min-height:12px;font-variant-numeric:tabular-nums}
+.gegner .gpunkt small{font-size:12px;color:var(--muted);font-weight:normal;margin-left:1px}
+.gegner .gzeile{display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--muted);min-height:12px;font-variant-numeric:tabular-nums}
 .gegner.aktiv .gzug{color:var(--gold);font-weight:bold}
 .gegner .gmini{display:grid;grid-template-columns:repeat(4,var(--mini));gap:2px;justify-content:center;margin:1px 0}
-.gegner .gfuss{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 4px;font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.gegner .gfuss{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .gegner .gfuss span{white-space:nowrap}
 html[data-stil="maedchen"] .gegner{background:linear-gradient(180deg,#fff,#ffeef6);box-shadow:inset 0 1px 0 #fff,0 4px 12px #b0568a2e}
 html[data-stil="maedchen"] .gegner.aktiv{box-shadow:0 0 0 2px #eb7bc0,0 0 16px #eb7bc055,0 6px 16px #b0568a33}
@@ -242,14 +242,14 @@ html[data-stil="buben"] .gkarte.weg{box-shadow:inset 0 0 0 1px #ffffff1f;color:#
     "kopf kopf kopf" "info stapel aktionen" "hinweis hinweis hinweis";
   align-items:center;gap:3px 10px;min-width:0}
 .mkopf{grid-area:kopf}
-.minfo{grid-area:info;text-align:left;font-size:10.5px;color:var(--muted);line-height:1.35;white-space:pre-line}
+.minfo{grid-area:info;text-align:left;font-size:12px;color:var(--muted);line-height:1.35;white-space:pre-line}
 .mitte .stapel{grid-area:stapel;margin:2px 0}
 .mitte .aktionen{grid-area:aktionen;margin:0;justify-content:flex-end}
 .mitte #hinweis{grid-area:hinweis;margin:1px 0 0;text-align:center}
-#turnBanner{font-size:15.5px;font-weight:bold;letter-spacing:.3px;color:var(--gold);margin-bottom:1px;font-family:Georgia,serif}
+#turnBanner{font-size:15.5px;font-weight:bold;letter-spacing:.3px;color:var(--gold);margin-bottom:1px;font-family:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif)}
 #status{font-size:11px;color:var(--muted);min-height:14px}
 .stapel{display:flex;justify-content:center;align-items:flex-end;gap:18px}
-.stapel .st{display:flex;flex-direction:column;gap:3px;align-items:center;font-size:9px;color:var(--muted);letter-spacing:.05em}
+.stapel .st{display:flex;flex-direction:column;gap:3px;align-items:center;font-size:12px;color:var(--muted);letter-spacing:.05em}
 .pile{position:relative;width:50px;height:64px;border-radius:8px;
   display:flex;align-items:center;justify-content:center;
   font-family:var(--karten-schrift);font-weight:700;font-size:21px;line-height:1;
@@ -284,7 +284,7 @@ html[data-stil="buben"] .pile{background:repeating-linear-gradient(45deg,#2a0f13
 html[data-stil="maedchen"] #eigenes{background:linear-gradient(180deg,#fff9fcdd,#ffe9f3dd);border-color:#ef9dc3;box-shadow:inset 0 1px 0 #fff,0 8px 20px #b0568a2e}
 html[data-stil="buben"] #eigenes{background:linear-gradient(180deg,#15181ddd,#090b0edd);border-color:#2b3540;box-shadow:inset 0 1px 0 #ffffff10,0 8px 20px #00000088}
 .eigkopf{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;font-weight:bold}
-.eigkopf .eiginfo{font-size:10px;font-weight:normal;color:var(--muted);letter-spacing:.02em}
+.eigkopf .eiginfo{font-size:12px;font-weight:normal;color:var(--muted);letter-spacing:.02em}
 .eigkopf .pkt{color:var(--gold);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hand{display:grid;grid-template-columns:repeat(4,var(--karte));gap:clamp(3px,.8vw,8px);
   justify-content:center;align-content:center;margin:3px auto 0;flex:1;min-height:0}
@@ -294,7 +294,7 @@ html[data-stil="buben"] #eigenes{background:linear-gradient(180deg,#15181ddd,#09
 .blatt .inhalt{background:linear-gradient(180deg,#13392d,#0a251e);border:1px solid var(--gold);border-radius:18px;
   padding:16px;max-width:540px;width:100%;max-height:90vh;overflow:auto;text-align:center;
   box-shadow:0 0 0 1px #e8cd8e33,0 24px 60px #00000088}
-.blatt h2{margin:0 0 6px;font-size:21px;color:var(--gold);font-family:Georgia,serif;letter-spacing:.03em}
+.blatt h2{margin:0 0 6px;font-size:21px;color:var(--gold);font-family:var(--tg-schrift,"Segoe UI",Tahoma,sans-serif);letter-spacing:.03em}
 .blatt p{margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.4}
 html[data-stil="maedchen"] .blatt .inhalt{background:linear-gradient(180deg,#fff,#ffeaf4);border-color:#eb7bc0;box-shadow:0 24px 60px #7a2f5a55}
 html[data-stil="buben"] .blatt .inhalt{background:linear-gradient(180deg,#161a20,#090b0e);border-color:#c8ff3d55;box-shadow:0 24px 60px #000000cc}
@@ -323,7 +323,7 @@ html[data-stil="buben"] .tz{background:#ffffff07;border-color:#ffffff10}
   .gegner{scroll-snap-align:center;flex:0 0 auto}
   #gegner.passt{justify-content:center}
   #turnBanner{font-size:13px}
-  #status,#hinweis{font-size:10px}
+  #status,#hinweis{font-size:12px}
   .pile{width:42px;height:54px;font-size:18px}
   .stapel{gap:12px}
   .mitte{padding:4px 7px;grid-template-columns:minmax(0,1fr);grid-template-areas:"kopf" "stapel" "aktionen" "hinweis";gap:2px}

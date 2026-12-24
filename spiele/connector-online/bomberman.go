@@ -14,7 +14,7 @@ import (
 // Bomben, Flammen, Extras und Runden. Die Geräte schicken nur ihre Richtung
 // und „Bombe legen“ und holen den Stand ab – so laufen beide exakt dieselbe
 // Partie. Regeln und Maße sind dieselben wie in der lokalen Fassung
-// (spiele/bomberman/bomberman.html): 15 × 13 Kacheln, Bombe nach 2,4 s,
+// (spiele/arcade/bomberman/bomberman.html): 15 × 13 Kacheln, Bombe nach 2,4 s,
 // Flamme 0,62 s, Tempo 3,05 Kacheln je Sekunde, drei Rundensiege.
 
 const (

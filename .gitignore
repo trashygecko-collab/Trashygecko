@@ -39,7 +39,7 @@ spiele/connector/pech.txt
 apps/t-spiele/README.md
 spiele/android/README.md
 spiele/connector-online/README.md
-spiele/brettspiele/mahjong/README.md
+spiele/puzzlespiele/mahjong/README.md
 spiele/connector/smilies/s (1).md
 spiele/connector*/*.exe~
 spiele/connector/*.exe~
@@ -63,21 +63,34 @@ spiele/connector/quiz-server.log
 *.swp
 *~
 
-# ROMs der Retro-Spiele: bleiben lokal, nie ins Repository.
-/spiele/dingbat/roms/
+# ROMs der Retro-Spiele: die 12 vorhandenen Dateien sind versioniert,
+# weitere lokale ROMs unter roms/ bleiben draussen.
+/spiele/retro/dingbat/roms/*
+!/spiele/retro/dingbat/roms/1.zip
+!/spiele/retro/dingbat/roms/2.zip
+!/spiele/retro/dingbat/roms/3.zip
+!/spiele/retro/dingbat/roms/4.zip
+!/spiele/retro/dingbat/roms/5.zip
+!/spiele/retro/dingbat/roms/6.zip
+!/spiele/retro/dingbat/roms/7.zip
+!/spiele/retro/dingbat/roms/8.zip
+!/spiele/retro/dingbat/roms/9.zip
+!/spiele/retro/dingbat/roms/10.zip
+!/spiele/retro/dingbat/roms/12.zip
+!/spiele/retro/dingbat/roms/bibliothek.json
 
 # C64: die Spieleabbilder der Auswahl und die Open-ROMs gehoeren ins Repo;
 # andere lokale Abbilder/ROMs unter roms/ bleiben draussen.
-/spiele/c64/roms/*
-!/spiele/c64/roms/open-roms/
-!/spiele/c64/roms/open-roms/**
-!/spiele/c64/roms/system/
-!/spiele/c64/roms/system/**
-!/spiele/c64/roms/Acia*.d64
-!/spiele/c64/roms/ANARCHY.D64
-!/spiele/c64/roms/Archon_II_-_Adept*.d64
-!/spiele/c64/roms/Archon_III_-_Exciter*.d64
-!/spiele/c64/roms/Bop*.d64
-!/spiele/c64/roms/Bubble_Bobble*.d64
-!/spiele/c64/roms/GIANASI2.D64
-!/spiele/c64/roms/kaiser.d64
+/spiele/retro/c64/roms/*
+!/spiele/retro/c64/roms/open-roms/
+!/spiele/retro/c64/roms/open-roms/**
+!/spiele/retro/c64/roms/system/
+!/spiele/retro/c64/roms/system/**
+!/spiele/retro/c64/roms/Acia*.d64
+!/spiele/retro/c64/roms/ANARCHY.D64
+!/spiele/retro/c64/roms/Archon_II_-_Adept*.d64
+!/spiele/retro/c64/roms/Archon_III_-_Exciter*.d64
+!/spiele/retro/c64/roms/Bop*.d64
+!/spiele/retro/c64/roms/Bubble_Bobble*.d64
+!/spiele/retro/c64/roms/GIANASI2.D64
+!/spiele/retro/c64/roms/kaiser.d64

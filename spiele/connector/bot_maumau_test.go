@@ -86,7 +86,9 @@ func TestBotMauMauGanzePartien(t *testing.T) {
 			for g.Status == "active" && schritte < 3000 {
 				schritte++
 				jetzt = jetzt.Add(2 * time.Second)
-				if g.PendingMau == 0 || g.Current == 0 {
+				// Wartet ein MAU des Bots, ist der Bot zuerst dran; sonst blockiert
+				// ein offenes MAU des Menschen dessen Zug.
+				if g.PendingMau == 0 || (g.Current == 0 && g.PendingMau < 0) {
 					if !maumauTestMensch(g) {
 						t.Fatalf("%s/%d: Mensch kommt nicht weiter (Phase %s, Zug %d, Blatt %d)",
 							stufe, runde, g.Phase, g.Current, len(g.Players[0].Hand))
@@ -199,6 +201,71 @@ func TestBotMauMauErwischtVergessenesMau(t *testing.T) {
 	// Ein zweites Mal wird dieselbe Frist nicht noch einmal bestraft.
 	if maumauBotTreiben(g, time.Now().Add(4*time.Second)) {
 		t.Fatal("Bot hat zweimal für dieselbe Frist gestraft")
+	}
+}
+
+// Der Bot darf die MAU-Ansage des Menschen nicht überholen: Er spielt nicht
+// sofort weiter und erwischT erst nach der Gnade von sechs Sekunden.
+func TestBotMauMauWartetAufMenschenMau(t *testing.T) {
+	g := maumauTestSpiel(botSchwer)
+	sitz := maumauBotSitz(g)
+	g.Current = sitz
+	g.Phase = "playing"
+	g.Drawn = nil
+	g.PendingMau = 0
+	start := time.Now()
+	g.MauUntil = start.Add(maumauMauWindow)
+	g.Players[0].Hand = []MauCard{{Suit: "♥", Value: "9"}}
+	g.Top = &MauCard{Suit: "♣", Value: "9"}
+	g.Players[sitz].Hand = []MauCard{{Suit: "♣", Value: "K"}, {Suit: "♠", Value: "A"}}
+	handVorher := len(g.Players[sitz].Hand)
+	for _, sek := range []int{1, 3, 5} {
+		jetzt := start.Add(time.Duration(sek) * time.Second)
+		if maumauBotTreiben(g, jetzt) {
+			t.Fatalf("Bot hat nach %d s schon gehandelt", sek)
+		}
+		if g.Current != sitz || len(g.Players[sitz].Hand) != handVorher || g.PendingMau != 0 {
+			t.Fatalf("Bot hat nach %d s die Ansage überholt: Zug %d, Blatt %d, MAU %d",
+				sek, g.Current, len(g.Players[sitz].Hand), g.PendingMau)
+		}
+	}
+	// Ab Sekunde 6 darf der Bot erwischen: erst die Denkpause, dann der Zugriff.
+	if maumauBotTreiben(g, start.Add(6*time.Second)) {
+		t.Fatal("Bot hat in derselben Abfrage wie die Denkpause gehandelt")
+	}
+	if !maumauBotTreiben(g, start.Add(7*time.Second)) {
+		t.Fatal("Bot hat das vergessene MAU nicht erwicht")
+	}
+	if g.PendingMau != -1 || len(g.Players[0].Hand) != 3 {
+		t.Fatalf("Strafe fehlt: MAU %d, Hand des Menschen %d statt 3", g.PendingMau, len(g.Players[0].Hand))
+	}
+}
+
+// Sagt der Mensch rechtzeitig MAU, spielt der Bot danach normal weiter.
+func TestBotMauMauNachRechtzeitigerAnsage(t *testing.T) {
+	g := maumauTestSpiel(botSchwer)
+	sitz := maumauBotSitz(g)
+	g.Current = sitz
+	g.Phase = "playing"
+	g.Drawn = nil
+	g.PendingMau = 0
+	start := time.Now()
+	g.MauUntil = start.Add(maumauMauWindow)
+	g.Players[0].Hand = []MauCard{{Suit: "♥", Value: "9"}}
+	g.Top = &MauCard{Suit: "♣", Value: "9"}
+	g.Players[sitz].Hand = []MauCard{{Suit: "♣", Value: "K"}, {Suit: "♠", Value: "A"}}
+	if ok := maumauTestTu(g, 0, "mau", 0, ""); !ok {
+		t.Fatal("Mensch konnte MAU nicht sagen")
+	}
+	if maumauTestTu(g, 0, "mau", 0, "") {
+		t.Fatal("zweite MAU-Ansage wurde angenommen")
+	}
+	maumauBotTreiben(g, start.Add(time.Second))
+	if !maumauBotTreiben(g, start.Add(2*time.Second)) {
+		t.Fatal("Bot spielt nach der Ansage nicht weiter")
+	}
+	if len(g.Players[sitz].Hand) != 1 {
+		t.Fatalf("Bot hat nicht gelegt: Blatt %d statt 1", len(g.Players[sitz].Hand))
 	}
 }
 

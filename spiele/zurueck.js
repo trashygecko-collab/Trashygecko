@@ -280,8 +280,8 @@
             // Dezent: kleine Schrift, dunkles Grün, goldener Rand wie in den
             // Spielen selbst. Erst beim Berühren wird er kräftiger.
             ".tg-zurueck{",
-            "  font:inherit;font-size:11px;line-height:1.35;letter-spacing:.02em;",
-            "  padding:3px 8px;border-radius:5px;cursor:pointer;white-space:nowrap;",
+            "  font:inherit;font-size:var(--tg-knopf-klein, 13.5px);line-height:1.35;letter-spacing:.02em;",
+            "  padding:5px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;",
             "  color:#e8cd8e;background:#0b241d;border:1px solid #d9bc7c66;opacity:.85;",
             "  transition:background .15s,color .15s,opacity .15s,border-color .15s;",
             "}",
@@ -320,7 +320,7 @@
             "  white-space:nowrap}",
             // Am Handy wird der Knopf mit dem Finger getroffen: mindestens
             // 30 px hoch statt der 23 px der dezenten PC-Fassung.
-            "@media(max-width:520px){.tg-zurueck{font-size:11px;padding:4px 9px;min-height:30px;box-sizing:border-box}}"
+            "@media(max-width:520px){.tg-zurueck{font-size:var(--tg-knopf-klein, 12px);padding:4px 9px;min-height:30px;box-sizing:border-box}}"
         ].join("");
 
         (document.head || document.documentElement).appendChild(stil);

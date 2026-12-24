@@ -1,0 +1,1632 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b241d">
+<script src="../../stil.js"></script>
+<title>Minensucher</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+
+/* ---------------------------------------------------------------- Farben je Stil */
+:root{
+  --seite:#0a211b;
+  --bg:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%);
+  --text:#efe6d2;--muted:#a9c3b6;--akzent:#e8cd8e;--akzent-2:#f4e6c2;--linie:#d9bc7c55;
+  --focus:#f1dca8;--focus-zelle:#0a3d91;
+  --fenster-bg:#0f2b23;--fenster-rand:#d9bc7c66;
+  --kopfleiste-bg:linear-gradient(#1e5645,#144238);--kopfleiste-text:#f4e6c2;--kopfleiste-rand:#d9bc7c44;
+  --btn-bg:#0f2b23;--btn-rand:#d9bc7c66;--btn-text:#e8cd8e;--btn-hover:#184536;
+  --kasten-bg:#0b241d;
+  --spiel-bg:#bdbdbd;--spiel-hell:#ffffff;--spiel-dunkel:#7b7b7b;--spiel-text:#111111;
+  --hud-bg:#bdbdbd;--hud-rand-hell:#ffffff;--hud-rand-dunkel:#7b7b7b;--hud-ikone:#2f2a1f;
+  --led-bg:#130604;--led-text:#ff4b3e;--led-rand:#7b7b7b;--led-glow:#ff2b2b88;--label:#3b2f1d;
+  --zelle-bg:#bdbdbd;--zelle-hell:#ffffff;--zelle-dunkel:#7b7b7b;--zelle-text:#111111;--zelle-hover:#c9c9c9;
+  --offen-bg:#d6d6d6;--offen-rand:#9a9a9a;--mine-bg:#c6c6c6;--daneben-bg:#ff6b5e;--falsch-bg:#e6b0a8;
+  --bomb:#141414;--flagge:#d62828;--flaggen-pole:#2b2b2b;
+  --n1:#0000cd;--n2:#006400;--n3:#b00000;--n4:#000080;--n5:#6b0000;--n6:#006363;--n7:#111111;--n8:#4d4d4d;
+  --flag-ring:#e8cd8e;
+  --flag-knopf-bg:#0f2b23;--flag-knopf-rand:#d9bc7c99;--flag-knopf-text:#f4e6c2;
+  --flag-knopf-aktiv-bg:linear-gradient(#f5e2ae,#d9b45c);--flag-knopf-aktiv-rand:#f7e5b5;--flag-knopf-aktiv-text:#0b241d;--flag-knopf-aktiv-glow:#e8cd8e55;
+  --flag-zone:#0b241d;
+  --online-akzent:#e8cd8e;--online-btn-bg:#e8cd8e;--online-btn-text:#0b241d;--online-btn-rand:#f1dca8;
+  --online-op-bg:#0f2b23;--online-op-rand:#d9bc7c55;--online-balken-bg:#00000066;
+  --op-fertig:#6dff4a;--op-fertig-bg:#0f2b23;--op-fertig-rand:#2f8f52;--op-fertig-text:#8df0b0;
+  --op-bombe:#ff6b5e;--op-bombe-bg:#2a1214;--op-bombe-rand:#c93845;--op-bombe-text:#ffb0b5;
+  /* Start- und Lobbyfläche */
+  --s-bg:linear-gradient(160deg,#0f2b23,#0a211b);--s-rand:#d9bc7c66;
+  --s-akzent:#e8cd8e;--s-text:#efe6d2;--s-muted:#a9c3b6;
+  --s-wahl:#0f2b23;--s-wahlbg:#3b3221;--s-knopfschrift:#0b241d;--s-fehler:#ff8a7e;
+  --s-knopf-bg:linear-gradient(#f5e2ae,#d9b45c);--s-knopf-rand:#f1dca8;
+  --zelle-max:38px;
+}
+
+html[data-stil="maedchen"]{
+  --seite:#eb7bc0;
+  --bg:radial-gradient(circle 900px at 50% -6%,#ffe0ef 0%,#f7a6d4 42%,#eb7bc0 100%);
+  --text:#3a0f24;--muted:#6b2748;--akzent:#8f2450;--akzent-2:#a11e57;--linie:#ef7aa8;
+  --focus:#7a2fbf;--focus-zelle:#6b0d3b;
+  --fenster-bg:#fff6fa;--fenster-rand:#ef7aa8;
+  --kopfleiste-bg:linear-gradient(135deg,#ffb3d4,#f47fb4);--kopfleiste-text:#3a0f24;--kopfleiste-rand:#e2537f;
+  --btn-bg:#fff6fa;--btn-rand:#e2537f;--btn-text:#7a1e4f;--btn-hover:#ffe3ef;
+  --kasten-bg:#ffd9ec;
+  --spiel-bg:#ffeaf3;--spiel-hell:#ffffff;--spiel-dunkel:#e783ad;--spiel-text:#3a0f24;
+  --hud-bg:#fff0f7;--hud-rand-hell:#ffffff;--hud-rand-dunkel:#e783ad;--hud-ikone:#7a1e4f;
+  --led-bg:#3a0f24;--led-text:#ffc2dc;--led-rand:#e783ad;--led-glow:#ffb8d488;--label:#7a1e4f;
+  --zelle-bg:#ffcfe5;--zelle-hell:#fff4fa;--zelle-dunkel:#cf4e8a;--zelle-text:#3a0f24;--zelle-hover:#ffdcec;
+  --offen-bg:#fffafc;--offen-rand:#f0b9d3;--mine-bg:#fff6fa;--daneben-bg:#ff9ec4;--falsch-bg:#f3b3ce;
+  --bomb:#4a1430;--flagge:#c2185b;--flaggen-pole:#7a1e4f;
+  --n1:#b0286a;--n2:#1b7a58;--n3:#d0203f;--n4:#6d2bb0;--n5:#8f2450;--n6:#147c8c;--n7:#3a0f24;--n8:#5d6873;
+  --flag-ring:#8f2450;
+  --flag-knopf-bg:#fff6fa;--flag-knopf-rand:#d94b86;--flag-knopf-text:#6b0d3b;
+  --flag-knopf-aktiv-bg:linear-gradient(#a8326e,#7a1e4f);--flag-knopf-aktiv-rand:#5c0f38;--flag-knopf-aktiv-text:#ffffff;--flag-knopf-aktiv-glow:#7a1e4f55;
+  --flag-zone:#ffd9ec;
+  --online-akzent:#8f2450;--online-btn-bg:#8f2450;--online-btn-text:#ffffff;--online-btn-rand:#8f2450;
+  --online-op-bg:#fff6fa;--online-op-rand:#ef7aa8;--online-balken-bg:#ffd0e4;
+  --op-fertig:#2a8f6a;--op-fertig-bg:#f2fbf7;--op-fertig-rand:#2a8f6a;--op-fertig-text:#1f6f52;
+  --op-bombe:#d83a4d;--op-bombe-bg:#fff2f4;--op-bombe-rand:#d83a4d;--op-bombe-text:#a3172a;
+  --s-bg:linear-gradient(160deg,#fffafd,#ffeaf3);--s-rand:#ffd0e6;
+  --s-akzent:#6b0d3b;--s-text:#3a0f24;--s-muted:#5b2340;
+  --s-wahl:#fff0f7;--s-wahlbg:#efe2ff;--s-knopfschrift:#3a0f24;--s-fehler:#8a123f;
+  --s-knopf-bg:linear-gradient(#ffb6d5,#ff77ad);--s-knopf-rand:#e2537f;
+}
+
+html[data-stil="buben"]{
+  --seite:#04070b;
+  --bg:radial-gradient(circle 900px at 50% -6%,#1d2c40 0%,#0c1219 46%,#04070b 100%);
+  --text:#e6edf3;--muted:#9fb0c2;--akzent:#c8ff3d;--akzent-2:#57f0ff;--linie:#2c3a48;
+  --focus:#57f0ff;--focus-zelle:#57f0ff;
+  --fenster-bg:#0d1116;--fenster-rand:#2f3d4a;
+  --kopfleiste-bg:linear-gradient(135deg,#1b2531,#0d141c);--kopfleiste-text:#f2f6fa;--kopfleiste-rand:#2f3d4a;
+  --btn-bg:#161d25;--btn-rand:#3b4c5e;--btn-text:#e6edf3;--btn-hover:#22303d;
+  --kasten-bg:#080b0f;
+  --spiel-bg:#0c1117;--spiel-hell:#344657;--spiel-dunkel:#030507;--spiel-text:#e6edf3;
+  --hud-bg:#10161d;--hud-rand-hell:#2d3d4c;--hud-rand-dunkel:#020304;--hud-ikone:#57f0ff;
+  --led-bg:#030507;--led-text:#6dff4a;--led-rand:#2d3d4c;--led-glow:#6dff4a88;--label:#9fb0c2;
+  --zelle-bg:#1a232d;--zelle-hell:#334657;--zelle-dunkel:#070b0f;--zelle-text:#e6edf3;--zelle-hover:#253240;
+  --offen-bg:#090d11;--offen-rand:#1e2a35;--mine-bg:#0d1013;--daneben-bg:#5a0f16;--falsch-bg:#3a1a1e;
+  --bomb:#ff5560;--flagge:#c8ff3d;--flaggen-pole:#9fb0c2;
+  --n1:#57f0ff;--n2:#6dff4a;--n3:#ff6b75;--n4:#c18aff;--n5:#ffd23f;--n6:#5be3c0;--n7:#f2f6fa;--n8:#a8b2bd;
+  --flag-ring:#c8ff3d;
+  --flag-knopf-bg:#151c24;--flag-knopf-rand:#3c5064;--flag-knopf-text:#e6edf3;
+  --flag-knopf-aktiv-bg:linear-gradient(#d4ff4d,#a8e000);--flag-knopf-aktiv-rand:#e6ff86;--flag-knopf-aktiv-text:#08100a;--flag-knopf-aktiv-glow:#c8ff3d55;
+  --flag-zone:#080b0f;
+  --online-akzent:#c8ff3d;--online-btn-bg:#c8ff3d;--online-btn-text:#08100a;--online-btn-rand:#e6ff86;
+  --online-op-bg:#161d25;--online-op-rand:#2b3a49;--online-balken-bg:#000000;
+  --op-fertig:#6dff4a;--op-fertig-bg:#0f1a0c;--op-fertig-rand:#6dff4a;--op-fertig-text:#c8ff3d;
+  --op-bombe:#ff5560;--op-bombe-bg:#1f1113;--op-bombe-rand:#ff5560;--op-bombe-text:#ff8a90;
+  --s-bg:linear-gradient(160deg,#141a22,#080b0f);--s-rand:#2f3d4a;
+  --s-akzent:#c8ff3d;--s-text:#e6edf3;--s-muted:#9fb0c2;
+  --s-wahl:#151c24;--s-wahlbg:#1a2a12;--s-knopfschrift:#08100a;--s-fehler:#ff8a90;
+  --s-knopf-bg:linear-gradient(#d4ff4d,#a8e000);--s-knopf-rand:#e6ff86;
+}
+
+/* ---------------------------------------------------------------- Grundgerüst */
+html{min-height:100%;background:var(--seite)}
+body{margin:0;padding:8px 8px 24px;min-height:100vh;
+ background:var(--bg) fixed;color:var(--text);font:15px var(--tg-schrift);
+ -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font-family:inherit}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{max-width:880px;margin:auto;display:flex;flex-direction:column;gap:10px}
+
+/* ---------------------------------------------------------------- Startbildschirm */
+.start,.online-start{width:100%;padding:16px;text-align:center;
+ background:var(--s-bg);border:1px solid var(--s-rand);border-radius:16px;color:var(--s-text);
+ box-shadow:0 8px 24px #0000003d}
+.start-dach,.online-dach{margin:0;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--s-muted)}
+.start h1{margin:.15em 0 0;font-size:clamp(24px,6vw,34px);font-weight:400;letter-spacing:.1em;line-height:1.1;color:var(--s-akzent)}
+.start-bild{width:min(124px,32vw);height:auto;margin:6px auto 8px;display:block}
+.start-text{margin:0 auto 9px;max-width:46ch;font-size:13px;line-height:1.5;color:var(--s-muted)}
+html[data-stil] details.start-hilfe{width:100%;max-width:48ch;margin:0 auto 9px;text-align:left;border:1px solid var(--s-rand);
+ border-radius:10px;background:var(--s-wahl);color:var(--s-muted);padding:0 11px}
+html[data-stil] details.start-hilfe>summary{cursor:pointer;color:var(--s-akzent);font-size:13px;font-weight:700;
+ min-height:0;padding:8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}
+html[data-stil] details.start-hilfe>summary::-webkit-details-marker{display:none}
+html[data-stil] details.start-hilfe>summary::after{content:"+";font-size:17px;line-height:1}
+html[data-stil] details.start-hilfe[open]>summary::after{content:"−"}
+html[data-stil] details.start-hilfe[open]{padding-bottom:3px}
+html[data-stil] details.start-hilfe[open] .start-regeln{display:grid!important;margin:0 0 8px!important;padding-left:0!important;
+ font-size:12px!important;line-height:1.4!important}
+.start-regeln{margin:0 0 9px;padding:0;list-style:none;display:grid;gap:4px;
+ text-align:left;font-size:12px;line-height:1.4;color:var(--s-muted)}
+.start-regeln li{position:relative;padding-left:18px}
+.start-regeln li::before{content:"▸";position:absolute;left:2px;top:0;font-size:12px;color:var(--s-akzent)}
+.start .section{margin:10px 0;text-align:left}
+.start-label{display:block;font-size:11px;letter-spacing:.12em;color:var(--s-muted);margin-bottom:6px}
+.start-wahl-reihe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.start-wahl{min-height:52px;padding:7px 5px;border:1px solid var(--s-rand);border-radius:10px;
+ background:var(--s-wahl);color:var(--s-text);font-family:inherit;font-weight:700;
+ font-size:clamp(10.5px,3.1vw,14px);cursor:pointer;line-height:1.1;overflow-wrap:anywhere}
+.start-wahl small{display:block;font-size:12px;font-weight:400;color:var(--s-muted);margin-top:3px}
+.start-wahl.aktiv{border-color:var(--s-akzent);background:var(--s-wahlbg);color:var(--s-akzent);
+ box-shadow:inset 0 0 0 2px var(--s-akzent)}
+.start-wahl:disabled{opacity:.72;cursor:default}
+.start-bestzeit{min-height:16px;margin:8px 0 0;font-size:12px;color:var(--s-muted)}
+.start-knopf{padding:12px 26px;border:1px solid var(--s-knopf-rand);border-radius:12px;
+ background:var(--s-knopf-bg);color:var(--s-knopfschrift);font-family:inherit;font-size:16px;font-weight:700;
+ letter-spacing:.06em;cursor:pointer;width:100%;max-width:340px;margin:8px auto 0;display:block;
+ box-shadow:0 3px 0 #00000040}
+.start-knopf:active{transform:scale(.98)}
+.start-fehler{min-height:18px;margin:6px 0 0;font-size:12px;color:var(--s-fehler)}
+
+/* ---------------------------------------------------------------- Online-Lobby */
+.online-start h2{margin:.2em 0 8px;font-size:clamp(18px,5vw,25px);font-weight:400;letter-spacing:.05em;color:var(--s-akzent)}
+.online-namen{margin:0 0 10px;font-size:13px;line-height:1.5;color:var(--s-muted)}
+.online-variante{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+.online-start .start-wahl{min-height:54px;padding:8px 6px;overflow-wrap:anywhere}
+.online-hinweis{margin:6px 0 0;font-size:12.5px;color:var(--s-muted);min-height:18px}
+
+/* ---------------------------------------------------------------- Spielfenster */
+.fenster{width:max-content;max-width:100%;margin:0 auto;border:1px solid var(--fenster-rand);border-radius:14px;overflow:hidden;background:var(--fenster-bg);
+ box-shadow:0 8px 24px #00000055}
+.spiel-kopf{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+ padding:8px 10px;background:var(--kopfleiste-bg);border-bottom:1px solid var(--kopfleiste-rand)}
+.kopf-links{display:flex;align-items:center;gap:8px;min-width:0}
+.spiel-kopf .titel{color:var(--kopfleiste-text);font-size:15px;font-weight:700;letter-spacing:.07em;white-space:nowrap}
+.stufeName{font-size:11px;line-height:1.1;padding:5px 8px;border-radius:999px;border:1px solid var(--kopfleiste-rand);
+ color:var(--kopfleiste-text);background:#0000001c;white-space:nowrap}
+.aktionen{display:flex;flex-wrap:wrap;gap:6px}
+.aktion-btn{min-height:40px;padding:7px 13px;border:1px solid var(--btn-rand);border-radius:8px;
+ background:var(--btn-bg);color:var(--btn-text);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.aktion-btn:hover{background:var(--btn-hover)}
+.aktion-btn:active{transform:translateY(1px)}
+
+.online-leiste{padding:9px 10px;background:var(--flag-zone);border-bottom:1px solid var(--linie);display:grid;gap:8px}
+.online-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.online-modus{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--online-akzent);font-weight:700}
+.online-kopf button{font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid var(--online-btn-rand);
+ background:var(--online-btn-bg);color:var(--online-btn-text);cursor:pointer;font-weight:700;min-height:44px}
+.online-spieler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.online-spieler .op{display:grid;gap:4px;padding:7px 9px;border:1px solid var(--online-op-rand);border-radius:10px;
+ background:var(--online-op-bg);min-width:0}
+.online-spieler .op.du{border-color:var(--online-akzent);box-shadow:inset 0 0 0 1px var(--online-akzent)}
+.online-spieler .op-name{font-size:12.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online-spieler .op-zahl{font-size:11px;color:var(--muted)}
+.online-spieler .op-balken{display:block;height:7px;border-radius:4px;background:var(--online-balken-bg);overflow:hidden}
+.online-spieler .op-balken i{display:block;height:100%;width:0;background:var(--online-akzent);transition:width .2s}
+.online-spieler .op.fertig{border-color:var(--op-fertig-rand);background:var(--op-fertig-bg)}
+.online-spieler .op.fertig .op-balken i{background:var(--op-fertig)}
+.online-spieler .op.fertig .op-zahl{color:var(--op-fertig-text);font-weight:700}
+.online-spieler .op.bombe{border-color:var(--op-bombe-rand);background:var(--op-bombe-bg)}
+.online-spieler .op.bombe .op-balken i{background:var(--op-bombe)}
+.online-spieler .op.bombe .op-zahl{color:var(--op-bombe-text);font-weight:700}
+.online-status{margin:0;font-size:12px;color:var(--muted);min-height:16px}
+body.online #btnMenue,body.online #btnNeu,body.online #stufeName{display:none}
+body.online .fuss .zeitgut{display:none}
+
+.kasten{padding:8px;background:var(--kasten-bg);display:flex;flex-direction:column;min-width:0}
+.buehne{display:flex;flex-direction:column;gap:8px;width:max-content;max-width:100%;margin:0 auto;min-width:0}
+.spiel{background:var(--spiel-bg);max-width:100%;min-width:0;padding:8px;
+ border-top:2px solid var(--spiel-hell);border-left:2px solid var(--spiel-hell);
+ border-right:2px solid var(--spiel-dunkel);border-bottom:2px solid var(--spiel-dunkel)}
+
+/* Zähler links, Smiley Mitte, Zeit rechts */
+.kopf{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
+ margin-bottom:8px;padding:6px 8px;background:var(--hud-bg);
+ border-top:2px solid var(--hud-rand-dunkel);border-left:2px solid var(--hud-rand-dunkel);
+ border-right:2px solid var(--hud-rand-hell);border-bottom:2px solid var(--hud-rand-hell)}
+.anzeige{display:flex;align-items:center;gap:7px;min-width:0}
+.anzeige-links{justify-self:start}
+.anzeige-rechts{justify-self:end}
+.anzeige-ikone{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
+ color:var(--hud-ikone);flex:0 0 auto}
+.anzeige-ikone svg{width:24px;height:24px;display:block}
+.anzeige-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.anzeige-rechts .anzeige-text{align-items:flex-end}
+.anzeige-label{font-size:12px;line-height:1;letter-spacing:.12em;text-transform:uppercase;
+ color:var(--label);font-weight:700}
+.led{display:inline-block;min-width:64px;text-align:center;padding:4px 7px;background:var(--led-bg);
+ color:var(--led-text);border:1px solid var(--led-rand);border-radius:3px;
+ font:bold 20px/1 "Consolas","Courier New",monospace;letter-spacing:2px;text-shadow:0 0 6px var(--led-glow)}
+.smiley{width:48px;height:48px;padding:5px;display:inline-flex;align-items:center;justify-content:center;
+ cursor:pointer;background:var(--hud-bg);
+ border-top:2px solid var(--hud-rand-hell);border-left:2px solid var(--hud-rand-hell);
+ border-right:2px solid var(--hud-rand-dunkel);border-bottom:2px solid var(--hud-rand-dunkel)}
+.smiley svg{width:100%;height:100%;display:block;pointer-events:none}
+.smiley:active{border-color:var(--hud-rand-dunkel) var(--hud-rand-hell) var(--hud-rand-hell) var(--hud-rand-dunkel)}
+
+/* Spielfeld */
+.brettrahmen{overflow-x:auto;overflow-y:hidden;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.brett{display:grid;grid-template-columns:repeat(var(--spalten,9),var(--zelle));gap:var(--luecke,0px);
+ width:max-content;margin:0 auto;padding:var(--brett-pad,2px);background:var(--brett-bg,transparent);
+ border-top:2px solid var(--hud-rand-dunkel);border-left:2px solid var(--hud-rand-dunkel);
+ border-right:2px solid var(--hud-rand-hell);border-bottom:2px solid var(--hud-rand-hell);
+ --zelle:clamp(15px,calc((100vw - 74px - (var(--spalten,9) - 1) * var(--luecke,0px)) / var(--spalten,9)),var(--zelle-max))}
+.zelle{width:var(--zelle);height:var(--zelle);padding:0;font-family:var(--tg-schrift);font-weight:700;
+ font-size:calc(var(--zelle) * .64);line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+ background:var(--zelle-bg);color:var(--zelle-text);
+ border-top:2px solid var(--zelle-hell);border-left:2px solid var(--zelle-hell);
+ border-right:2px solid var(--zelle-dunkel);border-bottom:2px solid var(--zelle-dunkel);
+ touch-action:manipulation}
+.zelle:hover{background:var(--zelle-hover)}
+.zelle:active{border-color:var(--zelle-dunkel) var(--zelle-hell) var(--zelle-hell) var(--zelle-dunkel)}
+.zelle:focus-visible{outline:2px solid var(--focus-zelle);outline-offset:-2px;z-index:1}
+.zelle svg{width:74%;height:74%;display:block;pointer-events:none}
+.zelle.offen{border:1px solid var(--offen-rand);background:var(--offen-bg);cursor:default}
+.zelle.offen:hover{background:var(--offen-bg)}
+.zelle.mine{background:var(--mine-bg)}
+.zelle.daneben{background:var(--daneben-bg)}
+.zelle.daneben:hover{background:var(--daneben-bg)}
+.zelle.falsch{background:var(--falsch-bg)}
+.zelle.n1{color:var(--n1)}.zelle.n2{color:var(--n2)}.zelle.n3{color:var(--n3)}.zelle.n4{color:var(--n4)}
+.zelle.n5{color:var(--n5)}.zelle.n6{color:var(--n6)}.zelle.n7{color:var(--n7)}.zelle.n8{color:var(--n8)}
+body.pausiert .brett{opacity:.5;pointer-events:none}
+body.pausiert .zelle{cursor:default}
+body.flaggen-aktiv .brett{box-shadow:0 0 0 2px var(--flag-ring),0 0 14px var(--flag-ring)}
+body.flaggen-aktiv .zelle:not(.offen){cursor:cell}
+
+/* Hinweis, Bestzeit und Flaggenknopf rechts unten am Spielfeld */
+.flaggen-zone{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"fuss knopf";
+ align-items:center;gap:10px;padding:0;min-width:0}
+.fuss{grid-area:fuss;display:flex;justify-content:space-between;align-items:center;gap:10px;
+ font-size:13px;color:var(--muted);min-height:28px;min-width:0}
+.fuss #hinweis{min-width:0}
+.fuss .zeitgut{color:var(--akzent);white-space:nowrap;font-weight:700}
+.flaggen-knopf{grid-area:knopf;justify-self:end;display:flex;align-items:center;gap:8px;
+ min-height:48px;padding:7px 12px;border-radius:12px;border:2px solid var(--flag-knopf-rand);
+ background:var(--flag-knopf-bg);color:var(--flag-knopf-text);cursor:pointer;text-align:left;
+ box-shadow:0 2px 0 #00000033;transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .08s}
+.flaggen-knopf:hover{filter:brightness(1.05)}
+.flaggen-knopf:active{transform:translateY(1px)}
+.fk-ikon{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;flex:0 0 auto}
+.fk-ikon svg{width:26px;height:26px;display:block}
+.fk-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fk-text strong{font-size:13.5px;line-height:1.15;white-space:nowrap}
+.fk-text small{font-size:12px;line-height:1.2;opacity:.88;max-width:152px}
+.fk-status{flex:0 0 auto;font-size:12px;font-weight:700;letter-spacing:.08em;padding:2px 6px;
+ border:1px solid currentColor;border-radius:999px;line-height:1.2}
+.flaggen-knopf.an{background:var(--flag-knopf-aktiv-bg);border-color:var(--flag-knopf-aktiv-rand);
+ color:var(--flag-knopf-aktiv-text);
+ box-shadow:0 0 0 2px var(--flag-knopf-aktiv-glow),0 4px 12px var(--flag-knopf-aktiv-glow)}
+.flaggen-knopf.an .fk-status{background:transparent;color:inherit;border-color:currentColor}
+
+#regeln{width:0;min-width:100%;padding:0 12px 12px;background:var(--fenster-bg)}
+#regeln summary{cursor:pointer;color:var(--akzent);font-size:14px;font-weight:700;padding:10px 0 6px;
+ min-height:40px;display:flex;align-items:center}
+#regeln ol{margin:0;padding-left:20px;line-height:1.55;font-size:13px;color:var(--text)}
+#regeln li{margin-bottom:5px}
+#regeln b{color:var(--akzent);font-weight:700}
+.klein{color:var(--muted);font-size:13px}
+a{color:var(--akzent)}
+.mitte{text-align:center}
+
+/* ---------------------------------------------------------------- Mädchen */
+html[data-stil="maedchen"] .fenster{border-radius:18px;box-shadow:0 10px 28px #b52a6340}
+html[data-stil="maedchen"] .spiel-kopf{border-bottom:1px solid #e2537f}
+html[data-stil="maedchen"] .aktion-btn{border-radius:999px;background:linear-gradient(#fff6fa,#ffe3ef);
+ box-shadow:0 2px 0 #d95f90}
+html[data-stil="maedchen"] .aktion-btn:active{box-shadow:none}
+html[data-stil="maedchen"] .kasten{background-color:#ffd9ec;
+ background-image:radial-gradient(circle at 10px 10px,#fff7 0 1.6px,transparent 2.1px);background-size:20px 20px}
+html[data-stil="maedchen"] .spiel{border:1px solid #f28cb4;border-radius:16px;background:#ffeaf3;
+ box-shadow:0 4px 0 #e783ad,0 8px 18px #b52a6326;padding:8px}
+html[data-stil="maedchen"] .kopf{border:1px solid #ef7aa8;border-radius:12px;background:#fff0f7;
+ box-shadow:inset 0 1px 0 #ffffff}
+html[data-stil="maedchen"] .smiley{border:2px solid #e2537f;border-radius:50%;
+ background:linear-gradient(#ffffff,#ffe3ef);box-shadow:0 2px 0 #d95f90}
+html[data-stil="maedchen"] .smiley:active{transform:translateY(1px);box-shadow:none}
+html[data-stil="maedchen"] .led{border-radius:6px;border-color:#e783ad}
+html[data-stil="maedchen"] .brett{border:1px solid #ef7aa8;border-radius:12px;padding:5px;background:#ffd0e4;
+ box-shadow:inset 0 1px 0 #ffffff;--luecke:3px;--brett-pad:5px;--brett-bg:#ffd0e4}
+html[data-stil="maedchen"] .zelle{border:1px solid #e783ad;border-radius:7px;
+ background:linear-gradient(#ffd9ec,#ffc4e0);box-shadow:inset 0 1px 0 #ffffff99,0 1px 0 #d95f90}
+html[data-stil="maedchen"] .zelle:hover{background:linear-gradient(#ffe3f1,#ffd0e6)}
+html[data-stil="maedchen"] .zelle:active{transform:translateY(1px);box-shadow:inset 0 1px 2px #c44a7f}
+html[data-stil="maedchen"] .zelle.offen{border:1px solid #f0b9d3;border-radius:6px;background:#fffafc;box-shadow:none}
+html[data-stil="maedchen"] .zelle.offen:hover{background:#fffafc}
+html[data-stil="maedchen"] .zelle.mine{background:#fff6fa}
+html[data-stil="maedchen"] .zelle.daneben{background:#ff9ec4;border-color:#b01e57;
+ box-shadow:inset 0 0 0 2px #b01e57}
+html[data-stil="maedchen"] .zelle.falsch{background:#f3b3ce;border-color:#c94f92}
+html[data-stil="maedchen"] .flaggen-knopf{border-radius:16px;box-shadow:0 3px 0 #d95f90}
+html[data-stil="maedchen"] .flaggen-knopf.an{box-shadow:0 0 0 2px #7a1e4f55,0 4px 12px #7a1e4f55}
+html[data-stil="maedchen"] .flaggen-knopf.an .fk-ikon svg{filter:brightness(0) invert(1)}
+
+/* ---------------------------------------------------------------- Buben */
+html[data-stil="buben"] .fenster{border-radius:10px;box-shadow:0 10px 28px #000000cc,0 0 0 1px #0a1118}
+html[data-stil="buben"] .aktion-btn{border-radius:4px;background:linear-gradient(#1b2530,#121920);letter-spacing:.02em}
+html[data-stil="buben"] .kasten{background-color:#080b0f;
+ background-image:linear-gradient(#57f0ff0a 1px,transparent 1px),linear-gradient(90deg,#57f0ff0a 1px,transparent 1px);
+ background-size:22px 22px}
+html[data-stil="buben"] .spiel{border:1px solid #2f4052;border-radius:10px;background:#0c1117;
+ box-shadow:0 0 0 1px #05080b,0 0 18px #57f0ff14;padding:8px}
+html[data-stil="buben"] .kopf{border:1px solid #2f4052;border-radius:6px;background:#10161d;
+ box-shadow:inset 0 0 0 1px #070b0f}
+html[data-stil="buben"] .smiley{border:2px solid #3c5064;border-radius:6px;background:#1a232d;
+ box-shadow:inset 0 0 0 1px #0a0f14}
+html[data-stil="buben"] .smiley:active{transform:translateY(1px);border-color:#c8ff3d}
+html[data-stil="buben"] .led{border-radius:2px;border-color:#2d3d4c;letter-spacing:2.5px}
+html[data-stil="buben"] .brett{border:1px solid #2f4052;border-radius:6px;padding:4px;background:#05080b;
+ box-shadow:inset 0 0 12px #57f0ff14;--luecke:2px;--brett-pad:4px;--brett-bg:#05080b}
+html[data-stil="buben"] .zelle{border:1px solid #334656;border-radius:4px;
+ background:linear-gradient(#222e3a,#151e27);box-shadow:inset 0 1px 0 #4d657a66,0 1px 0 #020406}
+html[data-stil="buben"] .zelle:hover{background:linear-gradient(#2b3a49,#1a2530)}
+html[data-stil="buben"] .zelle:active{transform:translateY(1px);box-shadow:inset 0 2px 4px #000000}
+html[data-stil="buben"] .zelle.offen{border:1px solid #1c2833;border-radius:3px;background:#090d11;box-shadow:none}
+html[data-stil="buben"] .zelle.offen:hover{background:#090d11}
+html[data-stil="buben"] .zelle.mine{background:#0d1013}
+html[data-stil="buben"] .zelle.daneben{background:#5a0f16;border-color:#ff5560;
+ box-shadow:inset 0 0 0 2px #ff5560,0 0 10px #ff556066}
+html[data-stil="buben"] .zelle.falsch{background:#3a1a1e;border-color:#8f3a42}
+html[data-stil="buben"] .flaggen-knopf{border-radius:5px;box-shadow:0 2px 0 #000000;letter-spacing:.02em}
+html[data-stil="buben"] .flaggen-knopf.an{box-shadow:0 0 16px #c8ff3d66,inset 0 0 0 1px #e6ff86}
+html[data-stil="buben"] .flaggen-knopf.an .fk-ikon svg{filter:brightness(0)}
+
+/* ---------------------------------------------------------------- Handy */
+@media(max-width:640px){
+ body{padding:6px 6px 20px}
+ .app{gap:8px}
+ .spiel-kopf{padding:6px 8px;gap:6px}
+ .spiel-kopf .titel{font-size:13px;letter-spacing:.04em}
+ .stufeName{font-size:12px;padding:4px 7px}
+ .aktion-btn{min-height:44px;padding:8px 10px;font-size:13px}
+ .kasten{padding:6px;gap:7px}
+ .spiel{padding:6px}
+ .kopf{padding:6px 7px;gap:6px;margin-bottom:6px}
+ .led{font-size:18px;min-width:56px;padding:4px 5px;letter-spacing:1.5px}
+ .anzeige{gap:5px}
+ .anzeige-ikone{width:23px;height:23px}
+ .anzeige-ikone svg{width:21px;height:21px}
+ .anzeige-label{font-size:12px}
+ .smiley{width:50px;height:50px}
+ .flaggen-zone{grid-template-columns:1fr;grid-template-areas:"knopf" "fuss";gap:7px;padding:0}
+ .fuss{font-size:12px;min-height:24px}
+ .flaggen-knopf{justify-self:end;min-height:58px;min-width:190px;max-width:100%;padding:8px 13px;border-radius:14px}
+ .fk-ikon{width:30px;height:30px}
+ .fk-ikon svg{width:28px;height:28px}
+ .fk-text strong{font-size:15px}
+ .fk-text small{font-size:12px;max-width:180px}
+ html[data-stil="maedchen"] .spiel{padding:6px}
+ html[data-stil="maedchen"] .brett{padding:4px;--brett-pad:4px}
+ html[data-stil="buben"] .spiel{padding:6px}
+ .start,.online-start{padding:10px;border-radius:14px}
+ .start-dach,.online-dach{font-size:12px}
+ .start-bild{display:none}
+ .start h1{font-size:23px}
+ .start-text{font-size:11.5px;margin-bottom:6px}
+ .start-hilfe{margin-bottom:7px}
+ .start-regeln{font-size:11px}
+ .start .section{margin:8px 0}
+ .start-wahl{min-height:44px;padding:5px 4px}
+ .start-wahl small{font-size:12px;margin-top:2px}
+ .start-bestzeit{margin-top:5px}
+ .start-knopf{padding:10px 22px;font-size:15px;min-height:44px}
+ .start-fehler{min-height:14px;margin-top:4px}
+ .online-start .start-knopf{min-height:44px;padding:11px 20px}
+ .online-spieler{gap:6px}
+ .online-spieler .op{padding:5px 6px}
+ #regeln{padding:0 10px 10px}
+}
+@media(max-width:360px){
+ .spiel-kopf .titel{font-size:13px;letter-spacing:.04em}
+ .aktion-btn{padding:8px 10px}
+ .flaggen-knopf{min-width:0;width:100%;max-width:240px}
+}
+</style>
+<link rel="stylesheet" href="../../schrift.css">
+  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+</head>
+<body>
+<div class="app">
+
+<!-- START -->
+<section class="start" id="startbildschirm" aria-label="Startbildschirm Minensucher">
+ <p class="start-dach">Denkspiel · Minen räumen</p>
+ <h1>MINENSUCHER</h1>
+ <svg class="start-bild" viewBox="0 0 132 108" aria-hidden="true">
+  <g stroke="var(--s-rand)" stroke-width="1">
+   <rect x="6" y="6" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="38" y="6" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="70" y="6" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="102" y="6" width="24" height="30" rx="2" fill="var(--s-akzent)" opacity=".18"/>
+   <rect x="6" y="38" width="30" height="30" rx="2" fill="var(--s-akzent)" opacity=".18"/>
+   <rect x="38" y="38" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="70" y="38" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="102" y="38" width="24" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="6" y="70" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="38" y="70" width="30" height="30" rx="2" fill="var(--s-akzent)" opacity=".18"/>
+   <rect x="70" y="70" width="30" height="30" rx="2" fill="var(--s-wahl)"/>
+   <rect x="102" y="70" width="24" height="30" rx="2" fill="var(--s-akzent)" opacity=".18"/>
+  </g>
+  <g font-family="Georgia,serif" font-size="16" font-weight="bold" text-anchor="middle" dominant-baseline="middle">
+   <text x="53" y="53" fill="var(--s-akzent)">1</text>
+   <text x="85" y="21" fill="var(--s-akzent)">2</text>
+   <text x="21" y="85" fill="var(--s-akzent)">3</text>
+  </g>
+  <g fill="var(--s-akzent)" stroke="var(--s-akzent)" stroke-width="1.7" stroke-linecap="round">
+   <g transform="translate(114 21)"><path d="M-3 -6 V6" fill="none" stroke-width="2"/><path d="M-2 -5 H5 L2.5 -2 5 1 H-2 Z" stroke="none"/></g>
+   <g transform="translate(85 85)"><circle r="3.4" stroke="none"/><path d="M0 -6V-4M0 4V6M-6 0H-4M4 0H6M-4.2 -4.2L-2.8 -2.8M2.8 2.8L4.2 4.2M4.2 -4.2L2.8 -2.8M-2.8 2.8L-4.2 4.2" fill="none"/></g>
+   <g transform="translate(21 21)"><circle r="3.4" stroke="none"/><path d="M0 -6V-4M0 4V6M-6 0H-4M4 0H6M-4.2 -4.2L-2.8 -2.8M2.8 2.8L4.2 4.2M4.2 -4.2L2.8 -2.8M-2.8 2.8L-4.2 4.2" fill="none"/></g>
+  </g>
+ </svg>
+ <p class="start-text">Decke alle sicheren Felder auf, ohne eine Mine zu treffen. Die Zahlen zeigen, wie viele Minen an ein Feld grenzen – der erste Tipp ist immer sicher.</p>
+ <details class="start-hilfe">
+   <summary>So geht's</summary>
+   <ul class="start-regeln">
+  <li>Tippe ein Feld auf; leere Felder decken ihre Umgebung gleich mit auf.</li>
+  <li>Flaggen setzt du per Rechtsklick, langem Druck oder dem Flaggen-Knopf rechts unten am Spielfeld.</li>
+  <li>Die Uhr startet mit dem ersten Feld; je Stufe merkt sich der Browser die Bestzeit.</li>
+ </ul>
+ </details>
+ <div class="section">
+  <span class="start-label">STUFE</span>
+  <div class="start-wahl-reihe" id="stufeWahl">
+   <button class="start-wahl aktiv" type="button" data-stufe="anfaenger">Anfänger<small>9 × 9 · 10 Minen</small></button>
+   <button class="start-wahl" type="button" data-stufe="fortgeschritten">Fortgeschritten<small>16 × 16 · 40 Minen</small></button>
+   <button class="start-wahl" type="button" data-stufe="experte">Experte<small>30 × 16 · 99 Minen</small></button>
+  </div>
+ </div>
+ <p class="start-bestzeit" id="startBestzeit"></p>
+ <div data-tg-start-stil></div>
+ <button class="start-knopf" id="btnStart" type="button">SPIEL STARTEN</button>
+ <p class="start-fehler" id="startFehler" role="status" aria-live="polite"></p>
+</section>
+
+<!-- ONLINE: Lobby vor dem Start (beide Namen, Variante, Start nur Gastgeber) -->
+<section class="online-start" id="onlineStart" hidden aria-label="Minensucher online">
+ <p class="online-dach">Minensucher · Online</p>
+ <h2>Gemeinsam oder gegeneinander?</h2>
+ <p class="online-namen" id="onlineNamen"></p>
+ <span class="start-label">VARIANTE</span>
+ <div class="online-variante">
+  <button class="start-wahl aktiv" type="button" id="varGemeinsam" data-variante="gemeinsam" aria-pressed="true">Gemeinsam lösen<small>Ein Feld, ein Fortschritt</small></button>
+  <button class="start-wahl" type="button" id="varGegeneinander" data-variante="gegeneinander" aria-pressed="false">Gegeneinander<small>Gleiches Feld, wer zuerst fertig ist</small></button>
+ </div>
+ <p class="online-hinweis" id="onlineLobbyText" role="status" aria-live="polite">Warte auf die Partie …</p>
+ <div data-tg-start-stil></div>
+ <button class="start-knopf" id="btnOnlineStart" type="button" hidden>SPIEL STARTEN</button>
+</section>
+
+<main class="fenster" id="spielFeld" hidden>
+
+ <div class="online-leiste" id="onlineLeiste" hidden>
+  <div class="online-kopf">
+   <span class="online-modus" id="onlineModus">Gemeinsam lösen</span>
+   <button id="btnOnlineNeu" type="button" hidden>Neue Runde</button>
+  </div>
+  <div class="online-spieler" id="onlineSpieler"></div>
+  <p class="online-status" id="onlineStatus" role="status" aria-live="polite"></p>
+ </div>
+
+ <header class="spiel-kopf">
+  <div class="kopf-links">
+   <span class="titel">MINENSUCHER</span>
+   <span class="stufeName" id="stufeName">Anfänger</span>
+  </div>
+  <div class="aktionen">
+   <button id="btnMenue" class="aktion-btn" type="button">Menü</button>
+   <button id="btnNeu" class="aktion-btn" type="button">Neues Spiel</button>
+  </div>
+ </header>
+
+   <div class="kasten">
+  <div class="buehne">
+  <div class="spiel">
+   <div class="kopf">
+    <div class="anzeige anzeige-links" title="Verbleibende Bomben">
+     <span class="anzeige-ikone" id="bombenSymbol" aria-hidden="true"></span>
+     <span class="anzeige-text"><span class="anzeige-label">Bomben</span><span class="led" id="mienenAnzeige">010</span></span>
+    </div>
+    <button class="smiley" id="smiley" type="button" aria-label="Neues Spiel starten" title="Neues Spiel"></button>
+    <div class="anzeige anzeige-rechts" title="Zeit">
+     <span class="anzeige-text"><span class="anzeige-label">Zeit</span><span class="led" id="zeitAnzeige">000</span></span>
+     <span class="anzeige-ikone" id="uhrSymbol" aria-hidden="true"></span>
+    </div>
+   </div>
+   <div class="brettrahmen">
+    <div class="brett" id="brett"></div>
+   </div>
+  </div>
+  <div class="flaggen-zone">
+   <button class="flaggen-knopf" id="btnFlagge" type="button" aria-pressed="false" title="Zwischen Aufdecken und Flaggenmodus wechseln">
+    <span class="fk-ikon" id="flaggenSymbol" aria-hidden="true"></span>
+    <span class="fk-text"><strong id="flaggenTitel">Flaggenmodus</strong><small id="flaggenUnter">Knopf antippen, dann Feld markieren</small></span>
+    <span class="fk-status" id="flaggenStatus" aria-hidden="true">AUS</span>
+   </button>
+   <div class="fuss">
+    <span id="hinweis" role="status" aria-live="polite">Erstes Feld antippen – die Minen kommen danach.</span>
+    <span class="zeitgut" id="bestzeit"></span>
+   </div>
+  </div>
+  </div>
+ </div>
+
+ <details id="regeln">
+  <summary>Regeln</summary>
+  <ol>
+   <li><b>Ziel:</b> Alle Felder aufdecken, ohne eine Mine zu treffen. Die Zahlen sagen, wie viele Minen an das Feld angrenzen.</li>
+   <li><b>Aufdecken:</b> Feld antippen. Leere Felder decken von selbst die Umgebung mit auf.</li>
+   <li><b>Flaggen:</b> Rechtsklick am PC, am Handy gedrückt halten – oder den Flaggen-Knopf rechts unten am Spielfeld antippen, sodass er leuchtet, dann das Feld antippen. Nochmal auf den Knopf tippen schaltet zurück auf Aufdecken. Der Zähler links oben zeigt, wie viele Bomben noch übrig sind.</li>
+   <li><b>Weiterschieben:</b> Ein aufgedecktes Feld mit Zahl antippen, wenn ringsum genug Flaggen liegen – dann werden die übrigen Nachbarn aufgedeckt.</li>
+   <li><b>Stufen:</b> Anfänger 9×9 mit 10 Minen, Fortgeschritten 16×16 mit 40, Experte 30×16 mit 99 Minen.</li>
+   <li><b>Zeit:</b> Die Uhr startet mit dem ersten Feld. Die beste Zeit je Stufe merkt sich der Browser.</li>
+  </ol>
+  <p class="klein mitte"><a href="../../spiele.html">Zurück zur Spieleübersicht</a></p>
+ </details>
+</main>
+
+</div>
+
+<script>
+(() => {
+"use strict";
+const STUFEN={
+ anfaenger:{spalten:9,reihen:9,mienen:10,name:"Anfänger"},
+ fortgeschritten:{spalten:16,reihen:16,mienen:40,name:"Fortgeschritten"},
+ experte:{spalten:30,reihen:16,mienen:99,name:"Experte"}
+};
+const STUFEN_NAMEN=["anfaenger","fortgeschritten","experte"];
+const BEST_KEY="minensucher-beste";
+const ZAHLEN=["","1","2","3","4","5","6","7","8"];
+const STIL_NAMEN=["normal","maedchen","buben"];
+const STIL_ABBILD={normal:"klassisch",maedchen:"maedchen",buben:"buben"};
+const ZELLE_MAX={anfaenger:44,fortgeschritten:38,experte:24};
+
+let stufe="anfaenger";
+let spalten=9, reihen=9, mienen=10;
+let felder=[];
+let gelegt=false;
+let phase="bereit";        // bereit, laeuft, gewonnen, verloren
+let flaggenModus=false;
+let runde=1;
+let amStart=true;
+let fertig=false;
+let pausiert=false;
+let gestartet=false;
+let startZeit=0;
+let pauseGesamt=0;
+let pausenBeginn=0;
+let endeZeit=0;
+let uhr=null;
+let langdruckTimer=null;
+let klickUnterdruecken=false;
+let onlineAktiv=false;
+let onlineSpiel=null;
+let onlineIchId="";
+let onlineName="";
+let onlineMarke="";
+let stilJetzt="normal";
+let smileyZustand="bereit";
+let explodiertFeld=-1;
+
+const $=id=>document.getElementById(id);
+const brett=$("brett");
+
+function led(wert){
+ const n=Math.max(0,Math.min(999,wert));
+ return String(n).padStart(3,"0");
+}
+
+function bestzeitenLaden(){
+ try{ return JSON.parse(localStorage.getItem(BEST_KEY)||"{}"); }catch(e){ return {}; }
+}
+function bestzeitZeigen(){
+ const b=bestzeitenLaden()[stufe];
+ $("bestzeit").textContent=(typeof b==="number")?("Bestzeit "+b+" s"):"";
+}
+function bestzeitStartZeigen(){
+ const b=bestzeitenLaden()[stufe];
+ $("startBestzeit").textContent=(typeof b==="number")?("Bestzeit "+b+" s"):"Noch keine Bestzeit";
+}
+
+// ---------------------------------------------------------------- Uhr
+
+function msJetzt(){
+ if(!gestartet)return 0;
+ if(pausiert&&pausenBeginn)return Math.max(0,pausenBeginn-startZeit-pauseGesamt);
+ return Math.max(0,Date.now()-startZeit-pauseGesamt);
+}
+function gesamtMs(){ return (fertig&&endeZeit)?endeZeit:msJetzt(); }
+function sekundenJetzt(){ return Math.min(999,Math.floor(gesamtMs()/1000)); }
+function zeitAnzeigen(){ $("zeitAnzeige").textContent=led(sekundenJetzt()); }
+function taktStarten(){
+ if(uhr)clearInterval(uhr);
+ uhr=setInterval(zeitAnzeigen,250);
+}
+function taktStoppen(){
+ if(uhr){clearInterval(uhr);uhr=null}
+}
+
+// ---------------------------------------------------------------- Aufbau
+
+function brettVorbereiten(){
+ const s=STUFEN[stufe];
+ spalten=s.spalten; reihen=s.reihen; mienen=s.mienen;
+ felder=Array.from({length:spalten*reihen},()=>({mine:false,offen:false,flagge:false,nachbarn:0}));
+ gelegt=false;
+ phase="bereit";
+ explodiertFeld=-1;
+ document.documentElement.style.setProperty("--spalten",spalten);
+ document.documentElement.style.setProperty("--zelle-max",(ZELLE_MAX[stufe]||38)+"px");
+}
+
+function spielZeigen(){
+ $("startbildschirm").hidden=true;
+ $("spielFeld").hidden=false;
+}
+
+function startbildschirmZeigen(){
+ taktStoppen();
+ amStart=true;
+ fertig=false;
+ pausiert=false;
+ gestartet=false;
+ startZeit=0;
+ pauseGesamt=0;
+ pausenBeginn=0;
+ endeZeit=0;
+ runde=1;
+ flaggenModusSetzen(false);
+ document.body.classList.remove("pausiert");
+ $("startFehler").textContent="";
+ brettVorbereiten();
+ $("startbildschirm").hidden=false;
+ $("spielFeld").hidden=true;
+ $("zeitAnzeige").textContent=led(0);
+ $("mienenAnzeige").textContent=led(mienen);
+ smileySetzen("bereit");
+ $("hinweis").textContent="Erstes Feld antippen – die Minen kommen danach.";
+ stufeKnoepfe();
+ bestzeitStartZeigen();
+ zeichne();
+ return {ok:true};
+}
+
+function rundeStarten(naechste){
+ runde=naechste?runde+1:1;
+ amStart=false;
+ fertig=false;
+ pausiert=false;
+ gestartet=false;
+ startZeit=0;
+ pauseGesamt=0;
+ pausenBeginn=0;
+ endeZeit=0;
+ flaggenModusSetzen(false);
+ document.body.classList.remove("pausiert");
+ $("startFehler").textContent="";
+ brettVorbereiten();
+ spielZeigen();
+ $("zeitAnzeige").textContent=led(0);
+ $("mienenAnzeige").textContent=led(mienen);
+ smileySetzen("bereit");
+ $("hinweis").textContent="Erstes Feld antippen – die Minen kommen danach.";
+ zeichne();
+ bestzeitZeigen();
+}
+
+function nachbarn(i){
+ const x=i%spalten, y=Math.floor(i/spalten);
+ const liste=[];
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  if(dx===0&&dy===0)continue;
+  const nx=x+dx, ny=y+dy;
+  if(nx<0||ny<0||nx>=spalten||ny>=reihen)continue;
+  liste.push(ny*spalten+nx);
+ }
+ return liste;
+}
+
+function minenLegen(start){
+ const verboten=new Set([start,...nachbarn(start)]);
+ const kandidaten=[];
+ for(let i=0;i<felder.length;i++)if(!verboten.has(i))kandidaten.push(i);
+ for(let i=kandidaten.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [kandidaten[i],kandidaten[j]]=[kandidaten[j],kandidaten[i]];
+ }
+ for(let i=0;i<mienen&&i<kandidaten.length;i++)felder[kandidaten[i]].mine=true;
+ for(let i=0;i<felder.length;i++){
+  if(felder[i].mine)continue;
+  felder[i].nachbarn=nachbarn(i).filter(n=>felder[n].mine).length;
+ }
+ gelegt=true;
+}
+
+// ---------------------------------------------------------------- Spielzüge
+
+function aufdecken(i){
+ if(amStart||pausiert||fertig)return;
+ const feld=felder[i];
+ if(!feld||feld.offen||feld.flagge)return;
+
+ if(!gelegt){
+  minenLegen(i);
+  gestartet=true;
+  startZeit=Date.now();
+  pauseGesamt=0;
+  phase="laeuft";
+  taktStarten();
+  $("hinweis").textContent="Viel Glück.";
+  smileySetzen("laeuft");
+ }
+
+ if(feld.mine){
+  feld.offen=true;
+  verloren(i);
+  return;
+ }
+
+ // Leere Felder decken die Umgebung gleich mit auf.
+ const stos=[i];
+ while(stos.length){
+  const k=stos.pop();
+  const f=felder[k];
+  if(f.offen||f.flagge)continue;
+  f.offen=true;
+  if(f.nachbarn===0){
+   nachbarn(k).forEach(n=>{ if(!felder[n].offen&&!felder[n].flagge&&!felder[n].mine)stos.push(n); });
+  }
+ }
+ zeichne();
+ pruefeSieg();
+}
+
+function flaggeUmschalten(i){
+ if(onlineAktiv){
+  if(onlineSpiel&&onlineSpiel.status==="active"&&onlineMeinSpieler())api.aktion("flagge",{feld:i});
+  return;
+ }
+ if(amStart||pausiert||fertig)return;
+ const feld=felder[i];
+ if(!feld||feld.offen)return;
+ feld.flagge=!feld.flagge;
+ zeichne();
+}
+
+function zahlOeffnen(i){
+ if(amStart||pausiert||fertig)return;
+ const feld=felder[i];
+ if(!feld||!feld.offen||feld.nachbarn===0)return;
+ const umfeld=nachbarn(i);
+ const flaggen=umfeld.filter(n=>felder[n].flagge).length;
+ if(flaggen!==feld.nachbarn)return;
+ umfeld.forEach(n=>{ if(!felder[n].offen&&!felder[n].flagge)aufdecken(n); });
+}
+
+function offeneSichere(){
+ return felder.filter(f=>f.offen&&!f.mine).length;
+}
+function flaggenAnzahl(){
+ return felder.filter(f=>f.flagge&&!f.offen).length;
+}
+
+function verloren(explodiert){
+ if(fertig)return;
+ endeZeit=Math.round(msJetzt());
+ fertig=true;
+ phase="verloren";
+ taktStoppen();
+ explodiertFeld=explodiert;
+ smileySetzen("verloren");
+ $("hinweis").textContent="Mine getroffen – neues Spiel über den Smiley.";
+ felder.forEach(f=>{ if(f.mine)f.offen=true; });
+ zeichne(explodiert);
+ zeitAnzeigen();
+ const best=bestzeitenLaden()[stufe];
+ emit("ende",{grund:"verloren",stufe:stufe,runde:runde,sekunden:Math.floor(endeZeit/1000),
+  zeit:endeZeit,feld:explodiert,tick:offeneSichere(),offen:offeneSichere(),
+  flaggen:flaggenAnzahl(),mienen:mienen,bestzeit:typeof best==="number"?best:null,
+  neueBestzeit:false});
+}
+
+function pruefeSieg(){
+ const offen=felder.filter(f=>f.offen&&!f.mine).length;
+ if(offen<felder.length-mienen)return;
+ if(fertig)return;
+ endeZeit=Math.round(msJetzt());
+ fertig=true;
+ phase="gewonnen";
+ taktStoppen();
+ smileySetzen("gewonnen");
+ felder.forEach(f=>{ if(f.mine)f.flagge=true; });
+ zeichne();
+ $("mienenAnzeige").textContent=led(0);
+ const sek=Math.floor(endeZeit/1000);
+ const best=bestzeitenLaden();
+ const alt=best[stufe];
+ let neu=false;
+ if(!alt||sek<alt){
+  best[stufe]=sek;
+  try{ localStorage.setItem(BEST_KEY,JSON.stringify(best)); }catch(e){}
+  neu=true;
+  $("hinweis").textContent="Gewonnen in "+sek+" Sekunden – neue Bestzeit!";
+ }else{
+  $("hinweis").textContent="Gewonnen in "+sek+" Sekunden (Bestzeit "+alt+" s).";
+ }
+ bestzeitZeigen();
+ zeitAnzeigen();
+ emit("ende",{grund:"gewonnen",stufe:stufe,runde:runde,sekunden:sek,zeit:endeZeit,
+  feld:null,tick:offeneSichere(),offen:offeneSichere(),flaggen:flaggenAnzahl(),
+  mienen:mienen,bestzeit:best[stufe],neueBestzeit:neu});
+}
+
+// ---------------------------------------------------------------- Online
+
+function onlineMeinSpieler(){
+ if(!onlineSpiel)return null;
+ return (onlineSpiel.spieler||[]).find(p=>p.id===onlineIchId)||null;
+}
+function onlineZielZahl(){
+ if(!onlineSpiel)return 0;
+ return Math.max(0,(onlineSpiel.spalten||0)*(onlineSpiel.reihen||0)-(onlineSpiel.minen||0));
+}
+function onlineMinenSet(){
+ const set=new Set();
+ if(onlineSpiel&&Array.isArray(onlineSpiel.minenFelder)){
+  for(const f of onlineSpiel.minenFelder)set.add(Number(f));
+ }
+ return set;
+}
+function onlineZahl(i,mine){
+ const sp=onlineSpiel.spalten||0, rh=onlineSpiel.reihen||0;
+ const x=i%sp, y=Math.floor(i/sp);
+ let n=0;
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  if(dx===0&&dy===0)continue;
+  const nx=x+dx, ny=y+dy;
+  if(nx<0||ny<0||nx>=sp||ny>=rh)continue;
+  if(mine.has(ny*sp+nx))n++;
+ }
+ return n;
+}
+function onlineVariantenName(v){
+ return v==="gegeneinander"?"Gegeneinander":"Gemeinsam lösen";
+}
+function onlineErgebnisText(){
+ const s=onlineSpiel;
+ if(!s)return "";
+ if(s.variante==="gemeinsam"){
+  if(s.ergebnis==="gewonnen")return "Alle sicheren Felder aufgedeckt – gemeinsam gewonnen!";
+  if(s.ergebnis==="verloren")return "Mine getroffen – gemeinsam verloren.";
+  return "";
+ }
+ if(s.ergebnis==="unentschieden")return "Unentschieden – beide gleichzeitig auf eine Mine getreten.";
+ const sieger=(s.spieler||[]).find(p=>p.id===s.sieger);
+ if(!sieger)return "Runde beendet.";
+ if(sieger.id===onlineIchId)return "Du hast gewonnen!";
+ return sieger.name+" hat gewonnen.";
+}
+function onlineStatusText(){
+ const s=onlineSpiel;
+ if(!s)return "Warte auf die Partie …";
+ if(s.status==="invited")return "Die Partie wurde noch nicht gestartet.";
+ if(s.status==="finished")return onlineErgebnisText();
+ if(s.variante==="gemeinsam")return "Gemeinsam: deckt alle sicheren Felder auf – eine Mine verliert die Runde.";
+ return "Gegeneinander: wer zuerst alle sicheren Felder aufdeckt oder keine Mine trifft, gewinnt.";
+}
+function onlineBrettZeichnen(){
+ if(!onlineSpiel)return;
+ const sp=onlineSpiel.spalten||9, rh=onlineSpiel.reihen||9, gesamt=sp*rh;
+ document.documentElement.style.setProperty("--spalten",sp);
+ document.documentElement.style.setProperty("--zelle-max",(ZELLE_MAX[onlineSpiel.stufe]||38)+"px");
+ const me=onlineMeinSpieler();
+ const offen=(me&&Array.isArray(me.offen))?me.offen:[];
+ const flaggen=(me&&Array.isArray(me.flaggen))?me.flaggen:[];
+ const mine=onlineMinenSet();
+ const beendet=onlineSpiel.status==="finished";
+ const bombeFeld=(typeof onlineSpiel.bombeFeld==="number")?onlineSpiel.bombeFeld:-1;
+ brett.innerHTML="";
+ const fragment=document.createDocumentFragment();
+ for(let i=0;i<gesamt;i++){
+  const el=document.createElement("button");
+  el.type="button"; el.className="zelle"; el.dataset.i=String(i);
+  const istMine=mine.has(i);
+  if(offen[i]){
+   el.classList.add("offen");
+   if(istMine){
+    el.classList.add("mine"); el.innerHTML=symbolMine(stilJetzt); el.setAttribute("aria-label","Mine");
+    if(i===bombeFeld){ el.classList.add("daneben"); el.setAttribute("aria-label","Mine getroffen"); }
+   }else{
+    const n=onlineZahl(i,mine);
+    if(n>0){ el.textContent=ZAHLEN[n]; el.classList.add("n"+n); el.setAttribute("aria-label",n+" Minen daneben"); }
+    else el.setAttribute("aria-label","Leeres Feld");
+   }
+  }else if(flaggen[i]){
+   el.innerHTML=symbolFlagge(stilJetzt); el.classList.add("flagge"); el.setAttribute("aria-label","Markierte Mine");
+   if(beendet&&!istMine){ el.classList.add("falsch"); el.setAttribute("aria-label","Falsche Flagge"); }
+  }else if(beendet&&istMine){
+   el.classList.add("offen","mine"); el.innerHTML=symbolMine(stilJetzt); el.setAttribute("aria-label","Mine");
+   if(i===bombeFeld){ el.classList.add("daneben"); el.setAttribute("aria-label","Mine getroffen"); }
+  }else{
+   el.setAttribute("aria-label","Verdecktes Feld");
+  }
+  fragment.appendChild(el);
+ }
+ brett.appendChild(fragment);
+ let flags=0;
+ for(let i=0;i<flaggen.length;i++)if(flaggen[i])flags++;
+ $("mienenAnzeige").textContent=led((onlineSpiel.minen||0)-flags);
+ $("zeitAnzeige").textContent="000";
+ let zustand="bereit";
+ if(beendet){
+  const sieg=onlineSpiel.variante==="gemeinsam"?onlineSpiel.ergebnis==="gewonnen":onlineSpiel.sieger===onlineIchId;
+  zustand=sieg?"gewonnen":"verloren";
+ }else if(offen.some(Boolean)){
+  zustand="laeuft";
+ }
+ smileySetzen(zustand);
+}
+function onlineSpielUebernehmen(spiel,ich){
+ if(!onlineAktiv||!spiel)return;
+ if(ich&&ich.id)onlineIchId=String(ich.id);
+ if(spiel.id&&spiel.id!==onlineMarke)onlineMarke=String(spiel.id);
+ onlineSpiel=spiel;
+ onlineZeichnen();
+}
+function onlineZeichnen(){
+ if(!onlineAktiv)return;
+ document.body.classList.add("online");
+ $("startbildschirm").hidden=true;
+ if(!onlineSpiel){
+  $("onlineStart").hidden=false;
+  $("spielFeld").hidden=true;
+  $("onlineNamen").textContent=onlineName?"Angemeldet als "+onlineName:"Warte auf die Partie …";
+  $("onlineLobbyText").textContent="Warte auf die Partie …";
+  $("btnOnlineStart").hidden=true;
+  return;
+ }
+ const s=onlineSpiel;
+ const me=onlineMeinSpieler();
+ const host=s.hostId===onlineIchId;
+ const spieler=s.spieler||[];
+ const lobby=s.status==="invited";
+ $("onlineStart").hidden=!lobby;
+ $("spielFeld").hidden=lobby;
+ if(lobby){
+  $("onlineLeiste").hidden=true;
+  const namen=spieler.map(p=>p.id===onlineIchId?(p.name+" (Du)"):p.name);
+  if(namen.length<2)namen.push("Wartet auf zweiten Spieler …");
+  $("onlineNamen").textContent=namen.join("  ·  ");
+  for(const paar of [["varGemeinsam","gemeinsam"],["varGegeneinander","gegeneinander"]]){
+   const k=$(paar[0]);
+   const an=s.variante===paar[1];
+   k.classList.toggle("aktiv",an);
+   k.setAttribute("aria-pressed",an?"true":"false");
+   k.disabled=!(host&&me);
+  }
+  let text="";
+  if(!me)text="Du schaust nur zu.";
+  else if(host&&spieler.length<2)text="Du bist Gastgeber – warte auf den zweiten Spieler.";
+  else if(host)text="Du bist Gastgeber: Variante wählen und starten.";
+  else text="Warte auf den Start durch den Gastgeber.";
+  $("onlineLobbyText").textContent=text;
+  $("btnOnlineStart").hidden=!(host&&me&&spieler.length>=2);
+  return;
+ }
+ const stufeName=(STUFEN[s.stufe]&&STUFEN[s.stufe].name)||"";
+ $("onlineModus").textContent=onlineVariantenName(s.variante)+(stufeName?" · "+stufeName:"");
+ $("btnOnlineNeu").hidden=s.status!=="finished";
+ const ziel=onlineZielZahl();
+ const box=$("onlineSpieler");
+ box.innerHTML="";
+ for(const p of spieler){
+  const op=document.createElement("div");
+  op.className="op"+(p.id===onlineIchId?" du":"")+(p.fertig?" fertig":"")+(p.bombe?" bombe":"");
+  const name=document.createElement("span");
+  name.className="op-name";
+  name.textContent=p.name+(p.id===onlineIchId?" (Du)":"");
+  const zahl=document.createElement("span");
+  zahl.className="op-zahl";
+  let zusatz="";
+  if(p.bombe)zusatz=" · Mine";
+  else if(p.fertig&&s.status==="finished")zusatz=" · fertig";
+  zahl.textContent=(p.fortschritt||0)+" / "+ziel+" Felder"+zusatz;
+  const balken=document.createElement("span");
+  balken.className="op-balken";
+  const fuell=document.createElement("i");
+  fuell.style.width=(ziel>0?Math.min(100,Math.round((p.fortschritt||0)/ziel*100)):0)+"%";
+  balken.appendChild(fuell);
+  op.appendChild(name); op.appendChild(zahl); op.appendChild(balken);
+  box.appendChild(op);
+ }
+ $("onlineStatus").textContent=onlineStatusText();
+ $("hinweis").textContent=onlineStatusText();
+ $("onlineLeiste").hidden=false;
+ onlineBrettZeichnen();
+}
+
+// ---------------------------------------------------------------- Zeichnen
+
+function zeichne(explodiert){
+ if(onlineAktiv){ onlineBrettZeichnen(); return; }
+ brett.innerHTML="";
+ const fragment=document.createDocumentFragment();
+ felder.forEach((feld,i)=>{
+  const el=document.createElement("button");
+  el.type="button";
+  el.className="zelle";
+  el.dataset.i=String(i);
+  if(feld.offen){
+   el.classList.add("offen");
+   if(feld.mine){
+    el.classList.add("mine");
+    el.innerHTML=symbolMine(stilJetzt);
+    el.setAttribute("aria-label","Mine");
+    if(i===explodiert){ el.classList.add("daneben"); el.setAttribute("aria-label","Mine getroffen"); }
+   }else if(feld.nachbarn>0){
+    el.textContent=ZAHLEN[feld.nachbarn];
+    el.classList.add("n"+feld.nachbarn);
+    el.setAttribute("aria-label",feld.nachbarn+" Minen daneben");
+   }else{
+    el.setAttribute("aria-label","Leeres Feld");
+   }
+  }else if(feld.flagge){
+   el.innerHTML=symbolFlagge(stilJetzt);
+   el.classList.add("flagge");
+   el.setAttribute("aria-label","Markierte Mine");
+   if(phase==="verloren"&&!feld.mine){ el.classList.add("falsch"); el.setAttribute("aria-label","Falsche Flagge"); }
+  }else{
+   el.setAttribute("aria-label","Verdecktes Feld");
+  }
+  fragment.appendChild(el);
+ });
+ brett.appendChild(fragment);
+ $("mienenAnzeige").textContent=led(mienen-flaggenAnzahl());
+}
+
+// ---------------------------------------------------------------- Bedienung
+
+brett.addEventListener("contextmenu",e=>{
+ const el=e.target.closest(".zelle");
+ if(!el)return;
+ e.preventDefault();
+ flaggeUmschalten(Number(el.dataset.i));
+});
+
+brett.addEventListener("pointerdown",e=>{
+ const el=e.target.closest(".zelle");
+ if(!el||e.button===2)return;
+ klickUnterdruecken=false;
+ langdruckTimer=setTimeout(()=>{
+  langdruckTimer=null;
+  klickUnterdruecken=true;
+  flaggeUmschalten(Number(el.dataset.i));
+  if(navigator.vibrate)navigator.vibrate(15);
+ },380);
+});
+
+function druckBeenden(){
+ if(langdruckTimer){ clearTimeout(langdruckTimer); langdruckTimer=null; }
+}
+brett.addEventListener("pointerup",druckBeenden);
+brett.addEventListener("pointerleave",druckBeenden);
+brett.addEventListener("pointercancel",druckBeenden);
+
+brett.addEventListener("click",e=>{
+ const el=e.target.closest(".zelle");
+ if(!el)return;
+ if(klickUnterdruecken){ klickUnterdruecken=false; return; }
+ const i=Number(el.dataset.i);
+ if(onlineAktiv){
+  if(!onlineSpiel||onlineSpiel.status!=="active")return;
+  const me=onlineMeinSpieler();
+  if(!me)return;
+  if(flaggenModus)api.aktion("flagge",{feld:i});
+  else if(me.offen&&me.offen[i])api.aktion("nachbarn",{feld:i});
+  else api.aktion("oeffnen",{feld:i});
+  return;
+ }
+ if(flaggenModus)flaggeUmschalten(i);
+ else if(felder[i].offen)zahlOeffnen(i);
+ else aufdecken(i);
+});
+
+// ---------------------------------------------------------------- Grafikstil & Symbole
+
+function stilAusWert(wert){
+ if(wert==="maedchen"||wert==="buben")return wert;
+ if(wert==="klassisch"||wert==="normal")return "normal";
+ return "normal";
+}
+function aktStil(){
+ try{
+  if(window.TGStil&&typeof TGStil.lokal==="function")return stilAusWert(TGStil.lokal(STIL_ABBILD));
+  if(window.TGStil&&typeof TGStil.hole==="function")return stilAusWert(TGStil.hole());
+ }catch(e){}
+ return stilAusWert(document.documentElement.dataset.stil);
+}
+function symbolMine(stil){
+ const s=stilAusWert(stil);
+ if(s==="maedchen"){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+   +'<path d="M15.7 6.8c1.2-1.6 3.4-1.2 3.4.4 0 1.1-1.5 2-3.4 3-1.9-1-3.4-1.9-3.4-3 0-1.6 2.2-2 3.4-.4z" fill="#ff6fa8" stroke="#7a1e4f" stroke-width=".8" transform="translate(-1.8 -1.6) scale(.58)"/>'
+   +'<g stroke="#7a1e4f" stroke-width="1.8" stroke-linecap="round"><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M18.2 5.8l-1.7 1.7M7.5 16.5l-1.7 1.7"/></g>'
+   +'<circle cx="12" cy="12" r="6" fill="#4a1430"/><circle cx="10" cy="9.8" r="1.7" fill="#ffd0e4" opacity=".9"/></svg>';
+ }
+ if(s==="buben"){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+   +'<g stroke="#ff5560" stroke-width="1.9" stroke-linecap="square"><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></g>'
+   +'<circle cx="12" cy="12" r="5.8" fill="#2a0d10" stroke="#ff5560" stroke-width="1.6"/><circle cx="12" cy="12" r="2.2" fill="#ff5560"/><circle cx="9.7" cy="9.6" r="1.2" fill="#ffd0d4"/></svg>';
+ }
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+  +'<g stroke="#141414" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></g>'
+  +'<circle cx="12" cy="12" r="5.7" fill="#111111"/><circle cx="9.9" cy="9.8" r="1.5" fill="#ffffff" opacity=".78"/></svg>';
+}
+function symbolFlagge(stil){
+ const s=stilAusWert(stil);
+ if(s==="maedchen"){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+   +'<path d="M7 3.5v17" stroke="#7a1e4f" stroke-width="2.2" stroke-linecap="round"/>'
+   +'<path d="M8 4.5h10.5l-2.3 3.3 2.3 3.3H8z" fill="#c2185b" stroke="#7a1e4f" stroke-width="1"/>'
+   +'<path d="M12.8 7.1c.5-.7 1.5-.5 1.5.2 0 .5-.7.9-1.5 1.4-.8-.5-1.5-.9-1.5-1.4 0-.7 1-.9 1.5-.2z" fill="#ffffff"/></svg>';
+ }
+ if(s==="buben"){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+   +'<path d="M6.5 3.5v17" stroke="#9fb0c2" stroke-width="2" stroke-linecap="square"/>'
+   +'<path d="M7.5 4.5h11l-3 3.5 3 3.5h-11z" fill="#c8ff3d" stroke="#e6ff86" stroke-width=".8"/>'
+   +'<path d="M7.5 4.5h3v7h-3z" fill="#57f0ff" opacity=".65"/></svg>';
+ }
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+  +'<path d="M7 3.5v17" stroke="#2b2b2b" stroke-width="2.2" stroke-linecap="round"/>'
+  +'<path d="M8 4.6h10l-2.4 3.3L18 11.2H8z" fill="#d62828" stroke="#7a1010" stroke-width=".8"/></svg>';
+}
+function uhrSymbol(){
+ return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+  +'<circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="2"/>'
+  +'<path d="M12 7.2V12l3.4 2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+  +'<circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg>';
+}
+function smileySvg(zustand,stil){
+ const s=stilAusWert(stil);
+ const verloren=zustand==="verloren", gewonnen=zustand==="gewonnen";
+ if(s==="maedchen"){
+  const augen=verloren
+   ? '<path d="M10.6 15.2l2.6 2.6M13.2 15.2l-2.6 2.6M18.8 15.2l2.6 2.6M21.4 15.2l-2.6 2.6" stroke="#5c0f38" stroke-width="1.8" stroke-linecap="round"/>'
+   : gewonnen
+    ? '<path d="M10.4 16.2c1.3-1.8 3-1.8 4.3 0M17.3 16.2c1.3-1.8 3-1.8 4.3 0" fill="none" stroke="#5c0f38" stroke-width="1.9" stroke-linecap="round"/>'
+    : '<circle cx="12" cy="15.4" r="1.6" fill="#4a1430"/><circle cx="20" cy="15.4" r="1.6" fill="#4a1430"/><path d="M9.6 13.6l-1.3-.8M22.4 13.6l1.3-.8" stroke="#5c0f38" stroke-width="1.1" stroke-linecap="round"/>';
+  const mund=verloren
+   ? '<path d="M11.4 22.7c2.6-2.6 6.6-2.6 9.2 0" fill="none" stroke="#5c0f38" stroke-width="1.9" stroke-linecap="round"/>'
+   : '<path d="M11 20.2c3 3.5 7 3.5 10 0" fill="none" stroke="#5c0f38" stroke-width="1.9" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">'
+   +'<path d="M23 6.8c1.6-1.8 4.2-1.3 4.2.6 0 1.4-2.2 2.6-4.2 3.8-2-1.2-4.2-2.4-4.2-3.8 0-1.9 2.6-2.4 4.2-.6z" fill="#e2537f" stroke="#7a1e4f" stroke-width="1"/>'
+   +'<circle cx="16" cy="17.2" r="11.2" fill="#ffe0ec" stroke="#8f2450" stroke-width="2"/>'
+   +'<circle cx="9.4" cy="18.8" r="1.8" fill="#ff8fbd" opacity=".8"/><circle cx="22.6" cy="18.8" r="1.8" fill="#ff8fbd" opacity=".8"/>'
+   +augen+mund+'</svg>';
+ }
+ if(s==="buben"){
+  const augen=verloren
+   ? '<path d="M10.2 14l3.2 3.2M13.4 14l-3.2 3.2M18.6 14l3.2 3.2M21.8 14l-3.2 3.2" stroke="#ff5560" stroke-width="2" stroke-linecap="square"/>'
+   : '<rect x="9.2" y="13.6" width="5.6" height="3.2" rx="1" fill="'+(gewonnen?'#0a0e12':'#c8ff3d')+'" stroke="'+(gewonnen?'#57f0ff':'#c8ff3d')+'" stroke-width="1.2"/>'
+    +'<rect x="17.2" y="13.6" width="5.6" height="3.2" rx="1" fill="'+(gewonnen?'#0a0e12':'#c8ff3d')+'" stroke="'+(gewonnen?'#57f0ff':'#c8ff3d')+'" stroke-width="1.2"/>'
+    +'<path d="M14.8 15.2h2.4" stroke="'+(gewonnen?'#57f0ff':'#c8ff3d')+'" stroke-width="1.2"/>';
+  const mund=verloren
+   ? '<path d="M11.5 23.2c2.6-2.8 6.4-2.8 9 0" fill="none" stroke="#ff5560" stroke-width="2" stroke-linecap="square"/>'
+   : '<path d="M11.2 21.5c2.8 2.6 6.8 2.6 9.6 0" fill="none" stroke="'+(gewonnen?'#57f0ff':'#c8ff3d')+'" stroke-width="1.9" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">'
+   +'<path d="M16 3.4v3.2" stroke="#c8ff3d" stroke-width="1.8"/><circle cx="16" cy="3.2" r="1.6" fill="#c8ff3d"/>'
+   +'<rect x="4.5" y="6.2" width="23" height="22.2" rx="5.5" fill="#16222c" stroke="#57f0ff" stroke-width="1.9"/>'
+   +augen+mund+'</svg>';
+ }
+ const augen=verloren
+  ? '<path d="M10.5 14.2l3.4 3.4M13.9 14.2l-3.4 3.4M18.1 14.2l3.4 3.4M21.5 14.2l-3.4 3.4" stroke="#4a3700" stroke-width="2" stroke-linecap="round"/>'
+  : gewonnen
+   ? '<path d="M8.2 13.4h7v2.8c0 2-1.6 3.2-3.5 3.2s-3.5-1.2-3.5-3.2zM16.8 13.4h7v2.8c0 2-1.6 3.2-3.5 3.2s-3.5-1.2-3.5-3.2z" fill="#1b1b1b"/><path d="M15.2 14.6h1.6" stroke="#1b1b1b" stroke-width="1.8"/>'
+   : '<circle cx="12.1" cy="15.1" r="1.7" fill="#3a2c00"/><circle cx="19.9" cy="15.1" r="1.7" fill="#3a2c00"/>';
+ const mund=verloren
+  ? '<path d="M11.6 23c2.7-2.8 6.1-2.8 8.8 0" fill="none" stroke="#4a3700" stroke-width="2" stroke-linecap="round"/>'
+  : '<path d="M10.8 19.8c3 3.6 7.4 3.6 10.4 0" fill="none" stroke="#4a3700" stroke-width="2" stroke-linecap="round"/>';
+ return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">'
+  +'<circle cx="16" cy="16.8" r="11.6" fill="#ffd84a" stroke="#5a4300" stroke-width="2"/>'
+  +augen+mund+'</svg>';
+}
+function smileySetzen(zustand){
+ smileyZustand=zustand;
+ const el=$("smiley");
+ if(!el)return;
+ el.dataset.zustand=zustand;
+ el.innerHTML=smileySvg(zustand,stilJetzt);
+ el.setAttribute("aria-label",zustand==="verloren"?"Verloren – neues Spiel starten":zustand==="gewonnen"?"Gewonnen – neues Spiel starten":"Neues Spiel starten");
+}
+function iconsZeichnen(){
+ const b=$("bombenSymbol"); if(b)b.innerHTML=symbolMine(stilJetzt);
+ const u=$("uhrSymbol"); if(u)u.innerHTML=uhrSymbol();
+ const f=$("flaggenSymbol"); if(f)f.innerHTML=symbolFlagge(stilJetzt);
+ smileySetzen(smileyZustand);
+}
+function stilAnwenden(wert){
+ const stil=stilAusWert(typeof wert==="string"?wert:aktStil());
+ stilJetzt=stil;
+ document.documentElement.dataset.stil=stil;
+ document.documentElement.style.colorScheme=stil==="buben"?"dark":"light";
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.setAttribute("content",stil==="maedchen"?"#eb7bc0":stil==="buben"?"#04070b":"#0a211b");
+ iconsZeichnen();
+ if($("spielFeld")&&!$("spielFeld").hidden){
+  if(onlineAktiv)onlineBrettZeichnen();
+  else zeichne(explodiertFeld>=0?explodiertFeld:undefined);
+ }
+ return stil;
+}
+function stilSetzen(name){
+ const neu=stilAusWert(name);
+ try{
+  if(window.TGStil&&typeof TGStil.setze==="function")TGStil.setze(STIL_ABBILD[neu]);
+ }catch(e){}
+ return stilAnwenden(neu);
+}
+function setzeStil(name){ return stilSetzen(name); }
+function flaggenModusSetzen(an){
+ flaggenModus=!!an;
+ const b=$("btnFlagge");
+ if(!b)return;
+ b.classList.toggle("an",flaggenModus);
+ b.setAttribute("aria-pressed",flaggenModus?"true":"false");
+ const t=$("flaggenTitel"),u=$("flaggenUnter"),s=$("flaggenStatus");
+ if(t)t.textContent=flaggenModus?"Flaggen aktiv":"Flaggenmodus";
+ if(u)u.textContent=flaggenModus?"Feld antippen setzt Flagge · Knopf = Aufdecken":"Knopf antippen, dann Feld markieren";
+ if(s)s.textContent=flaggenModus?"AN":"AUS";
+ document.body.classList.toggle("flaggen-aktiv",flaggenModus);
+}
+
+// ---------------------------------------------------------------- 2.0-API
+
+function emit(name,detail){
+ try{
+  window.dispatchEvent(new CustomEvent("minensucher:"+name,{detail:detail||{}}));
+ }catch(e){}
+}
+function abweisung(fehler,zusatz){
+ return Object.assign({ok:false,fehler:fehler},zusatz||{});
+}
+function stufeKnoepfe(){
+ for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
+  const an=k.dataset.stufe===stufe;
+  k.classList.toggle("aktiv",an);
+  k.setAttribute("aria-pressed",an?"true":"false");
+ }
+}
+function stufeAnzeigen(){
+ $("stufeName").textContent=STUFEN[stufe].name;
+}
+function ausStart(konfiguration){
+ const r=api.start(konfiguration===undefined?{}:konfiguration);
+ const feld=$("startFehler");
+ if(r.ok)feld.textContent="";
+ else if(r.fehler==="unbekannter-stil")feld.textContent="Diesen Stil gibt es nicht.";
+ else if(r.fehler==="unbekannte-stufe")feld.textContent="Diese Stufe gibt es nicht.";
+ else feld.textContent="Start nicht möglich ("+r.fehler+").";
+ return r;
+}
+
+function feldPruefen(daten){
+ if(!daten||typeof daten.feld!=="number"||!Number.isInteger(daten.feld)){
+  return abweisung("feld-muss-ganzzahl-sein");
+ }
+ if(daten.feld<0||daten.feld>=felder.length)return abweisung("feld-nicht-erlaubt");
+ return null;
+}
+function ergebnis(zusatz){
+ return Object.assign({ok:true,stufe:stufe,runde:runde,offen:offeneSichere(),
+  flaggen:flaggenAnzahl(),tick:offeneSichere(),beendet:fertig,
+  grund:fertig?phase:""},zusatz||{});
+}
+
+const bereitVersprechen=Promise.resolve({ok:true,version:"2.0.0",name:"Minensucher"});
+
+const api=Object.freeze({
+
+ name:"Minensucher",
+ version:"2.0.0",
+ bereit:true,
+
+ whenReady:function(){
+  return bereitVersprechen;
+ },
+
+ start:function(konfiguration){
+  const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
+  if(typeof k!=="object"||Array.isArray(k))return abweisung("konfiguration-muss-objekt-sein");
+
+  for(const feld in k){
+   if(feld!=="stil"&&feld!=="stufe"&&feld!=="online")return abweisung("unbekanntes-feld",{feld:feld});
+  }
+
+  let stil=null, st=null;
+
+  if("stil" in k){
+   if(typeof k.stil!=="string")return abweisung("stil-muss-text-sein");
+   if(STIL_NAMEN.indexOf(k.stil)<0)return abweisung("unbekannter-stil");
+   stil=k.stil;
+   setzeStil(stil);
+  }
+
+  if("stufe" in k){
+   if(typeof k.stufe!=="string")return abweisung("stufe-muss-text-sein");
+   if(!STUFEN[k.stufe])return abweisung("unbekannte-stufe");
+   st=k.stufe;
+  }
+
+  if(!st&&stil&&Object.keys(k).length===1&&amStart){
+   return {ok:true,stil:stil,nurAnsicht:true};
+  }
+
+  if(k.online!==undefined){
+   if(k.online===null||typeof k.online!=="object"||Array.isArray(k.online)){
+    return abweisung("online-muss-objekt-sein");
+   }
+   if(onlineAktiv){
+    if(k.online.id)onlineIchId=String(k.online.id);
+    if(k.online.name)onlineName=String(k.online.name);
+    const marke=k.online.marke?String(k.online.marke):onlineMarke;
+    if(marke!==onlineMarke){ onlineMarke=marke; onlineSpiel=null; }
+    onlineZeichnen();
+    return {ok:true,online:true,stil:stil||aktStil()};
+   }
+   onlineAktiv=true;
+   onlineSpiel=null;
+   onlineMarke=k.online.marke?String(k.online.marke):"";
+   onlineIchId=k.online.id?String(k.online.id):"";
+   onlineName=k.online.name?String(k.online.name):"";
+   taktStoppen();
+   document.body.classList.add("online");
+   $("startbildschirm").hidden=true;
+   $("onlineLeiste").hidden=true;
+   $("onlineStart").hidden=false;
+   $("spielFeld").hidden=true;
+   onlineZeichnen();
+   return {ok:true,online:true,stil:stil||aktStil()};
+  }
+  if(onlineAktiv)return {ok:true,nurAnsicht:true,stil:stil||aktStil()};
+
+  if(!amStart)return abweisung("spiel-laeuft");
+
+  const s=st||stufe;
+  if(!STUFEN[s])return abweisung("unbekannte-stufe");
+
+  stufe=s;
+  stufeKnoepfe();
+  stufeAnzeigen();
+  bestzeitStartZeigen();
+  rundeStarten(false);
+
+  return {ok:true,stufe:stufe,runde:runde,spalten:spalten,reihen:reihen,
+   mienen:mienen,felder:spalten*reihen,stil:stil||aktStil()};
+ },
+
+ einstellungen:function(){
+  if(onlineAktiv){
+   return {betrieb:"online",online:true,stil:aktStil(),stile:STIL_NAMEN.slice(),
+    flaggenModus:flaggenModus,variante:onlineSpiel?onlineSpiel.variante:null};
+  }
+  return {
+   betrieb:"lokal",
+   stufe:stufe,
+   stufen:STUFEN_NAMEN.map(function(n){
+    return {name:n,titel:STUFEN[n].name,spalten:STUFEN[n].spalten,
+     reihen:STUFEN[n].reihen,mienen:STUFEN[n].mienen};
+   }),
+   ersteBeruehrungSicher:true,
+   flaggenModus:flaggenModus,
+   bestzeiten:bestzeitenLaden(),
+   stil:aktStil(),
+   stile:STIL_NAMEN.slice()
+  };
+ },
+
+ zustand:function(){
+  if(onlineAktiv){
+   return {betrieb:"online",online:true,
+    laeuft:!!(onlineSpiel&&onlineSpiel.status==="active"),pausiert:false,
+    startbildschirm:false,beendet:!!(onlineSpiel&&onlineSpiel.status==="finished"),
+    spiel:onlineSpiel,ich:{id:onlineIchId,name:onlineName},flaggenModus:flaggenModus,stil:aktStil()};
+  }
+  const best=bestzeitenLaden()[stufe];
+  return {
+   betrieb:"lokal",
+   laeuft:!amStart&&!pausiert&&!fertig,
+   pausiert:pausiert,
+   startbildschirm:amStart,
+   beendet:!amStart&&fertig,
+   runde:runde,
+   stufe:stufe,
+   spalten:spalten,
+   reihen:reihen,
+   mienen:mienen,
+   felder:felder.map(function(f){
+    return {mine:f.mine,offen:f.offen,flagge:f.flagge,nachbarn:f.nachbarn};
+   }),
+   offen:offeneSichere(),
+   sicher:felder.length-mienen,
+   flaggen:flaggenAnzahl(),
+   anzeige:mienen-flaggenAnzahl(),
+   gestartet:gestartet,
+   zeit:Math.round(gesamtMs()),
+   sekunden:sekundenJetzt(),
+   bestzeit:typeof best==="number"?best:null,
+   flaggenModus:flaggenModus,
+   stil:aktStil()
+  };
+ },
+
+ startbildschirm:function(){
+  if(onlineAktiv)return abweisung("online-partie-laeuft");
+  if(!amStart)return abweisung("spiel-laeuft");
+  return startbildschirmZeigen();
+ },
+
+ stop:function(){
+  if(onlineAktiv)return abweisung("online-partie-laeuft");
+  startbildschirmZeigen();
+  return {ok:true};
+ },
+
+ pause:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(fertig||pausiert)return abweisung("aktion-nicht-erlaubt");
+  pausiert=true;
+  pausenBeginn=Date.now();
+  taktStoppen();
+  document.body.classList.add("pausiert");
+  $("hinweis").textContent="Pause – das Feld ist gesperrt.";
+  zeitAnzeigen();
+  emit("pausiert",{runde:runde,tick:offeneSichere(),zeit:Math.round(gesamtMs())});
+  return {ok:true,pausiert:true};
+ },
+
+ resume:function(){
+  if(amStart)return abweisung("spiel-laeuft-nicht");
+  if(!pausiert)return abweisung("nicht-pausiert");
+  pausiert=false;
+  if(pausenBeginn){ pauseGesamt+=Date.now()-pausenBeginn; pausenBeginn=0; }
+  document.body.classList.remove("pausiert");
+  if(gestartet&&!fertig)taktStarten();
+  $("hinweis").textContent="Weiter – decke die sicheren Felder auf.";
+  zeitAnzeigen();
+  emit("weiter",{runde:runde,tick:offeneSichere(),zeit:Math.round(gesamtMs())});
+  return {ok:true,pausiert:false};
+ },
+
+ aktion:function(name,daten){
+
+  if(typeof name!=="string"||!name)return abweisung("unbekannte-aktion");
+  if(daten!==undefined&&(typeof daten!=="object"||daten===null||Array.isArray(daten))){
+   return abweisung("daten-muessen-objekt-sein");
+  }
+
+  if(name==="stil"){
+   const wert=daten&&daten.stil;
+   if(typeof wert!=="string")return abweisung("stil-muss-text-sein");
+   if(STIL_NAMEN.indexOf(wert)<0)return abweisung("unbekannter-stil");
+   stilSetzen(wert);
+   return {ok:true,stil:stilJetzt};
+  }
+
+  if(onlineAktiv){
+   if(name==="stand"){
+    const nutz=daten||{};
+    if(nutz.ich&&nutz.ich.id)onlineIchId=String(nutz.ich.id);
+    if(nutz.spiel)onlineSpielUebernehmen(nutz.spiel,nutz.ich);
+    else onlineZeichnen();
+    return {ok:true,online:true};
+   }
+   if(name==="oeffnen"||name==="flagge"||name==="nachbarn"){
+    if(!onlineSpiel||onlineSpiel.status!=="active"||!onlineMeinSpieler())return abweisung("aktion-nicht-erlaubt");
+    const feld=Number(daten&&daten.feld);
+    if(!Number.isInteger(feld))return abweisung("feld-muss-ganzzahl-sein");
+    emit(name,{feld:feld});
+    return {ok:true,online:true};
+   }
+   if(name==="variante"){
+    const v=(daten&&daten.variante)==="gegeneinander"?"gegeneinander":"gemeinsam";
+    if(!onlineSpiel||onlineSpiel.status!=="invited"||onlineSpiel.hostId!==onlineIchId)return abweisung("aktion-nicht-erlaubt");
+    emit("variante",{variante:v});
+    return {ok:true,online:true};
+   }
+   if(name==="start"){
+    if(!onlineSpiel||onlineSpiel.status!=="invited"||onlineSpiel.hostId!==onlineIchId)return abweisung("aktion-nicht-erlaubt");
+    emit("start",{});
+    return {ok:true,online:true};
+   }
+   if(name==="neu"||name==="weiter"){
+    if(!onlineSpiel||onlineSpiel.status!=="finished")return abweisung("aktion-nicht-erlaubt");
+    emit("neu",{});
+    return {ok:true,online:true};
+   }
+   return abweisung("unbekannte-aktion");
+  }
+
+  if(name==="oeffnen"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||fertig)return abweisung("aktion-nicht-erlaubt");
+   const fehler=feldPruefen(daten);
+   if(fehler)return fehler;
+   if(felder[daten.feld].offen)return abweisung("feld-bereits-offen");
+   if(felder[daten.feld].flagge)return abweisung("feld-markiert");
+   aufdecken(daten.feld);
+   return ergebnis({feld:daten.feld,an:felder[daten.feld].nachbarn});
+  }
+
+  if(name==="flagge"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||fertig)return abweisung("aktion-nicht-erlaubt");
+   const fehler=feldPruefen(daten);
+   if(fehler)return fehler;
+   if(felder[daten.feld].offen)return abweisung("feld-bereits-offen");
+   flaggeUmschalten(daten.feld);
+   return ergebnis({feld:daten.feld,gesetzt:felder[daten.feld].flagge});
+  }
+
+  if(name==="nachbarn"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert||fertig)return abweisung("aktion-nicht-erlaubt");
+   const fehler=feldPruefen(daten);
+   if(fehler)return fehler;
+   const feld=felder[daten.feld];
+   if(!feld.offen)return abweisung("feld-nicht-offen");
+   if(feld.nachbarn===0)return abweisung("feld-ohne-zahl");
+   const umfeld=nachbarn(daten.feld);
+   const flaggen=umfeld.filter(n=>felder[n].flagge).length;
+   if(flaggen!==feld.nachbarn)return abweisung("flaggen-passen-nicht",{flaggen:flaggen,erwartet:feld.nachbarn});
+   umfeld.forEach(n=>{ if(!felder[n].offen&&!felder[n].flagge)aufdecken(n); });
+   return ergebnis({feld:daten.feld});
+  }
+
+  if(name==="neu"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(pausiert)return abweisung("aktion-nicht-erlaubt");
+   rundeStarten(true);
+   return {ok:true,neu:true,runde:runde,stufe:stufe,tick:0};
+  }
+
+  if(name==="weiter"){
+   if(amStart)return abweisung("spiel-laeuft-nicht");
+   if(!fertig)return abweisung("aktion-nicht-erlaubt");
+   rundeStarten(true);
+   return {ok:true,weiter:true,runde:runde,stufe:stufe,tick:0};
+  }
+
+  return abweisung("unbekannte-aktion");
+ }
+});
+
+window.Minensucher=api;
+
+// ---------------------------------------------------------------- Knöpfe
+
+$("btnStart").addEventListener("click",function(){ ausStart({}); });
+$("btnNeu").addEventListener("click",function(){ api.aktion("neu"); });
+$("btnMenue").addEventListener("click",function(){ api.stop(); });
+$("btnFlagge").addEventListener("click",function(){
+ flaggenModusSetzen(!flaggenModus);
+});
+$("smiley").addEventListener("click",function(){ api.aktion("neu"); });
+for(const k of document.querySelectorAll("#onlineStart [data-variante]")){
+ k.addEventListener("click",function(){ api.aktion("variante",{variante:k.dataset.variante}); });
+}
+$("btnOnlineStart").addEventListener("click",function(){ api.aktion("start"); });
+$("btnOnlineNeu").addEventListener("click",function(){ api.aktion("neu"); });
+
+for(const k of document.querySelectorAll("#stufeWahl [data-stufe]")){
+ k.addEventListener("click",function(){
+  stufe=k.dataset.stufe;
+  stufeKnoepfe();
+  brettVorbereiten();
+  $("startBestzeit").textContent="";
+  bestzeitStartZeigen();
+  $("mienenAnzeige").textContent=led(mienen);
+  $("zeitAnzeige").textContent=led(0);
+  zeichne();
+ });
+}
+
+stilAnwenden(aktStil());
+if(window.TGStil&&typeof TGStil.beiWechsel==="function"){
+ TGStil.beiWechsel(function(){ stilAnwenden(aktStil()); });
+}
+
+stufeAnzeigen();
+startbildschirmZeigen();
+
+emit("bereit",{version:"2.0.0"});
+
+window.addEventListener("beforeunload",taktStoppen);
+})();
+</script>
+<script src="../../zurueck.js" data-ziel="div.app" data-anfang="1" data-auf="karte" data-nur="ohne-room"></script>
+</body>
+</html>

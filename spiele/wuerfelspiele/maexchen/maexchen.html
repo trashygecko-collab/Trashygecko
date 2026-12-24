@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de" data-stil="normal">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Lügen Mäxchen – Würfelspiel</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
+<link rel="stylesheet" href="../../regeln.css">
+<link rel="stylesheet" href="maexchen.css?v=2.0.5">
+<script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
+<script src="../../spiel-start.js" defer></script>
+<script src="../../regeln.js"></script>
+<script src="maexchen-regeln.js" defer></script>
+<script src="maexchen.js" defer></script>
+</head>
+
+<body>
+<div class="app" id="app">
+
+  <header class="kopf">
+    <div class="rechts">
+      <button type="button" id="btnRegeln" class="kopfKnopf">Regeln</button>
+      <button type="button" id="btnZurueck" class="zurueckKnopf">Zurück</button>
+      <button type="button" id="btnVollbild" class="vollbildKnopf" aria-pressed="false"><span class="vb-symbol" aria-hidden="true">⛶</span> <span class="vb-text">Vollbild</span></button>
+    </div>
+  </header>
+
+  <main class="buehne">
+
+    <section class="start" id="start" aria-labelledby="startTitel">
+      <div class="startKopf">
+        <p class="augenbraue">Würfelspiel · bluffen und aufdecken</p>
+        <h1 id="startTitel">Lügen Mäxchen</h1>
+        <p class="startText">Zwei verdeckte Würfel, eine Ansage. Wer zu hoch lügt oder falsch zweifelt, zahlt.</p>
+      </div>
+
+      <div class="startRaster">
+        <div class="startBlock">
+          <h2>Spielart</h2>
+          <div class="wahl" id="modusWahl" role="group" aria-label="Spielart">
+            <button type="button" data-modus="bot" aria-pressed="true">Gegen Bots</button>
+            <button type="button" data-modus="lokal" aria-pressed="false">Am Gerät</button>
+          </div>
+          <p class="hinweis" id="modusHinweis">Du gegen zwei Bots. Drei Schwierigkeitsstufen.</p>
+        </div>
+
+        <div class="startBlock" id="stufeFeld">
+          <h2>Schwierigkeit</h2>
+          <div class="wahl" id="stufeWahl" role="group" aria-label="Schwierigkeit">
+            <button type="button" data-stufe="leicht" aria-pressed="false">Leicht</button>
+            <button type="button" data-stufe="mittel" aria-pressed="true">Mittel</button>
+            <button type="button" data-stufe="schwer" aria-pressed="false">Schwer</button>
+          </div>
+        </div>
+
+        <div class="startBlock" id="spielerFeld" hidden>
+          <h2>Spieler am Gerät</h2>
+          <div class="wahl" id="spielerWahl" role="group" aria-label="Anzahl der Spieler">
+            <button type="button" data-zahl="2" aria-pressed="false">2</button>
+            <button type="button" data-zahl="3" aria-pressed="true">3</button>
+            <button type="button" data-zahl="4" aria-pressed="false">4</button>
+            <button type="button" data-zahl="5" aria-pressed="false">5</button>
+            <button type="button" data-zahl="6" aria-pressed="false">6</button>
+          </div>
+          <p class="hinweis">Das Gerät wird vor jedem Zug weitergegeben. Jeder sieht nur den eigenen Wurf.</p>
+        </div>
+
+        <div class="startBlock" id="stilFeld">
+          <h2>Ansicht</h2>
+          <div class="wahl" id="stilWahl" role="group" aria-label="Ansicht">
+            <button type="button" data-stilWahl="normal" aria-pressed="true">Klassisch</button>
+            <button type="button" data-stilWahl="maedchen" aria-pressed="false">Mädchen</button>
+            <button type="button" data-stilWahl="buben" aria-pressed="false">Buben</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btnStart" class="hauptKnopf startKnopf">Losspielen</button>
+      <p class="startFehler" id="startFehler" role="alert"></p>
+
+      <button type="button" class="regelnStart" id="btnRegelnStart">Spielregeln</button>
+    </section>
+
+    <section class="lobby" id="lobby" aria-labelledby="lobbyTitel" hidden>
+      <div class="startKopf">
+        <p class="augenbraue">Online am Tisch</p>
+        <h1 id="lobbyTitel">Lügen Mäxchen</h1>
+        <p class="startText" id="lobbyText">Der Connector hält den Raum. Hier kommen die Spieler zusammen.</p>
+      </div>
+      <div class="lobbyKarte">
+        <ul class="lobbyListe" id="lobbyListe"></ul>
+        <p class="hinweis" id="lobbyHinweis" role="status"></p>
+        <div class="lobbyKnoepfe">
+          <button type="button" id="lobbyNeu">Tisch eröffnen</button>
+          <button type="button" id="lobbyJoin" hidden>Mitspielen</button>
+          <button type="button" id="lobbyStart" class="hauptKnopf" hidden>Spiel starten</button>
+          <button type="button" id="lobbyReset" class="hauptKnopf" hidden>Neue Partie</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="spiel" id="spiel" hidden aria-label="Spiel">
+      <ul class="spieler" id="spielerListe" aria-label="Spieler"></ul>
+
+      <div class="statusBlock">
+        <div class="statusReihe statusOben">
+          <span class="rundenzeile" id="rundeText">Runde 1</span>
+          <strong class="dran" id="dranText">–</strong>
+        </div>
+        <div class="statusReihe ansageReihe leer" id="ansageBanner">
+          <span class="ansageVon" id="ansageVon">Ansage</span>
+          <strong class="ansageWert" id="ansageWert">noch keine</strong>
+        </div>
+      </div>
+
+      <section class="bereich tisch" aria-label="Tisch">
+        <div class="becher" aria-hidden="true"></div>
+
+        <div class="wuerfel" id="wuerfelFeld" aria-label="Würfel"></div>
+
+        <div class="ansagewahl" id="ansageWahl" hidden>
+          <div>
+            <label for="aHoch">Würfel 1</label>
+            <select id="aHoch"></select>
+          </div>
+          <div>
+            <label for="aTief">Würfel 2</label>
+            <select id="aTief"></select>
+          </div>
+          <div class="vorschau">
+            <span class="marke">Deine Ansage</span>
+            <strong id="ansageVorschau">—</strong>
+          </div>
+        </div>
+
+        <div class="knoepfe">
+          <button type="button" class="haupt" id="wuerfelnKnopf">Würfeln</button>
+          <button type="button" id="weiterKnopf">Ansage weitergeben</button>
+          <button type="button" class="gefahr" id="aufdeckenKnopf">Aufdecken!</button>
+        </div>
+
+        <p class="hinweis" id="hinweis" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+
+  </main>
+</div>
+
+<div class="schleier" id="uebergabeSchleier" hidden>
+  <div class="karte">
+    <p class="augenbraue">Gerät weitergeben</p>
+    <h2 id="uebergabeTitel">Du bist dran</h2>
+    <p class="unter" id="uebergabeText">Nimm das Gerät und öffne den Würfelbecher. Die anderen schauen weg.</p>
+    <button type="button" class="gross" id="uebergabeWeiter">Würfelbecher öffnen</button>
+  </div>
+</div>
+
+<div class="schleier" id="aufdeckSchleier" hidden role="alert" aria-live="assertive">
+  <div class="karte aufdeckKarte">
+    <h2 id="aufdeckTitel">Aufgedeckt!</h2>
+    <div class="aufdeckWuerfel" id="aufdeckWuerfel"></div>
+    <p class="aufdeckFazit" id="aufdeckFazit"></p>
+    <div class="aufdeckZeilen">
+      <div class="zeile"><span>Angesagt:</span><b id="aufdeckAngesagt">–</b></div>
+      <div class="zeile"><span>Gewürfelt:</span><b id="aufdeckEcht">–</b></div>
+      <div class="zeile"><span>Zahlt 1 €:</span><b id="aufdeckZahler">–</b></div>
+    </div>
+    <p class="unter" id="aufdeckHinweis"></p>
+    <button type="button" class="gross" id="aufdeckWeiter">Weiter</button>
+  </div>
+</div>
+
+<div class="schleier" id="endeSchleier" hidden>
+  <div class="karte">
+    <p class="augenbraue">Partie beendet</p>
+    <h2 id="endeTitel">Gewonnen</h2>
+    <p class="unter" id="endeUnter"></p>
+    <ul class="rang" id="rangListe"></ul>
+    <button type="button" class="gross" id="endeNochmal">Neue Partie</button>
+  </div>
+</div>
+
+<template class="regeln" id="regelnVorlage">
+  <ul>
+    <li>Jeder beginnt mit <b>3 €</b>. Wer eine Runde verliert, zahlt <b>1 €</b>. Bei 0 € ist er raus.</li>
+    <li><b>Mäxchen 2-1</b> ist das Höchste, dann die Pasche <b>6-6 bis 1-1</b>, dann 6-5, 6-4 … bis 3-1.</li>
+    <li>Du siehst nur deine eigenen Augen und sagst eine höhere Kombination an. Du darfst lügen.</li>
+    <li>Ansage muss höher sein als die im Raum stehende.</li>
+    <li>Der Nächste glaubt und würfelt selbst – oder deckt auf.</li>
+    <li><b>Gelogen:</b> Der Ansager zahlt. <b>Ehrlich:</b> Der Aufdecker zahlt. Der Verlierer beginnt die nächste Runde.</li>
+    <li>Der letzte Spieler mit Euro gewinnt.</li>
+  </ul>
+</template>
+
+<noscript><p>Lügen Mäxchen braucht JavaScript.</p></noscript>
+<script src="../../zurueck.js" data-kein-knopf="1"></script>
+</body>
+</html>

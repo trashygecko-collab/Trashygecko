@@ -6,7 +6,7 @@
 <title>TrashyGecko – Mau Mau</title>
 <meta name="theme-color" content="#0b241d">
 <link rel="stylesheet" href="../../schrift.css">
-<link rel="stylesheet" href="maumau.css?v=5">
+<link rel="stylesheet" href="maumau.css?v=6">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../kartensound.js"></script>
@@ -60,6 +60,15 @@
             <button type="button" class="stufe" data-anzahl="4" aria-pressed="false">4</button>
           </div>
           <small id="spielerzahlText" class="hilfe"></small>
+        </div>
+
+        <div class="feld" id="varianteFeld">
+          <span class="feldTitel">Regelvariante</span>
+          <div class="knopfReihe" id="regelWahl" role="group" aria-label="Regelvariante">
+            <button type="button" class="stufe" data-variante="klassisch" aria-pressed="true">Bisherige Regeln</button>
+            <button type="button" class="stufe" data-variante="ohne-sonder" aria-pressed="false">Ohne 7er- und 2er-Sonderaktionen</button>
+          </div>
+          <small id="varianteText" class="hilfe"></small>
         </div>
 
         <div class="feld hidden" id="onlineFeld">
@@ -129,7 +138,7 @@
 
     <details id="rules" class="regeln">
       <summary>Spielregeln</summary>
-      <p>Gleiche Farbe oder gleicher Wert ablegen. Eine 7 lässt den Nächsten zwei Karten ziehen und aussetzen, eine 8 setzt den Nächsten aus, ein Bube wünscht eine neue Farbe.</p>
+      <p id="regelGrund">Gleiche Farbe oder gleicher Wert ablegen. Eine 7 lässt den Nächsten zwei Karten ziehen und aussetzen, eine 8 setzt den Nächsten aus, ein Bube wünscht eine neue Farbe.</p>
       <p>Wer nur noch eine Karte hat, muss <b>MAU!</b> rufen. Wer es vergisst, bekommt zwei Strafkarten – sobald jemand „Erwischt!“ ruft. Die letzte Karte gewinnt.</p>
     </details>
   </section>
@@ -168,8 +177,8 @@
   </div>
 </div>
 
-<script src="maumau-regeln.js"></script>
-<script src="maumau.js?v=2"></script>
+<script src="maumau-regeln.js?v=2"></script>
+<script src="maumau.js?v=3"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
 </body>
 </html>
