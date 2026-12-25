@@ -74,6 +74,8 @@ main{max-width:760px;margin:auto}
  padding:7px 10px;background:linear-gradient(var(--kopf),var(--kopf-2));border-bottom:1px solid var(--rand-2)}
 .titelleiste .titel{color:var(--hell);font-size:14px;letter-spacing:.06em;min-width:0;overflow:hidden;
  text-overflow:ellipsis;white-space:nowrap}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body:has(#startbildschirm:not([hidden])) .titelleiste .titel{display:none}
 .titelleiste .kreuz{color:var(--gold);border:1px solid var(--rand-1);border-radius:4px;
  width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
 .vollbild-knopf{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;font-family:inherit;font-size:12px;
@@ -216,6 +218,22 @@ html[data-stil="buben"] #punkte{color:#ff8a2e;text-shadow:0 0 10px #ff4a1e}
 html[data-stil="buben"] #rekord{color:#ff6a3a;text-shadow:0 0 8px #ff4a1e88}
 html[data-stil="maedchen"] .meldung h2{color:#c22a6a}
 html[data-stil="buben"] .meldung h2{color:#ff7a3a;letter-spacing:.2em}
+/* Online-Rennen */
+body.online .menueleiste{display:none}
+body.online .statuszeile>span:not(#onlineStand){display:none}
+.statuszeile{align-items:center}
+.online-aufgeben{font-family:inherit;font-size:12px;padding:4px 9px;border-radius:6px;
+ border:1px solid var(--rand-1);background:var(--panel);color:var(--gold);cursor:pointer}
+.online-aufgeben:hover{background:var(--hover)}
+.online-aufgeben:disabled{opacity:.5;cursor:default}
+.onlineKarte{z-index:26}
+.onlineCountdown{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;z-index:27;
+ pointer-events:none;font-size:clamp(56px,14vh,110px);font-weight:bold;letter-spacing:.08em;
+ color:var(--gold-hell);text-shadow:0 4px 18px var(--schatten-tief)}
+#onlineWeg{z-index:29}
+#meldung{z-index:28}
+#meldungText{white-space:pre-line}
+#onlineLobby .kasten p,#onlineWeg .kasten p{white-space:pre-line}
 a{color:var(--gold)}
 .mitte{text-align:center}
 </style>
@@ -224,7 +242,7 @@ a{color:var(--gold)}
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
-<body>
+<body data-tg-online="flappybird">
 <main class="fenster">
 
  <div class="titelleiste">
@@ -310,6 +328,8 @@ a{color:var(--gold)}
   <span>Level <b id="levelNr">–</b></span>
   <span>Lücken <b id="punkte">0</b> / <b id="ziel">–</b></span>
   <span>Rekord <b id="rekord">0</b></span>
+  <span id="onlineStand" hidden>Du <b id="onlineDu">0</b> · <b id="onlineGegnerName">Gegner</b> <b id="onlineGegner">0</b></span>
+  <button type="button" class="online-aufgeben" id="onlineAufgeben" hidden>Aufgeben</button>
  </div>
 
  <div class="buehne">
@@ -339,6 +359,24 @@ a{color:var(--gold)}
     <button class="zweit" id="pauseStart" type="button">Startseite</button>
    </div>
   </div>
+  <div class="meldung onlineKarte" id="onlineLobby" hidden>
+   <div class="kasten">
+    <h2>ONLINE-RENNEN</h2>
+    <p id="lobbyPaare">Du · VS · Gegner</p>
+    <p id="lobbyText">Warte auf einen Mitspieler …</p>
+    <button id="lobbyStart" type="button" hidden>RENNEN STARTEN</button>
+    <button class="zweit" id="lobbyWeg" type="button">Verlassen</button>
+   </div>
+  </div>
+  <div class="onlineCountdown" id="onlineCountdown" hidden aria-live="polite"><span id="onlineCountdownZahl">3</span></div>
+  <div class="meldung onlineKarte" id="onlineWeg" hidden>
+   <div class="kasten">
+    <h2>VERBINDUNG BEENDET</h2>
+    <p id="onlineWegText">Die Partie ist im Raum nicht mehr erreichbar.</p>
+    <button id="onlineWegSolo" type="button">SOLO WEITERSPIELEN</button>
+    <button class="zweit" id="onlineWegChat" type="button">ZUM CHAT</button>
+   </div>
+  </div>
  </div>
 
  <div class="fuss">
@@ -356,6 +394,7 @@ a{color:var(--gold)}
    <li><b>Fortschritt:</b> Geschaffte Level bleiben freigeschaltet und lassen sich wiederholen. Der Browser merkt sich Fortschritt und Bestwerte.</li>
    <li><b>Wetter:</b> Regen, Regenbogen, Schmetterlinge, Fledermäuse und Blitze sind reine Kulisse. Sie ändern weder Flug, Tempo noch Lücken und lösen keine Berührung aus.</li>
    <li><b>Ende:</b> Eine Berührung mit einem Rohr oder dem Boden beendet den Flug. Nach dem Ziel erscheint „Level geschafft“; ein Fehlflug lässt sich sofort wiederholen.</li>
+   <li><b>Online-Rennen:</b> Im Connector flattern zwei Spieler gleichzeitig durch dieselbe Rohrstrecke. Der Gegner erscheint als halbtransparenter Geist im eigenen Feld. Wer zuerst mit einem Rohr oder dem Boden kollidiert, verliert; bei gleichzeitigem Aufprall endet das Rennen unentschieden.</li>
   </ol>
   <p class="klein mitte"><a href="../../spiele.html">Zurück zur Spieleübersicht</a></p>
  </details>
@@ -559,6 +598,7 @@ function startAuswahlAktualisieren(){
 }
 
 function startAnzeigen(){
+ if(online.aktiv)onlineBeenden();
  pausiert=false;
  zustand="wahl";
  startbildschirmOffen=true;
@@ -742,6 +782,10 @@ function rohreAktualisieren(){
 // ---------------------------------------------------------------- Physik
 
 function flattern(){
+ if(online.aktiv){
+  if(online.phase==="spiel"&&!online.tot){ vogel.vy=FLUEGEL; vogel.fluegel=1; }
+  return;
+ }
  if(pausiert)return;
  if(zustand==="start"){ starten(); return; }
  if(zustand!=="laeuft")return;
@@ -756,6 +800,7 @@ function apiEreignis(was,detail){
 }
 
 function pauseSpiel(){
+ if(online.aktiv)return {ok:false,fehler:"online-keine-pause"};
  if(zustand!=="laeuft")return {ok:false,fehler:"spiel-laeuft-nicht"};
  if(pausiert)return {ok:true,pausiert:true};
  pausiert=true;
@@ -777,6 +822,7 @@ function weiterSpiel(){
 }
 
 function pauseUmschalten(){
+ if(online.aktiv)return;
  if(pausiert)weiterSpiel(); else pauseSpiel();
 }
 
@@ -838,6 +884,7 @@ function kreisRechteck(cx,cy,cr,rx,ry,rw,rh){
 }
 
 function update(dt){
+ if(online.aktiv){ onlineUpdate(dt); return; }
  if(pausiert)return;
  funkenUpdate(dt);
  wetterUpdate(dt);
@@ -1843,23 +1890,448 @@ function wetterZeichnen(g){
 function zeichne(){
  const stil=STILE[stilArt]||STILE.klassisch;
  const t=performance.now();
- const v={x:VOGEL_X,y:vogel.y,drall:vogel.drall,fluegel:vogel.fluegel,vy:vogel.vy,tot:zustand==="ende"};
+ const v={x:VOGEL_X,y:vogel.y,drall:vogel.drall,fluegel:vogel.fluegel,vy:vogel.vy,tot:zustand==="ende"||(online.aktiv&&online.tot)};
  ctx.clearRect(0,0,W,H);
  stil.himmel(ctx,t);
  stil.ferne(ctx,t);
  stil.wolken(ctx,t);
  stil.wetter(ctx,t);
- rohreAktualisieren();
+ if(!online.aktiv)rohreAktualisieren();
  rohre.forEach(r=>{
   const untenY=r.y+r.h;
   stil.rohr(ctx,r.x,-12,ROHR_W,r.y+12,r,true);
   stil.rohr(ctx,r.x,untenY,ROHR_W,H-BODEN-untenY,r,false);
  });
  stil.boden(ctx,t);
+ if(online.aktiv)onlineGeistZeichnen(ctx);
  stil.vogel(ctx,v);
  funkenZeichnen(ctx);
  stil.zahl(ctx,t);
  stil.rahmen(ctx,t);
+}
+
+
+// ---------------------------------------------------------------- Online-Rennen (Connector)
+
+/* Zweispieler-Rennen über die Brücke im Connector-Rahmen. Beide Geräte
+   rechnen ihren eigenen Flug; die Rohrstrecke entsteht auf beiden Geräten
+   gleich aus dem gemeinsamen Seed, die Position des Gegners kommt über den
+   Server (onlineStand) und wird als halbtransparenter Geist gezeichnet. */
+const ONLINE_CFG={tempo:1.45,luecke:216,abstand:305,rohr:62};
+
+function onlineLeer(){
+ return {aktiv:false,status:"",seed:0,startAt:0,rolle:"",eigeneId:"",eigeneName:"",
+  partnerId:"",partnerName:"",partnerStil:"normal",partner:null,partnerY:null,
+  clockOffset:0,phase:"",ergebnis:null,strecke:null,seq:0,letzterSync:0,
+  tot:false,totGemeldet:false,startVersucht:false,aufgegeben:false,akku:0,flugZeit:0};
+}
+let online=onlineLeer();
+
+function onlineJetzt(){ return Date.now()+(online.clockOffset||0); }
+
+/* Gleicher Zufall auf beiden Geräten (mulberry32). */
+function saatRng(seed){
+ let a=(Number(seed)>>>0)||1;
+ return function(){
+  a|=0; a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296;
+ };
+}
+
+function onlineStrecke(seed){
+ const rng=saatRng(seed), c=ONLINE_CFG;
+ const minC=56+c.luecke/2, maxC=H-BODEN-96-c.luecke/2, span=Math.max(12,maxC-minC);
+ const liste=[];
+ for(let i=0;i<6000;i++){
+  const mitte=minC+rng()*span;
+  const phase=rng()*6.28;
+  const saat=rng()*100;
+  liste.push({mitte,phase,saat,nr:i});
+ }
+ return liste;
+}
+
+function onlineRohreBauen(elapsed){
+ const c=ONLINE_CFG, st=online.strecke||(online.strecke=onlineStrecke(online.seed));
+ const basisX=W+c.rohr;
+ const versatz=c.tempo*60*elapsed;
+ const startIdx=Math.max(0,Math.floor((versatz-basisX-30)/c.abstand));
+ rohre=[];
+ for(let i=startIdx;i<st.length;i++){
+  const x=basisX+i*c.abstand-versatz;
+  if(x>W+c.rohr+c.abstand)break;
+  const d=st[i];
+  rohre.push({x,mitte:d.mitte,h:c.luecke,y:d.mitte-c.luecke/2,saat:d.saat,phase:d.phase,nr:d.nr,gepunktet:false});
+ }
+}
+
+function onlineDurch(elapsed){
+ const c=ONLINE_CFG, basisX=W+c.rohr, versatz=c.tempo*60*elapsed;
+ const limit=versatz+VOGEL_X-VOGEL_R*0.4-basisX-c.rohr;
+ return limit<0?0:Math.floor(limit/c.abstand)+1;
+}
+
+function onlineKollision(){
+ if(vogel.y+VOGEL_R>=H-BODEN)return true;
+ for(const r of rohre){
+  if(kreisRechteck(VOGEL_X,vogel.y,VOGEL_R,r.x,-10,ROHR_W,r.y+10))return true;
+  const untenY=r.y+r.h;
+  if(kreisRechteck(VOGEL_X,vogel.y,VOGEL_R,r.x,untenY,ROHR_W,H-BODEN-untenY+10))return true;
+ }
+ return false;
+}
+
+function onlineHudZeigen(an){
+ document.body.classList.toggle("online",!!an);
+ $("onlineStand").hidden=!an;
+ $("onlineAufgeben").hidden=!an;
+ if(!an){
+  $("onlineAufgeben").disabled=false;
+  $("onlineAufgeben").textContent="Aufgeben";
+ }
+}
+
+function onlineHudAktualisieren(){
+ $("onlineDu").textContent=String(punkte);
+ $("onlineGegnerName").textContent=online.partnerName||"Gegner";
+ $("onlineGegner").textContent=String(online.partner?online.partner.punkte:0);
+}
+
+function onlineCountdownZeigen(text){
+ const box=$("onlineCountdown");
+ if(box.hidden)box.hidden=false;
+ if($("onlineCountdownZahl").textContent!==text)$("onlineCountdownZahl").textContent=text;
+}
+
+function onlineKartenVerstecken(){
+ $("onlineLobby").hidden=true;
+ $("onlineCountdown").hidden=true;
+ $("onlineWeg").hidden=true;
+ $("meldung").hidden=true;
+}
+
+function onlineLobbyZeigen(){
+ onlineKartenVerstecken();
+ $("onlineLobby").hidden=false;
+ onlineLobbyAktualisieren();
+ onlineHudZeigen(true);
+ onlineHudAktualisieren();
+}
+
+function onlineLobbyAktualisieren(){
+ const da=!!online.partner;
+ const ich=online.eigeneName||"Du";
+ const gegner=online.partnerName||"Gegner";
+ $("lobbyPaare").textContent="Du ("+ich+")  ·  VS  ·  "+gegner+(da?"":" (wartet)");
+ const host=online.rolle==="host";
+ $("lobbyStart").hidden=!(host&&da);
+ $("lobbyStart").disabled=!!online.startVersucht;
+ $("lobbyStart").textContent=online.startVersucht?"STARTE …":"RENNEN STARTEN";
+ let text;
+ if(da){
+  text=host?"Beide Vögel sind da. Starte das Rennen, sobald du bereit bist.":"Warte auf den Start des Gastgebers …";
+ }else{
+  text=host?"Warte auf einen Mitspieler …":"Verbinde mit dem Tisch …";
+ }
+ $("lobbyText").textContent=text;
+}
+
+function onlineWegZeigen(text){
+ online.phase="weg";
+ $("onlineLobby").hidden=true;
+ $("onlineCountdown").hidden=true;
+ $("meldung").hidden=true;
+ $("onlineWegText").textContent=text||"Die Partie ist im Raum nicht mehr erreichbar.";
+ $("onlineWeg").hidden=false;
+ $("onlineAufgeben").hidden=true;
+}
+
+function onlineBeenden(){
+ online=onlineLeer();
+ onlineKartenVerstecken();
+ onlineHudZeigen(false);
+ $("meldungZweit").hidden=true;
+ $("meldungKnopf").disabled=false;
+ $("meldungKnopf").textContent="Starten";
+ $("lobbyStart").hidden=true;
+}
+
+function onlineRundeBeginnen(g,resume){
+ const c=ONLINE_CFG;
+ online.strecke=onlineStrecke(online.seed);
+ online.tot=false; online.totGemeldet=false; online.seq=0; online.letzterSync=0; online.startVersucht=false;
+ online.ergebnis=null; online.akku=0; online.flugZeit=0; online.partnerY=null;
+ online.aufgegeben=false;
+ cfg=null; ROHR_W=c.rohr; LUECKE=c.luecke; ABSTAND=c.abstand; tempo=c.tempo;
+ punkte=0; tick=0; flugZeit=0; rohre=[]; funken=[]; zahlPuls=0;
+ vogel={y:H*0.42,vy:0,drall:0,fluegel:0};
+ if(resume){
+  vogel.y=clamp(Number(resume.y)||H*0.42,VOGEL_R+2,H-BODEN-VOGEL_R);
+  vogel.vy=Number(resume.vy)||0;
+  vogel.drall=Number(resume.drall)||0;
+  vogel.fluegel=Number(resume.fluegel)||0;
+  punkte=Math.max(0,Number(resume.punkte)||0);
+  online.tot=resume.lebt===false;
+ }
+ onlineKartenVerstecken();
+ onlineHudZeigen(true);
+ onlineAufgebenButton();
+ online.flugZeit=Math.max(0,(onlineJetzt()-online.startAt)/1000);
+ if(online.tot){ online.phase="tot"; zustand="ende"; }
+ else if(onlineJetzt()<online.startAt){ online.phase="countdown"; zustand="start"; }
+ else { online.phase="spiel"; zustand="laeuft"; }
+ onlineRohreBauen(online.flugZeit);
+ onlineHudAktualisieren();
+ zahlenZeigen();
+ zeichne();
+}
+
+function onlineAufgebenButton(){
+ const b=$("onlineAufgeben");
+ if(online.aufgegeben){ b.disabled=true; b.textContent="Aufgegeben"; }
+ else { b.disabled=online.tot; b.textContent="Aufgeben"; }
+}
+
+function onlineStarten(o){
+ if(!online.aktiv){
+  online=onlineLeer();
+  online.aktiv=true;
+ }
+ online.status=o.status||"invited";
+ online.rolle=o.rolle||online.rolle||"";
+ online.eigeneId=o.eigeneId||online.eigeneId||"";
+ online.eigeneName=o.eigeneName||online.eigeneName||"";
+ online.partnerId=o.partnerId||"";
+ online.partnerName=o.partnerName||"";
+ online.partnerStil=o.partnerStil||"normal";
+ if(!online.partnerId)online.partner=null;
+ if(o.jetzt)online.clockOffset=Number(o.jetzt)-Date.now();
+ stilVonAussen=true;
+ // Startbildschirm und Solo-Karten weg
+ startbildschirmOffen=false; pausiert=false;
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
+ $("levelWahl").hidden=true; $("wahlSchliessen").hidden=true;
+ $("pauseKarte").hidden=true; $("meldung").hidden=true;
+ $("btnLevel").disabled=true; $("btnPause").disabled=true;
+ onlineHudZeigen(true);
+ const hatRunde=!!(o.seed&&o.startAt&&o.status&&o.status!=="invited");
+ if(!hatRunde){
+  online.seed=0; online.startAt=0; online.phase="lobby"; online.tot=false;
+  punkte=0; tick=0; rohre=[]; zustand="start";
+  vogel={y:H*0.42,vy:0,drall:0,fluegel:0};
+  onlineKartenVerstecken();
+  onlineLobbyZeigen();
+  zahlenZeigen(); zeichne();
+  return;
+ }
+ const neuerSeed=online.seed!==Number(o.seed)||online.startAt!==Number(o.startAt);
+ online.seed=Number(o.seed)||0;
+ online.startAt=Number(o.startAt)||0;
+ online.status=o.status;
+ if(neuerSeed||online.phase===""||online.phase==="lobby"||online.phase==="ergebnis"||online.phase==="weg"||!online.strecke){
+  onlineRundeBeginnen({seed:online.seed,startAt:online.startAt}, o.resume||null);
+ }else{
+  onlineKartenVerstecken();
+  onlineHudZeigen(true);
+ }
+}
+
+function onlineStand(daten){
+ if(!online.aktiv)return;
+ const g=daten.game;
+ if(!g)return;
+ const jetzt=Number(daten.jetzt);
+ if(Number.isFinite(jetzt)&&jetzt>0)online.clockOffset=jetzt-Date.now();
+ const du=daten.du||online.rolle;
+ if(du==="host"||du==="guest")online.rolle=du;
+ online.status=g.status||online.status;
+ const sitze=Array.isArray(g.spieler)?g.spieler:[];
+ const ich=sitze.find(x=>x&&x.rolle===online.rolle);
+ const partner=sitze.find(x=>x&&x.rolle!==online.rolle);
+ if(ich){
+  if(ich.id)online.eigeneId=ich.id;
+  if(ich.name)online.eigeneName=ich.name;
+ }
+ if(partner){
+  online.partnerId=partner.id||online.partnerId;
+  online.partnerName=partner.name||online.partnerName||"Gegner";
+  online.partnerStil=partner.stil||online.partnerStil;
+  online.partner={y:Number(partner.y)||0,vy:Number(partner.vy)||0,drall:Number(partner.drall)||0,
+   fluegel:Number(partner.fluegel)||0,punkte:Math.max(0,Number(partner.punkte)||0),lebt:partner.lebt!==false,seq:Number(partner.seq)||0};
+ }else{
+  online.partner=null;
+ }
+ if(g.status==="invited"){
+  if(online.phase!=="lobby"){
+   online.phase="lobby"; zustand="start";
+   punkte=0; tick=0; rohre=[];
+   vogel={y:H*0.42,vy:0,drall:0,fluegel:0};
+  }
+  onlineKartenVerstecken();
+  onlineHudZeigen(true);
+  onlineLobbyZeigen();
+  onlineHudAktualisieren();
+  return;
+ }
+ const neuerSeed=online.seed!==Number(g.seed)||online.startAt!==Number(g.startAt);
+ if(g.status==="spiel"){
+  online.seed=Number(g.seed)||online.seed;
+  online.startAt=Number(g.startAt)||online.startAt;
+  if(neuerSeed||online.phase==="lobby"||online.phase===""||online.phase==="ergebnis"||online.phase==="weg"||!online.strecke){
+   onlineRundeBeginnen(g,null);
+  }else{
+   onlineHudAktualisieren();
+  }
+  return;
+ }
+ if(g.status==="ergebnis"){
+  online.seed=Number(g.seed)||online.seed;
+  online.startAt=Number(g.startAt)||online.startAt;
+  if(neuerSeed||online.phase==="lobby"||online.phase===""||!online.strecke){
+   onlineRundeBeginnen(g,null);
+  }
+  onlineErgebnisZeigen(g);
+ }
+}
+
+function onlineErgebnisZeigen(g){
+ online.phase="ergebnis";
+ online.ergebnis={siegerId:g.siegerId||"",siegerName:g.siegerName||"",grund:g.grund||"",text:g.text||""};
+ onlineKartenVerstecken();
+ $("onlineAufgeben").hidden=true;
+ const sitze=Array.isArray(g.spieler)?g.spieler:[];
+ const ich=sitze.find(x=>x&&x.rolle===online.rolle)||{};
+ const partner=sitze.find(x=>x&&x.rolle!==online.rolle)||{};
+ const meine=Math.max(punkte,Number(ich.punkte)||0);
+ const gegner=Math.max(Number(partner.punkte)||0,online.partner?online.partner.punkte:0);
+ let titel="UNENTSCHIEDEN";
+ if(online.ergebnis.siegerId){
+  titel=online.ergebnis.siegerId===online.eigeneId?"SIEG!":"NIEDERLAGE";
+ }
+ const name=online.partnerName||partner.name||"Gegner";
+ $("meldungTitel").textContent=titel;
+ $("meldungText").textContent=(online.ergebnis.text||"")+"\nDu: "+meine+" Lücken · "+name+": "+gegner+" Lücken";
+ $("meldungKnopf").textContent="REVANCHE";
+ $("meldungKnopf").disabled=false;
+ $("meldungKnopf").onclick=()=>{ apiEreignis("onlineNochmal",{}); };
+ $("meldungZweit").hidden=false;
+ $("meldungZweit").textContent="ZUM CHAT";
+ $("meldungZweit").onclick=()=>{ apiEreignis("onlineVerlassen",{}); };
+ $("meldung").hidden=false;
+ $("onlineStand").hidden=false;
+ onlineHudAktualisieren();
+ zustand="ende";
+}
+
+function onlineSyncSenden(){
+ if(!online.aktiv||online.phase!=="spiel"||online.tot)return;
+ const jetzt=onlineJetzt();
+ if(jetzt-online.letzterSync<100)return;
+ online.letzterSync=jetzt;
+ online.seq++;
+ apiEreignis("onlineSync",{y:Math.round(vogel.y*10)/10,vy:Math.round(vogel.vy*100)/100,
+  drall:Math.round(vogel.drall*100)/100,fluegel:Math.round(vogel.fluegel*100)/100,
+  punkte:punkte,lebt:true,zeit:Math.round(online.flugZeit*100)/100,seq:online.seq,stil:apiStil()});
+}
+
+function onlineTot(){
+ if(online.tot)return;
+ online.tot=true;
+ online.phase="tot";
+ zustand="ende";
+ funkenStoss(VOGEL_X,vogel.y,10,"tod");
+ onlineAufgebenButton();
+ if(!online.totGemeldet){
+  online.totGemeldet=true;
+  online.seq++;
+  apiEreignis("onlineTot",{y:Math.round(vogel.y*10)/10,vy:Math.round(vogel.vy*100)/100,
+   drall:Math.round(vogel.drall*100)/100,fluegel:Math.round(vogel.fluegel*100)/100,
+   punkte:punkte,lebt:false,zeit:Math.round(online.flugZeit*100)/100,seq:online.seq,stil:apiStil()});
+ }
+}
+
+function onlineGeistZeichnen(g){
+ if(!online.aktiv||!online.partner)return;
+ if(online.phase==="lobby"||online.phase==="ergebnis")return;
+ const p=online.partner;
+ const stil=STILE[stilArt]||STILE.klassisch;
+ const ziel=Number.isFinite(online.partnerY)?online.partnerY:clamp(p.y,VOGEL_R+2,H-BODEN-VOGEL_R);
+ if(!(online.phase==="countdown")){
+  g.save();
+  g.globalAlpha=0.42;
+  stil.vogel(g,{x:VOGEL_X,y:ziel,drall:p.drall||0,fluegel:p.fluegel||0,vy:p.vy||0,tot:p.lebt===false});
+  g.restore();
+ }
+ g.save();
+ g.globalAlpha=0.9;
+ g.font="bold 12px Arial,sans-serif";
+ g.textAlign="center";
+ g.fillStyle=stilArt==="maedchen"?"#8f2450":(stilArt==="jungs"?"#ffd9b8":"#f4e6c2");
+ g.fillText((online.partnerName||"Gegner")+" · "+p.punkte,VOGEL_X,clamp(ziel-VOGEL_R-12,16,H-BODEN-8));
+ g.restore();
+}
+
+function onlineUpdate(dt){
+ funkenUpdate(dt);
+ wetterUpdate(dt);
+ zahlPuls=Math.max(0,zahlPuls-dt*3.2);
+ if(online.partner){
+  const zy=Number(online.partner.y);
+  if(Number.isFinite(zy)){
+   const ziel=clamp(zy,VOGEL_R+2,H-BODEN-VOGEL_R);
+   if(online.partnerY===null)online.partnerY=ziel;
+   else online.partnerY+=(ziel-online.partnerY)*Math.min(1,dt*16);
+  }
+ }
+ if(online.phase==="lobby"||online.phase==="ergebnis"||online.phase==="weg"){
+  onlineHudAktualisieren();
+  return;
+ }
+ const rest=online.startAt-onlineJetzt();
+ if(rest>0){
+  if(online.phase!=="countdown"){ online.phase="countdown"; online.tot=false; zustand="start"; online.akku=0; }
+  onlineCountdownZeigen(String(Math.max(1,Math.min(3,Math.ceil(rest/1000)))));
+  vogel.y=H*0.42+Math.sin(performance.now()/420)*10;
+  vogel.vy=0; vogel.drall=0; vogel.fluegel=Math.max(0,vogel.fluegel-0.04);
+  onlineHudAktualisieren();
+  return;
+ }
+ if(online.phase==="countdown"){
+  online.phase="spiel"; zustand="laeuft"; online.akku=0; online.letzterSync=0;
+  vogel.y=H*0.42; vogel.vy=0; vogel.drall=0; vogel.fluegel=0;
+  $("onlineCountdown").hidden=true;
+ }
+ online.flugZeit=Math.max(0,(onlineJetzt()-online.startAt)/1000);
+ onlineRohreBauen(online.flugZeit);
+ if(!online.tot){
+  const durch=onlineDurch(online.flugZeit);
+  if(durch>punkte){
+   punkte=durch;
+   funkenStoss(VOGEL_X+22,vogel.y,7,"punkt");
+   zahlPuls=1;
+  }
+  online.akku+=Math.min(dt,0.12);
+  let schutz=0;
+  while(online.akku>=1/60&&schutz<8){
+   online.akku-=1/60; schutz++;
+   vogel.fluegel=Math.max(0,vogel.fluegel-0.06);
+   vogel.vy=Math.min(MAX_FALL,vogel.vy+GRAV);
+   vogel.y+=vogel.vy;
+   if(vogel.y<VOGEL_R+2){ vogel.y=VOGEL_R+2; vogel.vy=Math.max(vogel.vy,0); }
+   vogel.drall=Math.max(-0.5,Math.min(1.3,vogel.vy/11));
+   if(onlineKollision()){ onlineTot(); break; }
+  }
+  if(schutz>=8)online.akku=0;
+  onlineSyncSenden();
+ }else if(vogel.y+VOGEL_R<H-BODEN){
+  vogel.vy=Math.min(MAX_FALL,vogel.vy+GRAV);
+  vogel.y=Math.min(H-BODEN-VOGEL_R,vogel.y+vogel.vy);
+  vogel.drall=Math.min(1.3,vogel.drall+0.06);
+ }
+ onlineHudAktualisieren();
 }
 
 // ---------------------------------------------------------------- Schnittstelle 2.0
@@ -1881,7 +2353,7 @@ function apiStart(konfiguration){
  let k=konfiguration;
  if(k===undefined||k===null)k={};
  if(!istObjekt(k))return {ok:false, fehler:"konfiguration-muss-objekt-sein"};
- const erlaubt=["stil","level"];
+ const erlaubt=["stil","level","online"];
  for(const feld of Object.keys(k)){
   if(erlaubt.indexOf(feld)<0)return {ok:false, fehler:"unbekanntes-feld", feld:feld};
  }
@@ -1896,12 +2368,23 @@ function apiStart(konfiguration){
    return {ok:false, fehler:"level-muss-1-bis-"+LEVELS.length+"-sein"};
   neuesLevel=k.level;
  }
+ let neuesOnline=null;
+ if(Object.prototype.hasOwnProperty.call(k,"online")){
+  if(!istObjekt(k.online))return {ok:false, fehler:"online-muss-objekt-sein"};
+  neuesOnline=k.online;
+ }
  // Die Connector-Stilvorgabe darf eine laufende Partie nur umfärben.
  if(Object.keys(k).length===1&&neuerStil!==null){
   stilVonAussen=true;
   stilSetzen(neuerStil);
   startAuswahlAktualisieren();
   return {ok:true, gestartet:false, level:auswahlLevel, levelAnzahl:LEVELS.length, stil:apiStil()};
+ }
+ if(neuesOnline!==null){
+  if(zustand==="laeuft"&&!online.aktiv)return {ok:false, fehler:"spiel-laeuft"};
+  if(neuerStil!==null){ stilVonAussen=true; stilSetzen(neuerStil); }
+  onlineStarten(neuesOnline);
+  return {ok:true, gestartet:true, online:true, status:online.status, seed:online.seed, rolle:online.rolle, stil:apiStil()};
  }
  if(zustand==="laeuft")return {ok:false, fehler:"spiel-laeuft"};
  if(neuerStil!==null){ stilVonAussen=true; stilSetzen(neuerStil); }
@@ -1962,6 +2445,16 @@ function apiAktion(name,daten){
   startAuswahlAktualisieren();
   return {ok:true, stil:apiStil(), stilWahl:false};
  }
+ if(name==="onlineStand"){
+  if(!online.aktiv)return {ok:false, fehler:"kein-online-spiel"};
+  if(!istObjekt(d.game))return {ok:false, fehler:"daten-muessen-objekt-sein"};
+  onlineStand(d);
+  return {ok:true, phase:online.phase};
+ }
+ if(name==="onlineWeg"){
+  onlineWegZeigen(d.text||"");
+  return {ok:true};
+ }
  return {ok:false, fehler:"unbekannte-aktion"};
 }
 
@@ -1988,7 +2481,13 @@ function apiZustand(){
   vogel:{x:VOGEL_X,y:Math.round(vogel.y)},
   stil:apiStil(),
   stilWahl:!stilVonAussen,
-  online:false,
+  phase: online.aktiv ? online.phase : zustand,
+  online: online.aktiv ? {
+   aktiv:true, status:online.status, rolle:online.rolle, seed:online.seed, startAt:online.startAt,
+   partnerId:online.partnerId, partnerName:online.partnerName, partnerStil:online.partnerStil,
+   eigeneId:online.eigeneId, eigeneName:online.eigeneName, ergebnis:online.ergebnis,
+   clockOffset:online.clockOffset, flugZeit:online.flugZeit, partnerY:online.partnerY
+  } : false,
   name:"Flappy Bird"
  };
 }
@@ -2001,7 +2500,7 @@ function apiEinstellungen(){
   stile:["normal","maedchen","buben"],
   stil:apiStil(),
   stilWahl:!stilVonAussen,
-  online:false
+  online:!!online.aktiv
  };
 }
 
@@ -2070,6 +2569,21 @@ $("startLos").onclick=()=>{
  levelStarten(auswahlLevel);
  starten();
 };
+$("onlineAufgeben").onclick=()=>{
+ if(!online.aktiv||online.tot||online.aufgegeben)return;
+ online.aufgegeben=true;
+ onlineAufgebenButton();
+ apiEreignis("onlineAufgeben",{});
+};
+$("lobbyStart").onclick=()=>{
+ if(!online.aktiv||online.phase!=="lobby"||online.rolle!=="host"||!online.partner)return;
+ online.startVersucht=true;
+ onlineLobbyAktualisieren();
+ apiEreignis("onlineStarten",{});
+};
+$("lobbyWeg").onclick=()=>{ apiEreignis("onlineVerlassen",{}); };
+$("onlineWegSolo").onclick=()=>{ onlineBeenden(); startAnzeigen(); };
+$("onlineWegChat").onclick=()=>{ apiEreignis("onlineVerlassen",{}); };
 if(window.TGSpiel&&TGSpiel.vollbild&&$("btnVollbild")){
  TGSpiel.vollbild.knopf($("btnVollbild"),{textAn:"Vollbild beenden",textAus:"Vollbild"});
 }

@@ -237,6 +237,9 @@ var lobbySpiele = []lobbySpielEintrag{
 	{"geckorunner", func(r *Room) bool {
 		return r.GeckoRunner != nil && lobbyStatus(r.GeckoRunner.Status, "spiel")
 	}, ""},
+	{"flappybird", func(r *Room) bool {
+		return r.FlappyBird != nil && lobbyStatus(r.FlappyBird.Status, "spiel")
+	}, ""},
 	{"bubble", func(r *Room) bool { return r.Bubble != nil && lobbyStatus(r.Bubble.Status, "spiel") }, ""},
 	{"galgen", func(r *Room) bool { return r.Galgen != nil && lobbyStatus(r.Galgen.Status, "spiel") }, ""},
 	{"wortsuche", func(r *Room) bool {

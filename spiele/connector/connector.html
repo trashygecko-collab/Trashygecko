@@ -2943,6 +2943,7 @@ let currentPongGame=null;
 let currentGeckoVolleyGame=null;
 let currentGeckoRebornGame=null;
 let currentGeckoRunnerGame=null;
+let currentFlappyBirdGame=null;
 let currentGeckoWarsGame=null;
 let currentC64Game=null;
 let currentTronGame=null;
@@ -3205,7 +3206,7 @@ const SPIEL_ABFRAGEN={
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(),
- schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, geckowars:refreshGeckoWars, c64:refreshC64, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, flappybird:refreshFlappyBird, geckowars:refreshGeckoWars, c64:refreshC64, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), canasta:()=>BRUECKE_CANASTA.refresh(), bridge:()=>BRUECKE_BRIDGE.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), binokel:()=>BRUECKE_BINOKEL.refresh(), cabo:()=>BRUECKE_CABO.refresh(), gaigel:()=>BRUECKE_GAIGEL.refresh(), skat:()=>BRUECKE_SKAT.refresh(), schafkopf:()=>BRUECKE_SCHAFKOPF.refresh(), doppelkopf:()=>BRUECKE_DOPPELKOPF.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(), sos:()=>BRUECKE_SOS.refresh(),
@@ -3757,6 +3758,47 @@ async function refreshGeckoRunner(players){
   const ende=game.siegerName?game.siegerName+" gewinnt.":(game.text||"Gleichstand.");
   tttStatus("Gecko Runner beendet – "+ende,"geckorunner");
   if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("geckorunner"),null,"online"));
+ }
+}
+
+// Flappy Bird: Zwei flattern auf derselben Rohrstrecke. Der Server führt Tisch,
+// Startzeit, Flugstand und Ergebnis; die Brücke im Spielrahmen schickt den
+// Flugstand (sync) und holt den Stand.
+async function refreshFlappyBird(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/flappybird?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentFlappyBirdGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Flappy Bird: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."),"flappybird");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("flappybird"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("flappybird","join")){
+     openGame(gamePath("flappybird"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Flappy Bird läuft – "+namen+" flattern um die Wette.","flappybird");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("flappybird"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  const ende=game.siegerName?game.siegerName+" gewinnt.":(game.text||"Unentschieden.");
+  tttStatus("Flappy Bird beendet – "+ende,"flappybird");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("flappybird"),null,"online"));
  }
 }
 
@@ -11713,5 +11755,6 @@ zentraleAufbau();
 <script src="/spiele/gecko-volley-bruecke.js"></script>
 <script src="/spiele/gecko-reborn-bruecke.js?v=2.2.0"></script>
 <script src="/spiele/gecko-runner-bruecke.js?v=1.1.0"></script>
+<script src="/spiele/flappybird-bruecke.js"></script>
 </body>
 </html>

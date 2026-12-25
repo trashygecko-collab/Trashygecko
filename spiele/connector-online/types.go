@@ -306,6 +306,7 @@ type Room struct {
 	GeckoVolley     *GeckoVolleyGame // Gecko Volley (Online-Duell)
 	GeckoReborn     *GeckoRebornGame // Gecko Reborn (Online-Koop)
 	GeckoRunner     *GeckoRunnerGame // Gecko Runner (Online-Rennen)
+	FlappyBird      *FlappyBirdGame  // Flappy Bird (Online-Rennen)
 	GeckoWars       *GeckoWarsGame   // Gecko Wars (Online-Duell)
 	Tron            *TronGame        // Tron (Lichtrennen online)
 	C64             *C64Game         // C64 zu zweit (eigene Emulatoren, Eingaben über Connector)

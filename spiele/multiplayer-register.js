@@ -206,6 +206,8 @@ window.TGMultiplayer = {
       "text": "Gecko Reborn: gemeinsames Pixel-Roguelite – zu zweit durch den Flüsterwald bis zum Wurzelkönig." },
     { "id": "geckorunner", "name": "Gecko Runner", "kat": "weitere", "pfad": "/spiele/arcade/gecko-runner/gecko-runner.html", "api": "geckorunner", "fensterApi": "GeckoRunner", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Gecko Runner: Endless-Runner – springen, rutschen, Münzen sammeln, im Online-Rennen gegen den anderen Gecko." },
+    { "id": "flappybird", "name": "Flappy Bird", "kat": "weitere", "pfad": "/spiele/arcade/flappybird/flappybird.html", "api": "flappybird", "fensterApi": "FlappyBird", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
+      "text": "Flappy Bird: durch die Rohrlücken flattern – im Online-Rennen gegen den anderen Vogel." },
     { "id": "tron", "name": "Tron", "kat": "weitere", "pfad": "/spiele/arcade/tron/tron.html", "api": "tron", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Tron: Lichtspuren ziehen – wer anstößt, verliert die Runde." },
     { "id": "bomberman", "name": "Bomberman", "kat": "weitere", "pfad": "/spiele/arcade/bomberman/bomberman.html", "api": "bomberman", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
