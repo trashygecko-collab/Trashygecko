@@ -27,6 +27,50 @@
   var ready = false;
   var resizeScheduled = false;
 
+  /* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+     bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+  var Klang = (function () {
+    var letzte = {};
+    var geste = false;
+    try {
+      ["pointerdown", "keydown", "touchstart"].forEach(function (t) {
+        window.addEventListener(t, function () { geste = true; }, { once: true, capture: true, passive: true });
+      });
+    } catch (e) {}
+    function bereit() {
+      try {
+        return geste && typeof TGSound !== "undefined" && TGSound &&
+          typeof TGSound.spielen === "function" &&
+          (typeof TGSound.an !== "function" || TGSound.an());
+      } catch (e) { return false; }
+    }
+    function spiele(name, abstand) {
+      if (!bereit()) return false;
+      var jetzt = performance.now(), m = abstand == null ? 55 : abstand;
+      if (letzte[name] != null && jetzt - letzte[name] < m) return false;
+      letzte[name] = jetzt;
+      try { return TGSound.spielen("arcade-" + name) !== false; } catch (e) { return false; }
+    }
+    return { spiele: spiele };
+  })();
+
+  function spielKlang(type, data, game) {
+    if (type === "fire" && data && data.weapon) {
+      var art = data.weapon.kind === "placed" ? "bombe" : (data.weapon.kind === "airstrike" ? "wurf" : "schuss");
+      Klang.spiele(art, 55);
+    } else if (type === "hit") {
+      Klang.spiele("treffer", 65);
+    } else if (type === "explosion") {
+      Klang.spiele("explosion", 70);
+    } else if (type === "kill") {
+      if (data && data.cause === "fall") Klang.spiele("tod", 120);
+    } else if (type === "gameover") {
+      var ws = game && game.winner && game.winner.players ? game.winner.players : [];
+      var menschGewinnt = ws.some(function (p) { return p && !p.isBot; });
+      Klang.spiele(menschGewinnt ? "sieg" : "niederlage", 150);
+    }
+  }
+
   function $(id) { return document.getElementById(id); }
   function esc(value) {
     return String(value == null ? '' : value)
@@ -675,6 +719,7 @@
   }
 
   function handleGameEvent(type, data, game) {
+    spielKlang(type, data, game);
     if (type === 'message' && data && data.text) {
       showCanvasToast(data.text);
     } else if (type === 'turn' && data) {

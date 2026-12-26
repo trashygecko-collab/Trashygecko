@@ -184,6 +184,7 @@ body[data-stil="jungs"] .arcade-knopf--haupt,body[data-stil="buben"] .arcade-kno
 @media (orientation:landscape) and (max-height:620px){ .start-szene{display:none} }
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 </head>
 <body data-stil="klassisch" class="zeigt-start">
 
@@ -263,6 +264,25 @@ body[data-stil="jungs"] .arcade-knopf--haupt,body[data-stil="buben"] .arcade-kno
 <script>
 (() => {
 "use strict";
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+ const letzte={};
+ let geste=false;
+ try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+ function bereit(){
+  try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+ }
+ function spiele(name,abstand){
+  if(!bereit())return false;
+  const jetzt=performance.now(),m=abstand==null?55:abstand;
+  if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+  letzte[name]=jetzt;
+  try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+ }
+ return {spiele:spiele};
+})();
 
 /* ===========================================================================
    GOLD MINER – Schnittstelle 2.0.0 (SPIELE-SCHNITTSTELLE.md)
@@ -672,6 +692,7 @@ function auswerfen() {
   spiel.laenge = 0;
   spiel.zieht = null;
   S.tick++;
+  Klang.spiele("wurf", 120);
   return true;
 }
 
@@ -689,13 +710,19 @@ function treffer() {
 function sammle(obj) {
   spiel.geld += obj.wert;
   spiel.punkte.push({ x: obj.x, y: obj.y, text: "+" + obj.wert, ttl: 1.1 });
+  const art = String(obj.art || "");
+  if (art.indexOf("stein") === 0) Klang.spiele("landen", 120);
+  else if (art === "sack") Klang.spiele("sammeln", 120);
+  else Klang.spiele("muenze", 120);
   if (spiel.geld >= spiel.ziel) {
     spiel.zustand = "levelEnde";
     spiel.rest = 1.4;
     if (spiel.level >= LEVEL.length) {
       meldeEnde("gewonnen");
+      setTimeout(() => { if (S.laeuft) Klang.spiele("sieg", 350); }, 170);
       zeigeEnde("Spiel gewonnen", "Alle " + LEVEL.length + " Level geschafft – " + spiel.geld + " Geld aus der Mine geholt.", false);
     } else {
+      setTimeout(() => { if (S.laeuft) Klang.spiele("level", 350); }, 170);
       zeigeInfo("Level " + spiel.level + " geschafft", "Weiter mit Level " + (spiel.level + 1) + " – neue Mine, neues Ziel.");
     }
   }
@@ -714,6 +741,7 @@ function naechstesLevel() {
 
 function zeitAbgelaufen() {
   spiel.zustand = "ende";
+  Klang.spiele("niederlage", 300);
   meldeEnde("verloren");
   zeigeEnde("Zeit abgelaufen", "Levelziel verfehlt: " + spiel.geld + " von " + spiel.ziel + " Geld.", true);
 }
@@ -734,6 +762,7 @@ function schritt(dt) {
       spiel.zieht = o;
       spiel.zustand = "ziehen";
       spiel.tempo = o.tempo;
+      Klang.spiele("treffer", 80);
     } else if (spiel.laenge >= maxLaenge()) {
       spiel.zustand = "ziehen";
       spiel.tempo = LEER_ZURUECK;

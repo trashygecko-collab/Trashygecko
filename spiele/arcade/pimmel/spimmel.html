@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Super Pimmelchen — Retro Arcade Edition (20×11)</title>
+  <script src="../../sound.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
@@ -945,6 +946,25 @@ html[data-stil="normal"] #start-bildschirm #start-game:active {
   <script>
   (() => {
     'use strict';
+
+    /* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+       bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+    const Klang = (() => {
+      const letzte = {};
+      let geste = false;
+      try { ["pointerdown", "keydown", "touchstart"].forEach(t => addEventListener(t, () => { geste = true; }, { once: true, capture: true, passive: true })); } catch (e) {}
+      function bereit() {
+        try { return geste && typeof TGSound !== "undefined" && TGSound && typeof TGSound.spielen === "function" && (typeof TGSound.an !== "function" || TGSound.an()); } catch (e) { return false; }
+      }
+      function spiele(name, abstand) {
+        if (!bereit()) return false;
+        const jetzt = performance.now(), m = abstand == null ? 55 : abstand;
+        if (letzte[name] != null && jetzt - letzte[name] < m) return false;
+        letzte[name] = jetzt;
+        try { return TGSound.spielen("arcade-" + name) !== false; } catch (e) { return false; }
+      }
+      return { spiele: spiele };
+    })();
 
     // ---- Touch-Erkennung ----
     const isTouch =
@@ -2621,6 +2641,10 @@ function getLevelMap(levelIndex) {
       const i = extras.indexOf(item);
       if (i >= 0) extras.splice(i, 1);
       const type = item.type;
+      if (type === 'frucht') Klang.spiele("muenze", 70);
+      else if (type === 'uhr' || type === 'puck') Klang.spiele("sammeln", 55);
+      else if (type === 'powerdose' || type === 'herz' || type === 'sonne-klein' || type === 'sonne-gross') Klang.spiele("power", 90);
+      else if (type === 'eiswuerfel' || type === 'elixier-kurz' || type === 'elixier-leer') Klang.spiele("schaden", 90);
       switch (type) {
         case 'puck': pucks += 2; break;
         case 'uhr': seconds += 40; break;
@@ -2684,6 +2708,7 @@ function getLevelMap(levelIndex) {
       if (eatingPellet) {
         pellets.delete(nextKey);
         score += 10 * foodScoreMultiplier;
+        Klang.spiele("fressen", 50);
         if (pellets.size === 0) { advanceLevel(); return false; }
         updateHud();
       }
@@ -2719,11 +2744,13 @@ function getLevelMap(levelIndex) {
       if (blocked(x, y)) return;
       pucks--;
       projectile = { x, y, dx: facing.x, dy: facing.y };
+      Klang.spiele("schuss", 70);
 
       const getroffen = extraBei(x, y);
       if (getroffen && collectExtra(getroffen)) { updateHud(); return; }
       if (pellets.delete(key(x, y))) {
         score += 10;
+        Klang.spiele("fressen", 50);
         if (pellets.size === 0) { advanceLevel(); updateHud(); return; }
       }
       updateHud();
@@ -2737,13 +2764,14 @@ function getLevelMap(levelIndex) {
       if (!projectile || state !== 'playing') { clearProjectile(); return; }
       const nx = projectile.x + projectile.dx;
       const ny = projectile.y + projectile.dy;
-      if (blocked(nx, ny)) { clearProjectile(); draw(); return; }
+      if (blocked(nx, ny)) { Klang.spiele("wand", 80); clearProjectile(); draw(); return; }
       projectile.x = nx;
       projectile.y = ny;
       const getroffen = extraBei(nx, ny);
       if (getroffen && collectExtra(getroffen)) { updateHud(); return; }
       if (pellets.delete(key(nx, ny))) {
         score += 10;
+        Klang.spiele("fressen", 50);
         if (pellets.size === 0) { advanceLevel(); return; }
       }
       updateHud();
@@ -2767,6 +2795,8 @@ function getLevelMap(levelIndex) {
       stopMove();
       clearProjectile();
       stage++;
+      if (stage >= LEVEL_COUNT) Klang.spiele("sieg", 200);
+      else Klang.spiele("level", 120);
       if (stage >= LEVEL_COUNT) {
         state = 'won';
         clearInterval(clockTimer); clockTimer = null;
@@ -2790,6 +2820,7 @@ function getLevelMap(levelIndex) {
       clearProjectile();
       state = 'lost';
       lives--;
+      Klang.spiele("tod", 250);
       updateHud();
       draw(message);
       planeRespawn();
@@ -2807,6 +2838,7 @@ function getLevelMap(levelIndex) {
       if (state !== 'lost') return;
       if (lives <= 0) {
         state = 'gameover';
+        Klang.spiele("niederlage", 200);
         clearInterval(clockTimer); clockTimer = null;
         stoppeExtraTakt();
         zeigePause();

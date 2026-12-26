@@ -238,6 +238,7 @@ a{color:var(--gold)}
 .mitte{text-align:center}
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
@@ -440,6 +441,24 @@ a{color:var(--gold)}
 const canvas=document.getElementById("feld");
 const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound, bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+  const letzte={};
+  let geste=false;
+  try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+  function bereit(){
+    try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+  }
+  function spiele(name,abstand){
+    if(!bereit())return false;
+    const jetzt=performance.now(),m=abstand==null?55:abstand;
+    if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+    letzte[name]=jetzt;
+    try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+  }
+  return {spiele:spiele};
+})();
 
 const W=400, H=600;
 canvas.width=W;
@@ -783,7 +802,7 @@ function rohreAktualisieren(){
 
 function flattern(){
  if(online.aktiv){
-  if(online.phase==="spiel"&&!online.tot){ vogel.vy=FLUEGEL; vogel.fluegel=1; }
+  if(online.phase==="spiel"&&!online.tot){ vogel.vy=FLUEGEL; vogel.fluegel=1; Klang.spiele("sprung",80); }
   return;
  }
  if(pausiert)return;
@@ -791,6 +810,7 @@ function flattern(){
  if(zustand!=="laeuft")return;
  vogel.vy=FLUEGEL;
  vogel.fluegel=1;
+ Klang.spiele("sprung",80);
 }
 
 function apiEreignis(was,detail){
@@ -853,6 +873,7 @@ function schritt(){
   if(!r.gepunktet&&r.x+ROHR_W<VOGEL_X-VOGEL_R*0.4){
    r.gepunktet=true;
    punkte++;
+   Klang.spiele("punkt",45);
    funkenStoss(VOGEL_X+22,vogel.y,7,"punkt");
    zahlPuls=1;
    zahlenZeigen();
@@ -918,6 +939,7 @@ function update(dt){
 function ende(){
  if(zustand!=="laeuft")return;
  zustand="ende";
+ Klang.spiele("kollision",250);
  pausiert=false;
  $("pauseKarte").hidden=true;
  funkenStoss(VOGEL_X,vogel.y,10,"tod");
@@ -944,6 +966,7 @@ function ende(){
 function levelGeschafft(){
  if(zustand!=="laeuft"||!cfg)return;
  zustand="geschafft";
+ Klang.spiele(levelNr>=LEVELS.length?"sieg":"level",300);
  pausiert=false;
  $("pauseKarte").hidden=true;
  rekordMerken();
@@ -2242,6 +2265,7 @@ function onlineTot(){
  online.tot=true;
  online.phase="tot";
  zustand="ende";
+ Klang.spiele("kollision",250);
  funkenStoss(VOGEL_X,vogel.y,10,"tod");
  onlineAufgebenButton();
  if(!online.totGemeldet){
@@ -2310,6 +2334,7 @@ function onlineUpdate(dt){
   const durch=onlineDurch(online.flugZeit);
   if(durch>punkte){
    punkte=durch;
+   Klang.spiele("punkt",45);
    funkenStoss(VOGEL_X+22,vogel.y,7,"punkt");
    zahlPuls=1;
   }

@@ -340,6 +340,33 @@
   };
 
   /* ------------------------------------------------------------- Kleinkram */
+  /* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+     bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+  var Klang = (function () {
+    var letzte = {};
+    var geste = false;
+    try {
+      ["pointerdown", "keydown", "touchstart"].forEach(function (t) {
+        window.addEventListener(t, function () { geste = true; }, { once: true, capture: true, passive: true });
+      });
+    } catch (e) {}
+    function bereit() {
+      try {
+        return geste && typeof TGSound !== "undefined" && TGSound &&
+          typeof TGSound.spielen === "function" &&
+          (typeof TGSound.an !== "function" || TGSound.an());
+      } catch (e) { return false; }
+    }
+    function spiele(name, abstand) {
+      if (!bereit()) return false;
+      var jetzt = performance.now(), m = abstand == null ? 55 : abstand;
+      if (letzte[name] != null && jetzt - letzte[name] < m) return false;
+      letzte[name] = jetzt;
+      try { return TGSound.spielen("arcade-" + name) !== false; } catch (e) { return false; }
+    }
+    return { spiele: spiele };
+  })();
+
   function $(id) { return document.getElementById(id); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -1540,6 +1567,7 @@
     var ladung = Boolean(aufgeladen);
     p.angriffCd = werte.takt * (ladung ? 1.4 : 1);
     p.angriffAnim = ladung ? 0.36 : 0.24;
+    Klang.spiele(ladung ? "power" : "wurf", 55);
     p.angriffWinkel = w;
     p.schauWinkel = w;
     p.richtung = Math.cos(w) < -0.05 ? -1 : 1;
@@ -1595,6 +1623,7 @@
     p.spezialCd = Math.max(4.5, 9 - schmiedeWert("schock") * 0.7);
     p.spezialAnim = 0.45;
     p.invuln = Math.max(p.invuln, 0.3);
+    Klang.spiele("power", 90);
     var radius = 158 * (1 + schmiedeWert("schock") * 0.14);
     S.effekte.push({ art: "ring", x: p.x, y: p.y - 22, radius: 20, zielRadius: radius, leben: 0.45, max: 0.45, farbe: S.stil === "buben" ? "#ff3946" : S.stil === "maedchen" ? "#ffadd0" : "#a7e8c8" });
     var schaden = spielerWerte(p).schaden * (1.75 + schmiedeWert("schock") * 0.35);
@@ -2246,12 +2275,18 @@
     texte(g.x, g.y - (g.groesse || 34) - 10, Math.round(menge) + (kritisch ? "!" : ""), kritisch ? "#ffe29a" : "#fff2d8");
     funken(g.x, g.y - 14, g === S.boss ? GRAFIK.partikelfarbe(S.stil, "magie") : GRAFIK.partikelfarbe(S.stil, "schaden"), kritisch ? 9 : 5, "span");
     if (g === S.boss) {
-      if (g.hp <= 0) bossBesiegt();
+      if (g.hp <= 0) {
+        Klang.spiele("explosion", 90);
+        bossBesiegt();
+      } else {
+        Klang.spiele("treffer", 55);
+      }
       return;
     }
     if (g.hp <= 0) {
       g.tot = true;
       g.hp = 0;
+      Klang.spiele("explosion", 70);
       S.kills++;
       S.belohnung.kills = S.kills;
       meta.besteKills = Math.max(meta.besteKills, S.kills);
@@ -2263,6 +2298,8 @@
         S.effekte.push({ art: "ring", x: S.welt.tor.x, y: S.welt.tor.y, radius: 20, zielRadius: 180, leben: 0.8, max: 0.8, farbe: S.stil === "buben" ? "#ff3946" : "#ffe29a" });
         funken(S.welt.tor.x, S.welt.tor.y, "#ffe29a", 20, "feder");
       }
+    } else {
+      Klang.spiele("treffer", 50);
     }
   }
 
@@ -2432,6 +2469,7 @@
     if (!b || b.tot) return;
     b.tot = true;
     b.hp = 0;
+    Klang.spiele("level", 150);
     var letzter = S.gebiet >= GEBIETE.length - 1;
     S.shake = 18;
     funken(b.x, b.y - 70, "#ffe29a", 46, "puff");
@@ -2471,6 +2509,7 @@
     var p = S.spieler;
     if (!p || Math.hypot(p.x - S.welt.tor.x, p.y - S.welt.tor.y) > 68) return false;
     S.gebiet++;
+    Klang.spiele("tor", 150);
     S.schwelle = GEBIETE[S.gebiet].schwelle;
     var seed = (S.welt.seed ^ (0x51ed * (S.gebiet + 1))) >>> 0;
     S.welt = baueWelt(seed, S.gebiet);
@@ -2522,6 +2561,7 @@
     S.shake = Math.max(S.shake, 5);
     texte(p.x, p.y - 62, "−" + Math.ceil(wert), "#ffb0a6");
     funken(p.x, p.y - 24, S.stil === "buben" ? "#ff3946" : "#ffb2a3", 7, "span");
+    if (p.hp > 0) Klang.spiele("schaden", 70);
     if (p.hp <= 0) {
       p.hp = 0;
       var hatPartner = S.online.aktiv && S.partner && !S.partner.down;
@@ -2607,6 +2647,7 @@
 
   function beuteNehmen(l, p) {
     if (l.art === "glut") {
+      Klang.spiele("sammeln", 70);
       var alt = stufeVonGlut(meta.erfahrung);
       var menge = Math.max(1, Math.round(l.wert));
       meta.glut += menge;
@@ -2617,21 +2658,25 @@
       pruefeStufe(alt);
       sparenVerzoegert();
     } else if (l.art === "gold") {
+      Klang.spiele("muenze", 90);
       meta.gold += l.wert;
       S.belohnung.gold += l.wert;
       texte(p.x, p.y - 58, "+" + l.wert + " Gold", "#f4d478");
       funken(p.x, p.y - 22, "#f4d478", 4, "span");
       sparenVerzoegert();
     } else if (l.art === "heilung") {
+      Klang.spiele("power", 120);
       var heil = Math.round(p.maxHp * 0.3 * stufeWerte().heilung);
       p.hp = Math.min(p.maxHp, p.hp + heil);
       texte(p.x, p.y - 60, "+" + heil + " Leben", "#a9e59b");
       funken(p.x, p.y - 22, "#a9e59b", 10, "feder");
     } else if (l.art === "waffe" && l.stufe > p.waffe) {
+      Klang.spiele("power", 120);
       p.waffe = Math.min(2, l.stufe);
       toast(WAFFEN[p.waffe].name + " gefunden – " + WAFFEN[p.waffe].beschreibung);
       funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
     } else if (l.art === "ruestung" && l.stufe > p.ruestung) {
+      Klang.spiele("power", 120);
       p.ruestung = Math.min(2, l.stufe);
       toast(RUESTUNG[p.ruestung].name + " gefunden – weniger Schaden.");
       funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
@@ -2646,6 +2691,7 @@
       for (var i = 0; i < spieler.length; i++) {
         if (Math.hypot(spieler[i].x - c.x, spieler[i].y - c.y) < 47) {
           c.offen = true;
+          Klang.spiele("ereignis", 120);
           if (c.geheim) {
             S.geheim++;
             meta.geheimnisse++;
@@ -2865,6 +2911,7 @@
   function pruefeStufe(alt) {
     var neu = stufeVonGlut(meta.erfahrung);
     if (alt != null && neu > alt) {
+      Klang.spiele("level", 180);
       toast("Gecko-Stufe " + neu + " erreicht!");
       var g = GEFAHRTEN.find(function (x) { return x.stufe === neu; });
       if (g) {
@@ -4529,6 +4576,7 @@
   }
 
   function zeigeErgebnis(e) {
+    Klang.spiele(e && e.grund === "gewonnen" ? "sieg" : "niederlage", 250);
     dom.pauseBlatt.hidden = true;
     dom.lagerBlatt.hidden = true;
     dom.wartenBlatt.hidden = true;

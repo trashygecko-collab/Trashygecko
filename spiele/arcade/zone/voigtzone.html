@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>VOIGT ZONE</title>
+<script src="../../sound.js"></script>
 <style>
   :root{
     --cyan:#e8cd8e;
@@ -642,6 +643,25 @@ const screenLevel = $("screenLevel");
 const elCountdown = $("levelCountdown");
 const elBannerSub = $("levelBannerSub");
 
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+ const letzte={};
+ let geste=false;
+ try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+ function bereit(){
+  try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+ }
+ function spiele(name,abstand){
+  if(!bereit())return false;
+  const jetzt=performance.now(),m=abstand==null?55:abstand;
+  if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+  letzte[name]=jetzt;
+  try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+ }
+ return {spiele:spiele};
+})();
+
 /* =====================================================================
    ZUSTAND
    ===================================================================== */
@@ -1232,6 +1252,8 @@ function afterAreaClosed() {
   updateHUD();
   if (percent >= levelTarget && state === "playing") {
     beginLevelComplete();
+  } else {
+    Klang.spiele("punkt", 90);
   }
 }
 
@@ -1691,6 +1713,7 @@ function onHit(g, p) {
   if (!p) p = player;
   lives--;
   updateHUD();
+  Klang.spiele(lives <= 0 ? "niederlage" : "schaden", 150);
 
   spawnSparks(p.x, p.y, P.gegner[0], 28, 260);
   if (g) spawnSparks(g.x, g.y, g.color, 14, 180);
@@ -1808,6 +1831,7 @@ function padsAktualisieren() {
 
 function beginLevelComplete() {
   state = "levelcomplete";
+  Klang.spiele("level", 400);
   levelCompleteTimer = 0;
   levelRevealAll = true;
   computePercent();
@@ -1849,6 +1873,7 @@ function advanceAfterLevel() {
     loadLevel(levelIdx + 1);
   } else {
     state = "finished";
+    Klang.spiele("sieg", 500);
     if (!endeGemeldet) {
       endeGemeldet = true;
       ereignis("ende", {

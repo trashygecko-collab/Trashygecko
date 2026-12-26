@@ -195,6 +195,7 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
 <script src="../../token.js"></script>
 <script src="../../wuerfel-common.js"></script>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -297,6 +298,25 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
 const canvas=document.getElementById("feld");
 const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+  const letzte={};
+  let geste=false;
+  try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+  function bereit(){
+    try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+  }
+  function spiele(name,abstand){
+    if(!bereit())return false;
+    const jetzt=performance.now(),m=abstand==null?55:abstand;
+    if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+    letzte[name]=jetzt;
+    try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+  }
+  return {spiele:spiele};
+})();
 
 /* Zwei Spielarten in einer Seite:
      Einzelspieler  Standard. Läuft ohne Raum, ohne zweiten Spieler, ohne Netz.
@@ -626,6 +646,8 @@ function schritt(){
  if(neu.x===apfel.x&&neu.y===apfel.y){
   punkte+=10;
   gefressen++;
+  Klang.spiele("fressen",60);
+  if(gefressen%5===0)Klang.spiele("level",300);
   apfelSetzen();
   zahlenZeigen();
  }else{
@@ -643,6 +665,7 @@ function verlieren(){
  if(endeGemeldet)return;
  endeGemeldet=true;
  zustand="ende";
+ Klang.spiele("tod",400);
  try{ if(punkte>rekordLaden())localStorage.setItem("snake-rekord",String(punkte)); }catch(e){}
  apiEreignis("ende",{grund:"verloren",punkte:punkte,level:1,levelAnzahl:1,tick:takt,laenge:schlange.length,rekord:Math.max(punkte,rekordLaden())});
  zeigeMeldung("GAME OVER","Punkte: "+punkte+" · Länge "+schlange.length,"Nochmal");
@@ -957,6 +980,7 @@ async function tu(aktion,felder){
 }
 
 function uebernehmen(g){
+ const alt=fern;
  fern=g;
  if(!g){
   fernRaster=new Uint8Array(SPALTEN*ZEILEN);
@@ -973,6 +997,11 @@ function uebernehmen(g){
  fernSpieler=g.spieler||[];
 
  const meiner=g.du>=0?g.spieler[g.du]:null;
+ const altMeiner=alt&&alt.spieler&&g.du>=0?alt.spieler[g.du]:null;
+ if(meiner&&altMeiner&&g.status==="spiel"&&meiner.punkte>altMeiner.punkte){
+  Klang.spiele("fressen",70);
+  if(Math.floor(meiner.punkte/50)>Math.floor(altMeiner.punkte/50))Klang.spiele("level",350);
+ }
  if(meiner){
   $("punkte").textContent=meiner.punkte;
   $("laenge").textContent=meiner.laenge;
@@ -999,6 +1028,8 @@ function uebernehmen(g){
    let grund="unentschieden";
    const gegner=g.spieler.find(p=>p.id!==ID);
    if(meiner&&gegner){ if(meiner.sieg>gegner.sieg)grund="gewonnen"; else if(meiner.sieg<gegner.sieg)grund="verloren"; }
+   if(grund==="gewonnen")Klang.spiele("sieg",800);
+   else if(grund==="verloren")Klang.spiele("niederlage",800);
    apiEreignis("ende",{grund:grund,punkte:meiner?meiner.punkte:0,level:1,levelAnzahl:1,tick:Number(g.tick)||0,runde:g.runde,sieger:g.sieger||"",online:true});
    onlineMeldung("MATCH VORBEI",(g.meldung||"")+" Endstand "+stand+".",[
     {label:"Neue Partie",haupt:true,aktion:()=>tu("reset")}

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>DURST – Das Spiel</title>
 <style>
@@ -714,6 +715,25 @@ const canvas=document.getElementById('game');
 const ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+ const letzte={};
+ let geste=false;
+ try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+ function bereit(){
+  try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+ }
+ function spiele(name,abstand){
+  if(!bereit())return false;
+  const jetzt=performance.now(),m=abstand==null?55:abstand;
+  if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+  letzte[name]=jetzt;
+  try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+ }
+ return {spiele:spiele};
+})();
+
 const images={};
 const imageNames={1:'mauer',2:'sand',3:'stein',4:'gegner',5:'spieler',6:'bier',7:'portal'};
 
@@ -991,6 +1011,7 @@ function die(reason){
  running=false;
  lives--;
  updateHud();
+ Klang.spiele(lives<=0?'niederlage':'tod');
  if(lives<=0)endeMelden('verloren');
  $('dialogTitle').textContent='AU — VERLOREN!';
  $('dialogText').textContent=reason+
@@ -1005,6 +1026,7 @@ function win(){
  running=false;
  lives++;
  updateHud();
+ Klang.spiele(levelIndex>=LEVELS.length-1?'sieg':'level');
  if(levelIndex>=LEVELS.length-1)endeMelden('gewonnen');
  $('dialogTitle').textContent='BIER GEFUNDEN!';
  $('dialogText').textContent='Level geschafft! Du bekommst ein zusätzliches Leben.';
@@ -1083,6 +1105,7 @@ function movePlayer(dx,dy){
   player.x=destination.x;
   player.y=destination.y;
   draw();
+  Klang.spiele("power", 120);
   return;
  }
 
@@ -1120,6 +1143,7 @@ function movePlayer(dx,dy){
  player.x=nx;
  player.y=ny;
  draw();
+ Klang.spiele("bewegen", 55);
 }
 
 function occupiedForEnemy(x,y,e){

@@ -946,6 +946,7 @@
       var killed = f.applyDamage(applied);
       if (owner) owner.damage += applied;
       this.spawnDamageText(f, applied);
+      this.emitEvent('hit', { fighter: f, amount: applied, killed: killed, owner: owner });
       // Kurzer, gut lesbarer Trefferring zusaetzlich zur Explosion.
       this.particles.push(new GW.Entities.Particle({
         x: f.x,

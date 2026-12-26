@@ -227,6 +227,7 @@ html[data-stil="normal"] .meldung button:not(.zweit):active, html:not([data-stil
 }
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -378,6 +379,25 @@ const MAX_TEMPO = ZELLE * 0.62;
 const canvas = document.getElementById("brett");
 const ctx = canvas.getContext("2d");
 const $ = id => document.getElementById(id);
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+ const letzte={};
+ let geste=false;
+ try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+ function bereit(){
+  try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+ }
+ function spiele(name,abstand){
+  if(!bereit())return false;
+  const jetzt=performance.now(),m=abstand==null?55:abstand;
+  if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+  letzte[name]=jetzt;
+  try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+ }
+ return {spiele:spiele};
+})();
 
 let level = 1, startLevel = 1, punkte = 0, leben = 3;
 let maze = null;
@@ -699,6 +719,7 @@ function schritt(dt){
  kugel.y += kugel.vy * dt;
 
  // Wände
+ const tempoWand = Math.hypot(kugel.vx, kugel.vy);
  for(const wand of maze.waende){
   // grobe Vorprüfung, spart Rechenzeit
   if(kugel.x + KUGEL < wand.x || kugel.x - KUGEL > wand.x + wand.w) continue;
@@ -713,14 +734,15 @@ function schritt(dt){
   }else{
    kugel.vy = -kugel.vy * prall;
   }
+  if(tempoWand > 16) Klang.spiele("wand", 160);
  }
 
  // Rand
  const rand = WAND;
- if(kugel.x < KUGEL + rand){ kugel.x = KUGEL + rand; kugel.vx = Math.abs(kugel.vx) * 0.3; }
- if(kugel.y < KUGEL + rand){ kugel.y = KUGEL + rand; kugel.vy = Math.abs(kugel.vy) * 0.3; }
- if(kugel.x > maze.breite - KUGEL - rand){ kugel.x = maze.breite - KUGEL - rand; kugel.vx = -Math.abs(kugel.vx) * 0.3; }
- if(kugel.y > maze.hoehe - KUGEL - rand){ kugel.y = maze.hoehe - KUGEL - rand; kugel.vy = -Math.abs(kugel.vy) * 0.3; }
+ if(kugel.x < KUGEL + rand){ if(kugel.vx < -16) Klang.spiele("wand", 160); kugel.x = KUGEL + rand; kugel.vx = Math.abs(kugel.vx) * 0.3; }
+ if(kugel.y < KUGEL + rand){ if(kugel.vy < -16) Klang.spiele("wand", 160); kugel.y = KUGEL + rand; kugel.vy = Math.abs(kugel.vy) * 0.3; }
+ if(kugel.x > maze.breite - KUGEL - rand){ if(kugel.vx > 16) Klang.spiele("wand", 160); kugel.x = maze.breite - KUGEL - rand; kugel.vx = -Math.abs(kugel.vx) * 0.3; }
+ if(kugel.y > maze.hoehe - KUGEL - rand){ if(kugel.vy > 16) Klang.spiele("wand", 160); kugel.y = maze.hoehe - KUGEL - rand; kugel.vy = -Math.abs(kugel.vy) * 0.3; }
 
  // Diamanten
  for(const stein of maze.steine){
@@ -729,6 +751,7 @@ function schritt(dt){
    stein.weg = true;
    punkte += 25;
    zeigePunkte();
+   Klang.spiele("sammeln", 55);
   }
  }
 
@@ -758,6 +781,7 @@ function gefallen(){
  leben--;
  zeigeLeben();
  if(leben <= 0){
+  Klang.spiele("niederlage");
   gesperrt = true;
   laeuft = false;
   beendet = true;
@@ -783,6 +807,7 @@ function gefallen(){
  // Zurück zum Anfang, kurz unverwundbar zentriert
  kugel = {x:maze.start.x, y:maze.start.y, vx:0, vy:0};
  $("hinweis").textContent = "Ball verloren – noch " + leben + (leben === 1 ? " Ball" : " Bälle") + " in diesem Level.";
+ Klang.spiele("tod", 120);
 }
 
 function levelGeschafft(){
@@ -798,6 +823,7 @@ function levelGeschafft(){
   try{ localStorage.setItem("labyrinth-beste", JSON.stringify(bestwert)); }catch(e){ }
  }
  const letztes = level >= MAX_LEVEL;
+ Klang.spiele(letztes ? "sieg" : "level");
  if(letztes){
   beendet = true;
   grund = "gewonnen";

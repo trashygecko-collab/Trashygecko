@@ -224,6 +224,7 @@ body.vollbild-an #app{max-width:none;width:100vw;height:100vh;border:0;border-ra
 }
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -344,6 +345,24 @@ const ctx=canvas.getContext("2d");
 const vorschau=document.getElementById("vorschau");
 const vctx=vorschau.getContext("2d");
 const $=id=>document.getElementById(id);
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound, bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+  const letzte={};
+  let geste=false;
+  try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+  function bereit(){
+    try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+  }
+  function spiele(name,abstand){
+    if(!bereit())return false;
+    const jetzt=performance.now(),m=abstand==null?55:abstand;
+    if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+    letzte[name]=jetzt;
+    try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+  }
+  return {spiele:spiele};
+})();
 
 const W=400, H=600;
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -522,6 +541,7 @@ function starten(){
   letzteFrame=letzteZeit;
   akku=0;
   spieler.vy=-SPRUNG;
+  Klang.spiele("sprung",70);
   $("meldung").hidden=true;
   $("btnPause").textContent="Pause";
   $("btnPause").hidden=false;
@@ -647,6 +667,7 @@ function update(dt){
    if(vonOben){
     m.besiegt=true;
     punkte+=75;
+    Klang.spiele("treffer",70);
     spieler.vy=-SPRUNG*1.08;
     spieler.y=Math.min(spieler.y,m.y-MH*0.7-spieler.r);
     staub(m.x,m.y-MH/2,"stomp");
@@ -654,6 +675,7 @@ function update(dt){
    }else if(schild>0){
     schild=0; unverwundbar=1.4; m.besiegt=true;
     punkte+=25;
+    Klang.spiele("schaden",120);
     staub(m.x,m.y,"schild");
     zahlenZeigen();
    }else{
@@ -684,9 +706,9 @@ function update(dt){
   const dx=e.x-spieler.x, dy=e.y-spieler.y;
   if(dx*dx+dy*dy<30*30){
    e.weg=true;
-   if(e.art==="feder"){ spieler.vy=-FEDER; punkte+=10; staub(e.x,e.y,"feder"); }
-   else if(e.art==="propeller"){ propeller=1.9; spieler.vy=-7; punkte+=10; staub(e.x,e.y,"propeller"); }
-   else { schild=9; punkte+=10; staub(e.x,e.y,"schild"); }
+   if(e.art==="feder"){ spieler.vy=-FEDER; punkte+=10; staub(e.x,e.y,"feder"); Klang.spiele("feder",70); }
+   else if(e.art==="propeller"){ propeller=1.9; spieler.vy=-7; punkte+=10; staub(e.x,e.y,"propeller"); Klang.spiele("power",70); }
+   else { schild=9; punkte+=10; staub(e.x,e.y,"schild"); Klang.spiele("power",70); }
    zahlenZeigen();
   }
  }
@@ -730,17 +752,21 @@ function springen(p){
   spieler.vy=-STARK;
   p.leben=Math.max(0.35,p.leben-0.18);
   staub(p.x+p.w/2,p.y,"gold");
+  Klang.spiele("power",70);
  }else if(p.feder&&!p.benutzt){
   p.benutzt=true; p.feder=false;
   spieler.vy=-FEDER;
   staub(p.x+p.w/2,p.y,"feder");
+  Klang.spiele("feder",70);
  }else if(p.art==="braun"){
   spieler.vy=-SPRUNG*0.92;
   p.bricht=0.55;
   staub(p.x+p.w/2,p.y,"braun");
+  Klang.spiele("landen",70);
  }else{
   spieler.vy=-SPRUNG;
   staub(p.x+p.w/2,p.y,"land");
+  Klang.spiele("sprung",70);
  }
  spieler.y=Math.min(spieler.y,p.y-spieler.r);
  spieler.land=1;
@@ -930,6 +956,7 @@ function fortsetzen(){
 function ende(){
  if(phase!=="laeuft")return;
  phase="ende";
+ Klang.spiele("tod",300);
  const gesamtHoehe=Math.floor(hoeheJetzt());
  const gesamtPunkte=Math.floor(punkteJetzt());
  if(modus!=="online")rekordMerken(gesamtPunkte);

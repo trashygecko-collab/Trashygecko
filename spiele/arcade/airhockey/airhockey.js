@@ -13,6 +13,24 @@
 
   const API_VERSION = "2.0.0";
 
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound, bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+ const letzte={};
+ let geste=false;
+ try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+ function bereit(){
+  try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+ }
+ function spiele(name,abstand){
+  if(!bereit())return false;
+  const jetzt=performance.now(),m=abstand==null?55:abstand;
+  if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+  letzte[name]=jetzt;
+  try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+ }
+ return {spiele:spiele};
+})();
+
   /* ------------------------------------------------------------- Geometrie */
   const W = 1000, H = 640, RAND = 34, PUCK_R = 16, PUSH_R = 44, TOR_B = 190, PFOSTEN_R = 8;
   const MITTE_X = W / 2, MITTE_Y = H / 2;
@@ -316,6 +334,8 @@
       g.phase = "tor"; g.pause = PAUSE_TOR;
       g.meldung = "Tor für " + name + " – " + g.punkte[0] + " : " + g.punkte[1] + ".";
     }
+    if (g.punkte[wer] >= g.ziel) Klang.spiele(g.modus === "lokal" || wer === 0 ? "sieg" : "niederlage", 350);
+    else Klang.spiele("tor", 250);
     hudAktualisieren();
   }
   function fxLeerenFuerEnde() { /* Effekte dürfen ausklingen */ }
@@ -353,6 +373,7 @@
       fxRing(hx, hy, farbe, 10, 64, 0.3);
       FX.puckPuls = 1; FX.pusherPuls[sitz] = 1;
       g.treffer = (g.treffer || 0) + 1;
+      Klang.spiele("schlaeger", 45);
     }
     return true;
   }
@@ -376,6 +397,7 @@
         const P = PALETTEN[stil] || PALETTEN.normal;
         fxFunken(px, py, nx, ny, P.puckRing, 6);
         FX.puckPuls = 0.8;
+        Klang.spiele("wand", 50);
       }
     }
     const vn2 = g.puck.vx * nx + g.puck.vy * ny;
@@ -390,6 +412,7 @@
     const P = PALETTEN[stil] || PALETTEN.normal;
     fxFunken(x, y, nx, ny, P.puckRing, 5);
     FX.puckPuls = Math.max(FX.puckPuls, 0.7);
+    Klang.spiele("wand", 50);
   }
 
   // Bande, Pfosten und Tore. true = Tor gefallen (Partie in Torpause/Ende).
@@ -1562,8 +1585,17 @@
     while (st.spieler.length < 2) st.spieler.push({ x: startX(st.spieler.length), y: MITTE_Y, name: st.spieler.length === 0 ? "Spieler 1" : "Spieler 2", id: "", punkte: 0 });
     const alterTick = onlineStand ? onlineStand.tick : 0;
     if (alterTick && st.tick && st.tick < alterTick) return;
+    const vorKlang = onlineStand;
     onlineStand = st;
     onlineSitz = sitz; onlineDu = st.du; onlineTick = st.tick;
+    if (vorKlang && vorKlang.status === "spiel" && st.status === "spiel") {
+      const altSumme = vorKlang.punkte ? vorKlang.punkte[0] + vorKlang.punkte[1] : 0;
+      const neuSumme = st.punkte[0] + st.punkte[1];
+      if (neuSumme > altSumme) Klang.spiele("tor", 250);
+    }
+    if (vorKlang && vorKlang.status === "spiel" && st.status === "ende") {
+      Klang.spiele(st.siegerSitz === sitz ? "sieg" : "niederlage", 350);
+    }
     ziel = st.ziel;
     if (vorherSitz !== sitz) {
       onlineZiel = { x: st.spieler[sitz].x, y: st.spieler[sitz].y };

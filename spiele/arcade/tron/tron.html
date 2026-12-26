@@ -181,6 +181,7 @@ html[data-stil="buben"]{
 }
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -282,6 +283,25 @@ const startStilFeld=$("startStil");
 const startVorschauCanvas=$("startVorschau");
 const startVorschauCtx=startVorschauCanvas.getContext("2d");
 const pauseKnopf=$("btnPause");
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+ const letzte={};
+ let geste=false;
+ try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+ function bereit(){
+  try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+ }
+ function spiele(name,abstand){
+  if(!bereit())return false;
+  const jetzt=performance.now(),m=abstand==null?55:abstand;
+  if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+  letzte[name]=jetzt;
+  try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+ }
+ return {spiele:spiele};
+})();
 
 /* Über den Connector: Raum, Kennung und Name stehen in der Adresse. Dann
    führt der Server Raster, Spuren und Runden – hier wird nur gelenkt und
@@ -621,6 +641,7 @@ function lenke(nr,richtung){
  if(dx===-s.dx&&dy===-s.dy)return false; // umdrehen verboten
  if(dx===s.dx&&dy===s.dy)return false;   // schon in die Richtung
  s.naechste=[dx,dy];
+ Klang.spiele("bewegen", 45);
  return true;
 }
 
@@ -647,6 +668,7 @@ function takt(){
   const kreuz=andere&&s.nx===andere.x&&s.ny===andere.y&&andere.nx===s.x&&andere.ny===s.y;
   s.stirbt=wand||spur||kopfAnKopf||kreuz;
  }
+ if(spieler.some(s=>s.stirbt))Klang.spiele("kollision", 150);
  // bewegen und Spuren ziehen
  for(const s of spieler){
   if(s.stirbt){ s.tot=true; continue; }
@@ -674,6 +696,7 @@ function rundeVorbei(gewinner){
   zustand="match";
   beendet=true;
   const wer=sieg1>sieg2?1:2;
+  Klang.spiele("sieg", 400);
   apiEreignis("ende",{grund:"gewonnen",punkte:sieg1+sieg2,level:1,levelAnzahl:1,tick:tick});
   meldung("PARTIE VORBEI",
    "Spieler "+wer+" gewinnt das Match mit "+Math.max(sieg1,sieg2)+" zu "+Math.min(sieg1,sieg2)+" Runden.",
@@ -681,6 +704,7 @@ function rundeVorbei(gewinner){
   $("hinweis").textContent="Tippen oder Leertaste startet eine neue Partie.";
  } else {
   beendet=false;
+  if(gewinner!==0)Klang.spiele("punkt", 150);
   const text=gewinner===0
    ? "Kopf an Kopf – beide Renner sind gestorben. Runde "+runde+" wird wiederholt."
    : "Spieler "+gewinner+" gewinnt die Runde "+runde+".";
@@ -794,6 +818,7 @@ function zeichne(){
 /* ---------------------------------------------------------------- Online */
 
 let fern=null, holeLaeuft=false, holeTimer=0, letzterEndstand="";
+let letzterRundenKlang="";
 let letzteLenkung=0, letzteRichtung="";
 
 /* Der Server schickt das Raster als Lauflängen ("0x120,1x4,2x9"). */
@@ -887,6 +912,8 @@ function uebernehmen(g){
  }else if(g.status==="runde"){
   zustand="runde";
   beendet=false;
+  const rundenKennung=g.id+"|"+g.runde+"|runde";
+  if(rundenKennung!==letzterRundenKlang){ letzterRundenKlang=rundenKennung; Klang.spiele("punkt", 150); }
   onlineMeldung("RUNDE "+g.runde,(g.meldung||"")+" Stand "+sieg1+" : "+sieg2+".",[
    {label:"Nächste Runde",haupt:true,aktion:()=>tu("weiter")}
   ]);
@@ -899,6 +926,8 @@ function uebernehmen(g){
    letzterEndstand=kennung;
    const ich=g.du>=0?g.spieler[g.du]:null;
    const grund=g.gewinner===0?"unentschieden":(ich&&ich.sieg>=g.ziel?"gewonnen":"verloren");
+   if(grund==="gewonnen")Klang.spiele("sieg", 400);
+   else if(grund==="verloren")Klang.spiele("niederlage", 400);
    apiEreignis("ende",{grund:grund,punkte:ich?ich.sieg:0,level:1,levelAnzahl:1,tick:tick});
    onlineMeldung("PARTIE VORBEI",(g.meldung||"")+" Endstand "+sieg1+" : "+sieg2+".",[
     {label:"Neue Partie",haupt:true,aktion:()=>tu("reset")}
@@ -939,6 +968,7 @@ function lenkenOnline(richtung){
  if(richtung===letzteRichtung&&jetzt-letzteLenkung<150)return false;
  letzteLenkung=jetzt;
  letzteRichtung=richtung;
+ Klang.spiele("bewegen", 45);
  tu("richtung",{dir:richtung});
  return true;
 }

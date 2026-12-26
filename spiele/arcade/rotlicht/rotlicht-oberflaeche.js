@@ -10,6 +10,25 @@
   var RL = window.RLKern;
   if (!RL) return;
 
+  /* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+     bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+  var Klang=(function(){
+    var letzte={};
+    var geste=false;
+    try{["pointerdown","keydown","touchstart"].forEach(function(t){addEventListener(t,function(){geste=true;},{once:true,capture:true,passive:true});});}catch(e){}
+    function bereit(){
+      try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+    }
+    function spiele(name,abstand){
+      if(!bereit())return false;
+      var jetzt=performance.now(),m=abstand==null?55:abstand;
+      if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+      letzte[name]=jetzt;
+      try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+    }
+    return {spiele:spiele};
+  })();
+
   var SCHLUESSEL = "tg-rotlicht-1";
   /* Sechs Bereiche. Ausbau ist ein Unterbereich des Hauses, das Archiv
      liegt als Schublade darüber. Die alten Reiternamen bleiben als Alias. */
@@ -3810,6 +3829,7 @@
       }
       return r;
     }
+    Klang.spiele("kasse", 160);
     var x = 200, y = 300;
     if (ev && typeof ev.clientX === "number" && (ev.clientX || ev.clientY)) {
       x = ev.clientX; y = ev.clientY;
@@ -3885,6 +3905,7 @@
   /* ------------------------------------------------------------- Rückkehr */
   function pruefeBericht() {
     if (!s || !s.bericht) return;
+    Klang.spiele("kasse", 300);
     var b = s.bericht;
     e.berichtZeit.textContent = "Du warst " + RL.formatDauer(b.sek) + " weg – die Betten waren nicht kalt.";
     e.berichtSumme.textContent = "+" + RL.formatGeld(b.geld);
@@ -3972,6 +3993,14 @@
   }
 
   function toast(text, art) {
+    if (art && text) {
+      var t = String(text);
+      if (/^Erfolg|freigeschaltet|^Neues Gebäude bezogen|^Sexshop übernommen/.test(t)) Klang.spiele("level", 500);
+      else if (/verkauft|^Wunsch erfüllt|^Lizenz vergeben|^Zusatzverkauf/.test(t)) Klang.spiele("kasse", 200);
+      else if (/^Auftrag|^Neuer Auftrag|^Chefsache|^Drehstart|^Neue Straße/.test(t)) Klang.spiele("ereignis", 500);
+      else if (t.indexOf("−") >= 0 || /gekauft|bezogen|eingerichtet|gebucht|an Bord|zieht in|ist jetzt|liegt jetzt unter der Theke|Sicherheitstechnik ausgebaut|ins Lager gelegt|nachgefüllt|steht –|eröffnet/.test(t)) Klang.spiele("kauf", 200);
+      else Klang.spiele("ereignis", 450);
+    }
     var div = document.createElement("div");
     div.className = "toast" + (art ? " " + art : "");
     div.textContent = text;

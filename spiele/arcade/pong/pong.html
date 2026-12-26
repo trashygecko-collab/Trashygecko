@@ -246,6 +246,7 @@ body[data-stil="maedchen"] .tasten{color:#8e2452}
 body[data-stil="maedchen"] .kopf-status b{color:#a52659}
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 </head>
 <body data-stil="normal" class="zeigt-start">
@@ -433,6 +434,24 @@ function ereignis(name, detail) {
   window.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
  } catch (fehler) {}
 }
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound, bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+ const letzte={};
+ let geste=false;
+ try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+ function bereit(){
+  try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+ }
+ function spiele(name,abstand){
+  if(!bereit())return false;
+  const jetzt=performance.now(),m=abstand==null?55:abstand;
+  if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+  letzte[name]=jetzt;
+  try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+ }
+ return {spiele:spiele};
+})();
 
 /* ---------------------------------------------------------------- Grafik */
 
@@ -735,6 +754,9 @@ let O = null;
 let onlineFehler = "";
 let onlineMeldungKey = "";
 let onlineEndKey = "";
+let onlineKlangStatus = "";
+let onlineKlangPunkte = 0;
+let onlineKlangRallye = 0;
 let ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: BALL_R };
 let schlaeger = [{ x: W / 2 }, { x: W / 2 }];
 let punkte = [0, 0];
@@ -955,6 +977,7 @@ function neueLokalePartie(neuerModus, neueStufe) {
  botRallye = -1;
  botFehler = 0;
  onlineFehler = "";
+ onlineKlangStatus = ""; onlineKlangPunkte = 0; onlineKlangRallye = 0;
  $("startBildschirm").hidden = true;
  $("spielBereich").hidden = false;
  $("kopfStatus").hidden = false;
@@ -994,8 +1017,8 @@ function lokalerSchritt(dt) {
  ball.x += ball.vx * dt;
  ball.y += ball.vy * dt;
 
- if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
- if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+ if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); Klang.spiele("wand", 50); }
+ if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); Klang.spiele("wand", 50); }
 
  if (ball.vy > 0 && ball.y + ball.r >= SPIELFELD_UNTEN - SCHLAEGER_H && ball.y + ball.r <= SPIELFELD_UNTEN + 2) {
   if (Math.abs(ball.x - schlaeger[0].x) < SCHLAEGER_W / 2 + ball.r * .6) treffer(0, -1);
@@ -1015,6 +1038,7 @@ function treffer(wer, richtung) {
  ball.vy = richtung * Math.sqrt(Math.max(1, tempo * tempo - ball.vx * ball.vx));
  ball.y = richtung < 0 ? SPIELFELD_UNTEN - SCHLAEGER_H - ball.r : SPIELFELD_OBEN + SCHLAEGER_H + ball.r;
  rallye++;
+ Klang.spiele("schlaeger", 40);
  if (rallye > beste) {
   beste = rallye;
   if (beste > rekordLaden()) rekordSpeichern();
@@ -1024,6 +1048,7 @@ function treffer(wer, richtung) {
 
 function punkt(wer) {
  punkte[wer]++;
+ Klang.spiele("punkt", 100);
  rallye = 0;
  aufschlagRichtung = wer === 1 ? -1 : 1;
  ball = { x: W / 2, y: H / 2, vx: 0, vy: 0, r: BALL_R };
@@ -1037,6 +1062,7 @@ function ende() {
  zustand = "ende";
  serveTimer = 0;
  const gewonnen = punkte[0] > punkte[1];
+ Klang.spiele(modus === "duell" || gewonnen ? "sieg" : "niederlage", 350);
  ereignis("pong:ende", {
   grund: modus === "duell" ? (gewonnen ? "gewonnen" : "verloren") : (gewonnen ? "gewonnen" : "verloren"),
   punkte: punkte[0], gegnerPunkte: punkte[1], level: 1, levelAnzahl: 1, rallye: beste, modus: modus, tick: tick
@@ -1099,6 +1125,7 @@ function starteOnline() {
  onlineFehler = "";
  onlineMeldungKey = "";
  onlineEndKey = "";
+ onlineKlangStatus = ""; onlineKlangPunkte = 0; onlineKlangRallye = 0;
  meineX = W / 2;
  $("startBildschirm").hidden = false;
  $("spielBereich").hidden = true;
@@ -1228,6 +1255,17 @@ function standUebernehmen(d) {
   punkte = [sp[0].punkte || 0, sp[1] ? sp[1].punkte || 0 : 0];
  }
  rallye = Number(O.rallye) || 0;
+ const neuerPunktstand = punkte[0] + punkte[1];
+ if (onlineKlangStatus === "spiel" && O.status === "spiel") {
+  if (neuerPunktstand > onlineKlangPunkte) Klang.spiele("punkt", 120);
+  else if (rallye > onlineKlangRallye) Klang.spiele("schlaeger", 50);
+ } else if (onlineKlangStatus === "spiel" && O.status === "ende") {
+  const eigen = Number.isInteger(O.du) && O.du >= 0 ? sp[O.du] : null;
+  Klang.spiele(eigen && O.sieger === eigen.name ? "sieg" : "niederlage", 350);
+ }
+ onlineKlangStatus = O.status === "spiel" ? "spiel" : O.status === "ende" ? "ende" : String(O.status || "");
+ onlineKlangPunkte = neuerPunktstand;
+ onlineKlangRallye = rallye;
  if (O.status === "spiel") {
   zustand = "laeuft";
   onlineEndKey = "";
@@ -1361,6 +1399,7 @@ function zumStart() {
  onlineFehler = "";
  onlineMeldungKey = "";
  onlineEndKey = "";
+ onlineKlangStatus = ""; onlineKlangPunkte = 0; onlineKlangRallye = 0;
  meldungZu();
  wahlAktualisieren();
  aktualisiere();

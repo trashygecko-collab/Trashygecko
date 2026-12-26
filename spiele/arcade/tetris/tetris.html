@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../token.js"></script>
 <script src="../../wuerfel-common.js"></script>
 <script src="../../spiel-start.js"></script>
@@ -510,6 +511,25 @@ const SPALTEN = 10;
 const ZEILEN = 20;
 const PX = 24;
 
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+  const letzte={};
+  let geste=false;
+  try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+  function bereit(){
+    try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+  }
+  function spiele(name,abstand){
+    if(!bereit())return false;
+    const jetzt=performance.now(),m=abstand==null?55:abstand;
+    if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+    letzte[name]=jetzt;
+    try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+  }
+  return {spiele:spiele};
+})();
+
 const LEER = 0;
 const MUELL = 8;
 
@@ -709,6 +729,7 @@ function dreheSpieler(richtung){
 }
 
 function einrasten(){
+  Klang.spiele("landen", 120);
   for (let y = 0; y < form.length; y++){
     for (let x = 0; x < form[y].length; x++){
       if (!form[y][x]) continue;
@@ -728,8 +749,11 @@ function einrasten(){
   if (volle){
     while (rest.length < ZEILEN) rest.unshift(Array(SPALTEN).fill(LEER));
     brett = rest;
+    const stufeVorher = stufeJetzt();
     punkte += PUNKTE_FUER_REIHEN[volle] * stufeJetzt();
     linien += volle;
+    Klang.spiele("reihe", 250);
+    if (stufeJetzt() > stufeVorher) Klang.spiele("level", 350);
     zahlenAktualisieren();
     // Kleiner Schlag aufs Feld: man sieht, dass etwas passiert ist.
     canvas.classList.remove("wackeln");
@@ -798,6 +822,9 @@ function zeigeEnde(text, art, grund){
   pauseFeld.hidden = true;
   if (!ergebnisGemeldet){
     ergebnisGemeldet = true;
+    const grundArt = grund || "verloren";
+    if (grundArt === "gewonnen") Klang.spiele("sieg", 900);
+    else if (grundArt !== "unentschieden") Klang.spiele("niederlage", 1000);
     apiEreignis("ende", { grund: grund || "verloren", punkte: punkte, level: stufeJetzt(),
       levelAnzahl: 1, tick: tick, linien: linien, online: online });
   }
@@ -1105,16 +1132,21 @@ function fallen(){
 function tat(tatName){
   if (!aktiv || pausiert || !form) return;
   tick += 1;
-  if (tatName === "links") bewege(-1, 0);
-  else if (tatName === "rechts") bewege(1, 0);
-  else if (tatName === "linksdrehen") dreheSpieler(-1);
-  else if (tatName === "rechtsdrehen") dreheSpieler(1);
+  let bewegt = false;
+  if (tatName === "links") bewegt = bewege(-1, 0);
+  else if (tatName === "rechts") bewegt = bewege(1, 0);
+  else if (tatName === "linksdrehen" || tatName === "rechtsdrehen"){
+    const altForm = form, altX = posX;
+    dreheSpieler(tatName === "linksdrehen" ? -1 : 1);
+    bewegt = form !== altForm || posX !== altX;
+  }
   else if (tatName === "fallen"){ fallen(); return; }
   else if (tatName === "runter"){
-    if (bewege(0, 1)) punkte += 1;
+    if (bewege(0, 1)){ punkte += 1; bewegt = true; }
     else schritt(false);
     zahlenAktualisieren();
   }
+  if (bewegt) Klang.spiele("bewegen", 40);
   zeichne();
 }
 

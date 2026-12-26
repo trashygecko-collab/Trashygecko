@@ -294,6 +294,7 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
 }
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
@@ -433,6 +434,25 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
 const canvas=document.getElementById("feld");
 const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+  const letzte={};
+  let geste=false;
+  try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+  function bereit(){
+    try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+  }
+  function spiele(name,abstand){
+    if(!bereit())return false;
+    const jetzt=performance.now(),m=abstand==null?55:abstand;
+    if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+    letzte[name]=jetzt;
+    try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+  }
+  return {spiele:spiele};
+})();
 
 const MAZE=[
 "###################",
@@ -762,6 +782,7 @@ function fruchtUpdate(dt){
   if(modus==="online"&&pacFigur.spieler!==eigenerIndex())continue;
   if(Math.hypot(frucht.x-pacFigur.x,frucht.y-pacFigur.y)>=Z*0.7)continue;
   const p=FRUCHT_PUNKTE[Math.min(FRUCHT_PUNKTE.length-1,frucht.art)];
+  Klang.spiele("sammeln",150);
   punkte+=p;
   if(modus==="online")onlineEreignis({art:"frucht",punkte:p});
   zahlenZeigen();
@@ -980,6 +1001,7 @@ function munchPruefen(p){
  }
  const c=zentrum(x,y);
  if(feld===2){
+  Klang.spiele("power",120);
   punkte+=50;
   angstZeit=7;
   geisterKette=0;
@@ -988,6 +1010,7 @@ function munchPruefen(p){
   if(bonus)bonus.rest=8;
   funkenStoss(c.x,c.y,stilWahl==="jungs"?"#ff5a1e":"#ffc6e6",14,110);
  }else{
+  Klang.spiele("fressen",55);
   punkte+=10;
   normalePillen=Math.max(0,normalePillen-1);
   funkenStoss(c.x,c.y,stilWahl==="jungs"?"#ff9a3c":"#ffffff",3,45);
@@ -1032,6 +1055,7 @@ function beruehrung(){
    if(abstand(g,p)>Z*0.62)continue;
    if(angstZeit>0){
     geisterKette=Math.min(4,geisterKette+1);
+    Klang.spiele("geist",150);
     const wert=200*Math.pow(2,geisterKette-1);
     punkte+=wert;
     funkenStoss(g.x,g.y,stilWahl==="jungs"?"#ff3b2f":"#ffd6f0",16,120);
@@ -1048,6 +1072,7 @@ function beruehrung(){
 }
 
 function sterben(p){
+ Klang.spiele("tod",350);
  if(modus==="solo"){
   zustand="tot";
   todesZeit=1.1;
@@ -1079,6 +1104,7 @@ function nachTod(p){
    rekordPruefen();
    if(!endeGemeldet){
     endeGemeldet=true;
+    Klang.spiele("niederlage",800);
     ereignis("pacman:ende",{grund:"verloren",punkte:punkte,level:level,levelAnzahl:0,tick:tick});
    }
    zeigeMeldung("GAME OVER","Punkte: "+punkte+" · Level "+level,"Nochmal");
@@ -1104,6 +1130,7 @@ function nachTod(p){
   rekordPruefen();
   if(!endeGemeldet){
    endeGemeldet=true;
+   Klang.spiele("niederlage",800);
    ereignis("pacman:ende",{grund:"verloren",punkte:punkte,level:level,levelAnzahl:0,tick:tick});
   }
   if(modus==="online")return;
@@ -1114,6 +1141,7 @@ function nachTod(p){
 
 function levelGeschafft(){
  zustand="level";
+ Klang.spiele("level",500);
  funkenStoss(W/2,H/2,stilWahl==="jungs"?"#ffcf5c":"#ffffff",24,150);
  zahlenZeigen();
  rekordPruefen();
@@ -2953,6 +2981,7 @@ function onlineStand(daten){
    });
    pac=pacs[0];
   }
+  const erstesErgebnis=online.phase!=="ergebnis";
   if(online.phase!=="ergebnis")online.startVersucht=false;
   if(sitze.length>=2){
    pacs.forEach((p,i)=>{
@@ -2964,6 +2993,7 @@ function onlineStand(daten){
    });
   }
   onlineErgebnisZeigen(g);
+  if(erstesErgebnis)Klang.spiele(g.erfolg?"sieg":"niederlage",800);
   zahlenZeigen(); zeichne();
   return;
  }
@@ -3048,7 +3078,9 @@ function onlineStand(daten){
  }else{
   $("onlineCountdown").hidden=true;
  }
+ const warLevelFertig=online.levelFertig;
  online.levelFertig=online.levelFertigBis>0;
+ if(online.levelFertig&&!warLevelFertig)Klang.spiele("level",500);
  zahlenZeigen();
  zeichne();
 }

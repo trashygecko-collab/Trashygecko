@@ -351,6 +351,7 @@ body.ist-vollbild .fuss{display:none}
 }
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 </head>
 <body>
@@ -633,6 +634,24 @@ const rahmen=$("rahmen");
 const buehne=$("buehne");
 const meldung=$("meldung");
 const regelnBlatt=$("regelnBlatt");
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound, bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+  const letzte={};
+  let geste=false;
+  try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+  function bereit(){
+    try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+  }
+  function spiele(name,abstand){
+    if(!bereit())return false;
+    const jetzt=performance.now(),m=abstand==null?55:abstand;
+    if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+    letzte[name]=jetzt;
+    try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+  }
+  return {spiele:spiele};
+})();
 
 // ---------------------------------------------------------------- Aufbau
 
@@ -1011,6 +1030,7 @@ function huepfen(f,dx,dy){
  if(zielSpalte<0||zielSpalte>=SPALTEN)return;
  if(zielReihe<0||zielReihe>START_ZEILE)return;
 
+ Klang.spiele("sprung",60);
  f.huepfend=true;
  f.t=0;
  f.startX=f.x;
@@ -1054,6 +1074,8 @@ function sprungFertig(f){
   buchten[bucht]=f.spieler;
   f.bucht=bucht;
   f.zuHause=true;
+  const levelVoll=(modus==="solo"&&buchten.every(b=>b>=0))||(modus==="zwei"&&frösche.every(x=>x.zuHause));
+  if(!levelVoll)Klang.spiele("sammeln",60);
   if(modus!=="online"){
    punkte+=50+Math.floor(f.zeit)*2;
    zahlenZeigen();
@@ -1093,6 +1115,7 @@ function sterben(f,grund){
  }
  blitz=0.35;
  leben--;
+ if(leben<=0)Klang.spiele("niederlage",300); else Klang.spiele("tod",120);
  zahlenZeigen();
  const wer=modus==="zwei"?"Spieler "+(f.spieler+1)+": ":"";
  hinweis(wer+grund+" – noch "+Math.max(0,leben)+" Leben.");
@@ -1131,6 +1154,7 @@ function rekordPruefen(){
 
 function levelGeschafft(){
  zustand="level";
+ Klang.spiele("level",300);
  punkte+=200;
  erreichtMerken(level+1);
  zahlenZeigen();
@@ -2256,6 +2280,7 @@ function onlineStand(daten){
 
 function sterbenOnline(f,grund){
  if(!online.aktiv||online.phase!=="spiel"||!f||f.zuHause)return;
+ Klang.spiele("tod",120);
  blitz=0.35;
  online.tode=(online.tode||0)+1;
  online.seq++;

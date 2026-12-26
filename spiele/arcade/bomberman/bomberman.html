@@ -301,6 +301,7 @@ html[data-stil="buben"] .menueleiste button.aktiv,html[data-stil="buben"] #meldu
 <script src="../../token.js"></script>
 <script src="../../wuerfel-common.js"></script>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body>
@@ -418,6 +419,24 @@ const startVorschauCanvas=$("startVorschau");
 const startVorschauCtx=startVorschauCanvas.getContext("2d");
 const pauseFeld=$("pauseFeld");
 const pauseKnopf=$("btnPause");
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound, bei Stummschaltung oder vor der ersten Bedienung bleibt das Spiel still. */
+const Klang=(()=>{
+ const letzte={};
+ let geste=false;
+ try{["pointerdown","keydown","touchstart"].forEach(t=>addEventListener(t,()=>{geste=true;},{once:true,capture:true,passive:true}));}catch(e){}
+ function bereit(){
+  try{return geste&&typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&(typeof TGSound.an!=="function"||TGSound.an());}catch(e){return false;}
+ }
+ function spiele(name,abstand){
+  if(!bereit())return false;
+  const jetzt=performance.now(),m=abstand==null?55:abstand;
+  if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+  letzte[name]=jetzt;
+  try{return TGSound.spielen("arcade-"+name)!==false;}catch(e){return false;}
+ }
+ return {spiele:spiele};
+})();
 
 /* Über den Connector: Raum, Kennung und Name stehen in der Adresse. Dann
    führt der Server Karte, Bomben, Flammen und Runden – hier wird nur gelenkt
@@ -632,6 +651,7 @@ function legeBombe(nr){
  if(bomben.some(b=>b.x===bx&&b.y===by))return false;
  if(bomben.filter(b=>b.nr===nr).length>=s.bombenMax)return false;
  bomben.push({x:bx,y:by,nr,zeit:BOMBENZEIT,radius:s.feuer,explodiert:false,phase:Math.random()*6,freiFuer:nr});
+ Klang.spiele("bombe",80);
  return true;
 }
 
@@ -687,6 +707,7 @@ function bewege(s,dt){
    if(p.art==="feuer")s.feuer=Math.min(6,s.feuer+1);
    if(p.art==="tempo")s.tempo=Math.min(1.8,s.tempo*1.22);
    powerups.splice(i,1);
+   Klang.spiele("power",120);
    zeigeStand();
   }
  }
@@ -733,12 +754,14 @@ function update(dt){
  for(const s of spieler)bewege(s,dt);
 
  // Bomben zünden
+ let hatExplodiert=false;
  for(const b of bomben){
   if(!b.explodiert){
    b.zeit-=dt;
-   if(b.zeit<=0)explo(b);
+   if(b.zeit<=0){explo(b);hatExplodiert=true;}
   }
  }
+ if(hatExplodiert)Klang.spiele("explosion",120);
  bomben=bomben.filter(b=>!b.explodiert);
 
  // Flammen leben und töten
@@ -756,6 +779,7 @@ function update(dt){
   if(flammen.some(f=>f.x===tx&&f.y===ty)){
    s.leben=false; s.totSeit=0;
    trümmer.push({x:tx,y:ty,leben:1,phase:0,farbe:s.farbe.haupt});
+   Klang.spiele("tod",160);
    zeigeStand();
   }
  }
@@ -768,6 +792,7 @@ function update(dt){
    const gewinner=lebend[0];
    unentschieden=false;
    gewinner.sieg++;
+   Klang.spiele("sieg",250);
    zeigeStand();
    if(gewinner.sieg>=siegesZiel){
     zustand="match";
@@ -1610,6 +1635,7 @@ $("btnStartseite").addEventListener("click",()=>{
    der Server Karte, Bomben, Flammen und Runden – hier wird nur gelenkt,
    „Bombe“ gedrückt und gezeichnet. Ohne diese Angaben läuft alles lokal. */
 let fern=null, holeLaeuft=false, holeTimer=0, letzterEndstand="";
+let onlineKlang=null;
 let letzteLenkung=0, letzteRichtung="";
 let meinNr=1, padNr=0;
 
@@ -1671,8 +1697,10 @@ async function tu(aktion,felder){
 /* Serverstand in die Anzeige übernehmen: dieselbe Karte, dieselben Bomben und
    Flammen – gezeichnet wird mit denselben Funktionen wie lokal. */
 function uebernehmen(g){
+ const vorKlang=onlineKlang;
  fern=g;
  if(!g){
+  onlineKlang=null;
   zustand="start";
   onlineMeldung("BOMBERMAN","Noch kein Tisch in diesem Raum.",[
    {label:"Tisch eröffnen",haupt:true,aktion:()=>tu("create")}
@@ -1700,6 +1728,36 @@ function uebernehmen(g){
  meinNr=g.du>=0?g.spieler[g.du].nr:1;
  if(meinNr!==padNr)bauePads();
  zeigeStand();
+
+ // Klänge nur aus echten Änderungen zwischen zwei Serverständen ableiten.
+ const neuKlang={
+  status:zustand, runde:runde,
+  bomben:new Set(bomben.map(b=>b.x+","+b.y)),
+  flammen:new Set(flammen.map(f=>f.x+","+f.y)),
+  extras:new Set(powerups.map(p=>p.x+","+p.y)),
+  tot:new Set(spieler.filter(p=>!p.leben).map(p=>p.nr))
+ };
+ if(zustand==="start"){
+  onlineKlang=null;
+ }else{
+  if(vorKlang){
+   const ich=g.du>=0&&g.spieler&&g.spieler[g.du]?g.spieler[g.du].name:NAME;
+   if(vorKlang.status==="laeuft"&&zustand==="laeuft"){
+    for(const key of neuKlang.bomben)if(!vorKlang.bomben.has(key))Klang.spiele("bombe",80);
+    let knall=[...neuKlang.flammen].some(key=>!vorKlang.flammen.has(key));
+    for(const key of vorKlang.bomben)if(!neuKlang.bomben.has(key))knall=true;
+    if(knall)Klang.spiele("explosion",120);
+    for(const key of vorKlang.extras)if(!neuKlang.extras.has(key))Klang.spiele("power",120);
+   }
+   if(vorKlang.status==="laeuft"){
+    for(const nr of neuKlang.tot)if(!vorKlang.tot.has(nr))Klang.spiele("tod",160);
+   }
+   if(vorKlang.status!==zustand&&g.sieger&&(zustand==="runde"||zustand==="match")){
+    Klang.spiele(g.sieger===ich?"sieg":"niederlage",300);
+   }
+  }
+  onlineKlang=neuKlang;
+ }
 
  const stand=(g.spieler||[]).map(p=>p.name+" "+p.sieg).join(" : ");
  if(g.status==="spiel"){
