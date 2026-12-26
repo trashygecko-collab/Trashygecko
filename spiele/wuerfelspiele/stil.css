@@ -595,3 +595,9 @@ html:not([data-stil]) .knopf.haupt:disabled {
   .wurf-flaeche { min-height: 122px; }
   .regeln-fuss .knopf { min-height: 52px; }
 }
+
+/* Auf schmalen Displays steht die Stilbezeichnung über den drei Tasten. */
+@media (max-width: 480px) {
+  .einrichten .stil-wahl { flex-wrap: wrap; }
+  .einrichten .stil-wahl > span { flex: 0 0 100%; }
+}

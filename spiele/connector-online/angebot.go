@@ -141,6 +141,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Pong; g != nil {
 			return g.Status, true
 		}
+	case "airhockey":
+		if g := r.AirHockey; g != nil {
+			return g.Status, true
+		}
 	case "geckovolley":
 		if g := r.GeckoVolley; g != nil {
 			return g.Status, true
@@ -155,6 +159,26 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		}
 	case "flappybird":
 		if g := r.FlappyBird; g != nil {
+			return g.Status, true
+		}
+	case "frogger":
+		if g := r.Frogger; g != nil {
+			return g.Status, true
+		}
+	case "pacman":
+		if g := r.Pacman; g != nil {
+			return g.Status, true
+		}
+	case "invaders":
+		if g := r.Invaders; g != nil {
+			return g.Status, true
+		}
+	case "voigtzone":
+		if g := r.Voigt; g != nil {
+			return g.Status, true
+		}
+	case "geckoshooter":
+		if g := r.GeckoShooter; g != nil {
 			return g.Status, true
 		}
 	case "geckowars":
@@ -195,6 +219,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		}
 	case "kopfoderzahl":
 		if g := r.KopfOderZahl; g != nil {
+			return g.Status, true
+		}
+	case "weristes":
+		if g := r.WerIstEs; g != nil {
 			return g.Status, true
 		}
 	case "sos":

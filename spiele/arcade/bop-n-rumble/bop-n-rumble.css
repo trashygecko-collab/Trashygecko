@@ -87,6 +87,13 @@ button { font: inherit; color: inherit; }
   color: var(--creme);
   white-space: nowrap;
 }
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der
+   Spielansicht übernimmt der Kopf die Überschrift. Im Connector-Rahmen
+   steht der Name schon in der Connector-Leiste; dort bekommt der Rahmen
+   auch den einzigen Vollbild-Knopf (#spielVoll). */
+body:not(.spielt) .kopf-name { display: none; }
+html.tg-im-rahmen .kopf-name { display: none; }
+html.tg-im-rahmen #vollbildKnopf { display: none !important; }
 .kopf-knoepfe { margin-left: auto; display: flex; gap: 7px; }
 .knopf {
   border: 1px solid #ffffff2b;
@@ -100,6 +107,7 @@ button { font: inherit; color: inherit; }
 }
 .knopf:hover { border-color: var(--gold); background: linear-gradient(#25504a, #173635); }
 .knopf[aria-pressed="true"] { border-color: var(--gruen); }
+.knopf .vb-symbol { margin-right: 5px; font-size: 13px; line-height: 1; }
 
 main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 
@@ -734,3 +742,181 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .start-knopf, .knopf, .taste, .balken i { transition: none !important; }
 }
+
+/* ----------------------------------------------------------- Grafikstile
+   Klassisch bleibt das Original (Melbourne bei Nacht, Gold, Orange, Beton).
+   Mädchen: Rosé und Pflaume, dunkle Schrift auf hellen Flächen.
+   Buben: Chrom und Plasma – Stahlblau, Schwarz, Neon-Limette und Cyan.
+   Die Auswahl kommt aus ../../stil.js (html[data-stil]); die Zeichnungen
+   auf den Canvas folgen derselben Wahl über js/grafik.js. */
+html[data-stil="maedchen"] {
+  --nacht: #f7d9e7;
+  --nacht2: #ffeaf3;
+  --panel: #fff6fa;
+  --panel2: #ffe3ef;
+  --linie: #c2548c3d;
+  --creme: #3a0f24;
+  --muted: #6d2b47;
+  --gold: #8f2450;
+  --orange: #b0286a;
+  --rot: #d11d5c;
+  --gruen: #1f8f6a;
+}
+html[data-stil="maedchen"] body {
+  background:
+    radial-gradient(900px 600px at 82% -10%, #ffd0e4, transparent 65%),
+    radial-gradient(700px 500px at 0% 110%, #ffe3ef, transparent 70%),
+    linear-gradient(160deg, #fff6fa, #f7cfe1 55%, #f0b3cf);
+}
+html[data-stil="maedchen"] .kopf { background: linear-gradient(#fff0f6, #ffd9e8); box-shadow: 0 2px 14px #c2548c33; }
+html[data-stil="maedchen"] .zurueck { background: #fff6fa; border-color: #ef7aa8; color: #3a0f24; }
+html[data-stil="maedchen"] .zurueck:hover,
+html[data-stil="maedchen"] .zurueck:focus-visible { background: #ffe3ef; border-color: #b0286a; }
+html[data-stil="maedchen"] .kopf-marke { color: #b0286a; }
+html[data-stil="maedchen"] .kopf-name { color: #3a0f24; }
+html[data-stil="maedchen"] .knopf { background: linear-gradient(#fff6fa, #ffe3ef); border-color: #ef7aa8; color: #3a0f24; }
+html[data-stil="maedchen"] .knopf:hover { background: #ffe3ef; border-color: #b0286a; }
+html[data-stil="maedchen"] .knopf[aria-pressed="true"] { border-color: #1f8f6a; }
+html[data-stil="maedchen"] .kicker { color: #b0286a; }
+html[data-stil="maedchen"] .start h1 { color: #8f2450; text-shadow: 4px 4px 0 #ffb8d4, 8px 8px 0 #b0286a2e; }
+html[data-stil="maedchen"] .start h1 span { color: #c94f92; }
+html[data-stil="maedchen"] .claim { color: #b0286a; }
+html[data-stil="maedchen"] .start-text { color: #5b2340; }
+html[data-stil="maedchen"] .chips span { background: #ffd0e4; border-color: #ef7aa8; color: #8f2450; }
+html[data-stil="maedchen"] .start-bild canvas { background: #ffe3ef; border-color: #ef7aa8; box-shadow: 0 18px 44px #8f245033, inset 0 0 0 1px #ffffff66; }
+html[data-stil="maedchen"] .stempel { color: #8f2450; border-color: #8f2450; background: #fff6fad9; }
+html[data-stil="maedchen"] .buehne-knopf { background: linear-gradient(#fff6fa, #ffe9f2); border-color: #ef7aa880; color: #3a0f24; }
+html[data-stil="maedchen"] .buehne-knopf:hover { background: #ffe3ef; border-color: #b0286a; }
+html[data-stil="maedchen"] .buehne-knopf.aktiv { border-color: #b0286a; background: linear-gradient(#ffd0e4, #ffb8d4); box-shadow: 0 0 0 1px #b0286a55, 0 8px 22px #8f245026; }
+html[data-stil="maedchen"] .buehne-knopf.aktiv::before { background: #8f2450; }
+html[data-stil="maedchen"] .buehne-nr { color: #8f2450; }
+html[data-stil="maedchen"] .buehne-move { color: #6d2b47; }
+html[data-stil="maedchen"] .buehne-punkte { color: #8f245080; }
+html[data-stil="maedchen"] .buehnen-info { background: #fff6fa; }
+html[data-stil="maedchen"] .buehnen-info b { color: #3a0f24; }
+html[data-stil="maedchen"] .start-block { background: linear-gradient(#fff6fa, #ffeaf3); border-color: #ef7aa880; }
+html[data-stil="maedchen"] .regeln { color: #5b2340; }
+html[data-stil="maedchen"] .regeln b { color: #3a0f24; }
+html[data-stil="maedchen"] kbd { background: #ffe3ef; border-color: #ef7aa8; color: #3a0f24; }
+html[data-stil="maedchen"] .rekord-liste { color: #6d2b47; }
+html[data-stil="maedchen"] .rekord-liste b { color: #8f2450; }
+html[data-stil="maedchen"] .rekord-leer { color: #9a5a78; }
+html[data-stil="maedchen"] .start-knopf { background: linear-gradient(135deg, #f28bb4, #c72f68); color: #fff6fa; box-shadow: 0 8px 0 #8f2450, 0 14px 28px #8f245033; }
+html[data-stil="maedchen"] .start-knopf:active { box-shadow: 0 4px 0 #8f2450, 0 8px 18px #8f245033; }
+html[data-stil="maedchen"] .start-status { color: #7a2b52; }
+html[data-stil="maedchen"] .start-fuss { color: #7a2b52; border-top-color: #c2548c40; }
+html[data-stil="maedchen"] .start-fuss b { color: #5b2340; }
+html[data-stil="maedchen"] .start-start { background: linear-gradient(180deg, #ffe9f2f2, #ffd0e4fa); box-shadow: 0 -10px 30px #8f245026; }
+html[data-stil="maedchen"] .spiel { background: #ffeaf3; }
+html[data-stil="maedchen"] .hud { background: linear-gradient(#fff0f6, #ffd9e8); }
+html[data-stil="maedchen"] .hud-block strong { color: #3a0f24; }
+html[data-stil="maedchen"] .hud-knopf { background: #fff6fa; border-color: #ef7aa8; color: #3a0f24; }
+html[data-stil="maedchen"] .hud-knopf:hover { border-color: #b0286a; }
+html[data-stil="maedchen"] .balken { background: #b0286a26; border-color: #ef7aa866; }
+html[data-stil="maedchen"] .balken i { background: linear-gradient(90deg, #d11d5c, #ff8fc0 45%, #a8e6b0); }
+html[data-stil="maedchen"] .hud-gegner .balken i { background: linear-gradient(90deg, #d11d5c, #ff8fc0); }
+html[data-stil="maedchen"] .fortschritt { background: #ffd0e4; }
+html[data-stil="maedchen"] .fortschritt i { background: linear-gradient(90deg, #b0286a, #ff8fc0); box-shadow: 0 0 10px #ff8fc088; }
+html[data-stil="maedchen"] .buehne { background: radial-gradient(700px 420px at 50% 55%, #ffd9e8, #f7b7d3 78%); }
+html[data-stil="maedchen"] .buehne canvas { box-shadow: 0 0 0 1px #c2548c33, 0 16px 50px #8f245033; }
+html[data-stil="maedchen"] .overlay { background: #fff6fae0; }
+html[data-stil="maedchen"] .blatt { background: linear-gradient(180deg, #fff6fa, #ffe3ef); border-color: #ef7aa8; box-shadow: 0 22px 60px #8f245033, inset 0 1px 0 #ffffff; }
+html[data-stil="maedchen"] .blatt p,
+html[data-stil="maedchen"] .zug-zeile,
+html[data-stil="maedchen"] .blatt .hinweis { color: #5b2340; }
+html[data-stil="maedchen"] .blatt .knopf { border-color: #ef7aa8; color: #3a0f24; }
+html[data-stil="maedchen"] .blatt .knopf--haupt { border-color: #c72f68; background: linear-gradient(135deg, #f28bb4, #c72f68); color: #fff6fa; box-shadow: 0 5px 0 #8f2450; }
+html[data-stil="maedchen"] .blatt .knopf--zweit { background: #ffe3ef; }
+html[data-stil="maedchen"] .bilanz { background: #ffd0e480; }
+html[data-stil="maedchen"] .touch { background: linear-gradient(#ffe9f2, #ffd9e8); border-top-color: #ef7aa880; }
+html[data-stil="maedchen"] .taste { background: radial-gradient(circle at 35% 28%, #fff6fa, #ffc4dc 70%); border-color: #ef7aa8; color: #3a0f24; box-shadow: 0 3px 0 #b0286a55, inset 0 1px 0 #ffffff; }
+html[data-stil="maedchen"] .taste:active,
+html[data-stil="maedchen"] .taste.an { background: radial-gradient(circle at 35% 28%, #f28bb4, #c72f68 72%); color: #fff6fa; }
+html[data-stil="maedchen"] .taste--schlag { background: radial-gradient(circle at 35% 28%, #ff9cc4, #e0559a 72%); color: #3a0f24; }
+html[data-stil="maedchen"] .taste--spezial { background: radial-gradient(circle at 35% 28%, #ffd0e4, #c94f92 72%); color: #3a0f24; }
+
+html[data-stil="buben"] {
+  --nacht: #04070b;
+  --nacht2: #0a0d10;
+  --panel: #111316;
+  --panel2: #16181c;
+  --linie: #ffffff1c;
+  --creme: #e6e9ec;
+  --muted: #adb4bc;
+  --gold: #c8ff3d;
+  --orange: #4de0ff;
+  --rot: #e0242f;
+  --gruen: #c8ff3d;
+}
+html[data-stil="buben"] body {
+  background:
+    radial-gradient(900px 600px at 82% -10%, #4de0ff1f, transparent 65%),
+    radial-gradient(700px 500px at 0% 110%, #c8ff3d14, transparent 70%),
+    linear-gradient(160deg, #1c2a3d, #0c1219 46%, #04070b);
+}
+html[data-stil="buben"] .kopf { background: linear-gradient(#1c2530, #111820); border-bottom-color: #e0242f66; box-shadow: 0 2px 14px #000a; }
+html[data-stil="buben"] .zurueck { background: #151b22; border-color: #e0242f88; color: #e6e9ec; }
+html[data-stil="buben"] .zurueck:hover,
+html[data-stil="buben"] .zurueck:focus-visible { background: #20262e; border-color: #ff5560; }
+html[data-stil="buben"] .kopf-marke { color: #4de0ff; }
+html[data-stil="buben"] .kopf-name { color: #e6e9ec; }
+html[data-stil="buben"] .knopf { background: linear-gradient(#1b1e23, #111316); border-color: #e0242f99; color: #e6e9ec; }
+html[data-stil="buben"] .knopf:hover { background: #23262c; border-color: #ff5560; }
+html[data-stil="buben"] .knopf[aria-pressed="true"] { border-color: #c8ff3d; }
+html[data-stil="buben"] .kicker { color: #4de0ff; }
+html[data-stil="buben"] .start h1 { color: #e6e9ec; text-shadow: 4px 4px 0 #e0242f, 8px 8px 0 #000000aa; }
+html[data-stil="buben"] .start h1 span { color: #c8ff3d; }
+html[data-stil="buben"] .claim { color: #c8ff3d; }
+html[data-stil="buben"] .start-text { color: #adb4bc; }
+html[data-stil="buben"] .chips span { background: #c8ff3d14; border-color: #c8ff3d55; color: #c8ff3d; }
+html[data-stil="buben"] .start-bild canvas { background: #0a0d10; border-color: #e0242f88; box-shadow: 0 18px 44px #000c, inset 0 0 0 1px #ffffff0d; }
+html[data-stil="buben"] .stempel { color: #c8ff3d; border-color: #c8ff3d; background: #04070bcc; }
+html[data-stil="buben"] .buehne-knopf { background: linear-gradient(#161d26, #0d1218); border-color: #2b3540; color: #e6e9ec; }
+html[data-stil="buben"] .buehne-knopf:hover { background: #1c2530; border-color: #ff556088; }
+html[data-stil="buben"] .buehne-knopf.aktiv { border-color: #c8ff3d; background: linear-gradient(#1f2a20, #141b16); box-shadow: 0 0 0 1px #c8ff3d55, 0 8px 22px #000a; }
+html[data-stil="buben"] .buehne-knopf.aktiv::before { background: #c8ff3d; }
+html[data-stil="buben"] .buehne-nr { color: #c8ff3d; }
+html[data-stil="buben"] .buehne-move { color: #adb4bc; }
+html[data-stil="buben"] .buehne-punkte { color: #ffffff44; }
+html[data-stil="buben"] .buehnen-info { background: #0a0d10; }
+html[data-stil="buben"] .buehnen-info b { color: #e6e9ec; }
+html[data-stil="buben"] .start-block { background: linear-gradient(#16181c, #0e1013); border-color: #2b3540; }
+html[data-stil="buben"] .regeln { color: #adb4bc; }
+html[data-stil="buben"] .regeln b { color: #e6e9ec; }
+html[data-stil="buben"] kbd { background: #1b1e23; border-color: #e0242f88; color: #e6e9ec; }
+html[data-stil="buben"] .rekord-liste { color: #adb4bc; }
+html[data-stil="buben"] .rekord-liste b { color: #c8ff3d; }
+html[data-stil="buben"] .rekord-leer { color: #7d8791; }
+html[data-stil="buben"] .start-knopf { background: linear-gradient(135deg, #d8ff5c, #8fd400); color: #0a0d10; box-shadow: 0 8px 0 #4c7a00, 0 14px 28px #000000aa; }
+html[data-stil="buben"] .start-knopf:active { box-shadow: 0 4px 0 #4c7a00, 0 8px 18px #000000aa; }
+html[data-stil="buben"] .start-status { color: #adb4bc; }
+html[data-stil="buben"] .start-fuss { color: #8b949e; border-top-color: #2b3540; }
+html[data-stil="buben"] .start-fuss b { color: #adb4bc; }
+html[data-stil="buben"] .start-start { background: linear-gradient(180deg, #0d1116f2, #04070bfa); box-shadow: 0 -10px 30px #000c; }
+html[data-stil="buben"] .spiel { background: #04070b; }
+html[data-stil="buben"] .hud { background: linear-gradient(#16181c, #0a0d10); border-bottom-color: #2b3540; }
+html[data-stil="buben"] .hud-block strong { color: #e6e9ec; }
+html[data-stil="buben"] .hud-knopf { background: #1b1e23; border-color: #e0242f88; color: #e6e9ec; }
+html[data-stil="buben"] .hud-knopf:hover { border-color: #ff5560; }
+html[data-stil="buben"] .balken { background: #000000aa; border-color: #ffffff1c; }
+html[data-stil="buben"] .balken i { background: linear-gradient(90deg, #e0242f, #ffd34a 42%, #c8ff3d); }
+html[data-stil="buben"] .hud-gegner .balken i { background: linear-gradient(90deg, #e0242f, #ff5560); }
+html[data-stil="buben"] .fortschritt { background: #0a0d10; }
+html[data-stil="buben"] .fortschritt i { background: linear-gradient(90deg, #4de0ff, #c8ff3d); box-shadow: 0 0 10px #c8ff3d88; }
+html[data-stil="buben"] .buehne { background: radial-gradient(700px 420px at 50% 55%, #101a26, #020406 78%); }
+html[data-stil="buben"] .buehne canvas { box-shadow: 0 0 0 1px #ffffff14, 0 16px 50px #000c; }
+html[data-stil="buben"] .overlay { background: #020507e0; }
+html[data-stil="buben"] .blatt { background: linear-gradient(180deg, #16181c, #0a0d10); border-color: #e0242f88; box-shadow: 0 22px 60px #000c, inset 0 1px 0 #ffffff10; }
+html[data-stil="buben"] .blatt p,
+html[data-stil="buben"] .zug-zeile,
+html[data-stil="buben"] .blatt .hinweis { color: #adb4bc; }
+html[data-stil="buben"] .blatt .knopf { border-color: #e0242f88; color: #e6e9ec; }
+html[data-stil="buben"] .blatt .knopf--haupt { border-color: #c8ff3d; background: linear-gradient(135deg, #d8ff5c, #8fd400); color: #0a0d10; box-shadow: 0 5px 0 #4c7a00; }
+html[data-stil="buben"] .blatt .knopf--zweit { background: #1b1e23; }
+html[data-stil="buben"] .bilanz { background: #00000080; }
+html[data-stil="buben"] .touch { background: linear-gradient(#0d1116, #07090c); border-top-color: #2b3540; }
+html[data-stil="buben"] .taste { background: radial-gradient(circle at 35% 28%, #22303e, #0d141c 70%); border-color: #e0242f99; color: #e6e9ec; box-shadow: 0 3px 0 #000c, inset 0 1px 0 #ffffff18; }
+html[data-stil="buben"] .taste:active,
+html[data-stil="buben"] .taste.an { background: radial-gradient(circle at 35% 28%, #c8ff3d, #7fae1e 72%); color: #0a0d10; }
+html[data-stil="buben"] .taste--schlag { background: radial-gradient(circle at 35% 28%, #ff5560, #a0101a 72%); color: #ffffff; }
+html[data-stil="buben"] .taste--spezial { background: radial-gradient(circle at 35% 28%, #4de0ff, #1682a6 72%); color: #04141a; }

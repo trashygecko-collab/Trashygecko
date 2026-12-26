@@ -84,11 +84,13 @@ body.vollbild-an #app{max-width:none;width:100vw;height:100vh;border:0;border-ra
 .meldung button.zweit{background:transparent;color:var(--hell);font-weight:normal}
 .meldung button:hover{filter:brightness(1.06)}
 
-#start{display:none;flex:1 1 auto;min-height:0;position:relative;overflow:hidden;
+#start{display:none;flex:1 1 auto;min-height:0;position:relative;overflow:auto;
  grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(10px,2vw,24px);
  padding:clamp(12px,2.4vh,24px) clamp(14px,3vw,30px);
  background:radial-gradient(120% 90% at 50% -20%,var(--bg-1) 0%,var(--bg-2) 58%,var(--bg-3) 100%)}
 #app.zeigt-start #start{display:grid}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+#app.zeigt-start .titelleiste .titel{display:none}
 #start::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;
  background:repeating-linear-gradient(0deg,#ffffff08 0 1px,#00000000 1px 4px)}
 #start>*{position:relative}

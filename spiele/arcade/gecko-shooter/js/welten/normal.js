@@ -24,6 +24,19 @@
     karte: "assets/normal/hintergruende/hof.svg",
     held: "assets/normal/figuren/huhn-1.svg",
     deckung: 0.76,
+    versteckFarben: {
+      buschDunkel: "#1f4a2c", buschMid: "#3c7a3c", buschHell: "#78b55c", bluete: "#ffe8a0",
+      steinDunkel: "#4d5a57", steinMid: "#78867d", steinHell: "#bcc5b2",
+      holzDunkel: "#54361e", holzMid: "#86592f", holzHell: "#c08a4d", stroh: "#e8c367",
+      extra: "#f0c96b"
+    },
+    verstecke: [
+      { art: "busch", x: 0.11, breite: 1.04 },
+      { art: "stein", x: 0.30, breite: 0.86 },
+      { art: "kiste", x: 0.50, breite: 1.0 },
+      { art: "stamm", x: 0.70, breite: 1.08 },
+      { art: "busch", x: 0.89, breite: 1.0 }
+    ],
     umgebung: {
       bild: "assets/effekte/feder.svg",
       anzahl: 10,
@@ -34,6 +47,14 @@
     musik: "assets/sounds/musik-normal.wav",
     effektTreffer: "assets/normal/animationen/treffer.svg",
     bonusText: "Goldenes Huhn!",
+    flugFiguren: {
+      normal: ["huhn", "hahn", "ente", "gans"],
+      sturz: ["hahn", "gans"],
+      zickzack: ["ente", "huhn"],
+      schwarm: ["huhn"],
+      schnell: ["ente"],
+      nah: ["gans", "hahn"]
+    },
     figuren: {
       huhn: {
         name: "Huhn", dateien: ["assets/normal/figuren/huhn-1.svg", "assets/normal/figuren/huhn-2.svg"],
@@ -72,8 +93,8 @@
       },
       boss: {
         name: "Großer Farmhahn", dateien: ["assets/normal/figuren/boss-1.svg", "assets/normal/figuren/boss-2.svg"],
-        breite: 210, hoehe: 184, punkte: 300, tempo: 37, bewegung: "fliegen", wellen: true,
-        gewicht: 0, hp: 5, boss: true, treffer: { x: 0.13, y: 0.1, w: 0.74, h: 0.82 }
+        breite: 270, hoehe: 236, punkte: 650, tempo: 42, bewegung: "fliegen", wellen: true,
+        gewicht: 0, hp: 18, boss: true, treffer: { x: 0.12, y: 0.09, w: 0.76, h: 0.84 }
       }
     }
   };

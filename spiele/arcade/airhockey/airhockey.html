@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de" data-stil="normal">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b241d">
+<title>Airhockey – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
+<link rel="stylesheet" href="airhockey.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="kopf">
+    <div class="marke">
+      <span class="marke-bild" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.4" r="4.2"/><circle cx="12" cy="7.4" r="1.5"/><path d="M12 11.6v1.8"/><ellipse cx="12" cy="16.6" rx="7.2" ry="3.1"/></svg></span>
+      <span class="marke-text"><span class="marke-klein">TrashyGecko · Arcade</span><span class="marke-name">AIRHOCKEY</span></span>
+    </div>
+    <div class="kopf-rechts">
+      <button class="knopf" id="btnPause" type="button" title="Pause (P)"><span class="symbol" id="pauseSymbol">Ⅱ</span><span class="txt">Pause</span></button>
+      <button class="knopf" id="btnVollbild" type="button" title="Vollbild"><span class="vb-symbol">⛶</span><span class="vb-text txt">Vollbild</span></button>
+    </div>
+  </header>
+
+  <section class="anzeige" id="anzeige" aria-label="Spielstand">
+    <div class="team links">
+      <span class="team-punkt" id="punkteLinks">0</span>
+      <span class="team-daten"><span class="team-name" id="nameLinks">Du</span><span class="team-rolle" id="rolleLinks">links</span></span>
+    </div>
+    <div class="mitte">
+      <span class="mitte-ziel" id="zielText">Ziel 7</span>
+      <span class="mitte-stand" id="standText">0 : 0</span>
+    </div>
+    <div class="team rechts">
+      <span class="team-punkt" id="punkteRechts">0</span>
+      <span class="team-daten"><span class="team-name" id="nameRechts">Gecko-Bot</span><span class="team-rolle" id="rolleRechts">rechts</span></span>
+    </div>
+  </section>
+
+  <main class="buehne" id="buehne">
+    <canvas id="feld" width="1000" height="640" aria-label="Airhockey-Tisch"></canvas>
+
+    <div class="tor-banner" id="torBanner" aria-live="polite">
+      <span class="tor-wort">TOR!</span>
+      <span class="tor-wer" id="torWer"></span>
+    </div>
+
+    <section class="start" id="startBildschirm" aria-label="Spielauswahl">
+      <div class="start-karte">
+        <div class="start-kopf">
+          <p class="start-klein">TrashyGecko präsentiert</p>
+          <h1 class="start-titel">AIRHOCKEY</h1>
+          <p class="start-unter">Puck rein. Schläger frei. Erstes Tor zählt.</p>
+        </div>
+        <div class="start-wahl">
+          <div>
+            <p class="wahl-titel"><span>Spielmodus</span><b id="modusKurz">Gegen Bot</b></p>
+            <div class="wahl-reihe" id="modusWahl">
+              <button class="wahl" type="button" data-modus="computer" aria-pressed="true">Bot<small>allein spielen</small></button>
+              <button class="wahl" type="button" data-modus="lokal" aria-pressed="false">Zwei Spieler<small>am Gerät</small></button>
+              <button class="wahl" type="button" data-modus="online" aria-pressed="false">Online<small>im Connector</small></button>
+            </div>
+          </div>
+          <div id="stufeBlock">
+            <p class="wahl-titel"><span>Bot-Stärke</span><b id="stufeKurz">Mittel</b></p>
+            <div class="wahl-reihe" id="stufeWahl">
+              <button class="wahl" type="button" data-stufe="leicht" aria-pressed="false">Leicht<small>reagiert spät</small></button>
+              <button class="wahl" type="button" data-stufe="mittel" aria-pressed="true">Mittel<small>spielt mit</small></button>
+              <button class="wahl" type="button" data-stufe="schwer" aria-pressed="false">Schwer<small>liest den Puck</small></button>
+            </div>
+          </div>
+          <div>
+            <p class="wahl-titel"><span>Spielziel</span><b id="zielKurz">7 Tore</b></p>
+            <div class="wahl-reihe vier" id="zielWahl">
+              <button class="wahl" type="button" data-ziel="3" aria-pressed="false">3</button>
+              <button class="wahl" type="button" data-ziel="5" aria-pressed="false">5</button>
+              <button class="wahl" type="button" data-ziel="7" aria-pressed="true">7</button>
+              <button class="wahl" type="button" data-ziel="10" aria-pressed="false">10</button>
+            </div>
+          </div>
+          <div data-tg-start-stil></div>
+        </div>
+        <div class="start-fuss">
+          <button class="start-knopf" id="btnStarten" type="button">Gegen Bot starten</button>
+          <p class="start-hinweis" id="startHinweis">Maus, Finger oder Tastatur – der Schläger folgt direkt.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="blatt" id="blatt" hidden aria-live="polite">
+      <div class="blatt-karte">
+        <h2 id="blattTitel">Pause</h2>
+        <p id="blattText"></p>
+        <div class="blatt-knoepfe" id="blattKnoepfe"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="fuss" id="fuss">
+    <span><b>Maus / Finger</b> Schläger bewegen</span>
+    <span><b>WASD</b> Spieler 1</span>
+    <span><b>Pfeile</b> Spieler 2</span>
+    <span><b>P</b> Pause</span>
+  </footer>
+</div>
+
+<script src="../../stil.js"></script>
+<script src="../../spiel-start.js"></script>
+<!-- Online im Connector: spiele/airhockey-bruecke.js spricht /api/airhockey und den Echtzeitkanal an. -->
+<script src="airhockey.js"></script>
+<script src="../../zurueck.js" data-ziel=".kopf" data-vor=".kopf-rechts"></script>
+</body>
+</html>

@@ -74,6 +74,8 @@ html[data-stil="buben"] .kopf{border-bottom:2px solid #681219;background:#0b0e11
 .kopf h1{margin:0;font:600 clamp(17px,2.2vw,24px)/1 var(--kopf-schrift);letter-spacing:.12em;color:var(--gold)}
 html[data-stil="buben"] .kopf h1{letter-spacing:.2em;text-transform:uppercase;color:#d7dde1;text-shadow:0 0 14px #b1192444}
 .kopf h1 span{color:var(--text);font-weight:400}
+/* Auf dem Startbildschirm steht der Titel einmal im Start-Hero; in der Spielansicht im Kopf. */
+body:has(#startBildschirm:not([hidden])) .kopf > h1{display:none}
 .kopf-ende{margin-left:auto;display:flex;align-items:center;gap:8px}
 .knopf{
   appearance:none;border:1px solid var(--linie);background:var(--flaeche2);color:var(--text);

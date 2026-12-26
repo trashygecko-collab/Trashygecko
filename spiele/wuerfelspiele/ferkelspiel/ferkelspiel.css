@@ -154,17 +154,14 @@ html[data-stil="buben"] .fs-pig{
 .fs-pig-neutral{--spieler:#e58e9e}
 
 /* ---------- Spielbereich ---------- */
-.fs-spiel{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(310px,.92fr);gap:12px;min-height:0}
+.fs-spiel{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0}
 .fs-buehne{border-radius:18px;border:1px solid var(--panel-rand);background:var(--panel);
-  padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0;overflow:auto;
+  width:100%;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0;
   box-shadow:0 10px 28px rgba(0,0,0,.16)}
-.fs-buehne-kopf{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 2px}
+.fs-buehne-kopf{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 2px}
 .fs-runde{font-size:13px;color:var(--muted)}
-.fs-zug-chip{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;padding:4px 11px;
-  border-radius:999px;border:1px solid var(--dran-rand);background:var(--dran);color:var(--text)}
-.fs-zug-chip .punkt{width:10px;height:10px;border-radius:50%;background:var(--zugfarbe,var(--gold));box-shadow:0 0 0 2px rgba(255,255,255,.25)}
 .fs-brettrahmen{
-  width:100%;max-width:min(100%,70vh);padding:clamp(9px,2.2vw,17px);border-radius:18px;
+  width:100%;max-width:min(100%,70dvh,calc(100dvh - 275px));padding:clamp(9px,2.2vw,17px);border-radius:18px;
   background:
     linear-gradient(145deg,rgba(255,255,255,.2),rgba(0,0,0,.15)),
     linear-gradient(180deg,var(--holz-1),var(--holz-2) 55%,var(--holz-3));
@@ -251,35 +248,8 @@ html[data-stil="maedchen"] .fs-lochzahl{color:#7c1147;text-shadow:none}
   letter-spacing:.22em;color:rgba(255,244,220,.42);pointer-events:none;white-space:nowrap;z-index:1}
 html[data-stil="maedchen"] .fs-brett-marke{color:rgba(124,17,71,.5)}
 
-.fs-legende{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;width:100%}
-.fs-leg{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:999px;font-size:12px;
-  border:1px solid var(--feld-rand);background:var(--feld);color:var(--text);white-space:nowrap}
-.fs-leg i{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:inset 0 1px 2px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.28)}
-.fs-leg[data-farbe="blau"] i{background:var(--mulde-blau)}
-.fs-leg[data-farbe="gelb"] i{background:var(--mulde-gelb)}
-.fs-leg[data-farbe="rot"] i{background:var(--mulde-rot)}
-.fs-leg[data-farbe="weiss"] i{background:var(--mulde-weiss)}
-.fs-leg[data-farbe="gruen"] i{background:var(--mulde-gruen)}
-.fs-leg[data-farbe="loch"] i{background:radial-gradient(circle at 40% 35%,#3a2112,#090402)}
-.fs-leg b{font-weight:700}
-.fs-leg small{color:var(--muted);font-size:11px}
-.fs-meldung{min-height:20px;text-align:center;font-size:14px;line-height:1.35;color:var(--gold-stark);
-  padding:5px 10px;border-radius:10px;border:1px solid transparent;transition:background .2s}
-.fs-meldung.fs-aktiv{background:var(--dran);border-color:var(--dran-rand);animation:fsMeldung .4s ease}
-@keyframes fsMeldung{from{transform:translateY(4px);opacity:.35}to{transform:none;opacity:1}}
-.fs-so-gehts{margin:0 auto;max-width:72ch;text-align:center;font-size:12.5px;line-height:1.42;color:var(--muted)}
-.fs-so-gehts b{color:var(--gold);font-weight:700;margin-right:3px}
-.fs-so-mehr{border:none;background:none;padding:0 0 0 5px;color:var(--gold);font:inherit;text-decoration:underline;cursor:pointer}
-
-/* ---------- Seitenpanel ---------- */
-.fs-panel{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding-right:2px}
-.fs-zugbox,.fs-spieler,.fs-logbox{
-  border-radius:16px;border:1px solid var(--panel-rand);background:var(--panel);padding:11px 12px;
-  box-shadow:0 8px 20px rgba(0,0,0,.12)
-}
-.fs-wer{font-size:clamp(17px,2.1vw,21px);font-weight:700;color:var(--gold-stark);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.fs-wer small{font-size:13px;font-weight:400;color:var(--muted)}
-.fs-wurfbereich{display:flex;align-items:center;gap:12px;margin-top:9px}
+/* ---------- Spieler, Würfel und Bedienung ---------- */
+.fs-wurfbereich{display:flex;align-items:center;justify-content:center;gap:12px;width:min(100%,380px);margin:0 auto}
 .fs-wuerfel{
   width:66px;height:66px;flex:0 0 auto;border-radius:13px;border:2px solid var(--wuerfel-rand);
   background:linear-gradient(145deg,#fff,var(--wuerfel-bg));color:var(--wuerfel-punkt);
@@ -303,37 +273,31 @@ html[data-stil="maedchen"] .fs-brett-marke{color:rgba(124,17,71,.5)}
   100%{transform:rotate(6deg) translateY(0) scale(1)}
 }
 .fs-wurfknopf{flex:1 1 auto;min-width:120px;padding:13px 12px;font-size:17px}
-.fs-zug-hinweis{margin:8px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
-.fs-spieler{display:grid;gap:6px;padding:8px}
+.fs-spieler{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%}
 .fs-spieler-karte{
-  border-radius:12px;border:1px solid var(--feld-rand);background:var(--feld);padding:7px 9px;
-  display:grid;gap:5px;transition:border-color .25s,background .25s,box-shadow .25s;position:relative
+  flex:0 1 180px;min-width:0;border-radius:12px;border:1px solid var(--feld-rand);background:var(--feld);padding:6px 9px;
+  display:grid;gap:4px;transition:border-color .25s,background .25s,box-shadow .25s;position:relative
 }
 .fs-spieler-karte.fs-dran{border-color:var(--dran-rand);background:var(--dran);box-shadow:0 0 0 1px var(--dran-rand)}
 .fs-spieler-karte.fs-ich{box-shadow:inset 3px 0 0 var(--ich-rand)}
 .fs-spieler-karte.fs-ich.fs-dran{box-shadow:inset 3px 0 0 var(--ich-rand),0 0 0 1px var(--dran-rand)}
 .fs-spieler-karte.fs-gewonnen{border-color:var(--erfolg);background:var(--dran)}
-.fs-sp-kopf{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.fs-sp-name{font-weight:700;font-size:14.5px;overflow-wrap:anywhere}
-.fs-sp-badge{font-size:12px;letter-spacing:.05em;padding:2px 7px;border-radius:999px;border:1px solid var(--feld-rand);
+.fs-sp-kopf{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fs-sp-name{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.fs-sp-badge{font-size:11px;letter-spacing:.04em;padding:1px 6px;border-radius:999px;border:1px solid var(--feld-rand);
   background:rgba(0,0,0,.12);color:var(--muted)}
 html[data-stil="maedchen"] .fs-sp-badge{background:rgba(255,255,255,.55)}
 .fs-sp-badge.fs-b-dran{background:var(--knopf-2);color:var(--knopf-text);border-color:transparent;font-weight:700}
 .fs-sp-badge.fs-b-ich{background:var(--ich-rand);color:#10261a;border-color:transparent;font-weight:700}
 html[data-stil="maedchen"] .fs-sp-badge.fs-b-ich{color:#3d0f24}
 html[data-stil="buben"] .fs-sp-badge.fs-b-ich{color:#2a0908}
-.fs-sp-zahlen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.fs-sp-zahlen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 .fs-zahl-feld{display:flex;flex-direction:column;align-items:center;border-radius:8px;background:rgba(0,0,0,.1);
-  padding:3px 2px;line-height:1.15}
+  padding:2px 2px;line-height:1.1}
 html[data-stil="maedchen"] .fs-zahl-feld{background:rgba(255,255,255,.5)}
-.fs-zahl-feld b{font-size:16px;color:var(--text)}
-.fs-zahl-feld small{font-size:12px;color:var(--muted);text-align:center}
+.fs-zahl-feld b{font-size:15px;color:var(--text)}
+.fs-zahl-feld small{font-size:11px;color:var(--muted);text-align:center}
 .fs-spieler-karte.fs-ich .fs-zahl-feld:first-child b{color:var(--erfolg)}
-.fs-logbox h3{margin:0 0 5px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.fs-log{display:flex;flex-direction:column;gap:3px;max-height:132px;overflow:auto;font-size:12.5px;line-height:1.35;color:var(--muted)}
-.fs-log p{margin:0}
-.fs-log p:first-child{color:var(--text)}
-
 /* ---------- Blätter (Anleitung / Ende) ---------- */
 .fs-blatt{position:fixed;inset:0;z-index:40;background:rgba(8,5,4,.62);backdrop-filter:blur(3px);
   display:flex;align-items:center;justify-content:center;padding:12px}
@@ -388,15 +352,13 @@ html[data-stil="buben"] .fs-ende-zeile{border-color:#7a2226}
 /* ---------- Responsiv ---------- */
 @media (max-width:900px){
   .fs{height:auto;min-height:100dvh;padding:6px 8px 12px}
-  .fs-start,.fs-spiel{grid-template-columns:minmax(0,1fr);gap:9px}
-  .fs-start-links,.fs-start-rechts,.fs-buehne,.fs-panel{overflow:visible}
+  .fs-start{grid-template-columns:minmax(0,1fr);gap:9px}
+  .fs-start-links,.fs-start-rechts,.fs-buehne{overflow:visible}
   .fs-pig-gross{width:min(42vw,150px)}
-  .fs-buehne{order:1}
-  .fs-panel{order:2}
+  .fs-buehne{padding:8px 6px}
   .fs-brettrahmen{max-width:min(100%,560px)}
   .fs-wuerfel{width:58px;height:58px}
-  .fs-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .fs-log{max-height:92px}
+  .fs-spiel{gap:7px}
   .fs-start-rechts .fs-knopf{margin-top:6px}
   .fs-start-links{order:0}
 }
@@ -404,7 +366,6 @@ html[data-stil="buben"] .fs-ende-zeile{border-color:#7a2226}
   .fs-titel{letter-spacing:.06em}
   .fs-sp-zahlen{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fs-zahl-feld small{font-size:12px}
-  .fs-leg{font-size:11px;padding:2px 6px;gap:4px}
   .fs-wurfbereich{gap:9px}
   .fs-wuerfel{width:52px;height:52px;border-radius:11px}
   .fs-wurfknopf{font-size:16px;padding:12px 9px}
@@ -413,8 +374,7 @@ html[data-stil="buben"] .fs-ende-zeile{border-color:#7a2226}
 @media (max-height:560px) and (orientation:landscape){
   .fs-start{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .fs-pig-gross{width:min(22vw,110px)}
-  .fs-brettrahmen{max-width:min(100%,76vh)}
-  .fs-spiel{grid-template-columns:minmax(0,1fr) minmax(300px,1fr)}
+  .fs-brettrahmen{max-width:min(100%,calc(100dvh - 250px))}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
@@ -438,5 +398,9 @@ html[data-stil="buben"] .fs-ende-zeile{border-color:#7a2226}
   .fs-start .fs-knopf { font-size: 19px; padding: 17px; }
   .fs-lobby-zeile { font-size: 16px; padding: 10px 12px; }
   .fs-runde { font-size: 15px; }
-  .fs-zug-chip { font-size: 15.5px; }
 }
+
+
+/* Titel nur einmal: Auf der Startseite steht „Ferkelspiel“ als Überschrift der
+   Startspalte (h2); der kleine Kopftitel erscheint erst in der Spielansicht. */
+body.zeigt-start .fs-titel{visibility:hidden}

@@ -52,6 +52,8 @@ main{max-width:760px;margin:auto}
 .titelleiste .kreuz{color:var(--gold);border:1px solid var(--knopf-rand);border-radius:4px;
  width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--taste)}
 .titelleiste .titel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body:has(#startbildschirm:not([hidden])) .titelleiste .titel{display:none}
 .vollbild-knopf{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;font-family:inherit;font-size:12px;
  padding:6px 9px;border:1px solid var(--knopf-rand);border-radius:6px;background:var(--taste);
  color:var(--gold);cursor:pointer}

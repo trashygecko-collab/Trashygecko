@@ -91,6 +91,8 @@ h1,h2{margin:0}
   border:1px solid var(--panel-rand);box-shadow:0 4px 14px #00000033;
 }
 .kopf h1{font-size:clamp(17px,2.4vw,24px);letter-spacing:.22em;font-weight:700;color:var(--titel)}
+/* Auf dem Startbildschirm steht der Titel einmal im Start-Hero; in der Spielansicht im Kopf. */
+body.zeigt-start .kopf h1{display:none}
 .kopf .unter{font-size:11px;color:var(--muted);letter-spacing:.06em}
 .kopf .rechts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .mini{
@@ -636,6 +638,7 @@ function ichFarbe() {
    Zeichnen
    ============================================================ */
 function zeichne() {
+  document.body.classList.toggle("zeigt-start", !!Z.startbildschirm);
   $("start").hidden = !Z.startbildschirm;
   $("spiel").hidden = Z.startbildschirm;
   $("btnPause").hidden = !(Z.laeuft && !Z.startbildschirm);

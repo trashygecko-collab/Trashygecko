@@ -21,7 +21,7 @@
 --pm-geist-1:#c2603f;--pm-geist-2:#e8a7c0;--pm-geist-3:#4fb3a0;--pm-geist-4:#d9bc7c;
 --pm-geist-heim:#4a6b60;--pm-geist-blau:#4f7fd9;
 --pm-auge:#f7f3e6;--pm-pupille:#123a2a;--pm-pupille-blau:#0b241d;
---pm-pac:#e8cd8e;--pm-pac-rand:#7a5a1c;--pm-tod:#c2603f;--pm-rahmen:#d9bc7c44;
+--pm-pac:#e8cd8e;--pm-pac-rand:#7a5a1c;--pm-pac2:#59b6ff;--pm-pac2-rand:#173e6b;--pm-tod:#c2603f;--pm-rahmen:#d9bc7c44;
 }
 
 *{box-sizing:border-box}
@@ -65,6 +65,15 @@ canvas{display:block;margin:0 auto;height:auto;aspect-ratio:19/21;width:100%;max
 .meldung p{margin:0 0 12px;color:var(--meldung-text);font-size:14px;line-height:1.5}
 .meldung button{font-family:inherit;font-size:15px;padding:10px 16px;border-radius:7px;cursor:pointer;
  border:1px solid var(--rand);background:var(--gold);color:var(--leiste);font-weight:bold}
+.meldung button.sekundaer{background:var(--leiste);color:var(--gold);border-color:var(--rand-1);font-weight:normal;box-shadow:none}
+.onlineKarte{z-index:24}
+#onlineWeg,#onlineErgebnis{z-index:26}
+.onlineKnoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.onlineCountdown{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;z-index:27;pointer-events:none}
+.onlineCountdown span{font-size:64px;font-weight:800;color:var(--gold-hell);text-shadow:0 4px 0 var(--schatten-tief),0 0 24px var(--gold)}
+.onlineBanner{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:25;padding:6px 14px;border-radius:9px;background:var(--schleier);border:1px solid var(--rand-2);color:var(--gold-hell);font-size:13px;white-space:nowrap;pointer-events:none;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+body.online .titel-aktionen #btnPause,body.online .titel-aktionen #btnNeu{display:none}
+.start-knoepfe button#knopfZwei{background:var(--leiste);color:var(--gold-hell);border-color:var(--rand-1);box-shadow:0 3px 0 var(--schatten-tief)}
 
 .pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,52px);
  gap:6px;justify-content:center;padding:8px 8px 4px;background:var(--buehne)}
@@ -116,7 +125,7 @@ html[data-stil="maedchen"]{
 --pm-geist-1:#e0245e;--pm-geist-2:#9a4fe0;--pm-geist-3:#2a8f6a;--pm-geist-4:#a85f00;
 --pm-geist-heim:#c09ad6;--pm-geist-blau:#4a34b8;
 --pm-auge:#ffffff;--pm-pupille:#5b2340;--pm-pupille-blau:#ffffff;
---pm-pac:#d81f4f;--pm-pac-rand:#8f2450;--pm-tod:#c2185b;--pm-rahmen:#8f245055;
+--pm-pac:#d81f4f;--pm-pac-rand:#8f2450;--pm-pac2:#63c8ff;--pm-pac2-rand:#12395e;--pm-tod:#c2185b;--pm-rahmen:#8f245055;
 }
 html[data-stil="maedchen"] #leben{color:#c2185b;text-shadow:0 0 8px #ffb3d4aa}
 html[data-stil="buben"] #leben{color:#ff3b2f;text-shadow:0 0 9px #e0242fcc}
@@ -134,7 +143,7 @@ html[data-stil="buben"]{
 --pm-geist-1:#ff5a6a;--pm-geist-2:#4de0ff;--pm-geist-3:#b070ff;--pm-geist-4:#ffd24d;
 --pm-geist-heim:#3a4a52;--pm-geist-blau:#6b7bff;
 --pm-auge:#ffffff;--pm-pupille:#04070b;--pm-pupille-blau:#ffffff;
---pm-pac:#c8ff3d;--pm-pac-rand:#4a6b00;--pm-tod:#e0242f;--pm-rahmen:#c8ff3d44;
+--pm-pac:#c8ff3d;--pm-pac-rand:#4a6b00;--pm-pac2:#f0f5ff;--pm-pac2-rand:#4a6d88;--pm-tod:#e0242f;--pm-rahmen:#c8ff3d44;
 }
 
 /* ---- 27.11.2026: großes PC-Feld, Startbildschirm, Daumensteuerung ---- */
@@ -212,8 +221,19 @@ body.zeigt-start .pad{display:none}
 .pad button:active,.pad button.aktiv{background:var(--kopf);transform:scale(.96)}
 .pad .oben{grid-column:2;grid-row:1}.pad .links{grid-column:1;grid-row:2}
 .pad .runter{grid-column:2;grid-row:2}.pad .rechts{grid-column:3;grid-row:2}
+.pad[data-spieler="1"]{display:none}
+body.modus-zwei .pad[data-spieler="0"],body.modus-zwei .pad[data-spieler="1"]{
+ grid-template-columns:repeat(3,clamp(38px,11vw,52px));grid-template-rows:repeat(2,clamp(36px,10vw,46px));gap:4px;padding:5px}
+body.modus-zwei .pad[data-spieler="0"]{left:max(6px,env(safe-area-inset-left));right:auto}
+body.modus-zwei .pad[data-spieler="1"]{right:max(6px,env(safe-area-inset-right));left:auto}
+@media (hover:none) and (pointer:coarse){body.modus-zwei:not(.zeigt-start) .pad[data-spieler="1"]{display:grid}}
+body.modus-zwei .pad::after{position:absolute;top:-15px;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.08em;color:var(--muted);pointer-events:none;white-space:nowrap}
+body.modus-zwei .pad[data-spieler="0"]::after{content:"S1 · WASD"}
+body.modus-zwei .pad[data-spieler="1"]::after{content:"S2 · PFEILE"}
 body.zeigt-start .spielbereich{display:none}
 body:not(.zeigt-start) .startbildschirm{display:none}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body.zeigt-start .titelleiste .titel{display:none}
 
 /* Mädchen: dunkleres, tieferes Rosenholz statt Leuchtrosa. */
 html[data-stil="maedchen"]{--text:#fbeaf2;--bg-1:#9a446a;--bg-2:#6d2948;--bg-3:#3b1228;
@@ -226,7 +246,7 @@ html[data-stil="maedchen"]{--text:#fbeaf2;--bg-1:#9a446a;--bg-2:#6d2948;--bg-3:#
  --pm-tor:#ff9cc2;--pm-punkt:#ffd9a8;--pm-kraft:#fff1c9;
  --pm-geist-1:#ff5d7e;--pm-geist-2:#c77bff;--pm-geist-3:#48d6b0;--pm-geist-4:#ffb347;
  --pm-geist-heim:#8c5c79;--pm-geist-blau:#5b6cff;--pm-auge:#fff8fb;--pm-pupille:#431226;
- --pm-pupille-blau:#fff8fb;--pm-pac:#ff5c86;--pm-pac-rand:#5b1028;--pm-tod:#d92b59;--pm-rahmen:#e88bb255}
+ --pm-pupille-blau:#fff8fb;--pm-pac:#ff5c86;--pm-pac-rand:#5b1028;--pm-pac2:#6fd3ff;--pm-pac2-rand:#123b5e;--pm-tod:#d92b59;--pm-rahmen:#e88bb255}
 html[data-stil="maedchen"] body{background:radial-gradient(circle 900px at 50% -6%,#9a446a 0%,#6d2948 46%,#3b1228 100%) fixed !important}
 html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
 
@@ -295,7 +315,7 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
 
  <section class="startbildschirm" id="startBildschirm" aria-labelledby="startTitel">
   <div class="start-kopf">
-   <p class="start-marke">ARCADE · 1 SPIELER</p>
+   <p class="start-marke">ARCADE · 1–2 SPIELER</p>
    <h1 id="startTitel">PAC-MAN</h1>
    <p class="start-unter">Punkte fressen. Geistern ausweichen.</p>
   </div>
@@ -305,7 +325,7 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
    <span class="start-geist g3"></span><span class="start-geist g4"></span>
   </div>
   <div class="start-inhalt">
-   <p class="start-text">Frisst alle Punkte, weicht den Geistern aus und nutzt die Kraftpillen in den Ecken. Drei Leben pro Partie.</p>
+   <p class="start-text">Frisst alle Punkte, weicht den Geistern aus und nutzt die Kraftpillen in den Ecken. Allein mit drei Leben – oder zu zweit auf einem Labyrinth.</p>
    <div class="wahl-block" id="stilBlock">
     <p class="wahl-titel">Grafikstil</p>
     <div class="wahl-reihe" id="stilKnoepfe" role="group" aria-label="Grafikstil">
@@ -317,6 +337,7 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
   </div>
   <div class="start-knoepfe">
    <button id="knopfStarten" type="button">Spiel starten</button>
+   <button id="knopfZwei" type="button">Zu zweit spielen</button>
   </div>
   <details id="regeln">
    <summary>Regeln</summary>
@@ -325,6 +346,7 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
     <li><b>Kraftpille:</b> Für etwa sieben Sekunden werden die Geister blau und lassen sich fressen – 200, 400, 800 und 1600 Punkte nacheinander.</li>
     <li><b>Geister:</b> Vier Verfolger mit unterschiedlichen Wegen. Wer sie ohne Kraftpille berührt, verliert ein Leben. Drei Leben pro Spiel.</li>
     <li><b>Steuern:</b> Mit dem Finger über das Feld wischen, das Pfeilfeld rechts unten benutzen oder am PC die Pfeiltasten drücken. Die Richtung wird vorgemerkt und beim nächsten Abzweig genommen.</li>
+    <li><b>Zu zweit:</b> Auf demselben Labyrinth laufen zwei Pac-Man gleichzeitig. Spieler 1 ist klassisch gelb und steuert mit WASD, Spieler 2 ist blau und steuert mit den Pfeiltasten (am Handy hat jeder sein eigenes Feld unten). Beide sammeln gemeinsam alle Punkte und Kraftpillen, der Punktestand ist gemeinsam und die Kraftpillen wirken für beide. Die Geister gefährden beide, jeder hat eigene Kollisionen und drei eigene Leben. Das Level ist geschafft, sobald alle Punkte gefressen sind.</li>
     <li><b>Frucht:</b> Nach 60 und 120 gefressenen Punkten erscheint unter dem Geisterhaus eine Frucht. Sie bleibt neun Sekunden liegen; wer sie einsammelt, bekommt je Level 100 bis 5000 Punkte.</li>
     <li><b>Level:</b> Sind alle Punkte weg, geht es ein Level höher – die Geister werden etwas schneller.</li>
     <li><b>Rekord:</b> Die höchste Punktzahl merkt sich der Browser.</li>
@@ -349,15 +371,61 @@ html[data-stil="maedchen"] #leben{color:#ffb3d0;text-shadow:0 0 8px #00000066}
      <button id="meldungKnopf">Weiter</button>
     </div>
    </div>
+
+   <div class="meldung onlineKarte" id="onlineLobby" hidden>
+    <div class="kasten">
+     <h2>Pac-Man zu zweit</h2>
+     <p id="lobbyPaare"></p>
+     <p id="lobbyText"></p>
+     <div class="onlineKnoepfe">
+      <button type="button" id="lobbyStart" hidden>Spiel starten</button>
+      <button type="button" id="lobbyVerlassen" class="sekundaer">Verlassen</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="meldung onlineKarte" id="onlineWeg" hidden>
+    <div class="kasten">
+     <h2>Partie beendet</h2>
+     <p id="onlineWegText">Die Partie ist im Raum nicht mehr erreichbar.</p>
+     <div class="onlineKnoepfe">
+      <button type="button" id="onlineWegSolo">Einzelspieler</button>
+      <button type="button" id="onlineWegChat" class="sekundaer">Zum Chat</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="meldung onlineKarte" id="onlineErgebnis" hidden>
+    <div class="kasten">
+     <h2 id="ergebnisTitel">Partie beendet</h2>
+     <p id="ergebnisText"></p>
+     <p id="ergebnisWerte"></p>
+     <p id="ergebnisGast" hidden>Warte auf den Gastgeber …</p>
+     <div class="onlineKnoepfe">
+      <button type="button" id="ergebnisNochmal" hidden>Neue Partie</button>
+      <button type="button" id="ergebnisChat" class="sekundaer">Zum Chat</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="onlineCountdown" id="onlineCountdown" hidden aria-live="polite"><span id="onlineCountdownZahl">3</span></div>
+   <div class="onlineBanner" id="onlineBanner" hidden></div>
   </div>
  </div>
 </main>
 
-<div class="pad" id="pad" role="group" aria-label="Richtung">
- <button class="oben" data-dir="hoch" type="button" aria-label="Nach oben">▲</button>
- <button class="links" data-dir="links" type="button" aria-label="Nach links">◀</button>
- <button class="runter" data-dir="runter" type="button" aria-label="Nach unten">▼</button>
- <button class="rechts" data-dir="rechts" type="button" aria-label="Nach rechts">▶</button>
+<div class="pad" id="pad" data-spieler="0" role="group" aria-label="Spieler 1 Richtung">
+ <button class="oben" data-spieler="0" data-dir="hoch" type="button" aria-label="Spieler 1: nach oben">▲</button>
+ <button class="links" data-spieler="0" data-dir="links" type="button" aria-label="Spieler 1: nach links">◀</button>
+ <button class="runter" data-spieler="0" data-dir="runter" type="button" aria-label="Spieler 1: nach unten">▼</button>
+ <button class="rechts" data-spieler="0" data-dir="rechts" type="button" aria-label="Spieler 1: nach rechts">▶</button>
+</div>
+
+<div class="pad" id="pad2" data-spieler="1" role="group" aria-label="Spieler 2 Richtung">
+ <button class="oben" data-spieler="1" data-dir="hoch" type="button" aria-label="Spieler 2: nach oben">▲</button>
+ <button class="links" data-spieler="1" data-dir="links" type="button" aria-label="Spieler 2: nach links">◀</button>
+ <button class="runter" data-spieler="1" data-dir="runter" type="button" aria-label="Spieler 2: nach unten">▼</button>
+ <button class="rechts" data-spieler="1" data-dir="rechts" type="button" aria-label="Spieler 2: nach rechts">▶</button>
 </div>
 
 <script>
@@ -408,7 +476,7 @@ function paletteLaden(){
   wandRand:tok("--pm-wand-rand"), tor:tok("--pm-tor"), punkt:tok("--pm-punkt"),
   kraft:tok("--pm-kraft"), heim:tok("--pm-geist-heim"), blau:tok("--pm-geist-blau"),
   auge:tok("--pm-auge"), pupille:tok("--pm-pupille"), pupilleBlau:tok("--pm-pupille-blau"),
-  pac:tok("--pm-pac"), pacRand:tok("--pm-pac-rand"), tod:tok("--pm-tod"), rahmen:tok("--pm-rahmen")
+  pac:tok("--pm-pac"), pacRand:tok("--pm-pac-rand"), pac2:tok("--pm-pac2"), pac2Rand:tok("--pm-pac2-rand"), tod:tok("--pm-tod"), rahmen:tok("--pm-rahmen")
  };
  GEIST_FARBEN=[1,2,3,4].map(i=>tok("--pm-geist-"+i));
 }
@@ -433,7 +501,9 @@ let pillen=[];             // 0 leer, 1 Punkt, 2 Kraftpille
 let bonusTimer=[];         // vier Eckpillen, jede mit eigenem Respawn-Timer
 let offenePillen=0;
 let normalePillen=0;   // nur die einfachen Punkte; Kraftpillen wachsen sonst ewig nach
-let pac=null;
+let pac=null;             // erster Pac-Man (Solo: der einzige)
+let pacs=[];              // alle Pac-Man-Figuren; zu zweit/online zwei eigene Objekte
+let modus="solo";          // solo, zwei (lokal), online (Connector)
 let geister=[];
 let angstZeit=0;           // Restzeit Kraftpille
 let geisterKette=0;        // 200/400/800/1600
@@ -451,6 +521,7 @@ const richtungen={hoch:{x:0,y:-1},runter:{x:0,y:1},links:{x:-1,y:0},rechts:{x:1,
 function ereignis(name,detail){
  try{ window.dispatchEvent(new CustomEvent(name,{detail:detail})); }catch(e){ /* ein Hörer darf das Spiel nicht aufhalten */ }
 }
+function apiEmit(name,detail){ ereignis("pacman:"+name,detail); }
 
 // ---------------------------------------------------------------- Kacheln
 
@@ -495,13 +566,45 @@ function wesenNeu(x,y,dir){
  return {tx:x,ty:y,nx:x,ny:y,t:0,dir:dir?{...dir}:{x:0,y:0},px:p.x,py:p.y};
 }
 
-function pacNeu(){
- pac=wesenNeu(START.x,START.y,{x:-1,y:0});
- pac.dir={x:0,y:0};
- pac.wunsch={x:0,y:0};
- pac.x=pac.px;
- pac.y=pac.py;
+const ZWEI_START={x:[7,11],y:19};
+function pacStart(idx){
+ if(modus==="solo")return START;
+ return {x:ZWEI_START.x[idx===1?1:0],y:ZWEI_START.y};
 }
+function neuerPac(idx){
+ const st=pacStart(idx);
+ const p=wesenNeu(st.x,st.y,{x:-1,y:0});
+ p.dir={x:0,y:0};
+ p.wunsch={x:0,y:0};
+ p.x=p.px;
+ p.y=p.py;
+ p.spieler=idx;
+ p.leben=3;
+ p.aus=false;
+ p.totZeit=0;
+ p.fern=false;
+ p.startX=st.x;
+ p.startY=st.y;
+ return p;
+}
+function pacAufStart(p){
+ const st=pacStart(p.spieler);
+ const z=zentrum(st.x,st.y);
+ p.tx=st.x; p.ty=st.y; p.nx=st.x; p.ny=st.y; p.t=0;
+ p.dir={x:0,y:0}; p.wunsch={x:0,y:0};
+ p.px=z.x; p.py=z.y; p.x=z.x; p.y=z.y;
+ p.totZeit=0;
+}
+function pacsBauen(frischeLeben){
+ const alt=pacs.map(p=>({leben:p.leben,aus:p.aus}));
+ pacs=modus==="solo"?[neuerPac(0)]:[neuerPac(0),neuerPac(1)];
+ if(!frischeLeben&&alt.length===pacs.length){
+  pacs.forEach((p,i)=>{ p.leben=alt[i].leben; p.aus=alt[i].aus; });
+ }
+ pac=pacs[0];
+ leben=pac?pac.leben:3;
+}
+function pacNeu(){ pacsBauen(false); }
 
 function geisterNeu(){
  geister=GEIST_START.map((g,index)=>({
@@ -535,11 +638,16 @@ function zeigeStart(an){
 }
 
 function neuesSpiel(){
+ if(modus==="online"){ onlineBeenden(); }
+ if(modus!=="zwei")modus="solo";
+ document.body.classList.toggle("modus-zwei",modus==="zwei");
  punkte=0; level=1; leben=3; tick=0; endeGemeldet=false;
  angstZeit=0; geisterKette=0; jagdZeit=0;
  frucht=null; gefressen=0; funken=[];
  pillenLaden();
- pacNeu();
+ pacsBauen(true);
+ pacs.forEach(p=>{ p.leben=3; p.aus=false; p.totZeit=0; });
+ leben=3;
  geisterNeu();
  zahlenZeigen();
  $("rekord").textContent=rekordLaden();
@@ -572,10 +680,10 @@ function starten(){
  zeigeStart(false);
  $("btnPause").textContent="Pause";
  $("btnPause").disabled=false;
- $("hinweis").textContent="Wischen oder Pfeile: Pac-Man läuft in die Richtung.";
+ $("hinweis").textContent=startHinweis();
  letzteZeit=performance.now();
  requestAnimationFrame(passeFeld);
- return {ok:true,gestartet:true,stil:stilApi,level:level,levelAnzahl:0,tick:0};
+ return {ok:true,gestartet:true,stil:stilApi,level:level,levelAnzahl:0,tick:0,modus:modus};
 }
 
 function pauseSpiel(){
@@ -593,7 +701,7 @@ function weiterSpiel(){
  if(zustand==="laeuft")return {ok:true,pausiert:false};
  zustand="laeuft";
  $("btnPause").textContent="Pause";
- $("hinweis").textContent="Wischen oder Pfeile: Pac-Man läuft in die Richtung.";
+ $("hinweis").textContent=startHinweis();
  letzteZeit=performance.now();
  ereignis("pacman:weiter",{tick:tick});
  return {ok:true,pausiert:false};
@@ -608,10 +716,23 @@ function rekordPruefen(){
   $("rekord").textContent=punkte;
  }
 }
+function startHinweis(){
+ if(modus==="zwei")return "Spieler 1: WASD · Spieler 2: Pfeiltasten – frisst alle Punkte gemeinsam.";
+ if(modus==="online")return "Gemeinsam alle Punkte fressen – weicht den Geistern aus!";
+ return "Wischen oder Pfeile: Pac-Man läuft in die Richtung.";
+}
 function zahlenZeigen(){
  $("punkte").textContent=punkte;
  $("level").textContent=level;
- $("leben").textContent="●".repeat(Math.max(0,leben))+"○".repeat(Math.max(0,3-leben));
+ if(modus==="solo"){
+  $("leben").textContent="●".repeat(Math.max(0,leben))+"○".repeat(Math.max(0,3-leben));
+ }else{
+  const l0=pacs[0]?pacs[0].leben:0, l1=pacs[1]?pacs[1].leben:0;
+  const n0=modus==="online"?(eigenerIndex()===0?"Du ":"Partner "):"P1 ";
+  const n1=modus==="online"?(eigenerIndex()===1?"Du ":"Partner "):"P2 ";
+  $("leben").textContent=n0+"●".repeat(Math.max(0,l0))+"○".repeat(Math.max(0,3-l0))+
+   " · "+n1+"●".repeat(Math.max(0,l1))+"○".repeat(Math.max(0,3-l1));
+ }
 }
 
 // ---------------------------------------------------------------- Bewegung
@@ -636,14 +757,19 @@ function fruchtUpdate(dt){
  if(!frucht)return;
  frucht.rest-=dt;
  if(frucht.rest<=0){ frucht=null; return; }
- if(Math.hypot(frucht.x-pac.x,frucht.y-pac.y)<Z*0.7){
+ for(const pacFigur of pacs){
+  if(!pacFigur||pacFigur.aus||pacFigur.fern||pacFigur.totZeit>0)continue;
+  if(modus==="online"&&pacFigur.spieler!==eigenerIndex())continue;
+  if(Math.hypot(frucht.x-pacFigur.x,frucht.y-pacFigur.y)>=Z*0.7)continue;
   const p=FRUCHT_PUNKTE[Math.min(FRUCHT_PUNKTE.length-1,frucht.art)];
   punkte+=p;
+  if(modus==="online")onlineEreignis({art:"frucht",punkte:p});
   zahlenZeigen();
   rekordPruefen();
   funkenStoss(frucht.x,frucht.y,stilWahl==="jungs"?"#ff7a1e":"#ffd6f0",10,80);
   $("hinweis").textContent="Frucht: +"+p+" Punkte.";
   frucht=null;
+  break;
  }
 }
 
@@ -655,62 +781,63 @@ function naechsteKachel(w){
  return null;
 }
 
-function bewegePac(dt){
+function bewegePac(p,dt){
+ if(!p||p.aus||p.totZeit>0||p.fern)return;
  const tempo=tempoPac();
- const w=pac.wunsch;
+ const w=p.wunsch;
 
  // Umdrehen mitten auf dem Weg ist sofort erlaubt
- if(w&&(w.x||w.y)&&(pac.dir.x||pac.dir.y)&&w.x===-pac.dir.x&&w.y===-pac.dir.y&&pac.t>0){
-  const otx=pac.tx, oty=pac.ty;
-  pac.tx=pac.nx; pac.ty=pac.ny;
-  pac.nx=otx;    pac.ny=oty;
-  pac.t=1-pac.t;
-  pac.dir={...w};
-  pac.wunsch={x:0,y:0};
+ if(w&&(w.x||w.y)&&(p.dir.x||p.dir.y)&&w.x===-p.dir.x&&w.y===-p.dir.y&&p.t>0){
+  const otx=p.tx, oty=p.ty;
+  p.tx=p.nx; p.ty=p.ny;
+  p.nx=otx;  p.ny=oty;
+  p.t=1-p.t;
+  p.dir={...w};
+  p.wunsch={x:0,y:0};
  }
 
- if(pac.nx===pac.tx&&pac.ny===pac.ty){
-  const z=(w&&(w.x||w.y)&&begehbar(pac.tx+w.x,pac.ty+w.y,false))?w:pac.dir;
-  if(z&&(z.x||z.y)&&begehbar(pac.tx+z.x,pac.ty+z.y,false)){
-   pac.dir={...z};
-   if(z===w)pac.wunsch={x:0,y:0};
-   pac.nx=pac.tx+z.x;
-   pac.ny=pac.ty+z.y;
+ if(p.nx===p.tx&&p.ny===p.ty){
+  const z=(w&&(w.x||w.y)&&begehbar(p.tx+w.x,p.ty+w.y,false))?w:p.dir;
+  if(z&&(z.x||z.y)&&begehbar(p.tx+z.x,p.ty+z.y,false)){
+   p.dir={...z};
+   if(z===w)p.wunsch={x:0,y:0};
+   p.nx=p.tx+z.x;
+   p.ny=p.ty+z.y;
   }else{
-   pac.dir={x:0,y:0};
-   pac.x=zentrum(pac.tx,pac.ty).x;
-   pac.y=zentrum(pac.tx,pac.ty).y;
+   p.dir={x:0,y:0};
+   p.x=zentrum(p.tx,p.ty).x;
+   p.y=zentrum(p.tx,p.ty).y;
    return;
   }
  }
 
- pac.t+=tempo*dt;
- if(pac.t>=1){
-  pac.t-=1;
-  pac.tx=pac.nx;
-  pac.ty=pac.ny;
-  pac.nx=pac.tx;
-  pac.ny=pac.ty;
-  const w2=pac.wunsch;
-  let richtung={...pac.dir};
-  if(w2&&(w2.x||w2.y)&&begehbar(pac.tx+w2.x,pac.ty+w2.y,false)){
+ p.t+=tempo*dt;
+ if(p.t>=1){
+  p.t-=1;
+  p.tx=p.nx;
+  p.ty=p.ny;
+  p.nx=p.tx;
+  p.ny=p.ty;
+  const w2=p.wunsch;
+  let richtung={...p.dir};
+  if(w2&&(w2.x||w2.y)&&begehbar(p.tx+w2.x,p.ty+w2.y,false)){
    richtung={...w2};
-   pac.wunsch={x:0,y:0};
+   p.wunsch={x:0,y:0};
   }
   if(richtung.x||richtung.y){
-   if(begehbar(pac.tx+richtung.x,pac.ty+richtung.y,false)){
-    pac.dir=richtung;
-    pac.nx=pac.tx+richtung.x;
-    pac.ny=pac.ty+richtung.y;
+   if(begehbar(p.tx+richtung.x,p.ty+richtung.y,false)){
+    p.dir=richtung;
+    p.nx=p.tx+richtung.x;
+    p.ny=p.ty+richtung.y;
    }else{
-    pac.dir={x:0,y:0};
+    p.dir={x:0,y:0};
    }
   }
  }
- const a=zentrum(pac.tx,pac.ty), b=zentrum(pac.nx,pac.ny);
- pac.x=a.x+(b.x-a.x)*pac.t;
- pac.y=a.y+(b.y-a.y)*pac.t;
- munchPruefen();
+ const a=zentrum(p.tx,p.ty), b=zentrum(p.nx,p.ny);
+ p.x=a.x+(b.x-a.x)*p.t;
+ p.y=a.y+(b.y-a.y)*p.t;
+ munchPruefen(p);
 }
 
 function bfsRichtung(vonX,vonY,zielX,zielY){
@@ -764,7 +891,13 @@ function geistSchritt(g){
  if(angstZeit>0){
   ziel=null;
  }else if(jagdZeit<18){
-  ziel={x:pac.tx,y:pac.ty};
+  let bestP=null, bestD=Infinity;
+  for(const p of pacs){
+   if(!p||p.aus)continue;
+   const d=Math.hypot(p.tx-g.tx,p.ty-g.ty);
+   if(d<bestD){ bestD=d; bestP=p; }
+  }
+  ziel=bestP?{x:bestP.tx,y:bestP.ty}:{x:pac.tx,y:pac.ty};
  }else{
   ziel={x:1,y:1};
  }
@@ -831,19 +964,26 @@ function bewegeGeist(g,dt){
 
 // ---------------------------------------------------------------- Regeln
 
-function munchPruefen(){
- const x=pac.tx, y=pac.ty;
- if(pac.t>0.35)return;
+function munchPruefen(p){
+ if(!p||p.aus||p.totZeit>0||p.fern)return;
+ const x=p.tx, y=p.ty;
+ if(p.t>0.35)return;
  const feld=pillen[y]&&pillen[y][x];
  if(!feld)return;
  pillen[y][x]=0;
  offenePillen--;
  gefressen++;
+ if(modus==="online"){
+  const key=x+","+y;
+  online.lokalGegessen[key]=onlineJetzt();
+  delete online.lokalNeu[key];
+ }
  const c=zentrum(x,y);
  if(feld===2){
   punkte+=50;
   angstZeit=7;
   geisterKette=0;
+  if(modus==="online"&&online.aktiv)online.angstLokal=onlineJetzt()+7000;
   const bonus=bonusTimer.find(b=>b.x===x&&b.y===y);
   if(bonus)bonus.rest=8;
   funkenStoss(c.x,c.y,stilWahl==="jungs"?"#ff5a1e":"#ffc6e6",14,110);
@@ -852,10 +992,11 @@ function munchPruefen(){
   normalePillen=Math.max(0,normalePillen-1);
   funkenStoss(c.x,c.y,stilWahl==="jungs"?"#ff9a3c":"#ffffff",3,45);
  }
+ if(modus==="online")onlineEreignis({art:"pille",x:x,y:y,kraft:feld===2});
  fruchtPruefen();
  zahlenZeigen();
  rekordPruefen();
- if(offenePillen<=0)levelGeschafft();
+ if(modus!=="online"&&offenePillen<=0)levelGeschafft();
 }
 
 function bonusUpdate(dt){
@@ -871,6 +1012,11 @@ function bonusUpdate(dt){
   if(pillen[b.y][b.x]===0){
    pillen[b.y][b.x]=2;
    offenePillen++;
+   if(modus==="online"&&online.aktiv){
+    online.lokalNeu[b.x+","+b.y]=onlineJetzt();
+    delete online.lokalGegessen[b.x+","+b.y];
+    onlineEreignis({art:"pilleNeu",x:b.x,y:b.y});
+   }
   }
  }
 }
@@ -879,48 +1025,91 @@ function beruehrung(){
  if(zustand!=="laeuft")return;
  const abstand=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  geister.forEach(g=>{
-  if(abstand(g,pac)>Z*0.62)return;
   if(g.status==="heim"||g.status==="haus")return;
-  if(angstZeit>0){
-   geisterKette=Math.min(4,geisterKette+1);
-   punkte+=200*Math.pow(2,geisterKette-1);
-   funkenStoss(g.x,g.y,stilWahl==="jungs"?"#ff3b2f":"#ffd6f0",16,120);
-   zahlenZeigen();
-   rekordPruefen();
-   g.status="heim";
-   g.dir={x:0,y:0};
-  }else{
-   sterben();
+  for(const p of pacs){
+   if(!p||p.aus||p.fern||p.totZeit>0)continue;
+   if(modus==="online"&&p.spieler!==eigenerIndex())continue;
+   if(abstand(g,p)>Z*0.62)continue;
+   if(angstZeit>0){
+    geisterKette=Math.min(4,geisterKette+1);
+    const wert=200*Math.pow(2,geisterKette-1);
+    punkte+=wert;
+    funkenStoss(g.x,g.y,stilWahl==="jungs"?"#ff3b2f":"#ffd6f0",16,120);
+    zahlenZeigen();
+    rekordPruefen();
+    g.status="heim";
+    g.dir={x:0,y:0};
+    if(modus==="online")onlineEreignis({art:"geist",punkte:wert});
+    return;
+   }
+   sterben(p);
   }
  });
 }
 
-function sterben(){
- zustand="tot";
- todesZeit=1.1;
- funkenStoss(pac.x,pac.y,stilWahl==="jungs"?"#ff2d1e":"#ffb3d6",18,130);
- leben--;
+function sterben(p){
+ if(modus==="solo"){
+  zustand="tot";
+  todesZeit=1.1;
+  funkenStoss(pac.x,pac.y,stilWahl==="jungs"?"#ff2d1e":"#ffb3d6",18,130);
+  leben--;
+  pac.leben=leben;
+  zahlenZeigen();
+  $("hinweis").textContent="Erwischt – noch "+Math.max(0,leben)+" Leben.";
+  return;
+ }
+ if(!p||p.aus||p.totZeit>0||p.fern)return;
+ p.leben=Math.max(0,p.leben-1);
+ p.totZeit=1.1;
+ funkenStoss(p.x,p.y,stilWahl==="jungs"?"#ff2d1e":"#ffb3d6",18,130);
  zahlenZeigen();
- $("hinweis").textContent="Erwischt – noch "+Math.max(0,leben)+" Leben.";
+ if(modus==="online"){
+  online.letzterSync=0;
+  onlineSyncSenden(true);
+  $("hinweis").textContent=(p.spieler===eigenerIndex()?"Du wurdest erwischt":"Spieler "+(p.spieler+1)+" wurde erwischt")+" – noch "+p.leben+" Leben.";
+ }else{
+  $("hinweis").textContent="Spieler "+(p.spieler+1)+" erwischt – noch "+p.leben+" Leben.";
+ }
 }
 
-function nachTod(){
- if(leben<=0){
+function nachTod(p){
+ if(modus==="solo"){
+  if(leben<=0){
+   zustand="ende";
+   rekordPruefen();
+   if(!endeGemeldet){
+    endeGemeldet=true;
+    ereignis("pacman:ende",{grund:"verloren",punkte:punkte,level:level,levelAnzahl:0,tick:tick});
+   }
+   zeigeMeldung("GAME OVER","Punkte: "+punkte+" · Level "+level,"Nochmal");
+   $("meldungKnopf").onclick=()=>{ neuesSpiel(); starten(); };
+   return;
+  }
+  pacNeu();
+  geisterNeu();
+  angstZeit=0;
+  zustand="laeuft";
+  letzteZeit=performance.now();
+  return;
+ }
+ if(p.leben<=0){ p.aus=true; p.totZeit=0; }
+ else { pacAufStart(p); }
+ zahlenZeigen();
+ if(modus==="online"){
+  online.letzterSync=0;
+  onlineSyncSenden(true);
+ }
+ if(pacs.every(x=>x.aus)){
   zustand="ende";
   rekordPruefen();
   if(!endeGemeldet){
    endeGemeldet=true;
    ereignis("pacman:ende",{grund:"verloren",punkte:punkte,level:level,levelAnzahl:0,tick:tick});
   }
+  if(modus==="online")return;
   zeigeMeldung("GAME OVER","Punkte: "+punkte+" · Level "+level,"Nochmal");
   $("meldungKnopf").onclick=()=>{ neuesSpiel(); starten(); };
-  return;
  }
- pacNeu();
- geisterNeu();
- angstZeit=0;
- zustand="laeuft";
- letzteZeit=performance.now();
 }
 
 function levelGeschafft(){
@@ -942,22 +1131,46 @@ function levelGeschafft(){
 // ---------------------------------------------------------------- Update
 
 function update(dt){
- if(zustand==="tot"){
-  todesZeit-=dt;
-  if(todesZeit<=0)nachTod();
+ if(modus==="solo"){
+  if(zustand==="tot"){
+   todesZeit-=dt;
+   if(todesZeit<=0)nachTod(pac);
+   return;
+  }
+  if(zustand!=="laeuft")return;
+  tick++;
+  if(angstZeit>0){
+   angstZeit-=dt;
+   if(angstZeit<=0){ angstZeit=0; geisterKette=0; }
+  }
+  bonusUpdate(dt);
+  jagdZeit=(jagdZeit+dt)%30;
+  bewegePac(pac,dt);
+  geister.forEach(g=>bewegeGeist(g,dt));
+  beruehrung();
+  fruchtUpdate(dt);
+  funkenUpdate(dt);
+  mundPhase+=dt;
   return;
  }
  if(zustand!=="laeuft")return;
  tick++;
-
  if(angstZeit>0){
   angstZeit-=dt;
-  if(angstZeit<=0){ angstZeit=0; geisterKette=0; }
+  if(angstZeit<=0){ angstZeit=0; if(modus!=="online")geisterKette=0; }
  }
  bonusUpdate(dt);
  jagdZeit=(jagdZeit+dt)%30;
-
- bewegePac(dt);
+ pacs.forEach(p=>{
+  if(!p||p.aus||p.fern)return;
+  if(modus==="online"&&p.spieler!==eigenerIndex())return;
+  if(p.totZeit>0){
+   p.totZeit-=dt;
+   if(p.totZeit<=0)nachTod(p);
+   return;
+  }
+  bewegePac(p,dt);
+ });
  geister.forEach(g=>bewegeGeist(g,dt));
  beruehrung();
  fruchtUpdate(dt);
@@ -1100,14 +1313,14 @@ const STILE={
    g.arc(x,y,5+puls,0,Math.PI*2);
    g.fill();
   },
-  pac(g,x,y,radius,winkel,offen){
-   g.fillStyle=F.pac;
+  pac(g,x,y,radius,winkel,offen,t,spieler){
+   g.fillStyle=spieler===1?F.pac2:F.pac;
    g.beginPath();
    g.moveTo(x,y);
    g.arc(x,y,radius,winkel+offen,winkel-offen+Math.PI*2);
    g.closePath();
    g.fill();
-   g.strokeStyle=F.pacRand;
+   g.strokeStyle=spieler===1?F.pac2Rand:F.pacRand;
    g.lineWidth=1;
    g.stroke();
   },
@@ -1282,12 +1495,14 @@ const STILE={
    g.lineWidth=1;
    g.stroke();
   },
-  pac(g,x,y,radius,winkel,offen,t){
+  pac(g,x,y,radius,winkel,offen,t,spieler){
+   const p2=spieler===1;
+   const energie=p2?"rgba(77,224,255,0.5)":"rgba(255,90,30,0.5)";
    // Energie hinter dem Maul bei schneller Fahrt
    for(let i=0;i<3;i++){
     const a=winkel+Math.PI;
     const d=radius*(1.25+i*0.42);
-    schein(g,x+Math.cos(a)*d,y+Math.sin(a)*d,radius*0.55,"rgba(255,90,30,0.5)",0.28-i*0.07);
+    schein(g,x+Math.cos(a)*d,y+Math.sin(a)*d,radius*0.55,energie,0.28-i*0.07);
    }
    g.save();
    g.translate(x,y);
@@ -1298,14 +1513,21 @@ const STILE={
    g.arc(0,0,radius,offen,Math.PI*2-offen);
    g.closePath();
    const v=g.createRadialGradient(-radius*0.3,-radius*0.35,radius*0.15,0,0,radius);
-   v.addColorStop(0,"#8a1a1a");
-   v.addColorStop(.45,"#4a0f10");
-   v.addColorStop(.8,"#1d0a0b");
-   v.addColorStop(1,"#0a0405");
+   if(p2){
+    v.addColorStop(0,"#9fd8ff");
+    v.addColorStop(.45,"#3d7fb8");
+    v.addColorStop(.8,"#173a5c");
+    v.addColorStop(1,"#07141f");
+   }else{
+    v.addColorStop(0,"#8a1a1a");
+    v.addColorStop(.45,"#4a0f10");
+    v.addColorStop(.8,"#1d0a0b");
+    v.addColorStop(1,"#0a0405");
+   }
    g.fillStyle=v;
    g.fill();
    // Plattennähte
-   g.strokeStyle="rgba(255,90,40,0.28)";
+   g.strokeStyle=p2?"rgba(120,220,255,0.3)":"rgba(255,90,40,0.28)";
    g.lineWidth=0.9;
    g.beginPath();
    g.arc(0,0,radius*0.72,offen+0.25,Math.PI*2-offen-0.25);
@@ -1314,7 +1536,7 @@ const STILE={
    g.arc(0,0,radius*0.44,offen+0.5,Math.PI*2-offen-0.5);
    g.stroke();
    // glühende Außenkante
-   g.strokeStyle="#ff5a1e";
+   g.strokeStyle=p2?"#4de0ff":"#ff5a1e";
    g.lineWidth=1.2;
    g.beginPath();
    g.arc(0,0,radius-0.4,offen,Math.PI*2-offen);
@@ -1339,11 +1561,11 @@ const STILE={
     g.fill();
    }
    // Visier-Auge
-   g.fillStyle="#ff7a1e";
+   g.fillStyle=p2?"#4de0ff":"#ff7a1e";
    g.beginPath();
    g.ellipse(radius*0.12,-radius*0.48,radius*0.30,radius*0.14,-0.28,0,Math.PI*2);
    g.fill();
-   g.fillStyle="#ffe6b0";
+   g.fillStyle=p2?"#e0f7ff":"#ffe6b0";
    g.beginPath();
    g.ellipse(radius*0.18,-radius*0.5,radius*0.12,radius*0.06,-0.28,0,Math.PI*2);
    g.fill();
@@ -2211,26 +2433,32 @@ STILE.maedchen.kraft=function(g,x,y,t){
  v.addColorStop(0,"#fffdf2"); v.addColorStop(.6,"#ffe6a8"); v.addColorStop(1,"#b8742a");
  g.fillStyle=v; g.beginPath(); g.arc(x,y,3.2,0,Math.PI*2); g.fill();
 };
-STILE.maedchen.pac=function(g,x,y,radius,winkel,offen,t){
+STILE.maedchen.pac=function(g,x,y,radius,winkel,offen,t,spieler){
+ const p2=spieler===1;
  g.save(); g.translate(x,y);
  for(let i=0;i<3;i++){
   const a=winkel+Math.PI+(i-1)*0.7, d=radius*(1.5+i*0.15);
-  g.fillStyle="rgba(255,220,238,0.6)"; g.beginPath(); g.arc(Math.cos(a)*d,Math.sin(a)*d,1.1+(i%2)*0.5,0,Math.PI*2); g.fill();
+  g.fillStyle=p2?"rgba(190,235,255,0.6)":"rgba(255,220,238,0.6)";
+  g.beginPath(); g.arc(Math.cos(a)*d,Math.sin(a)*d,1.1+(i%2)*0.5,0,Math.PI*2); g.fill();
  }
  g.rotate(winkel);
  g.beginPath(); g.moveTo(0,0); g.arc(0,0,radius,offen,Math.PI*2-offen); g.closePath();
  const v=g.createRadialGradient(-radius*0.3,-radius*0.4,radius*0.1,0,0,radius);
- v.addColorStop(0,"#ffe8ef"); v.addColorStop(.35,"#ffa8c8"); v.addColorStop(.75,"#e04478"); v.addColorStop(1,"#8f1e46");
- g.fillStyle=v; g.fill(); g.strokeStyle="rgba(255,230,240,0.8)"; g.lineWidth=1; g.stroke();
- g.fillStyle="rgba(90,10,35,0.55)"; g.beginPath(); g.moveTo(0,0); g.arc(0,0,radius*0.62,offen,Math.PI*2-offen); g.closePath(); g.fill();
- g.fillStyle="rgba(255,110,150,0.35)"; g.beginPath(); g.ellipse(radius*0.05,radius*0.42,radius*0.26,radius*0.15,0,0,Math.PI*2); g.fill();
- g.fillStyle="#4a1028"; g.beginPath(); g.ellipse(radius*0.18,-radius*0.35,radius*0.14,radius*0.2,0,0,Math.PI*2); g.fill();
+ if(p2){
+  v.addColorStop(0,"#eff9ff"); v.addColorStop(.35,"#b9e6ff"); v.addColorStop(.75,"#59a8e8"); v.addColorStop(1,"#235a92");
+ }else{
+  v.addColorStop(0,"#ffe8ef"); v.addColorStop(.35,"#ffa8c8"); v.addColorStop(.75,"#e04478"); v.addColorStop(1,"#8f1e46");
+ }
+ g.fillStyle=v; g.fill(); g.strokeStyle=p2?"rgba(225,245,255,0.85)":"rgba(255,230,240,0.8)"; g.lineWidth=1; g.stroke();
+ g.fillStyle=p2?"rgba(10,35,70,0.55)":"rgba(90,10,35,0.55)"; g.beginPath(); g.moveTo(0,0); g.arc(0,0,radius*0.62,offen,Math.PI*2-offen); g.closePath(); g.fill();
+ g.fillStyle=p2?"rgba(110,180,255,0.35)":"rgba(255,110,150,0.35)"; g.beginPath(); g.ellipse(radius*0.05,radius*0.42,radius*0.26,radius*0.15,0,0,Math.PI*2); g.fill();
+ g.fillStyle=p2?"#0c2540":"#4a1028"; g.beginPath(); g.ellipse(radius*0.18,-radius*0.35,radius*0.14,radius*0.2,0,0,Math.PI*2); g.fill();
  g.fillStyle="#ffffff"; g.beginPath(); g.arc(radius*0.15,-radius*0.4,radius*0.06,0,Math.PI*2); g.fill();
- g.strokeStyle="#4a1028"; g.lineWidth=0.9;
+ g.strokeStyle=p2?"#0c2540":"#4a1028"; g.lineWidth=0.9;
  for(let i=0;i<2;i++){ g.beginPath(); g.moveTo(radius*(0.28+i*0.06),-radius*0.5); g.lineTo(radius*(0.36+i*0.05),-radius*0.62); g.stroke(); }
  const bx=-radius*0.72, by=-radius*0.55;
- g.fillStyle="#ff8fbd"; g.beginPath(); g.ellipse(bx-3,by,3,2,-0.4,0,Math.PI*2); g.ellipse(bx+3,by,3,2,0.4,0,Math.PI*2); g.fill();
- g.fillStyle="#b32d62"; g.beginPath(); g.arc(bx,by,1.4,0,Math.PI*2); g.fill();
+ g.fillStyle=p2?"#5fb8ff":"#ff8fbd"; g.beginPath(); g.ellipse(bx-3,by,3,2,-0.4,0,Math.PI*2); g.ellipse(bx+3,by,3,2,0.4,0,Math.PI*2); g.fill();
+ g.fillStyle=p2?"#1d6fb8":"#b32d62"; g.beginPath(); g.arc(bx,by,1.4,0,Math.PI*2); g.fill();
  g.restore();
 };
 STILE.maedchen.rahmen=function(g){
@@ -2289,20 +2517,31 @@ function zeichne(){
  // Geister
  geister.forEach(g=>st.geist(ctx,g,t));
 
- // Pac-Man
+ // Pac-Man (Solo einer, zu zweit/online beide in eigener Farbe)
  const radius=Z*0.46;
- const offen=pac.dir.x||pac.dir.y?Math.abs(Math.sin(mundPhase*11))*0.55+0.08:0.35;
- let winkel=0;
- if(pac.dir.x>0)winkel=0;
- else if(pac.dir.x<0)winkel=Math.PI;
- else if(pac.dir.y>0)winkel=Math.PI/2;
- else if(pac.dir.y<0)winkel=-Math.PI/2;
- st.pac(ctx,pac.x,pac.y,radius,winkel,offen,t);
+ pacs.forEach(pacFigur=>{
+  if(!pacFigur||pacFigur.aus)return;
+  if(pacFigur.totZeit>0){
+   ctx.save();
+   ctx.globalAlpha=Math.max(0,Math.min(1,pacFigur.totZeit/1.1));
+   const radiusTod=Z*0.46*(1+0.25*Math.sin(mundPhase*18));
+   st.pac(ctx,pacFigur.x,pacFigur.y,radiusTod,0,0.55,t,pacFigur.spieler||0);
+   ctx.restore();
+   return;
+  }
+  const offen=pacFigur.dir.x||pacFigur.dir.y?Math.abs(Math.sin(mundPhase*11))*0.55+0.08:0.35;
+  let winkel=0;
+  if(pacFigur.dir.x>0)winkel=0;
+  else if(pacFigur.dir.x<0)winkel=Math.PI;
+  else if(pacFigur.dir.y>0)winkel=Math.PI/2;
+  else if(pacFigur.dir.y<0)winkel=-Math.PI/2;
+  st.pac(ctx,pacFigur.x,pacFigur.y,radius,winkel,offen,t,pacFigur.spieler||0);
+ });
 
  funkenZeichnen(ctx);
 
  // Todesblitz
- if(zustand==="tot"){
+ if(modus==="solo"&&zustand==="tot"){
   ctx.globalAlpha=Math.min(0.45,todesZeit*0.5);
   ctx.fillStyle=F.tod;
   ctx.fillRect(0,0,W,H);
@@ -2328,17 +2567,24 @@ function zeigeMeldung(titel,text,knopf){
 function schleife(zeitJetzt){
  const dt=Math.min(0.05,(zeitJetzt-letzteZeit)/1000||0.016);
  letzteZeit=zeitJetzt;
- update(dt);
+ if(modus==="online"&&online.aktiv)onlineSchleife(dt);
+ else update(dt);
  zeichne();
  requestAnimationFrame(schleife);
 }
 
 // ---------------------------------------------------------------- Eingabe
 
-function richtungWunsch(d){
- if(zustand!=="laeuft"||!d)return false;
+function richtungWunsch(d,idx){
+ if(modus==="online"){
+  if(!online.aktiv||online.phase!=="spiel")return false;
+ }else if(zustand!=="laeuft")return false;
+ if(!d)return false;
  if(!(d.x||d.y)||Math.abs(d.x)+Math.abs(d.y)!==1)return false;
- pac.wunsch={x:d.x,y:d.y};
+ const i=idx===1?1:0;
+ const p=pacs[i];
+ if(!p||p.aus)return false;
+ p.wunsch={x:d.x,y:d.y};
  return true;
 }
 
@@ -2360,6 +2606,14 @@ if(window.ResizeObserver) new ResizeObserver(passeFeld).observe(document.querySe
 passeFeld();
 
 let wischStart=null, wischGerichtet=false;
+function wischIndex(e){
+ if(modus==="zwei"){
+  const r=canvas.getBoundingClientRect();
+  return e.clientX<r.left+r.width/2?0:1;
+ }
+ if(modus==="online")return eigenerIndex();
+ return 0;
+}
 canvas.addEventListener("pointerdown",e=>{
  if(zustand!=="laeuft")return;
  wischStart={x:e.clientX,y:e.clientY,id:e.pointerId};
@@ -2372,8 +2626,8 @@ canvas.addEventListener("pointermove",e=>{
  const dx=e.clientX-wischStart.x, dy=e.clientY-wischStart.y;
  if(Math.hypot(dx,dy)<16)return;
  wischGerichtet=true;
- if(Math.abs(dx)>Math.abs(dy))richtungWunsch(dx>0?richtungen.rechts:richtungen.links);
- else richtungWunsch(dy>0?richtungen.runter:richtungen.hoch);
+ if(Math.abs(dx)>Math.abs(dy))richtungWunsch(dx>0?richtungen.rechts:richtungen.links,wischIndex(e));
+ else richtungWunsch(dy>0?richtungen.runter:richtungen.hoch,wischIndex(e));
  e.preventDefault();
 });
 function wischEnde(e){
@@ -2383,8 +2637,8 @@ function wischEnde(e){
  wischStart=null;
  try{canvas.releasePointerCapture(start.id);}catch(fehler){}
  if(!wischGerichtet&&Math.hypot(dx,dy)>=14){
-  if(Math.abs(dx)>Math.abs(dy))richtungWunsch(dx>0?richtungen.rechts:richtungen.links);
-  else richtungWunsch(dy>0?richtungen.runter:richtungen.hoch);
+  if(Math.abs(dx)>Math.abs(dy))richtungWunsch(dx>0?richtungen.rechts:richtungen.links,wischIndex(e));
+  else richtungWunsch(dy>0?richtungen.runter:richtungen.hoch,wischIndex(e));
  }
 }
 canvas.addEventListener("pointerup",wischEnde);
@@ -2393,7 +2647,11 @@ canvas.addEventListener("pointercancel",()=>{ wischStart=null; wischGerichtet=fa
 document.querySelectorAll(".pad button").forEach(knopf=>{
  const los=()=>{
   const d=knopf.dataset.dir;
-  if(d&&richtungen[d])richtungWunsch(richtungen[d]);
+  if(!d||!richtungen[d])return;
+  let idx=0;
+  if(modus==="zwei")idx=Number(knopf.dataset.spieler)===1?1:0;
+  else if(modus==="online")idx=eigenerIndex();
+  richtungWunsch(richtungen[d],idx);
  };
  knopf.addEventListener("pointerdown",e=>{
   e.preventDefault();
@@ -2416,30 +2674,41 @@ function istBedienziel(ziel){
 window.addEventListener("keydown",e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return;
  const k=e.key;
- if(k==="ArrowUp"||k==="w"||k==="W"){ e.preventDefault(); richtungWunsch(richtungen.hoch); }
- else if(k==="ArrowDown"||k==="s"||k==="S"){ e.preventDefault(); richtungWunsch(richtungen.runter); }
- else if(k==="ArrowLeft"||k==="a"||k==="A"){ e.preventDefault(); richtungWunsch(richtungen.links); }
- else if(k==="ArrowRight"||k==="d"||k==="D"){ e.preventDefault(); richtungWunsch(richtungen.rechts); }
- else if(k==="p"||k==="P"){
+ if(modus==="zwei"){
+  const p1={w:"hoch",W:"hoch",a:"links",A:"links",s:"runter",S:"runter",d:"rechts",D:"rechts"};
+  const p2={ArrowUp:"hoch",ArrowDown:"runter",ArrowLeft:"links",ArrowRight:"rechts"};
+  if(p1[k]){ e.preventDefault(); richtungWunsch(richtungen[p1[k]],0); return; }
+  if(p2[k]){ e.preventDefault(); richtungWunsch(richtungen[p2[k]],1); return; }
+ }else{
+  const alle={ArrowUp:"hoch",ArrowDown:"runter",ArrowLeft:"links",ArrowRight:"rechts",w:"hoch",W:"hoch",a:"links",A:"links",s:"runter",S:"runter",d:"rechts",D:"rechts"};
+  if(alle[k]){
+   e.preventDefault();
+   richtungWunsch(richtungen[alle[k]],modus==="online"?eigenerIndex():0);
+   return;
+  }
+ }
+ if(k==="p"||k==="P"){
+  if(modus==="online")return;
   if(zustand==="start"||zustand==="ende")return;
   e.preventDefault();
-  if(zustand==="pause")weiterSpiel(); else pauseSpiel();
+  if(zustand==="pause")weiterSpiel(); else if(zustand==="laeuft")pauseSpiel();
  }
  else if(k==="Escape"){
   if(window.TGSpiel&&TGSpiel.vollbild.ist())return;
-  if(zustand==="pause"){ e.preventDefault(); weiterSpiel(); }
+  if(modus!=="online"&&zustand==="pause"){ e.preventDefault(); weiterSpiel(); }
  }
  else if(k===" "||k==="Enter"){
   if(istBedienziel(e.target))return;
-  if(zustand==="start"){ e.preventDefault(); starten(); }
+  if(zustand==="start"&&modus!=="online"){ e.preventDefault(); starten(); }
   else if(zustand==="pause"){ e.preventDefault(); weiterSpiel(); }
  }
 });
 
-$("btnNeu").onclick=()=>{ neuesSpiel(); starten(); };
-$("btnPause").onclick=()=>{ if(zustand==="pause")weiterSpiel(); else if(zustand==="laeuft")pauseSpiel(); };
-$("btnStart").onclick=()=>neuesSpiel();
-$("knopfStarten").onclick=()=>starten();
+$("btnNeu").onclick=()=>{ if(modus==="online")return; neuesSpiel(); starten(); };
+$("btnPause").onclick=()=>{ if(modus==="online")return; if(zustand==="pause")weiterSpiel(); else if(zustand==="laeuft")pauseSpiel(); };
+$("btnStart").onclick=()=>{ if(modus==="online")return; modus="solo"; document.body.classList.remove("modus-zwei"); neuesSpiel(); };
+$("knopfStarten").onclick=()=>{ modus="solo"; document.body.classList.remove("modus-zwei"); neuesSpiel(); starten(); };
+$("knopfZwei").onclick=()=>{ modus="zwei"; document.body.classList.add("modus-zwei"); neuesSpiel(); starten(); };
 
 document.querySelectorAll("#stilKnoepfe button").forEach(b=>{
  b.addEventListener("click",()=>{
@@ -2453,9 +2722,401 @@ if(window.TGSpiel&&TGSpiel.vollbild){
  TGSpiel.vollbild.beiWechsel(()=>requestAnimationFrame(passeFeld));
 }
 
+// ---------------------------------------------------------------- Online (Connector)
+
+/* Online-Koop über die Brücke im Connector-Rahmen. Der Server führt Tisch,
+   Level, gemeinsame Punkte, Pillen, Kraftpillen-Zeit und die Leben beider
+   Pac-Man. Jedes Gerät steuert seinen eigenen Pac-Man mit eigener Bewegung und
+   Kollision; der Partner wird über onlineStand synchronisiert. Die Geister
+   laufen auf jedem Gerät weiter und gefährden den eigenen Spieler. */
+
+function onlineLeer(){
+ return {aktiv:false, status:"", rolle:"", eigeneId:"", eigeneName:"", partnerId:"", partnerName:"",
+  clockOffset:0, phase:"", level:1, punkte:0, startAt:0, rev:0, levelFertigBis:0,
+  angstBis:0, kette:0, partner:null, ich:null, seq:0, letzterSync:0, levelFertig:false,
+  startVersucht:false, levelKey:"", events:[], lokalGegessen:{}, lokalNeu:{}, angstLokal:0};
+}
+let online=onlineLeer();
+
+function onlineJetzt(){ return Date.now()+(online.clockOffset||0); }
+function eigenerIndex(){ return online.rolle==="guest"?1:0; }
+function onlineAngstRest(){
+ const rest=Math.max(0,(online.angstBis||0)-onlineJetzt());
+ if(online.angstLokal&&online.angstLokal>onlineJetzt())return Math.max(rest,(online.angstLokal-onlineJetzt())/1000);
+ return rest/1000;
+}
+function richtungName(d){
+ if(!d)return "";
+ if(d.x>0)return "rechts";
+ if(d.x<0)return "links";
+ if(d.y>0)return "runter";
+ if(d.y<0)return "hoch";
+ return "";
+}
+function richtungAusName(n){
+ if(n==="rechts")return {x:1,y:0};
+ if(n==="links")return {x:-1,y:0};
+ if(n==="runter")return {x:0,y:1};
+ if(n==="hoch")return {x:0,y:-1};
+ return {x:0,y:0};
+}
+function onlineBannerZeigen(text){
+ const b=$("onlineBanner");
+ b.textContent=text||"";
+ b.hidden=!(text&&text.length);
+}
+function onlineKartenVerstecken(){
+ $("onlineLobby").hidden=true;
+ $("onlineWeg").hidden=true;
+ $("onlineErgebnis").hidden=true;
+ $("meldung").hidden=true;
+ meldungAktiv=false;
+ $("onlineCountdown").hidden=true;
+ onlineBannerZeigen("");
+}
+function onlineLobbyAktualisieren(){
+ const host=online.rolle==="host";
+ const hostName=host?(online.eigeneName||"Spieler 1"):(online.partnerName||"Spieler 1");
+ const guestDa=host?!!online.partnerId:!!online.eigeneId;
+ const guestName=host?(online.partnerName||"Spieler 2"):(online.eigeneName||"Spieler 2");
+ $("lobbyPaare").textContent="Spieler 1: "+hostName+"  ·  Spieler 2: "+(guestDa?guestName:"wartet …");
+ $("lobbyStart").hidden=!(host&&guestDa);
+ $("lobbyStart").disabled=!!online.startVersucht;
+ $("lobbyStart").textContent=online.startVersucht?"STARTE …":"SPIEL STARTEN";
+ let text;
+ if(guestDa){
+  text=host?"Beide Pac-Man sind bereit. Starte das Spiel – frisst gemeinsam alle Punkte!":"Warte auf den Start des Gastgebers …";
+ }else{
+  text=host?"Warte auf einen Mitspieler …":"Verbinde mit dem Tisch …";
+ }
+ $("lobbyText").textContent=text;
+}
+function onlineWegZeigen(text){
+ online.phase="weg";
+ onlineKartenVerstecken();
+ $("onlineWegText").textContent=text||"Die Partie ist im Raum nicht mehr erreichbar.";
+ $("onlineWeg").hidden=false;
+ zustand="online-weg";
+}
+function onlineBeenden(){
+ online=onlineLeer();
+ modus="solo";
+ document.body.classList.remove("online");
+ document.body.classList.remove("modus-zwei");
+ onlineKartenVerstecken();
+ $("onlineCountdown").hidden=true;
+ zahlenZeigen();
+}
+function onlineStarten(o){
+ if(zustand==="laeuft"||zustand==="pause")return {ok:false,fehler:"spiel-laeuft"};
+ online=onlineLeer();
+ online.aktiv=true;
+ online.rolle=o&&(o.rolle==="host"||o.rolle==="guest")?o.rolle:"";
+ online.status="invited";
+ online.phase="lobby";
+ online.levelKey="lobby";
+ if(o&&typeof o.jetzt==="number"&&isFinite(o.jetzt)&&o.jetzt>0)online.clockOffset=o.jetzt-Date.now();
+ if(o&&o.eigeneId)online.eigeneId=o.eigeneId;
+ if(o&&o.eigeneName)online.eigeneName=o.eigeneName;
+ if(o&&o.partnerId)online.partnerId=o.partnerId;
+ if(o&&o.partnerName)online.partnerName=o.partnerName;
+ modus="online";
+ document.body.classList.add("online");
+ document.body.classList.remove("modus-zwei");
+ level=1; punkte=0; leben=3; angstZeit=0; geisterKette=0; jagdZeit=0;
+ pacsBauen(true); pacs.forEach(p=>{ p.leben=3; p.aus=false; p.fern=false; });
+ pillenLaden(); geisterNeu(); frucht=null; gefressen=0; funken=[];
+ zustand="start"; tick=0; endeGemeldet=false;
+ document.body.classList.remove("zeigt-start");
+ zeigeStart(false);
+ onlineKartenVerstecken();
+ $("onlineLobby").hidden=false;
+ onlineLobbyAktualisieren();
+ zahlenZeigen(); passeFeld(); zeichne();
+ return {ok:true,gestartet:false,online:true,stil:stilApi};
+}
+function onlineErgebnisZeigen(g){
+ online.phase="ergebnis";
+ zustand="ende";
+ onlineKartenVerstecken();
+ $("onlineCountdown").hidden=true;
+ $("ergebnisTitel").textContent=g.erfolg?"Gemeinsam geschafft!":"Partie beendet";
+ $("ergebnisText").textContent=g.text||"";
+ $("ergebnisWerte").textContent="Level "+online.level+" · "+punkte+" Punkte";
+ const host=online.rolle==="host";
+ $("ergebnisNochmal").hidden=!host;
+ $("ergebnisNochmal").disabled=!!online.startVersucht;
+ $("ergebnisNochmal").textContent=online.startVersucht?"STARTE …":"Neue Partie";
+ $("ergebnisGast").hidden=host;
+ $("onlineErgebnis").hidden=false;
+}
+function pillenAusServer(rows,neu){
+ if(neu){ bonusTimer=[]; }
+ pillen=[]; offenePillen=0; normalePillen=0;
+ const jetzt=onlineJetzt();
+ for(let y=0;y<ZEILEN;y++){
+  const zeile=[];
+  for(let x=0;x<SPALTEN;x++){
+   let v=0;
+   const c=rows&&rows[y]?String(rows[y][x]):"0";
+   if(c==="1"||c==="2")v=c==="1"?1:2;
+   const key=x+","+y;
+   if(online.lokalGegessen[key]){
+    if(v===0)delete online.lokalGegessen[key];
+    else if(jetzt-online.lokalGegessen[key]<1500)v=0;
+    else delete online.lokalGegessen[key];
+   }
+   if(online.lokalNeu[key]){
+    if(v===2)delete online.lokalNeu[key];
+    else if(jetzt-online.lokalNeu[key]<1500)v=2;
+    else delete online.lokalNeu[key];
+   }
+   zeile.push(v);
+   if(v===1){ offenePillen++; normalePillen++; }
+   else if(v===2)offenePillen++;
+  }
+  pillen.push(zeile);
+ }
+ if(!bonusTimer.length){
+  for(let y=0;y<ZEILEN;y++)for(let x=0;x<SPALTEN;x++){
+   if(MAZE[y][x]==="o")bonusTimer.push({x:x,y:y,rest:0});
+  }
+ }
+ for(const b of bonusTimer){
+  const feld=pillen[b.y]&&pillen[b.y][b.x];
+  if(feld===2)b.rest=0;
+  else if(feld===0&&b.rest<=0)b.rest=8;
+ }
+}
+function onlineStand(daten){
+ if(!online.aktiv)return;
+ const g=daten&&daten.game;
+ if(!g)return;
+ const jetzt=Number(daten.jetzt);
+ if(Number.isFinite(jetzt)&&jetzt>0)online.clockOffset=jetzt-Date.now();
+ const du=daten.du;
+ if(du==="host"||du==="guest")online.rolle=du;
+ online.status=g.status||online.status;
+ const sitze=Array.isArray(g.spieler)?g.spieler:[];
+ const ich=sitze.find(x=>x&&x.rolle===online.rolle)||null;
+ const partner=sitze.find(x=>x&&x.rolle!==online.rolle)||null;
+ online.ich=ich;
+ if(ich){
+  if(ich.id)online.eigeneId=ich.id;
+  if(ich.name)online.eigeneName=ich.name;
+ }
+ if(partner){
+  online.partnerId=partner.id||online.partnerId;
+  online.partnerName=partner.name||online.partnerName||"Spieler";
+  online.partner=partner;
+ }else{
+  online.partnerId=""; online.partnerName=""; online.partner=null;
+ }
+ online.level=Math.max(1,Number(g.level)||1);
+ online.punkte=Math.max(0,Number(g.punkte)||0);
+ online.startAt=Number(g.startAt)||0;
+ online.rev=Number(g.rev)||0;
+ online.levelFertigBis=Number(g.levelFertigBis)||0;
+ online.angstBis=Number(g.angstBis)||0;
+ online.kette=Number(g.kette)||0;
+ modus="online";
+ document.body.classList.add("online");
+ document.body.classList.remove("modus-zwei");
+
+ if(g.status==="invited"){
+  online.phase="lobby";
+  online.startVersucht=false;
+  if(online.levelKey!=="lobby"){
+   online.levelKey="lobby"; online.seq=0; online.events=[]; online.lokalGegessen={}; online.lokalNeu={};
+   level=1; punkte=0; leben=3; angstZeit=0; geisterKette=0; jagdZeit=0;
+   pacsBauen(true); pacs.forEach(p=>{ p.leben=3; p.aus=false; p.fern=false; });
+   pillenLaden(); geisterNeu(); frucht=null; gefressen=0; funken=[];
+   zustand="start";
+  }
+  document.body.classList.remove("zeigt-start");
+  zeigeStart(false);
+  onlineKartenVerstecken();
+  $("onlineLobby").hidden=false;
+  onlineLobbyAktualisieren();
+  zahlenZeigen(); zeichne();
+  return;
+ }
+
+ if(g.status==="ergebnis"){
+  level=online.level; punkte=online.punkte;
+  if(sitze.length>=2){
+   pacs=[neuerPac(0),neuerPac(1)];
+   pacs.forEach((p,i)=>{
+    const s=sitze.find(x=>x&&x.rolle===(i===0?"host":"guest"))||null;
+    if(s){ p.leben=Math.max(0,Number(s.leben)||0); p.aus=!!s.aus; }
+    p.fern=(i!==eigenerIndex());
+   });
+   pac=pacs[0];
+  }
+  if(online.phase!=="ergebnis")online.startVersucht=false;
+  if(sitze.length>=2){
+   pacs.forEach((p,i)=>{
+    const s=sitze.find(x=>x&&x.rolle===(i===0?"host":"guest"))||null;
+    if(s){
+     if(Number.isFinite(Number(s.x)))p.x=Number(s.x);
+     if(Number.isFinite(Number(s.y)))p.y=Number(s.y);
+    }
+   });
+  }
+  onlineErgebnisZeigen(g);
+  zahlenZeigen(); zeichne();
+  return;
+ }
+ if(g.status!=="spiel")return;
+ online.phase="spiel";
+ const levelKey=(g.id||"")+"|"+g.level+"|"+g.startAt;
+ const neu=online.levelKey!==levelKey;
+ if(neu||online.levelKey==="lobby"){
+  online.levelKey=levelKey;
+  online.events=[];
+  online.lokalGegessen={}; online.lokalNeu={};
+  online.angstLokal=0;
+  level=online.level; punkte=online.punkte;
+  online.seq=Number(ich&&ich.seq)||0;
+  online.letzterSync=0;
+  online.startVersucht=false;
+  pillenAusServer(g.pillen,true);
+  pacs=[neuerPac(0),neuerPac(1)];
+  const idxE=eigenerIndex();
+  pacs.forEach((p,i)=>{
+   const s=sitze.find(x=>x&&x.rolle===(i===0?"host":"guest"))||null;
+   p.fern=(i!==idxE);
+   p.leben=s?Math.max(0,Number(s.leben)||0):3;
+   p.aus=s?!!s.aus:false;
+   if(s&&!p.fern&&Number.isFinite(Number(s.x))&&Number.isFinite(Number(s.y))){
+    p.x=Number(s.x); p.y=Number(s.y);
+   }
+   if(s&&p.fern){
+    if(Number.isFinite(Number(s.x)))p.x=Number(s.x);
+    if(Number.isFinite(Number(s.y)))p.y=Number(s.y);
+    p.dir=richtungAusName(s.richtung);
+   }
+  });
+  pac=pacs[0];
+  leben=pacs[0].leben;
+  pactick=0;
+  geisterNeu();
+  angstZeit=onlineAngstRest();
+  geisterKette=online.kette;
+  frucht=null; gefressen=Number(g.gefressen)||0; funken=[];
+  tick=0; endeGemeldet=false;
+  zustand="laeuft";
+  document.body.classList.remove("zeigt-start");
+  zeigeStart(false);
+  onlineKartenVerstecken();
+  hinweis(startHinweis());
+ }else{
+  level=online.level; punkte=online.punkte;
+  if(Array.isArray(g.pillen))pillenAusServer(g.pillen,false);
+  gefressen=Math.max(0,Number(g.gefressen)||0);
+  const idxE=eigenerIndex(), partnerIdx=1-idxE;
+  const meinSitz=sitze.find(x=>x&&x.rolle===online.rolle)||null;
+  const partnerSitz=sitze.find(x=>x&&x.rolle!==online.rolle)||null;
+  const meinPac=pacs[idxE], partnerPac=pacs[partnerIdx];
+  if(meinPac&&meinSitz){
+   meinPac.leben=Math.max(0,Number(meinSitz.leben)||0);
+   meinPac.aus=!!meinSitz.aus;
+   if(meinPac.aus)meinPac.totZeit=0;
+  }
+  if(partnerPac&&partnerSitz){
+   partnerPac.fern=true;
+   partnerPac.leben=Math.max(0,Number(partnerSitz.leben)||0);
+   partnerPac.aus=!!partnerSitz.aus;
+   if(Number.isFinite(Number(partnerSitz.x)))partnerPac.x=Math.max(0,Math.min(W,Number(partnerSitz.x)));
+   if(Number.isFinite(Number(partnerSitz.y)))partnerPac.y=Math.max(0,Math.min(H,Number(partnerSitz.y)));
+   partnerPac.dir=richtungAusName(partnerSitz.richtung);
+  }
+  leben=pacs[0]?pacs[0].leben:0;
+  angstZeit=onlineAngstRest();
+  geisterKette=online.kette;
+  if(online.levelFertigBis>0){
+   onlineBannerZeigen("Level "+level+" geschafft – alle Pillen gesammelt!");
+  }else{
+   onlineBannerZeigen("");
+  }
+ }
+ const rest=online.startAt-onlineJetzt();
+ if(rest>0){
+  $("onlineCountdown").hidden=false;
+  const zahl=String(Math.max(1,Math.ceil(rest/1000)));
+  if($("onlineCountdownZahl").textContent!==zahl)$("onlineCountdownZahl").textContent=zahl;
+ }else{
+  $("onlineCountdown").hidden=true;
+ }
+ online.levelFertig=online.levelFertigBis>0;
+ zahlenZeigen();
+ zeichne();
+}
+
+function onlineEreignis(ev){
+ if(modus!=="online"||!online.aktiv)return;
+ online.events.push(ev);
+ online.letzterSync=0;
+ onlineSyncSenden(true);
+}
+
+function onlineSyncSenden(sofort){
+ if(!online.aktiv||online.phase!=="spiel")return;
+ const jetzt=onlineJetzt();
+ if(!sofort&&jetzt-(online.letzterSync||0)<90)return;
+ online.letzterSync=jetzt;
+ online.seq=(online.seq||0)+1;
+ const idx=eigenerIndex();
+ const p=pacs[idx];
+ if(!p)return;
+ const ev=online.events.slice();
+ online.events=[];
+ apiEmit("onlineSync",{level:level,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,
+  richtung:richtungName(p.dir),leben:Math.max(0,p.leben),aus:!!p.aus,seq:online.seq,events:ev});
+}
+
+function onlineSchleife(dt){
+ if(!online.aktiv||online.phase!=="spiel")return;
+ const jetzt=onlineJetzt();
+ if(jetzt<online.startAt){
+  const rest=Math.max(0,online.startAt-jetzt);
+  const zahl=String(Math.max(1,Math.ceil(rest/1000)));
+  $("onlineCountdown").hidden=false;
+  if($("onlineCountdownZahl").textContent!==zahl)$("onlineCountdownZahl").textContent=zahl;
+  onlineSyncSenden(false);
+  return;
+ }
+ $("onlineCountdown").hidden=true;
+ if(zustand==="laeuft")update(dt);
+ onlineSyncSenden(false);
+}
+
+function onlineStartAnfragen(){
+ if(!online.aktiv||online.startVersucht)return;
+ online.startVersucht=true;
+ onlineLobbyAktualisieren();
+ apiEmit("onlineStarten",{});
+}
+function onlineNochmalAnfragen(){
+ if(!online.aktiv||online.startVersucht)return;
+ online.startVersucht=true;
+ const b=$("ergebnisNochmal");
+ if(b){ b.disabled=true; b.textContent="STARTE …"; }
+ apiEmit("onlineNochmal",{});
+}
+function onlineVerlassenAnfragen(){
+ apiEmit("onlineVerlassen",{});
+}
+$("lobbyStart").addEventListener("click",onlineStartAnfragen);
+$("lobbyVerlassen").addEventListener("click",onlineVerlassenAnfragen);
+$("onlineWegSolo").addEventListener("click",()=>{ if(online.aktiv)onlineBeenden(); modus="solo"; neuesSpiel(); });
+$("onlineWegChat").addEventListener("click",onlineVerlassenAnfragen);
+$("ergebnisNochmal").addEventListener("click",onlineNochmalAnfragen);
+$("ergebnisChat").addEventListener("click",onlineVerlassenAnfragen);
+
 /* ------------------------------------------------------ Schnittstelle 2.0 */
 const API_VERSION="2.0.0";
-const FELDER_ERLAUBT=["stil"];
+const FELDER_ERLAUBT=["stil","zwei","online"];
 function istObjekt(wert){ return wert!==null&&typeof wert==="object"&&!Array.isArray(wert); }
 
 function apiStart(konfiguration){
@@ -2471,6 +3132,11 @@ function apiStart(konfiguration){
   if(typeof k.stil!=="string")return {ok:false,fehler:"unbekanntes-feld",feld:"stil"};
   neuerStil=API_STILE.indexOf(k.stil)>=0?k.stil:"normal";
  }
+ if(Object.prototype.hasOwnProperty.call(k,"online")){
+  if(k.online!==null&&!istObjekt(k.online))return {ok:false,fehler:"online-muss-objekt-sein",feld:"online"};
+  if(Object.prototype.hasOwnProperty.call(k,"stil")){ stilVorgabe=true; stilSetzen(neuerStil,false); }
+  return onlineStarten(k.online||{});
+ }
  /* Connector: start({stil}) stellt nur die Welt ein und lässt den
     Startbildschirm stehen. So bleibt die Wahl beim Spieler. */
  if(schluessel.length===1&&schluessel[0]==="stil"){
@@ -2479,28 +3145,42 @@ function apiStart(konfiguration){
   return {ok:true,gestartet:false,stil:stilApi,level:level,levelAnzahl:0,laeuft:zustand==="laeuft"};
  }
  if(zustand==="laeuft"||zustand==="pause")return {ok:false,fehler:"spiel-laeuft"};
- if(schluessel.length===1)stilVorgabe=true;
- if(Object.prototype.hasOwnProperty.call(k,"stil"))stilSetzen(neuerStil,false);
- if(zustand==="ende"||zustand==="level")neuesSpiel();
+ const willZwei=k.zwei===true;
+ if(Object.prototype.hasOwnProperty.call(k,"stil")){ stilVorgabe=true; stilSetzen(neuerStil,false); }
+ modus=willZwei?"zwei":"solo";
+ document.body.classList.toggle("modus-zwei",modus==="zwei");
+ neuesSpiel();
  return starten();
 }
 
 function apiEinstellungen(){
- return {stil:stilApi,stile:API_STILE.slice(),stilWahl:!stilVorgabe,level:1,levelAnzahl:0,stufen:[]};
+ return {stil:stilApi,stile:API_STILE.slice(),stilWahl:!stilVorgabe,level:1,levelAnzahl:0,stufen:[],zwei:true,online:true};
 }
 
 function apiZustand(){
- const p=pac?{x:Math.round(pac.x*10)/10,y:Math.round(pac.y*10)/10}:null;
+ const idxE=online.aktiv?eigenerIndex():0;
+ const eigenerPac=modus==="online"?(pacs[idxE]||pac):pac;
+ const p=eigenerPac?{x:Math.round(eigenerPac.x*10)/10,y:Math.round(eigenerPac.y*10)/10}:null;
+ const lebend=modus==="solo"?leben:(modus==="online"&&pacs[idxE]?pacs[idxE].leben:(pacs[0]?pacs[0].leben:0));
  return {
   laeuft:zustand==="laeuft",pausiert:zustand==="pause",tick:tick,
   richtung:pac?{x:pac.dir.x,y:pac.dir.y}:{x:0,y:0},
   level:level,punkte:punkte,pillen:offenePillen,
   extras:frucht?[{x:Math.round(frucht.x),y:Math.round(frucht.y),type:"frucht"}]:[],
-  startbildschirm:zustand==="start",stil:stilApi,stilWahl:!stilVorgabe,
-  leben:leben,phase:zustand,levelAnzahl:0,pac:p,
-  geister:geister.map(g=>({name:g.name,status:g.status,x:Math.round(g.x*10)/10,y:Math.round(g.y*10)/10}))
+  startbildschirm:zustand==="start"&&modus!=="online",stil:stilApi,stilWahl:!stilVorgabe,
+  leben:lebend,lebenProSpieler:pacs.map(f=>f.leben),phase:zustand,levelAnzahl:0,pac:p,
+  modus:modus,
+  pacs:pacs.map(f=>({spieler:f.spieler,x:Math.round(f.x*10)/10,y:Math.round(f.y*10)/10,
+   tx:f.tx,ty:f.ty,dir:{x:f.dir.x,y:f.dir.y},wunsch:{x:f.wunsch.x,y:f.wunsch.y},
+   leben:f.leben,aus:!!f.aus,fern:!!f.fern,tot:f.totZeit>0})),
+  geister:geister.map(g=>({name:g.name,status:g.status,x:Math.round(g.x*10)/10,y:Math.round(g.y*10)/10})),
+  online:online.aktiv?{aktiv:true, rolle:online.rolle, status:online.status, phase:online.phase,
+   du:idxE, partner:online.partnerName, level:online.level, levelFertig:!!(online.levelFertigBis>0),
+   startAt:online.startAt, angstBis:online.angstBis, serverJetzt:onlineJetzt()}:null,
+  beendet:zustand==="ende"||zustand==="online-weg"
  };
 }
+
 
 function apiAktion(name,daten){
  if(typeof name!=="string")return {ok:false,fehler:"unbekannte-aktion"};
@@ -2511,34 +3191,55 @@ function apiAktion(name,daten){
    for(const feld of Object.keys(d)){
     if(feld!=="x"&&feld!=="y")return {ok:false,fehler:"unbekanntes-feld",feld:feld};
    }
-   if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+   if(zustand!=="laeuft"&&!(modus==="online"&&online.phase==="spiel"))return {ok:false,fehler:"aktion-nicht-erlaubt"};
    if(!(Math.abs(d.x)===1&&d.y===0)&&!(d.x===0&&Math.abs(d.y)===1))return {ok:false,fehler:"aktion-nicht-erlaubt"};
-   richtungWunsch(d);
+   const idx=modus==="online"?eigenerIndex():0;
+   richtungWunsch(d,idx);
    return {ok:true,tick:tick,richtung:{x:d.x,y:d.y}};
   case "start":
    if(zustand==="laeuft"||zustand==="pause")return {ok:false,fehler:"aktion-nicht-erlaubt"};
    return apiStart({});
+  case "zwei":
+   if(zustand==="laeuft"||zustand==="pause")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+   if(modus==="online")return {ok:false,fehler:"online-laeuft"};
+   return apiStart({zwei:true});
   case "pause":
+   if(modus==="online")return {ok:false,fehler:"online-keine-pause"};
    if(zustand!=="laeuft"&&zustand!=="pause")return {ok:false,fehler:"aktion-nicht-erlaubt"};
    return pauseSpiel();
   case "weiter":
+   if(modus==="online")return {ok:false,fehler:"online-keine-pause"};
    if(zustand!=="laeuft"&&zustand!=="pause")return {ok:false,fehler:"aktion-nicht-erlaubt"};
    return weiterSpiel();
-  case "pause": return pauseSpiel();
-  case "weiter": return weiterSpiel();
+  case "stil":
+   if(typeof d.stil!=="string")return {ok:false,fehler:"unbekannter-stil",feld:"stil"};
+   const wert=d.stil==="klassisch"?"normal":d.stil;
+   if(API_STILE.indexOf(wert)<0)return {ok:false,fehler:"unbekannter-stil",feld:"stil"};
+   stilVorgabe=true;
+   stilSetzen(wert,false);
+   zeichne();
+   return {ok:true,stil:wert,nurAnsicht:true};
+  case "onlineStand":
+   onlineStand(d);
+   return {ok:true};
+  case "onlineWeg":
+   if(online.aktiv)onlineWegZeigen(d.text||"");
+   return {ok:true};
   case "neu":
+   if(modus==="online")return {ok:false,fehler:"online-laeuft"};
    if(zustand==="laeuft"||zustand==="pause"||zustand==="ende"||zustand==="level")neuesSpiel();
    return starten();
   default: return {ok:false,fehler:"unbekannte-aktion"};
  }
 }
 
+
 const schnittstelle={
  version:API_VERSION,bereit:true,
  whenReady:()=>Promise.resolve({ok:true,version:API_VERSION}),
  start:apiStart,einstellungen:apiEinstellungen,zustand:apiZustand,
- startbildschirm:()=>{ neuesSpiel(); return {ok:true}; },
- stop:()=>{ neuesSpiel(); return {ok:true}; },
+ startbildschirm:()=>{ if(online.aktiv)onlineBeenden(); modus="solo"; document.body.classList.remove("modus-zwei"); neuesSpiel(); return {ok:true}; },
+ stop:()=>{ if(online.aktiv)onlineBeenden(); modus="solo"; document.body.classList.remove("modus-zwei"); neuesSpiel(); return {ok:true}; },
  pause:pauseSpiel,resume:weiterSpiel,aktion:apiAktion
 };
 if(Object.freeze)Object.freeze(schnittstelle);

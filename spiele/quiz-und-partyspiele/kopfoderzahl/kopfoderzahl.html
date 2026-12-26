@@ -251,6 +251,11 @@ body[data-ansicht="warten"] .kopf-brand{visibility:hidden;}
 body[data-ansicht="start"] #btnMenue,
 body[data-ansicht="warten"] #btnMenue{visibility:hidden;pointer-events:none;}
 .modus-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid var(--linie);background:var(--panel);color:var(--akzent2);font-size:12px;font-weight:800;letter-spacing:.03em;white-space:nowrap;}
+/* Modus-Chip und Kopftitel nicht doppelt zur großen Modus-Überschrift (#modusTitel):
+   Der Chip wiederholt immer #modusTitel; im Modus „Kopf oder Zahl“ wiederholt auch
+   der Kopftitel die Überschrift. */
+body[data-ansicht="spiel"] .modus-chip{display:none}
+body[data-ansicht="spiel"][data-modus="kopf"] .kopf-brand{visibility:hidden}
 .kopf-rechts{display:flex;align-items:center;gap:8px;flex:none;}
 
 .knopf{
@@ -294,6 +299,10 @@ main{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;}
 .modus-karte::after{content:"";position:absolute;inset:0;background:radial-gradient(220px 160px at 50% 0%,var(--glow),transparent 72%);opacity:.75;pointer-events:none;}
 .mk-body{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;max-width:100%;}
 .mk-titel{position:relative;z-index:2;display:inline-flex;align-items:center;gap:7px;font-size:clamp(17px,2.1vw,21px);font-weight:900;line-height:1.15;letter-spacing:.01em;color:var(--title);}
+/* Titel nur einmal: Der Modus „Kopf oder Zahl“ trägt denselben Namen wie das Spiel;
+   die Seitensüberschrift #startTitel ist die einzige sichtbare Nennung. Die Karte
+   behält Anreißer-Text und aria-label (Name des Modus). */
+body[data-ansicht="start"] .modus-karte[data-modus="kopf"] .mk-titel{display:none}
 .mk-emoji{font-size:1.1em;line-height:1;filter:drop-shadow(0 2px 5px rgba(0,0,0,.35));}
 .mk-text{position:relative;z-index:2;font-size:12.5px;line-height:1.35;color:var(--muted);max-width:230px;}
 .mk-deko{position:absolute;z-index:1;pointer-events:none;display:none;}
@@ -393,6 +402,14 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 .gw-ico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:2px solid var(--linie);background:var(--panel2);color:var(--akzent2);font-size:20px;font-weight:900;line-height:1;box-shadow:0 0 16px var(--glow);}
 .gw-gross{font-size:clamp(24px,6vw,32px);font-weight:900;line-height:1;color:var(--title);}
 .gw-sub{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--muted);}
+.zuord-wahl{display:flex;justify-content:center;width:100%;}
+.zuord-karte{min-height:96px;gap:5px;border-radius:18px;padding:10px 8px;}
+.zuord-karte.gewaehlt{border-color:var(--akzent);box-shadow:inset 0 0 0 2px var(--akzent),0 10px 24px rgba(0,0,0,.33),0 0 26px var(--glow);}
+.zuord-karte.gewaehlt:hover{border-color:var(--akzent);}
+.zk-zeile{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:1px 7px;max-width:100%;min-width:0;line-height:1.15;}
+.zk-seite{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.zk-name{font-size:clamp(15px,4vw,19px);font-weight:900;color:var(--title);overflow-wrap:anywhere;word-break:break-word;max-width:100%;min-width:0;}
+.zuord-karte.gewaehlt .zk-seite{color:var(--akzent2);}
 
 .erg-gross{font-size:clamp(60px,17vw,104px);font-weight:900;line-height:.95;letter-spacing:.04em;text-align:center;color:var(--title);text-shadow:0 4px 0 rgba(0,0,0,.28),0 0 38px var(--glow);animation:ergPop .42s cubic-bezier(.2,1.35,.4,1);}
 .erg-text{margin:0;font-size:clamp(16px,4.3vw,22px);font-weight:800;line-height:1.35;text-align:center;color:var(--text);max-width:560px;overflow-wrap:anywhere;}
@@ -442,10 +459,10 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 .ill-orakel.gross .kugel .t-sym{font-size:clamp(46px,12vw,64px);}
 .ill-orakel.gross .kugel-fuss{width:62%;height:clamp(14px,4vw,20px);}
 .frage-feld{
- width:100%;max-width:560px;min-height:64px;max-height:32vh;resize:none;overflow-y:auto;
- font:inherit;font-size:16px;line-height:1.4;font-weight:600;
+ width:100%;max-width:560px;min-height:76px;max-height:46vh;resize:none;overflow-y:auto;
+ font:inherit;font-size:clamp(18px,2.2vw,21px);line-height:1.45;font-weight:600;
  color:var(--text);background:var(--panel2);border:1.5px solid var(--linie);border-radius:16px;
- padding:13px 15px;outline:none;box-shadow:inset 0 2px 10px rgba(0,0,0,.28);
+ padding:14px 16px;outline:none;box-shadow:inset 0 2px 10px rgba(0,0,0,.28);
  transition:border-color .15s ease,box-shadow .15s ease;
 }
 .frage-feld::placeholder{color:var(--muted);opacity:.75;}
@@ -460,8 +477,8 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 @keyframes ringPuls{0%{transform:scale(.72);opacity:.55}100%{transform:scale(1.08);opacity:0}}
 @keyframes ringDrehen{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes kugelSchweben{0%,100%{transform:translateY(0) scale(.98);filter:brightness(.96)}50%{transform:translateY(-8px) scale(1.02);filter:brightness(1.12)}}
-.frage-zeige{width:100%;max-width:600px;max-height:24vh;overflow-y:auto;margin:0;padding:0 4px;font-size:clamp(14px,3.8vw,18px);font-style:italic;line-height:1.4;color:var(--muted);text-align:center;overflow-wrap:anywhere;word-break:break-word;}
-.orakel-antwort{font-size:clamp(74px,22vw,160px);font-weight:900;line-height:.9;letter-spacing:.03em;text-align:center;animation:antwortPop .58s cubic-bezier(.2,1.4,.4,1);}
+.frage-zeige{width:100%;max-width:660px;margin:0;padding:0 4px;font-size:clamp(22px,5.6vw,32px);font-weight:600;font-style:italic;line-height:1.35;color:var(--text);text-align:center;overflow-wrap:anywhere;word-break:break-word;}
+.orakel-antwort{max-width:100%;font-size:clamp(88px,24vw,176px);font-weight:900;line-height:.9;letter-spacing:.03em;text-align:center;overflow-wrap:anywhere;animation:antwortPop .58s cubic-bezier(.2,1.4,.4,1);}
 .orakel-antwort.ja{color:var(--antwort-ja);text-shadow:0 0 46px var(--sieg-glow),0 6px 0 rgba(0,0,0,.3);}
 .orakel-antwort.nein{color:var(--antwort-nein);text-shadow:0 0 46px rgba(255,80,80,.25),0 6px 0 rgba(0,0,0,.3);}
 @keyframes antwortPop{0%{opacity:0;transform:scale(.35) rotate(-4deg)}55%{transform:scale(1.08) rotate(1deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
@@ -507,7 +524,6 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
  .knopf.gross{min-height:54px;padding:14px 26px;}
  .m-seite .m-bst{font-size:clamp(54px,16vw,76px);}
  .ergebnis-zone{gap:11px;}
- .frage-zeige{max-height:22vh;}
 }
 @media (max-width:360px){
  .modus-karte{min-height:84px;padding:9px 11px;gap:10px;}
@@ -557,7 +573,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
    </div>
 
    <div class="modi-grid" id="modiGrid" role="group" aria-label="Spielmodus wählen">
-    <button class="modus-karte" data-modus="kopf" type="button">
+    <button class="modus-karte" data-modus="kopf" type="button" aria-label="Kopf oder Zahl – Münze werfen und richtig tippen.">
      <span class="mk-deko mk-deko-stern" aria-hidden="true">✦</span>
      <span class="mk-deko mk-deko-herz" aria-hidden="true">♥</span>
      <svg class="mk-deko mk-deko-skull" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
@@ -606,6 +622,12 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 
     <div class="aktion-zone" id="kopfBereit">
      <p class="hinweis" id="kopfPrompt"></p>
+     <div class="zuord-wahl" id="kopfZuord" hidden>
+      <div class="wahl-reihe" id="kopfZuordWahl" role="group" aria-label="Wer übernimmt Kopf, wer Zahl">
+       <button class="gross-wahl zuord-karte" type="button" data-kopf-sitz="0" aria-pressed="false"></button>
+       <button class="gross-wahl zuord-karte" type="button" data-kopf-sitz="1" aria-pressed="false"></button>
+      </div>
+     </div>
      <div class="wahl-reihe" id="kopfWahl">
       <button class="gross-wahl" type="button" data-seite="kopf"><span class="gw-ico">K</span><span class="gw-gross">Kopf</span></button>
       <button class="gross-wahl" type="button" data-seite="zahl"><span class="gw-ico">Z</span><span class="gw-gross">Zahl</span></button>
@@ -721,7 +743,7 @@ var S = {
   { id: "", name: "Wartet auf Mitspieler …" }
  ],
  ichId: "", ichName: "Du", ichSitz: 0, hostId: "",
- ergebnis: null, wahl: "", frage: "",
+ ergebnis: null, wahl: "", frage: "", kopfId: "", zahlId: "",
  startbildschirm: true, lokalMenue: true,
  anzeige: "bereit", animKey: "", rohResultKey: "",
  standKey: "", onlineRoh: null, note: "",
@@ -791,8 +813,18 @@ function stilSetzen(w) {
 /* ---------------------------------------------------------------- Spielstand */
 function rolleFuer(sitz, modus) {
  var m = modus || S.modus;
- if (ROLLEN[m]) return ROLLEN[m][sitz === 1 ? 1 : 0];
- return "";
+ if (!ROLLEN[m]) return "";
+ if (m === "kopf" && S.online) {
+  // Online gilt die vor der Runde gewählte Zuordnung. Fehlt sie noch,
+  // bleibt es bei der bisherigen Reihenfolge: Sitz 0 ist Kopf, Sitz 1 Zahl.
+  var seite = sitz === 1 ? 1 : 0;
+  if (!S.kopfId) return ROLLEN[m][seite];
+  var p = S.spieler[seite];
+  if (p && p.id && p.id === S.kopfId) return "kopf";
+  if (p && p.id && S.zahlId && p.id === S.zahlId) return "zahl";
+  return "";
+ }
+ return ROLLEN[m][sitz === 1 ? 1 : 0];
 }
 function rollenText(rolle) {
  if (TEXT_KOPF[rolle]) return TEXT_KOPF[rolle];
@@ -905,6 +937,15 @@ function waehleSeite(seite) {
  S.phase = "ergebnis";
  S.animKey = "solo:" + S.runde + ":kopf:" + wert + ":" + seite;
  starteAnimation();
+ return true;
+}
+
+function waehleZuordnung(kopfId) {
+ if (!S.online || S.status !== "active" || S.modus !== "kopf" || S.phase !== "bereit" || S.anzeige !== "bereit") return false;
+ kopfId = String(kopfId || "");
+ if (!kopfId || !spielerById(kopfId)) return false;
+ if (S.kopfId === kopfId && S.zahlId) return true;
+ ereignis("kopfoderzahl:zuordnung", { kopfId: kopfId });
  return true;
 }
 
@@ -1100,6 +1141,8 @@ function standUebernehmen(game) {
   S.lokalMenue = true;
   S.frage = "";
   S.hostId = "";
+  S.kopfId = "";
+  S.zahlId = "";
   S.spieler = [
    { id: "", name: "Spieler 1" },
    { id: "", name: "Wartet auf Mitspieler …" }
@@ -1140,6 +1183,8 @@ function standUebernehmen(game) {
  S.phase = phase;
  S.note = typeof g.note === "string" ? g.note : "";
  setzeSpieler(g.spieler);
+ S.kopfId = status === "active" && typeof g.kopfId === "string" ? g.kopfId : "";
+ S.zahlId = status === "active" && typeof g.zahlId === "string" ? g.zahlId : "";
 
  var spielerKey = S.spieler.map(function (p) { return p.id + ":" + p.name; }).join(",");
  var resultKey = "";
@@ -1148,7 +1193,7 @@ function standUebernehmen(game) {
   e = ergebnisAusServer(g.ergebnis);
   if (e) resultKey = [runde, modus, e.wert, e.zahl, e.kategorie, e.frage, e.antwort, e.siegerId].join("|");
  }
- var neuerKey = [status, S.modus, S.runde, S.phase, resultKey, spielerKey, S.hostId].join("#");
+ var neuerKey = [status, S.modus, S.runde, S.phase, resultKey, spielerKey, S.hostId, S.kopfId, S.zahlId].join("#");
  if (neuerKey === S.standKey) return { ok: true, unveraendert: true };
  var ersterStand = S.standKey === "";
  S.standKey = neuerKey;
@@ -1216,6 +1261,8 @@ function cacheEls() {
  el.kopfBereit = $("kopfBereit");
  el.kopfPrompt = $("kopfPrompt");
  el.kopfWahl = $("kopfWahl");
+ el.kopfZuord = $("kopfZuord");
+ el.kopfZuordWahl = $("kopfZuordWahl");
  el.btnMuenzeWerfen = $("btnMuenzeWerfen");
  el.kopfAnim = $("kopfAnim");
  el.kopfErg = $("kopfErg");
@@ -1293,7 +1340,24 @@ function leereErgebnisseAusser(modus, ansicht) {
 function zeichneRollen(ziel, modus, e, ansicht) {
  if (!ziel) return;
  ziel.textContent = "";
- if (!S.online) { ziel.hidden = true; return; }
+ if (!S.online && modus !== "kopf") { ziel.hidden = true; return; }
+ if (!S.online) {
+  // Solo: der eigene Tipp bleibt waehrend der Runde als Chip sichtbar.
+  if (S.wahl !== "kopf" && S.wahl !== "zahl") { ziel.hidden = true; return; }
+  ziel.hidden = false;
+  var tipp = document.createElement("span");
+  tipp.className = "rolle ich" + (ansicht === "ergebnis" && e ? (e.richtig ? " richtig" : " falsch") : "");
+  var tn = document.createElement("span");
+  tn.className = "r-name";
+  tn.textContent = "Du";
+  var tw = document.createElement("span");
+  tw.className = "r-wert";
+  tw.textContent = rollenText(S.wahl);
+  tipp.appendChild(tn);
+  tipp.appendChild(tw);
+  ziel.appendChild(tipp);
+  return;
+ }
  ziel.hidden = false;
  var rollen = ROLLEN[modus] || [];
  for (var sitz = 0; sitz < 2; sitz++) {
@@ -1301,7 +1365,6 @@ function zeichneRollen(ziel, modus, e, ansicht) {
   var span = document.createElement("span");
   span.className = "rolle" + (sitz === S.ichSitz ? " ich" : "");
   if (ansicht === "ergebnis" && e && rollen.length) {
-   var wert = e.modus === "kopf" ? (e.wert === "kopf" ? "kopf" : "zahl") : (e.kategorie === "hoch" ? "hoch" : "tief");
    if (e.siegerId && p && p.id === e.siegerId) span.className += " richtig";
    else if (e.siegerId) span.className += " falsch";
   }
@@ -1312,16 +1375,59 @@ function zeichneRollen(ziel, modus, e, ansicht) {
   name.textContent = pName + (binIch && pName !== "Du" ? " (Du)" : "");
   var wertEl = document.createElement("span");
   wertEl.className = "r-wert";
-  wertEl.textContent = rollen[sitz] ? rollenText(rollen[sitz]) : "—";
+  var rolle = rolleFuer(sitz, modus);
+  wertEl.textContent = rolle ? rollenText(rolle) : "—";
   span.appendChild(name);
   span.appendChild(wertEl);
   ziel.appendChild(span);
  }
 }
 
+function zeichneZuordWahl() {
+ if (!el.kopfZuord || !el.kopfZuordWahl) return;
+ var sichtbar = !!(S.online && S.status === "active" && S.modus === "kopf" && S.phase === "bereit" && S.anzeige === "bereit");
+ el.kopfZuord.hidden = !sichtbar;
+ if (!sichtbar) return;
+ var namen = [spielerName(0), spielerName(1)];
+ var kopfSitz = (S.kopfId && S.spieler[1] && S.spieler[1].id === S.kopfId) ? 1 : 0;
+ var knoepfe = el.kopfZuordWahl.querySelectorAll("[data-kopf-sitz]");
+ for (var i = 0; i < knoepfe.length; i++) {
+  var btn = knoepfe[i];
+  var sitz = Number(btn.getAttribute("data-kopf-sitz")) === 1 ? 1 : 0;
+  var anderer = 1 - sitz;
+  btn.textContent = "";
+  var z1 = document.createElement("span");
+  z1.className = "zk-zeile";
+  var l1 = document.createElement("span");
+  l1.className = "zk-seite";
+  l1.textContent = "Kopf";
+  var n1 = document.createElement("span");
+  n1.className = "zk-name";
+  n1.textContent = namen[sitz];
+  z1.appendChild(l1);
+  z1.appendChild(n1);
+  var z2 = document.createElement("span");
+  z2.className = "zk-zeile";
+  var l2 = document.createElement("span");
+  l2.className = "zk-seite";
+  l2.textContent = "Zahl";
+  var n2 = document.createElement("span");
+  n2.className = "zk-name";
+  n2.textContent = namen[anderer];
+  z2.appendChild(l2);
+  z2.appendChild(n2);
+  btn.appendChild(z1);
+  btn.appendChild(z2);
+  var aktiv = sitz === kopfSitz;
+  btn.classList.toggle("gewaehlt", aktiv);
+  btn.setAttribute("aria-pressed", aktiv ? "true" : "false");
+ }
+}
+
 function zeichneKopf(ansicht) {
  var e = S.ergebnis;
  zeichneRollen(el.kopfRollen, "kopf", e, ansicht);
+ zeichneZuordWahl();
  el.kopfBereit.hidden = ansicht !== "bereit";
  el.kopfAnim.hidden = ansicht !== "animiert";
  el.kopfErg.hidden = ansicht !== "ergebnis";
@@ -1406,7 +1512,7 @@ function zeichneOrakel(ansicht) {
  try {
   el.orakelFrage.style.height = "auto";
   var h = el.orakelFrage.scrollHeight;
-  if (h > 0) el.orakelFrage.style.height = Math.min(Math.max(h, 64), Math.floor(window.innerHeight * 0.30)) + "px";
+  if (h > 0) el.orakelFrage.style.height = Math.min(Math.max(h, 76), Math.floor(window.innerHeight * 0.46)) + "px";
  } catch (err) {}
 }
 
@@ -1430,7 +1536,7 @@ function zeichneSpiel() {
    el.kopfWahl.hidden = S.online;
    el.btnMuenzeWerfen.hidden = !S.online;
    if (S.online) {
-    el.kopfPrompt.textContent = "";
+    el.kopfPrompt.textContent = "Wer übernimmt Kopf, wer Zahl?";
     el.btnMuenzeWerfen.disabled = false;
    } else {
     el.kopfPrompt.textContent = "Worauf tippst du?";
@@ -1486,6 +1592,7 @@ function zeichneAlles() {
  el.warten.hidden = !warten;
  el.modusScreen.hidden = !spiel;
  document.body.dataset.ansicht = start ? "start" : (warten ? "warten" : "spiel");
+ document.body.dataset.modus = (!start && !warten && S.modus) ? S.modus : "";
  if (el.btnMenue) el.btnMenue.hidden = !spiel;
  if (el.modusChip) el.modusChip.hidden = !spiel || !S.modus;
  if (el.modusChip && spiel && S.modus) el.modusChip.textContent = MODI[S.modus] ? MODI[S.modus].name : "";
@@ -1511,7 +1618,7 @@ function orakelFeldWachsen() {
  try {
   el.orakelFrage.style.height = "auto";
   var h = el.orakelFrage.scrollHeight;
-  if (h > 0) el.orakelFrage.style.height = Math.min(Math.max(h, 64), Math.floor(window.innerHeight * 0.30)) + "px";
+  if (h > 0) el.orakelFrage.style.height = Math.min(Math.max(h, 76), Math.floor(window.innerHeight * 0.46)) + "px";
  } catch (e) {}
 }
 
@@ -1526,6 +1633,13 @@ function bindeEvents() {
   var b = ev.target && ev.target.closest ? ev.target.closest("[data-seite]") : null;
   if (!b) return;
   waehleSeite(b.dataset.seite);
+ });
+ el.kopfZuordWahl.addEventListener("click", function (ev) {
+  var b = ev.target && ev.target.closest ? ev.target.closest("[data-kopf-sitz]") : null;
+  if (!b) return;
+  var sitz = Number(b.getAttribute("data-kopf-sitz")) === 1 ? 1 : 0;
+  var p = S.spieler[sitz];
+  if (p && p.id) waehleZuordnung(p.id);
  });
  el.btnMuenzeWerfen.addEventListener("click", function () { werfenAktion(); });
  el.hochWahl.addEventListener("click", function (ev) {
@@ -1593,6 +1707,8 @@ function aktion(name, daten) {
    if (d.wert === "kopf" || d.wert === "zahl") return { ok: waehleSeite(d.wert) };
    if (d.wert === "hoch" || d.wert === "tief") return { ok: waehleKategorie(d.wert) };
    return { ok: false, fehler: "wahl-fehlt" };
+  case "zuordnung":
+   return { ok: waehleZuordnung(typeof d.kopfId === "string" ? d.kopfId : "") };
   case "werfen":
    return { ok: werfenAktion() };
   case "orakel":
@@ -1637,6 +1753,7 @@ function zustand() {
   phase: S.phase, anzeige: S.anzeige, runde: S.runde,
   spieler: S.spieler.map(function (p) { return { id: p.id, name: p.name }; }),
   ichId: S.ichId, ichName: S.ichName, ichSitz: S.ichSitz, hostId: S.hostId,
+  kopfId: S.kopfId, zahlId: S.zahlId,
   eigeneRolle: rolleFuer(S.ichSitz, S.modus),
   gegnerRolle: rolleFuer(1 - S.ichSitz, S.modus),
   ergebnis: e,

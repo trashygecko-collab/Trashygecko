@@ -80,6 +80,28 @@ Messwerte: [`PRUEFBERICHT.md`](PRUEFBERICHT.md).
 - Das Ergebnisblatt zeigt Karten, Summe, Rundenpunkte und Gesamtstand und bietet
   `Nächste Runde` direkt an. Bei Spielende gibt es `Neue Partie starten`.
 
+## Grafikstil
+
+Auf dem Startblatt steht die zentrale Stilauswahl aus `../../stil.js`
+(`Grafikstil wählen: Klassisch · Mädchen · Buben`, `[data-tg-start-stil]`).
+Sie speichert die persönliche Wahl unter `tg-stil` (localStorage dieses
+Browsers) und setzt `html[data-stil]`; der Connector und die anderen Spiele
+nutzen dieselbe Wahl.
+
+- **Klassisch:** das bisherige Grün-Gold (Filz, goldene Knöpfe, warme Karten).
+- **Mädchen:** Rosé und Pflaume – heller Rosé-Filz, rosa Kartenrückseiten mit
+  weißem CABO, helle Blätter mit dunkler Schrift, pinke Knöpfe.
+- **Buben:** Stahlblau und Schwarz – dunkler Tisch, blaue Kartenrückseiten mit
+  Cyan-Raute und Limetten-CABO, Neon-Limette/Cyan/Rot an Knöpfen und Rahmen.
+
+Die Stile sind reine Farbvarianten derselben Karten und Abläufe (keine neuen
+Bilder, Regeln unverändert): `cabo.html` färbt über `html[data-stil]` alle
+Flächen, Karten, Knöpfe und Blätter; `spiel.js` führt `theme-color`,
+`color-scheme` und die Schnittstelle mit (`einstellungen()` nennt `stile`,
+`stil`, `stilWahl`; `zustand().stil`; `aktion("stil", {stil})`;
+`start({stil})`; unbekannter Stil → `unbekannter-stil`). Die Wahl auf dem
+Startblatt gilt sofort und bleibt beim Start der Partie erhalten.
+
 ## Prüfen
 
 ```

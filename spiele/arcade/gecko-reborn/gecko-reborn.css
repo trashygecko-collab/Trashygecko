@@ -76,6 +76,8 @@ code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em;c
 .reborn-kopf__titel{display:flex;flex-direction:column;line-height:1;min-width:0}
 .reborn-kopf__marke{font-size:12px;letter-spacing:.26em;color:var(--rb-muted);white-space:nowrap}
 .reborn-kopf__name{font-size:clamp(14px,2vw,19px);letter-spacing:.13em;color:var(--rb-gold);font-weight:700;white-space:nowrap}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body:has(#startBildschirm:not([hidden])) .reborn-kopf__name{display:none}
 .reborn-kopf__knoepfe{display:flex;gap:6px;margin-left:auto;align-items:center}
 .reborn-klein{font-size:11px!important;padding:7px 10px!important;letter-spacing:.05em!important;text-transform:none!important}
 .reborn-klein .vb-symbol{margin-right:3px}
@@ -159,7 +161,7 @@ html[data-reborn-stil="buben"] .start-titel em{color:var(--rb-gold);text-shadow:
   position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;
   display:grid;grid-template-columns:minmax(160px,.8fr) minmax(120px,1.3fr) minmax(170px,.8fr);
   gap:8px;padding:8px;align-items:start;
-  background:linear-gradient(180deg,#00000073,transparent);
+  background:linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,.22) 68%,transparent);
 }
 .hud-block{
   background:color-mix(in srgb,var(--rb-panel) 88%,transparent);
@@ -174,7 +176,9 @@ html[data-reborn-stil="buben"] .start-titel em{color:var(--rb-gold);text-shadow:
 html[data-reborn-stil="normal"] .hud-leiste span{background:linear-gradient(90deg,#d75a62,#9fd98d)}
 html[data-reborn-stil="maedchen"] .hud-leiste span{background:linear-gradient(90deg,#c94d86,#ff9dc2)}
 .hud-zeile{font-size:12px;margin-top:3px;color:var(--rb-text)}
-.hud-zeile strong{color:var(--rb-stark);font-variant-numeric:tabular-nums}
+.hud-zeile strong{color:var(--rb-stark);font-variant-numeric:tabular-nums;flex:0 0 auto}
+#hudZone{min-width:0;color:var(--rb-gold);font-weight:700;line-height:1.15;letter-spacing:.02em;overflow-wrap:anywhere}
+.hud-zeile--klein span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hud-zeile--klein{font-size:12px;color:var(--rb-muted)}
 .hud-faehigkeiten{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
 .hud-faehigkeit{font-size:12px;padding:2px 5px;border-radius:4px;border:1px solid var(--rb-line-soft);color:var(--rb-muted);white-space:nowrap}
@@ -183,8 +187,9 @@ html[data-reborn-stil="maedchen"] .hud-leiste span{background:linear-gradient(90
 .hud-mitte{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:3px}
 .hud-ziel{
   margin:0;padding:4px 10px;border-radius:999px;border:1px solid var(--rb-line-soft);
-  background:color-mix(in srgb,var(--rb-panel) 88%,transparent);
-  font-size:12px;color:var(--rb-gold);text-align:center;text-wrap:balance;max-width:100%
+  background:color-mix(in srgb,var(--rb-panel) 92%,transparent);
+  font-size:12px;color:var(--rb-gold);text-align:center;text-wrap:balance;max-width:100%;
+  box-shadow:0 3px 12px var(--rb-shadow)
 }
 .boss-leiste{width:min(450px,100%);border:1px solid var(--rb-line);border-radius:7px;padding:5px 7px;background:var(--rb-panel)}
 .boss-leiste>span{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--rb-gold)}
@@ -195,7 +200,7 @@ html[data-reborn-stil="maedchen"] .hud-leiste span{background:linear-gradient(90
   background:var(--rb-panel);border:1px solid var(--rb-accent);color:var(--rb-accent);
   font-size:12px;letter-spacing:.04em
 }
-.hud .hud-block--rechts{justify-self:stretch}
+.hud .hud-block--rechts{justify-self:stretch;min-width:0}
 
 /* --------------------------------------------------------------- Touch */
 .touch{

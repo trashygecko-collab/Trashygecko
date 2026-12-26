@@ -70,6 +70,8 @@ body[data-stil="buben"]::after{
 
 .kopf{display:flex;align-items:center;gap:10px;min-height:43px;padding:0 2px 6px}
 .kopf-titel{display:flex;align-items:baseline;gap:10px;min-width:0}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body:has(#startBildschirm:not([hidden])) .titelleiste .titel{display:none}
 .kopf .titel{font-family:var(--titel-font);font-size:clamp(22px,3.3vh,30px);letter-spacing:.16em;line-height:1;color:var(--gold-hell);text-shadow:0 2px 0 #00000066}
 .kopf-marke{font-size:12px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .kopf-status{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto;font-size:12px;color:var(--muted)}

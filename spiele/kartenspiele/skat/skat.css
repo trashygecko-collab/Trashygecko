@@ -527,3 +527,7 @@ html[data-stil="maedchen"] .ergebnisBox { background: #ffffff55; }
   .vorschau { height: 132px; margin: 2px 0 4px; }
   .vorschau .karte { width: 84px; }
 }
+
+/* Auf dem Startbildschirm steht der Titel einmal im großen Logo (#startTitel);
+   die Kopfzeile blendet ihn dort aus und zeigt ihn in der Spielansicht. */
+#app.zeigt-start .topLeiste .titel{display:none}

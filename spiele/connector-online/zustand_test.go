@@ -149,6 +149,9 @@ func TestZustandLiefertEinenStand(t *testing.T) {
 
 	mu.Lock()
 	room := rooms[code]
+	// Der zentrale Stand muss echte Chatnachrichten liefern. Die Zeile wird
+	// ausdrücklich angelegt: Beim Beitritt entsteht keine automatische mehr.
+	room.addMessage(Message{Name: "Anna", Text: "Hallo Bert!", Time: "10:00:00", SenderID: "anna"})
 	room.Angebote = []*Angebot{{ID: "A-1", VonID: "bert", VonName: "Bert", Game: "malen"}}
 	room.Mutes["bert"] = time.Now().Add(time.Minute)
 	einladungen["anna"] = &Einladung{VonID: "bert", VonName: "Bert", ZielID: "anna",
@@ -172,8 +175,8 @@ func TestZustandLiefertEinenStand(t *testing.T) {
 	if besitzer == "" {
 		t.Fatal("ownerId fehlt")
 	}
-	if msgs, ok := antwort["messages"].([]any); !ok || len(msgs) == 0 {
-		t.Fatalf("Chat fehlt: %v", antwort["messages"])
+	if msgs, ok := antwort["messages"].([]any); !ok || len(msgs) != 1 {
+		t.Fatalf("Chat fehlt oder falsche Anzahl: %v", antwort["messages"])
 	}
 	ein, _ := antwort["einladungen"].(map[string]any)
 	if e, _ := ein["eingehend"].([]any); len(e) != 1 {

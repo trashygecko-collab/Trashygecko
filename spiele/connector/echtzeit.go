@@ -36,6 +36,10 @@ type echtzeitAnbieter struct {
 	Schnapp func(acks map[string]uint64) (string, bool)
 	// Eingabe verarbeitet eine Eingabe des Spielers an diesem Sitz.
 	Eingabe func(sitz int, x float64, sprung bool)
+	// EingabePunkt verarbeitet eine freie Zielposition (x, y), wie sie
+	// Airhockey für den Schläger schickt. Ist sie gesetzt und trägt eine
+	// Nachricht den y-Wert, hat sie Vorrang vor Eingabe.
+	EingabePunkt func(sitz int, x, y float64)
 	// Sitz nennt den Platz eines Spielers (-1, wenn keiner).
 	Sitz func(id string) int
 }
@@ -119,10 +123,11 @@ func echtzeitHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 type echtzeitEingabe struct {
-	T      string  `json:"t"`
-	Seq    uint64  `json:"s"`
-	X      float64 `json:"x"`
-	Sprung bool    `json:"j"`
+	T      string   `json:"t"`
+	Seq    uint64   `json:"s"`
+	X      float64  `json:"x"`
+	Y      *float64 `json:"y"`
+	Sprung bool     `json:"j"`
 }
 
 func echtzeitNachricht(spiel, raumCode string, v *echtzeitVerbindung, daten []byte) {
@@ -141,6 +146,10 @@ func echtzeitNachricht(spiel, raumCode string, v *echtzeitVerbindung, daten []by
 	}
 	if e.Seq > v.ack {
 		v.ack = e.Seq
+	}
+	if e.Y != nil && raum.anbieter.EingabePunkt != nil {
+		raum.anbieter.EingabePunkt(v.sitz, e.X, *e.Y)
+		return
 	}
 	x := 0.0
 	if e.X < 0 {

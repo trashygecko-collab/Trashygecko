@@ -355,6 +355,9 @@ html[data-stil="buben"] .tz{background:#ffffff07;border-color:#ffffff10}
   .mitte{padding:3px 6px}
   #status{display:none}
 }
+/* Auf der Startseite steht der Titel einmal in der Startkarte (#start h2);
+   die Kopfzeile zeigt ihn in der Spielansicht. */
+#buehne:has(#start:not([hidden])) .kopf h1{display:none}
 </style>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>

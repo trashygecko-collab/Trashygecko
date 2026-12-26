@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="de" data-stil="klassisch">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a16">
+<link rel="icon" href="data:,">
+<title>Wer ist es? – Figuren raten, Fragen stellen, geheim tippen</title>
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="wer-ist-es.css">
+</head>
+<body data-ansicht="start">
+<div class="deko" aria-hidden="true">
+ <span class="d-k d-k1">✦</span><span class="d-k d-k2">✦</span><span class="d-k d-k3">✦</span>
+ <span class="d-m d-m1">♥</span><span class="d-m d-m2">♥</span><span class="d-m d-m3">♥</span>
+ <span class="d-b d-b1"></span><span class="d-b d-b2"></span>
+ <span class="d-b d-b3"></span>
+</div>
+
+<div id="app">
+ <header class="kopf">
+  <div class="kopf-links">
+   <button class="knopf klein" id="btnMenue" type="button">‹ Menü</button>
+   <span class="kopf-brand">Wer ist es?</span>
+   <span class="modus-chip" id="modusChip" hidden></span>
+  </div>
+  <div class="kopf-rechts">
+   <button class="knopf klein" id="knopfPause" type="button" hidden>Pause</button>
+   <button class="knopf klein" id="knopfVollbild" type="button">Vollbild</button>
+  </div>
+ </header>
+
+ <main id="buehne">
+  <!-- Startbildschirm: nur drei Moduskarten, kurze Regel, Stilwahl -->
+  <section class="screen start" id="startBildschirm" aria-labelledby="startTitel">
+   <div class="start-kopf">
+    <p class="marke">Fragen · Ausschließen · Raten</p>
+    <h1 id="startTitel">Wer ist es?</h1>
+    <p class="unter">Finde die geheime Figur der anderen Person: Frage nach Brille, Bart, Haaren und mehr – und tippe am Ende richtig.</p>
+   </div>
+
+   <div class="modi-grid" id="modiGrid" role="group" aria-label="Spielmodus wählen">
+    <button class="modus-karte" data-modus="bot" type="button" aria-label="Gegen den Bot spielen – drei Schwierigkeitsstufen.">
+     <span class="mk-bild mk-bild-bot" aria-hidden="true">
+      <span class="mk-kopf mk-kopf-a"></span><span class="mk-kopf mk-kopf-b"></span><span class="mk-frage">?</span>
+     </span>
+     <span class="mk-body"><span class="mk-titel">Gegen den Bot</span><span class="mk-text">Drei Stufen: Leicht, Mittel und Schwer.</span></span>
+    </button>
+    <button class="modus-karte" data-modus="lokal" type="button" aria-label="Zwei Spieler am selben Gerät.">
+     <span class="mk-bild mk-bild-lokal" aria-hidden="true">
+      <span class="mk-kopf mk-kopf-a"></span><span class="mk-kopf mk-kopf-b"></span>
+     </span>
+     <span class="mk-body"><span class="mk-titel">Zwei Spieler am Gerät</span><span class="mk-text">Abwechselnd fragen, antworten und das Gerät weitergeben.</span></span>
+    </button>
+    <button class="modus-karte" id="btnOnline" data-modus="online" type="button" aria-label="Online zu zweit über den Connector.">
+     <span class="mk-bild mk-bild-online" aria-hidden="true">
+      <span class="mk-kopf mk-kopf-a"></span><span class="mk-kopf mk-kopf-b"></span><span class="mk-punkt"></span>
+     </span>
+     <span class="mk-body"><span class="mk-titel">Online zu zweit</span><span class="mk-text">Über den Connector mit einem Raum – zwei Geräte, ein Tisch.</span></span>
+    </button>
+   </div>
+
+   <p class="regel-kurz"><strong>So geht's:</strong> Du fragst, die andere Person antwortet mit <strong>JA</strong>, <strong>NEIN</strong> oder <strong>WEISS NICHT</strong> – danach ist sie am Zug. Ein Tipp ist freiwillig: <strong>Richtig tippen gewinnt sofort, falsch tippen verliert sofort.</strong></p>
+   <p id="startOnlineHinweis" hidden></p>
+   <div class="stil-block"><div data-tg-start-stil></div></div>
+  </section>
+
+  <!-- Figurenauswahl vor der Runde (geheime Figur) -->
+  <section class="screen auswahl" id="auswahlBildschirm" hidden aria-labelledby="auswahlTitel">
+   <div class="auswahl-kopf">
+    <p class="marke" id="auswahlMarke">Gegen den Bot</p>
+    <h2 id="auswahlTitel">Wähle deine geheime Figur</h2>
+    <p class="auswahl-text" id="auswahlText"></p>
+   </div>
+
+   <div class="stufen-block" id="stufenBlock" hidden>
+    <span class="feld-label">Schwierigkeit</span>
+    <div class="seg" id="stufenWahl" role="group" aria-label="Schwierigkeitsstufe">
+     <button type="button" data-stufe="leicht" aria-pressed="false">Leicht</button>
+     <button type="button" data-stufe="mittel" aria-pressed="false">Mittel</button>
+     <button type="button" data-stufe="schwer" aria-pressed="false">Schwer</button>
+    </div>
+   </div>
+
+   <div class="namen-block" id="namenBlock" hidden>
+    <label class="name-feld"><span class="feld-label">Spieler 1</span><input id="nameSpieler1" type="text" maxlength="18" autocomplete="off" value="Spieler 1"></label>
+    <label class="name-feld"><span class="feld-label">Spieler 2</span><input id="nameSpieler2" type="text" maxlength="18" autocomplete="off" value="Spieler 2"></label>
+   </div>
+
+   <div class="geheim-vorschau" id="geheimVorschau">
+    <span class="mini-bild leer" id="geheimBild"></span>
+    <span class="geheim-vorschau-text">
+     <span class="geheim-vorschau-klein">Deine geheime Figur</span>
+     <strong id="geheimName">Noch keine Figur gewählt</strong>
+     <span id="geheimEig" class="geheim-vorschau-eig"></span>
+    </span>
+    <span class="geheim-knoepfe">
+     <button class="knopf klein" id="btnZufall" type="button">Zufällig wählen</button>
+     <button class="knopf" id="btnAuswahlStart" type="button" disabled>Runde starten</button>
+    </span>
+   </div>
+
+   <div class="board board-auswahl" id="auswahlBoard" role="group" aria-label="Figur als geheime Figur wählen"></div>
+   <p class="auswahl-hinweis" id="auswahlHinweis"></p>
+   <button class="knopf klein" id="btnAuswahlZurueck" type="button">‹ Zum Startbildschirm</button>
+  </section>
+
+  <!-- Warten auf Mitspieler (online) -->
+  <section class="screen warten" id="wartenBildschirm" hidden aria-live="polite">
+   <span class="warten-zeichen" aria-hidden="true">…</span>
+   <h2 id="warteTitel">Warte auf Mitspieler …</h2>
+   <p id="warteText">Du sitzt am Tisch. Sobald der zweite Spieler beitritt, geht es los.</p>
+  </section>
+
+  <!-- Spielbrett und Mini-Chat -->
+  <section class="screen spiel" id="spielBildschirm" hidden>
+   <div class="spiel-layout">
+    <div class="board-bereich">
+     <div class="board-kopf">
+      <div class="geheim-chip" id="geheimChip" hidden></div>
+      <span class="board-info" id="boardInfo"></span>
+     </div>
+     <div class="board board-spiel" id="spielBoard" role="group" aria-label="Figurenbrett – antippen zum Ausschließen"></div>
+    </div>
+
+    <aside class="seite" aria-label="Fragen, Antworten und Verlauf">
+     <div class="zug-leiste">
+      <div class="rollen-chips" id="rollenChips"></div>
+      <p class="zug-text" id="zugText" aria-live="polite"></p>
+     </div>
+
+     <div class="chat" id="chat">
+      <div class="chat-verlauf" id="chatVerlauf" aria-live="polite" aria-label="Fragenverlauf"></div>
+      <div class="frage-bereich" id="frageBereich">
+       <div class="offene-frage" id="offeneFrage" hidden>
+        <span class="offene-klein" id="offeneFrageVon">Frage von jemandem</span>
+        <p class="offene-text" id="offeneFrageText"></p>
+        <div class="antwort-knoepfe" id="antwortKnoepfe" role="group" aria-label="Antwort wählen">
+         <button class="antwort-knopf ja" type="button" data-antwort="ja">JA</button>
+         <button class="antwort-knopf nein" type="button" data-antwort="nein">NEIN</button>
+         <button class="antwort-knopf weiss" type="button" data-antwort="weiss_nicht">WEISS NICHT</button>
+        </div>
+       </div>
+
+       <div class="frage-eingabe" id="frageEingabe" hidden>
+        <label for="frageFeld" class="feld-label">Deine Frage an den anderen</label>
+        <textarea id="frageFeld" rows="2" maxlength="240" placeholder="z. B. Hat deine Person eine Brille?" autocomplete="off"></textarea>
+        <div class="frage-knoepfe">
+         <button class="knopf" id="btnFrage" type="button" disabled>Frage senden</button>
+         <button class="knopf klein" id="btnTippModus" type="button" aria-pressed="false">Tipp abgeben …</button>
+        </div>
+       </div>
+
+       <p class="antwort-warten" id="antwortWarten" hidden></p>
+      </div>
+     </div>
+    </aside>
+   </div>
+
+   <div class="tipp-leiste" id="tippLeiste" hidden>
+    <span class="tipp-text" id="tippText"></span>
+    <span class="tipp-knoepfe">
+     <button class="knopf" id="btnTippBestaetigen" type="button" disabled>Tipp bestätigen</button>
+     <button class="knopf klein" id="btnTippAbbrechen" type="button">Abbrechen</button>
+    </span>
+   </div>
+  </section>
+ </main>
+</div>
+
+<!-- Gerät weitergeben (lokal am selben Gerät) -->
+<div class="schleier" id="uebergabeSchleier" hidden role="dialog" aria-modal="true" aria-labelledby="uebergabeTitel">
+ <div class="schleier-box">
+  <p class="marke" id="uebergabeMarke">Gerät weitergeben</p>
+  <h2 id="uebergabeTitel">Gib das Gerät weiter</h2>
+  <p id="uebergabeText"></p>
+  <button class="knopf gross" id="btnUebergabe" type="button">Weiter</button>
+ </div>
+</div>
+
+<!-- Tipp ausdrücklich bestätigen -->
+<div class="schleier" id="tippDialog" hidden role="dialog" aria-modal="true" aria-labelledby="tippDialogTitel">
+ <div class="schleier-box tipp-box">
+  <p class="marke">Tipp bestätigen</p>
+  <h2 id="tippDialogTitel">Figur als Tipp abgeben?</h2>
+  <div class="tipp-dialog-bild" id="tippDialogBild"></div>
+  <p id="tippDialogText"></p>
+  <p class="tipp-warnung"><strong>Achtung:</strong> Richtig getippt gewinnst du sofort. Falsch getippt verlierst du sofort.</p>
+  <div class="dialog-knoepfe">
+   <button class="knopf" id="btnTippJa" type="button">Ja, als Tipp bestätigen</button>
+   <button class="knopf klein" id="btnTippNein" type="button">Abbrechen</button>
+  </div>
+ </div>
+</div>
+
+<!-- Rundenende: beide geheimen Figuren aufgedeckt -->
+<div class="schleier" id="endeDialog" hidden role="dialog" aria-modal="true" aria-labelledby="endeTitel">
+ <div class="schleier-box ende-box">
+  <p class="marke">Runde beendet</p>
+  <h2 id="endeTitel">Du hast gewonnen!</h2>
+  <p class="ende-grund" id="endeGrund"></p>
+  <div class="ende-figuren" id="endeFiguren"></div>
+  <p class="ende-regel">Regel: Ein richtiger Tipp gewinnt sofort, ein falscher Tipp verliert sofort.</p>
+  <div class="dialog-knoepfe">
+   <button class="knopf gross" id="btnNeueRunde" type="button">Neue Runde</button>
+   <button class="knopf klein" id="btnEndeStart" type="button">Zum Startbildschirm</button>
+  </div>
+ </div>
+</div>
+
+<!-- Online im Connector: Die Brücke in spiele/connector/connector.html (BRUECKE_WERISTES) spricht /api/weristes an. -->
+<script src="../../spiel-start.js"></script>
+<script src="wer-ist-es.js"></script>
+</body>
+</html>

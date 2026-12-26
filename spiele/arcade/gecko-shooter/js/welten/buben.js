@@ -24,6 +24,19 @@
     karte: "assets/buben/hintergruende/friedhof.svg",
     held: "assets/buben/figuren/zombie-1.svg",
     deckung: 0.77,
+    versteckFarben: {
+      buschDunkel: "#241a2e", buschMid: "#3a3346", buschHell: "#6c7f4a", bluete: "#b58cff",
+      steinDunkel: "#353b3b", steinMid: "#606a65", steinHell: "#a3b08e",
+      holzDunkel: "#2f241d", holzMid: "#5a4030", holzHell: "#9a7446", stroh: "#9aa65d",
+      extra: "#8ee36f"
+    },
+    verstecke: [
+      { art: "busch", x: 0.11, breite: 1.04 },
+      { art: "stein", x: 0.31, breite: 0.86 },
+      { art: "kiste", x: 0.50, breite: 1.0 },
+      { art: "stamm", x: 0.70, breite: 1.08 },
+      { art: "busch", x: 0.89, breite: 1.0 }
+    ],
     umgebung: {
       bild: "assets/effekte/rauch.svg",
       anzahl: 9,
@@ -34,6 +47,14 @@
     musik: "assets/sounds/musik-buben.wav",
     effektTreffer: "assets/buben/animationen/treffer.svg",
     bonusText: "Goldener Zombie!",
+    flugFiguren: {
+      normal: ["zombie", "kuerbis", "gespenst", "skelet"],
+      sturz: ["kuerbis", "gespenst"],
+      zickzack: ["fledermaus"],
+      schwarm: ["fledermaus"],
+      schnell: ["fledermaus"],
+      nah: ["zombie", "kuerbis"]
+    },
     figuren: {
       zombie: {
         name: "Zombie", dateien: ["assets/buben/figuren/zombie-1.svg", "assets/buben/figuren/zombie-2.svg"],
@@ -77,8 +98,8 @@
       },
       boss: {
         name: "Friedhofsboss", dateien: ["assets/buben/figuren/boss-1.svg", "assets/buben/figuren/boss-2.svg"],
-        breite: 214, hoehe: 188, punkte: 350, tempo: 34, bewegung: "fliegen", wellen: true,
-        gewicht: 0, hp: 6, boss: true, treffer: { x: 0.12, y: 0.08, w: 0.76, h: 0.84 }
+        breite: 276, hoehe: 242, punkte: 700, tempo: 40, bewegung: "fliegen", wellen: true,
+        gewicht: 0, hp: 20, boss: true, treffer: { x: 0.11, y: 0.08, w: 0.78, h: 0.85 }
       }
     }
   };

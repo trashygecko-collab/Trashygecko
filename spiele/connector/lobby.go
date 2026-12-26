@@ -240,6 +240,21 @@ var lobbySpiele = []lobbySpielEintrag{
 	{"flappybird", func(r *Room) bool {
 		return r.FlappyBird != nil && lobbyStatus(r.FlappyBird.Status, "spiel")
 	}, ""},
+	{"frogger", func(r *Room) bool {
+		return r.Frogger != nil && lobbyStatus(r.Frogger.Status, "spiel")
+	}, ""},
+	{"pacman", func(r *Room) bool {
+		return r.Pacman != nil && lobbyStatus(r.Pacman.Status, "spiel")
+	}, ""},
+	{"invaders", func(r *Room) bool {
+		return r.Invaders != nil && lobbyStatus(r.Invaders.Status, "spiel")
+	}, ""},
+	{"voigtzone", func(r *Room) bool {
+		return r.Voigt != nil && lobbyStatus(r.Voigt.Status, "spiel")
+	}, ""},
+	{"geckoshooter", func(r *Room) bool {
+		return r.GeckoShooter != nil && lobbyStatus(r.GeckoShooter.Status, "spiel")
+	}, ""},
 	{"bubble", func(r *Room) bool { return r.Bubble != nil && lobbyStatus(r.Bubble.Status, "spiel") }, ""},
 	{"galgen", func(r *Room) bool { return r.Galgen != nil && lobbyStatus(r.Galgen.Status, "spiel") }, ""},
 	{"wortsuche", func(r *Room) bool {
@@ -267,6 +282,10 @@ var lobbySpiele = []lobbySpielEintrag{
 		return r.C64 != nil &&
 			(r.C64.Status == "invited" || r.C64.Status == "spiel")
 	}, ""},
+	{"airhockey", func(r *Room) bool {
+		return r.AirHockey != nil && lobbyStatus(r.AirHockey.Status, "spiel")
+	}, ""},
+	{"weristes", func(r *Room) bool { return r.WerIstEs != nil && lobbyAktiv(r.WerIstEs.Status) }, ""},
 }
 
 // lobbySpielName liefert den Spielnamen für die Raumliste: Die erste aktive
@@ -487,29 +506,10 @@ func presence(w http.ResponseWriter, r *http.Request) {
 		room.OwnerName = name
 		room.Name = roomTitle(name)
 	}
-	if !known {
-		// Mit Absender, damit der Name im Chat steht und angeklickt werden kann.
-		text := "betritt den Raum."
-		if amServer {
-			text = "ist da!"
-		}
-		room.addMessage(Message{
-			Name:     name,
-			Text:     text,
-			Time:     uhrzeit(time.Now()),
-			SenderID: input.ID,
-		})
-		// Begrüßung nur für den Neuen – der Raum flüstert ihn an, die anderen
-		// sehen davon nichts.
-		room.addMessage(Message{
-			Name:    "Der Raum",
-			Text:    "Hallo und herzlich willkommen! Spieler anflüstern mit /f Name",
-			Time:    uhrzeit(time.Now()),
-			ToID:    input.ID,
-			ToName:  name,
-			Whisper: true,
-		})
-	} else if player.Name != "" && player.Name != name && !nameGleich(player.Name, name) {
+	// Beim Beitritt und bei der Wiederverbindung entstehen keine automatischen
+	// Chatzeilen (keine Beitrittsmeldung, keine Begrüßung). Anwesende Spieler
+	// zeigt weiterhin die Spielerliste; normale Chatnachrichten bleiben.
+	if player.Name != "" && player.Name != name && !nameGleich(player.Name, name) {
 		alt := player.Name
 		// Der neue Name gilt auch in allen laufenden Partien und offenen
 		// Tischen; Spielstand und Sitzplätze bleiben unverändert.

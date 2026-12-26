@@ -30,9 +30,9 @@
           <p class="start-marke">DREI WELTEN · EIN BLASTER</p>
           <h1 class="start-titel">GECKO<br><em>SHOOTER</em></h1>
           <p class="start-claim">Drei Welten. Ein Blaster. Kein Federvieh ist sicher.</p>
-          <p class="start-text">Moorhühner am Bauernhof, schräge Zombies auf dem Friedhof und flauschige Traumwesen über den Wolken. Triff, kombiniere, lade nach – und hol dir den Rekord.</p>
+          <p class="start-text">Moorhühner am Bauernhof, schräge Zombies auf dem Friedhof und flauschige Traumwesen über den Wolken. Ziele stürzen, zickzacken, schwärmen oder rauschen im Tiefflug vorbei, schauen aus Büschen und hinter Steinen, Kisten und Stämmen auf – und am Ende wartet ein echter Bosskampf. Die Pistole ist deine Hauptwaffe, die drei Gag-Waffen machen Quatsch.
           <div class="start-chips" aria-label="Spielumfang">
-            <span>3 Welten</span><span>5 Modi</span><span>4 Waffen</span><span>offline</span>
+            <span>3 Welten</span><span>5 Modi</span><span>4 Waffen</span><span>5 Verstecke</span>
           </div>
         </div>
         <div class="start-hero__bild">
@@ -72,7 +72,10 @@
             </div>
           </div>
           <div class="start-start">
-            <button type="button" id="startKnopf" class="knopf knopf--start">Jagd starten <span aria-hidden="true">›</span></button>
+            <div class="start-knoepfe">
+              <button type="button" id="startKnopf" class="knopf knopf--start">Jagd starten <span aria-hidden="true">›</span></button>
+              <button type="button" id="zweiKnopf" class="knopf knopf--zwei">Zu zweit spielen</button>
+            </div>
             <p id="startStatus" class="start-status">Moor &amp; Huhn · 60 Sekunden · Pistole</p>
           </div>
         </div>
@@ -80,17 +83,19 @@
 
       <footer class="start-fuss">
         <p><b>PC:</b> Maus links schießen · <b>R</b> nachladen · <b>1–4</b> Waffe · <b>Esc</b> Pause</p>
+        <p><b>Zu zweit:</b> P1 Maus · P2 Pfeiltasten + Enter, <b>Q/E</b> Waffe (oder zweiter Finger) – eine gemeinsame Jagd.</p>
         <p><b>Handy/Tablet:</b> tippen, große Waffenknöpfe unten – Hoch- und Querformat.</p>
       </footer>
     </section>
 
     <section id="spielBereich" class="spiel" hidden aria-label="Spielfeld">
+      <div class="spiel-kopf">
       <div class="hud" aria-label="Spielstand">
         <div class="hud-block hud-block--zeit"><span class="hud-was">Zeit</span><strong id="hudZeit">1:00</strong></div>
         <div class="hud-block hud-block--punkte"><span class="hud-was">Punkte</span><strong id="hudPunkte">0</strong></div>
         <div class="hud-block hud-block--combo"><span class="hud-was">Serie</span><strong id="hudCombo">x1</strong></div>
         <div class="hud-block hud-block--leben"><span class="hud-was">Leben</span><strong id="hudLeben">–</strong></div>
-        <div class="hud-block hud-block--munition"><span class="hud-was">Munition</span><strong id="hudMunition">12 / 48</strong><span id="hudLadebalken" class="hud-ladebalken" hidden><i id="hudLadebalkenFuell"></i></span></div>
+        <div class="hud-block hud-block--munition"><span class="hud-was">Munition</span><strong id="hudMunition">12 / 36</strong><span id="hudLadebalken" class="hud-ladebalken" hidden><i id="hudLadebalkenFuell"></i></span></div>
         <div class="hud-block hud-block--waffe"><span class="hud-was">Waffe</span><strong id="hudWaffe">Pistole</strong></div>
         <div class="hud-block hud-block--multi"><span class="hud-was">Bonus</span><strong id="hudMulti">×1</strong></div>
         <div class="hud-block hud-block--ziel"><span class="hud-was">Ziel</span><strong id="hudZiel">Jagd</strong></div>
@@ -99,13 +104,31 @@
           <button type="button" id="stopKnopf" class="knopf knopf--klein knopf--zweit">Beenden</button>
         </div>
       </div>
+      <div id="coopHud" class="coop-hud" hidden aria-label="Spielerstände">
+        <div class="coop-karte coop-karte--p1">
+          <span class="coop-name" id="coopName1">Spieler 1</span>
+          <span class="coop-punkte"><strong id="coopPunkte1">0</strong> Pkt · <span id="coopTreffer1">0</span> Treffer</span>
+          <span class="coop-mun" id="coopMun1">0 / 0</span>
+        </div>
+        <div class="coop-team"><span>Team</span><strong id="coopTeam">0</strong></div>
+        <div class="coop-karte coop-karte--p2">
+          <span class="coop-name" id="coopName2">Spieler 2</span>
+          <span class="coop-punkte"><strong id="coopPunkte2">0</strong> Pkt · <span id="coopTreffer2">0</span> Treffer</span>
+          <span class="coop-mun" id="coopMun2">0 / 0</span>
+        </div>
+      </div>
+      </div>
       <div id="buehne" class="buehne">
+        <div id="bossHud" class="boss-hud" role="progressbar" aria-label="Boss-Lebensanzeige" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" hidden>
+          <div class="boss-hud__zeile"><span class="boss-hud__name" id="bossName">Boss</span><span class="boss-hud__phase" id="bossPhase">Phase 1</span><span class="boss-hud__prozent" id="bossProzent">100 %</span></div>
+          <div class="boss-hud__balken"><i id="bossBalkenFuell"></i></div>
+        </div>
         <canvas id="feld" aria-label="Schießfeld: Ziele mit Maus oder Finger treffen"></canvas>
       </div>
       <div class="steuerung">
         <div id="steuerungWaffen" class="steuerung-waffen" role="group" aria-label="Waffenauswahl"></div>
         <button type="button" id="nachladenKnopf" class="knopf knopf--nachladen">Nachladen</button>
-        <p class="steuerung-hinweis">Treffer bringen Punkte · Serien erhöhen den Multiplikator · Kisten bringen Munition</p>
+        <p class="steuerung-hinweis">Klick oder Tipp schießt einmal · Pistole ist die Hauptwaffe · die drei Gag-Waffen machen nur Quatsch</p>
       </div>
     </section>
   </main>
@@ -126,5 +149,6 @@
 <script src="js/lader.js"></script>
 <script src="js/spiel.js"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
+<!-- Online-Koop über Trashy-Gecko-Connector: /api/geckoshooter, Brücke geckoshooter-bruecke.js -->
 </body>
 </html>

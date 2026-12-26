@@ -552,6 +552,7 @@
   }
 
   G.zeichneHintergrund = function (c, st, cam, t, W, H) {
+    st = stilStufe(st);
     himmel(c, st, W, H);
     mondUndSterne(c, st, cam, W, t);
     skyline(c, st, cam, W, 0.14, 118, 392, 60, 190, rgba(st.stadt2, 0.55), false);
@@ -559,6 +560,25 @@
     kulisse(c, st, cam, W, t);
     strassenDeko(c, st, cam, W, t);
     boden(c, st, cam, W);
+    /* Stilfarbe über die gesamte Kulisse: Die Fassaden behalten ihre Formen
+       und Lichtkanten, bekommen aber den Ton ihres Stils (weiches Licht). */
+    if (aktuellerStil !== "klassisch") {
+      c.save();
+      c.globalCompositeOperation = "soft-light";
+      var sch = c.createLinearGradient(0, 0, 0, H);
+      if (aktuellerStil === "maedchen") {
+        sch.addColorStop(0, "rgba(255,150,195,0.30)");
+        sch.addColorStop(0.6, "rgba(255,120,170,0.55)");
+        sch.addColorStop(1, "rgba(255,140,190,0.35)");
+      } else {
+        sch.addColorStop(0, "rgba(60,140,220,0.30)");
+        sch.addColorStop(0.6, "rgba(50,130,210,0.55)");
+        sch.addColorStop(1, "rgba(60,140,220,0.35)");
+      }
+      c.fillStyle = sch;
+      c.fillRect(0, 0, W, H);
+      c.restore();
+    }
     /* Vignette */
     var v = c.createRadialGradient(W / 2, H * 0.48, H * 0.2, W / 2, H * 0.5, H * 0.95);
     v.addColorStop(0, "rgba(0,0,0,0)");
@@ -1925,7 +1945,7 @@
     c.translate(rig.kopf.x, rig.kopf.y);
     c.rotate(rig.kopfWinkel);
     /* Kamm hinter dem Kopf */
-    c.fillStyle = "#2e6b3e"; c.strokeStyle = STRICH; c.lineWidth = 1.2;
+    c.fillStyle = stilFarbe("kamm", "#2e6b3e"); c.strokeStyle = STRICH; c.lineWidth = 1.2;
     c.beginPath();
     c.moveTo(-r * 0.55, -r * 0.82);
     c.lineTo(-r * 0.28, -r * 1.24);
@@ -1938,7 +1958,7 @@
     /* Stirnband-Schweif */
     var w1 = Math.sin(t * 6.5) * r * 0.15;
     var w2 = Math.cos(t * 5.3) * r * 0.18;
-    c.fillStyle = "#c9303c"; c.strokeStyle = STRICH; c.lineWidth = 1.05;
+    c.fillStyle = stilFarbe("band", "#c9303c"); c.strokeStyle = STRICH; c.lineWidth = 1.05;
     c.beginPath();
     c.moveTo(-r * 0.72, -r * 0.45);
     c.quadraticCurveTo(-r * 1.35, -r * 0.55 + w1, -r * 1.85, -r * 0.25 + w2);
@@ -1961,7 +1981,7 @@
       kreis(c, -r * (0.28 - s * 0.12), r * (0.2 + s * 0.12), r * 0.055); c.fill();
     }
     /* Stirnband vorn */
-    c.fillStyle = "#c9303c";
+    c.fillStyle = stilFarbe("band", "#c9303c");
     c.beginPath();
     c.moveTo(-r * 0.82, -r * 0.62);
     c.quadraticCurveTo(0, -r * 0.94, r * 0.78, -r * 0.56);
@@ -1970,7 +1990,7 @@
     c.closePath(); c.fill();
     c.strokeStyle = "#f0e6d0"; c.lineWidth = 0.75;
     c.beginPath(); c.moveTo(-r * 0.74, -r * 0.5); c.quadraticCurveTo(0, -r * 0.82, r * 0.7, -r * 0.45); c.stroke();
-    c.fillStyle = "#8f1f29"; c.strokeStyle = STRICH; c.lineWidth = 0.9;
+    c.fillStyle = stilFarbe("band2", "#8f1f29"); c.strokeStyle = STRICH; c.lineWidth = 0.9;
     c.beginPath(); c.arc(-r * 0.78, -r * 0.52, r * 0.16, 0, Math.PI * 2); c.fill(); c.stroke();
     c.restore();
   }
@@ -9264,14 +9284,15 @@
   /* -------------------------------------------------------------- Startbild */
 
   G.zeichneStartfigur = function (c, w, h, t) {
+    var p = stilStartBild();
     var g = c.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "#0a1b22");
-    g.addColorStop(1, "#173b36");
+    g.addColorStop(0, p.oben);
+    g.addColorStop(1, p.unten);
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
     /* Sterne */
     for (var i = 0; i < 40; i++) {
-      c.fillStyle = "rgba(255,231,174," + (0.15 + zufall(i) * 0.5) + ")";
+      c.fillStyle = rgba(p.stern, 0.15 + zufall(i) * 0.5);
       c.fillRect(zufall(i + 5) * w, zufall(i + 9) * h * 0.6, 2, 2);
     }
     /* Skyline */
@@ -9279,25 +9300,25 @@
       var bw = 28 + zufall(i) * 38;
       var bh = 40 + zufall(i + 3) * 90;
       var bx = i * (w / 14) - 8;
-      c.fillStyle = i % 2 ? "#0c2029" : "#102832";
+      c.fillStyle = i % 2 ? p.stadtA : p.stadtB;
       c.fillRect(bx, h - 56 - bh, bw, bh + 56);
       for (var wy = h - 48 - bh; wy < h - 20; wy += 14) {
         if (zufall(i * 13 + wy) > 0.55) {
-          c.fillStyle = "rgba(255,203,114,0.4)";
+          c.fillStyle = rgba(p.fenster, p.fensterA);
           c.fillRect(bx + 6, wy, 5, 6);
           c.fillRect(bx + 17, wy, 5, 6);
         }
       }
     }
     /* Boden */
-    c.fillStyle = "#1b2c2e";
+    c.fillStyle = p.boden;
     c.fillRect(0, h - 34, w, 34);
-    c.fillStyle = "#38565a";
+    c.fillStyle = p.kante;
     c.fillRect(0, h - 34, w, 4);
     /* Scheinwerfer */
     var gl = c.createRadialGradient(w * 0.5, h - 40, 10, w * 0.5, h - 40, w * 0.7);
-    gl.addColorStop(0, "rgba(240,163,94,0.22)");
-    gl.addColorStop(1, "rgba(240,163,94,0)");
+    gl.addColorStop(0, rgba(p.schein, p.scheinA));
+    gl.addColorStop(1, rgba(p.schein, 0));
     c.fillStyle = gl;
     c.fillRect(0, 0, w, h);
     /* Held: steht auf dem Bodenstreifen bei h - 34. */
@@ -9313,7 +9334,7 @@
     c.save();
     c.translate(w * 0.72, h * 0.35);
     c.rotate(-0.16);
-    c.fillStyle = "#e8c24a";
+    c.fillStyle = p.knall;
     c.beginPath();
     for (i = 0; i < 10; i++) {
       var r1 = i % 2 ? 18 : 44;
@@ -9322,7 +9343,7 @@
     }
     c.closePath();
     c.fill();
-    c.fillStyle = "#7b2d3a";
+    c.fillStyle = p.knallText;
     c.font = '900 22px "Arial Black", Impact, sans-serif';
     c.textAlign = "center";
     c.textBaseline = "middle";
@@ -9331,6 +9352,174 @@
     c.textBaseline = "alphabetic";
     c.textAlign = "left";
   };
+
+  /* ------------------------------------------------------------- Grafikstile
+     Klassisch bleibt die Originalpalette. „maedchen“ und „buben“ sind reine
+     Farbvarianten derselben Zeichnungen: Die Bühnenkulisse bekommt eine eigene
+     Palette, Kleidung und Akzente der Figuren werden umgefärbt, die Figuren
+     selbst bleiben unverändert. Keine neuen Bilder, keine Fremdgrafiken. */
+  var STIL_GUELTIG = ["klassisch", "maedchen", "buben"];
+  var aktuellerStil = "klassisch";
+  var STIL_BASIS = null;
+
+  function hexAus(r, g, b) {
+    var n = (1 << 24) + (zig(Math.round(r), 0, 255) << 16) + (zig(Math.round(g), 0, 255) << 8) + zig(Math.round(b), 0, 255);
+    return "#" + n.toString(16).slice(1);
+  }
+
+  function mischeHex(a, b, t) {
+    var ta = hexTeile(a), tb = hexTeile(b);
+    return hexAus(lerp(ta[0], tb[0], t), lerp(ta[1], tb[1], t), lerp(ta[2], tb[2], t));
+  }
+
+  function rgbZuHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var h = 0, s = 0, l = (max + min) / 2, d = max - min;
+    if (d > 0.0001) {
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return [h * 360, s, l];
+  }
+
+  function hslHex(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    s = zig(s, 0, 1); l = zig(l, 0.03, 0.96);
+    function ton(p, q, t) {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    }
+    if (s <= 0) return hexAus(l * 255, l * 255, l * 255);
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    return hexAus(ton(p, q, h + 1 / 3) * 255, ton(p, q, h) * 255, ton(p, q, h - 1 / 3) * 255);
+  }
+
+  /* Farbton in Richtung der Stilfarbe drehen, Sättigung und Helligkeit
+     begrenzen. Der Rückgabewert ist immer #rrggbb, weil die Zeichenfunktionen
+     die Stilfarben an rgba() und farbton() weitergeben. */
+  function dreheHex(hex, ziel, anteil, sMin, sMax, lFaktor, lPlus) {
+    var t = hexTeile(hex);
+    var hsl = rgbZuHsl(t[0], t[1], t[2]);
+    var d = ((ziel - hsl[0] + 540) % 360) - 180;
+    var h = hsl[0] + d * anteil;
+    var s = hsl[1] < 0.12 ? sMin : Math.max(sMin, Math.min(sMax, hsl[1]));
+    var l = hsl[2] * lFaktor + lPlus;
+    return hslHex(h, s, l);
+  }
+
+  function stilFarbe(rolle, hex) {
+    if (aktuellerStil === "klassisch" || !hex || String(hex).charAt(0) !== "#") return hex;
+    if (aktuellerStil === "maedchen") {
+      if (rolle === "kleidung") return dreheHex(hex, 330, 0.74, 0.42, 0.82, 1, 0.09);
+      if (rolle === "haar") return dreheHex(hex, 338, 0.5, 0.18, 0.6, 0.92, 0.08);
+      if (rolle === "akzent") return dreheHex(hex, 335, 0.7, 0.55, 0.92, 0.95, 0.06);
+      if (rolle === "band") return "#e0559a";
+      if (rolle === "band2") return "#8f2450";
+      if (rolle === "kamm") return "#3f8a6a";
+      return hex;
+    }
+    if (rolle === "kleidung") return dreheHex(hex, 212, 0.8, 0.26, 0.62, 0.66, 0);
+    if (rolle === "haar") return dreheHex(hex, 210, 0.35, 0.12, 0.5, 0.8, 0);
+    if (rolle === "akzent") return dreheHex(hex, 74, 0.86, 0.82, 1, 0.95, 0.02);
+    if (rolle === "band") return "#4de0ff";
+    if (rolle === "band2") return "#12607e";
+    if (rolle === "kamm") return "#1f8f6a";
+    return hex;
+  }
+
+  function stilRolle(schluessel) {
+    if (schluessel === "hair" || schluessel === "fur" || schluessel === "fur2") return "haar";
+    if (schluessel === "shoeDetail" || schluessel === "glove" || schluessel === "glove2" || schluessel === "waist") return "akzent";
+    return "kleidung";
+  }
+
+  function stilSicherBasis() {
+    if (STIL_BASIS) return;
+    STIL_BASIS = {};
+    for (var name in STILE) {
+      var eintrag = STILE[name], kopie = {};
+      for (var feld in eintrag) {
+        if (typeof eintrag[feld] === "string" && eintrag[feld].charAt(0) === "#") kopie[feld] = eintrag[feld];
+      }
+      STIL_BASIS[name] = kopie;
+    }
+  }
+
+  function stilFigurenSetzen() {
+    stilSicherBasis();
+    for (var name in STIL_BASIS) {
+      var eintrag = STILE[name], basis = STIL_BASIS[name];
+      for (var feld in basis) {
+        /* Haut- und Schuppentöne des Geckos bleiben in jedem Stil gleich. */
+        if (feld === "skin" || feld === "skinDark" || feld === "skinLight") continue;
+        eintrag[feld] = stilFarbe(stilRolle(feld), basis[feld]);
+      }
+    }
+  }
+
+  function stilStufe(st) {
+    if (aktuellerStil === "klassisch" || !st) return st;
+    var m = aktuellerStil === "maedchen";
+    var s = {};
+    for (var k in st) s[k] = st[k];
+    var h = st.himmel || ["#0a1b22", "#173b36", "#2a4750"];
+    s.himmel = [
+      mischeHex(h[0], m ? "#3d1238" : "#02060c", m ? 0.62 : 0.70),
+      mischeHex(h[1], m ? "#b04a7c" : "#0c2238", m ? 0.62 : 0.66),
+      mischeHex(h[2], m ? "#ffc4dc" : "#1d4a6e", m ? 0.74 : 0.60)
+    ];
+    s.mond = mischeHex(st.mond || "#ffe7ae", m ? "#fff0f7" : "#c8f1ff", 0.6);
+    s.stadt = mischeHex(st.stadt || "#0c1c25", m ? "#4d1b40" : "#050b13", m ? 0.62 : 0.72);
+    s.stadt2 = mischeHex(st.stadt2 || "#132a34", m ? "#7a2e5c" : "#0f2233", m ? 0.60 : 0.66);
+    s.fenster = mischeHex(st.fenster || "#ffcb72", m ? "#ffe0ef" : "#c8ff3d", m ? 0.55 : 0.60);
+    s.boden = mischeHex(st.boden || "#1b2c2e", m ? "#6b2a4f" : "#16212c", m ? 0.60 : 0.68);
+    s.strasse = mischeHex(st.strasse || "#141b20", m ? "#34132b" : "#05090e", m ? 0.62 : 0.72);
+    s.kante = mischeHex(st.kante || "#38565a", m ? "#f0a6c8" : "#9fb2c4", m ? 0.55 : 0.60);
+    s.akzent = mischeHex(st.akzent || "#f0a35e", m ? "#ff8fc0" : "#c8ff3d", m ? 0.65 : 0.75);
+    return s;
+  }
+
+  function stilStartBild() {
+    if (aktuellerStil === "maedchen") {
+      return {
+        oben: "#3d1238", unten: "#c2548c", stern: "#fff3f8",
+        stadtA: "#5a2148", stadtB: "#7a2e5c", fenster: "#ffe0ef", fensterA: 0.55,
+        boden: "#6b2a4f", kante: "#f0a6c8", schein: "#ffd0e4", scheinA: 0.4,
+        knall: "#ffd0e4", knallText: "#8f2450"
+      };
+    }
+    if (aktuellerStil === "buben") {
+      return {
+        oben: "#04070b", unten: "#12304a", stern: "#bfefff",
+        stadtA: "#0a1622", stadtB: "#12283a", fenster: "#c8ff3d", fensterA: 0.45,
+        boden: "#16212c", kante: "#9fb2c4", schein: "#4de0ff", scheinA: 0.3,
+        knall: "#c8ff3d", knallText: "#0a0d10"
+      };
+    }
+    return {
+      oben: "#0a1b22", unten: "#173b36", stern: "#ffe7ae",
+      stadtA: "#0c2029", stadtB: "#102832", fenster: "#ffcb72", fensterA: 0.4,
+      boden: "#1b2c2e", kante: "#38565a", schein: "#f0a35e", scheinA: 0.22,
+      knall: "#e8c24a", knallText: "#7b2d3a"
+    };
+  }
+
+  G.stilSetzen = function (name) {
+    if (name === "normal") name = "klassisch";
+    if (STIL_GUELTIG.indexOf(name) < 0) return null;
+    aktuellerStil = name;
+    stilFigurenSetzen();
+    return aktuellerStil;
+  };
+  G.stilAktuell = function () { return aktuellerStil; };
 
   window.BopGrafik = G;
 })();

@@ -111,6 +111,8 @@ html[data-stil="buben"] body::before{
 .marke-text{display:flex;flex-direction:column;min-width:0;line-height:1}
 .marke-klein{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;white-space:nowrap}
 .marke-name{font-size:clamp(14px,2.2vh,20px);letter-spacing:.16em;font-weight:700;color:var(--gold-hell);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body.zeigt-start .marke-name{display:none}
 html[data-stil="maedchen"] .marke-name{letter-spacing:.11em}
 html[data-stil="buben"] .marke-name{letter-spacing:.2em;text-shadow:0 0 14px #e13a4366}
 .kopf-rechts{margin-left:auto;display:flex;align-items:center;gap:5px}

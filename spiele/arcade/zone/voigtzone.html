@@ -50,6 +50,8 @@
     filter:drop-shadow(0 0 10px rgba(232,205,142,.45));
   }
   .brand i{font-style:normal;color:#a9c3b6;-webkit-text-fill-color:#a9c3b6;margin-left:.02em}
+  /* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+  body:has(#screenStart.open) #topbar .brand{display:none}
   .stat{
     display:flex;align-items:baseline;gap:.5em;white-space:nowrap;
     background:rgba(24,69,54,.75);border:1px solid rgba(232,205,142,.26);
@@ -200,11 +202,16 @@
   #touch{
     position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));
     transform:translateX(-50%);display:none;z-index:35;
-    grid-template-columns:repeat(3,var(--tb));grid-template-rows:repeat(2,var(--tb));
-    gap:7px;--tb:56px;opacity:.62;
+    gap:14px;--tb:56px;opacity:.62;align-items:flex-end;justify-content:center;
     transition:opacity .2s;
   }
-  #touch.on{display:grid}
+  #touch.on{display:flex}
+  .padwrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .padwrap[hidden]{display:none}
+  .padlabel{font-size:11px;letter-spacing:.12em;font-weight:700;color:#e8cd8e;
+    text-shadow:0 0 8px rgba(232,205,142,.5);white-space:nowrap}
+  #touchP2 .padlabel{color:#7fe7ff;text-shadow:0 0 8px rgba(127,231,255,.55)}
+  .padgrid{display:grid;grid-template-columns:repeat(3,var(--tb));grid-template-rows:repeat(2,var(--tb));gap:6px}
   .dp{
     width:var(--tb);height:var(--tb);border-radius:14px;
     background:rgba(24,69,54,.62);border:1px solid rgba(232,205,142,.5);
@@ -214,10 +221,22 @@
     touch-action:none;user-select:none;
   }
   .dp.press{background:rgba(232,205,142,.42);color:#184536;box-shadow:0 0 26px rgba(232,205,142,.7)}
-  #dpUp{grid-column:2;grid-row:1}
-  #dpLeft{grid-column:1;grid-row:2}
-  #dpDown{grid-column:2;grid-row:2}
-  #dpRight{grid-column:3;grid-row:2}
+  .padgrid .up{grid-column:2;grid-row:1}
+  .padgrid .left{grid-column:1;grid-row:2}
+  .padgrid .down{grid-column:2;grid-row:2}
+  .padgrid .right{grid-column:3;grid-row:2}
+  body.online #btnPause,body.online #btnRestart{display:none}
+  /* Online-Overlays (Connector) */
+  #onlineCountdown{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    pointer-events:none;z-index:58;font-size:clamp(70px,18vw,160px);font-weight:800;
+    color:rgba(232,205,142,.94);text-shadow:0 0 40px rgba(232,205,142,.65)}
+  #onlineCountdown.on{display:flex}
+  #onlineBanner{position:fixed;left:50%;top:var(--topbar-h,0px);transform:translateX(-50%);z-index:57;
+    pointer-events:none;padding:.55rem 1.4rem;border-radius:0 0 .8rem .8rem;
+    background:rgba(24,69,54,.92);border:1px solid rgba(185,227,198,.4);color:#f6edda;
+    font-size:clamp(12px,2vw,15px);letter-spacing:.06em;max-width:calc(100% - 24px);text-align:center}
+  #onlineBanner[hidden]{display:none}
+  body.online #screenOnlineLobby .cta,body.online #screenOnlineErgebnis .cta{min-width:180px}
 
   /* Portrait, sehr flache Geräte */
   @media (max-height:520px) and (orientation: portrait){
@@ -385,10 +404,24 @@ html[data-stil="maedchen"] .brand i{background:#fff6fa;color:#8f2450;-webkit-tex
     <div id="stage"><canvas id="game" width="1280" height="720"></canvas></div>
 
     <div id="touch">
-      <button class="dp" id="dpUp"    type="button" aria-label="Hoch">▲</button>
-      <button class="dp" id="dpLeft"  type="button" aria-label="Links">◀</button>
-      <button class="dp" id="dpDown"  type="button" aria-label="Runter">▼</button>
-      <button class="dp" id="dpRight" type="button" aria-label="Rechts">▶</button>
+      <div class="padwrap" id="touchP1">
+        <span class="padlabel">Spieler 1</span>
+        <div class="padgrid" role="group" aria-label="Spieler 1 Steuerung">
+          <button class="dp up" id="dpUp" type="button" aria-label="Spieler 1 hoch">▲</button>
+          <button class="dp left" id="dpLeft" type="button" aria-label="Spieler 1 links">◀</button>
+          <button class="dp down" id="dpDown" type="button" aria-label="Spieler 1 runter">▼</button>
+          <button class="dp right" id="dpRight" type="button" aria-label="Spieler 1 rechts">▶</button>
+        </div>
+      </div>
+      <div class="padwrap" id="touchP2" hidden>
+        <span class="padlabel">Spieler 2</span>
+        <div class="padgrid" role="group" aria-label="Spieler 2 Steuerung">
+          <button class="dp up" id="dpUp2" type="button" aria-label="Spieler 2 hoch">▲</button>
+          <button class="dp left" id="dpLeft2" type="button" aria-label="Spieler 2 links">◀</button>
+          <button class="dp down" id="dpDown2" type="button" aria-label="Spieler 2 runter">▼</button>
+          <button class="dp right" id="dpRight2" type="button" aria-label="Spieler 2 rechts">▶</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -398,7 +431,8 @@ html[data-stil="maedchen"] .brand i{background:#fff6fa;color:#8f2450;-webkit-tex
     <h1>VOIGT ZONE</h1>
     <p>Zeichne Linien durch das verborgene Feld und schließe Flächen ein.
        Erobere <span class="accent">75 %</span> der Fläche – mit jedem Level steigt
-       das Ziel um einen Prozentpunkt bis <span class="accent">90 %</span>.</p>
+       das Ziel um einen Prozentpunkt bis <span class="accent">90 %</span>.
+       Zu zweit zieht ihr gemeinsam Linien und teilt Fläche, Punkte und Leben.</p>
     <div id="stilBlock" class="stilblock">
       <div class="stiltitel">Grafikstil</div>
       <div id="stilWahl" role="group" aria-label="Grafikstil">
@@ -413,13 +447,16 @@ html[data-stil="maedchen"] .brand i{background:#fff6fa;color:#8f2450;-webkit-tex
       <p class="hint" id="startLoadingText">Levelbilder werden gesucht …</p>
     </div>
     <div id="startReady" class="btnrow" style="display:none;flex-direction:column;align-items:center;gap:1rem">
-      <button class="cta" id="btnStart" type="button">Spiel starten</button>
+      <div class="btnrow">
+        <button class="cta" id="btnStart" type="button">Spiel starten</button>
+        <button class="cta ghost" id="btnStartZwei" type="button">Zu zweit spielen</button>
+      </div>
       <p class="hint" id="startLevelCount"></p>
     </div>
     <div class="keys">
       <span><kbd>←↑↓→</kbd> / <kbd>WASD</kbd> bewegen</span>
-      <span><kbd>Leertaste</kbd> Pause</span>
-      <span><kbd>R</kbd> Neustart</span>
+      <span>Zu zweit: <kbd>WASD</kbd> Spieler 1 · <kbd>←↑↓→</kbd> Spieler 2</span>
+      <span><kbd>Leertaste</kbd> Pause · <kbd>R</kbd> Neustart</span>
     </div>
   </div>
 
@@ -452,6 +489,43 @@ html[data-stil="maedchen"] .brand i{background:#fff6fa;color:#8f2450;-webkit-tex
     <p>Das war die Abschlussanzeige – Zeit für einen neuen Durchlauf.</p>
     <button class="cta" id="btnAgain2" type="button">Neu beginnen</button>
   </div>
+
+  <!-- Online (Trashy-Gecko-Connector) -->
+  <div class="screen" id="screenOnlineLobby">
+    <p class="brandline">VOIGT ZONE · ZU ZWEIT</p>
+    <h1>ONLINE-KOOP</h1>
+    <p class="big" id="lobbyPaare"></p>
+    <p id="lobbyText"></p>
+    <div class="btnrow">
+      <button class="cta" id="lobbyStart" type="button" hidden>Spiel starten</button>
+      <button class="cta ghost" id="lobbyVerlassen" type="button">Verlassen</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screenOnlineWeg">
+    <p class="brandline">VOIGT ZONE</p>
+    <h1>PARTIE BEENDET</h1>
+    <p id="onlineWegText">Die Partie ist im Raum nicht mehr erreichbar.</p>
+    <div class="btnrow">
+      <button class="cta" id="onlineWegSolo" type="button">Einzelspieler</button>
+      <button class="cta ghost" id="onlineWegChat" type="button">Zum Chat</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screenOnlineErgebnis">
+    <p class="brandline">VOIGT ZONE</p>
+    <h1 id="ergebnisTitel">Partie beendet</h1>
+    <p class="big" id="ergebnisText"></p>
+    <p id="ergebnisWerte"></p>
+    <p class="hint" id="ergebnisGast" hidden>Warte auf den Gastgeber …</p>
+    <div class="btnrow">
+      <button class="cta" id="ergebnisNochmal" type="button" hidden>Neue Partie</button>
+      <button class="cta ghost" id="ergebnisChat" type="button">Zum Chat</button>
+    </div>
+  </div>
+
+  <div id="onlineCountdown" aria-live="polite"><span id="onlineCountdownZahl">3</span></div>
+  <div id="onlineBanner" hidden></div>
 
   <!-- Level complete banner -->
   <div id="screenLevel">
@@ -509,7 +583,7 @@ const PALETTEN = {
     lvlA: "#184536", lvlB: "#12332a", schildRgb: "77,255,158",
     glanzA: "rgba(24,69,54,0.18)", glanzB: "rgba(10,33,27,0)",
     gegner: ["#e8b3a6", "#a9c3b6", "#7ec8e3"], grenze: ["#d9bc7c", "#b9e3c6"],
-    spieler: "#e8cd8e", saum: "#06130f", kern: "#fff8e8", saumBreite: 2.8
+    spieler: "#e8cd8e", spieler2: "#7fe7ff", saum: "#06130f", kern: "#fff8e8", saumBreite: 2.8
   },
   maedchen: {
     feld: "#2c0f1e", raster: "239,122,168",
@@ -517,7 +591,7 @@ const PALETTEN = {
     lvlA: "#4a1430", lvlB: "#2c0f1e", schildRgb: "123,224,176",
     glanzA: "rgba(239,122,168,0.16)", glanzB: "rgba(44,15,30,0)",
     gegner: ["#ffb703", "#8a4bff", "#2f9e74"], grenze: ["#8f2450", "#2f9e74"],
-    spieler: "#e01b6a", saum: "#2a0a1a", kern: "#fff8fb", saumBreite: 2.8
+    spieler: "#e01b6a", spieler2: "#8fe6ff", saum: "#2a0a1a", kern: "#fff8fb", saumBreite: 2.8
   },
   buben: {
     feld: "#07080a", raster: "224,36,47",
@@ -525,7 +599,7 @@ const PALETTEN = {
     lvlA: "#1b0f12", lvlB: "#080a0d", schildRgb: "255,138,138",
     glanzA: "rgba(224,36,47,0.12)", glanzB: "rgba(8,10,13,0)",
     gegner: ["#e6ecef", "#ff7a1a", "#9aa7b3"], grenze: ["#ff9aa2", "#c9d1d9"],
-    spieler: "#e01b24", saum: "#000000", kern: "#f4f6f8", saumBreite: 2.8
+    spieler: "#e01b24", spieler2: "#6de3ff", saum: "#000000", kern: "#f4f6f8", saumBreite: 2.8
   }
 };
 
@@ -577,19 +651,23 @@ let grid = new Uint8Array(COLS * ROWS);
 let maskDirty = true;
 let compDirty = true;
 
-let trailCells = [];
-let trailPoints = [];
-let trailStart = null;
-let drawing = false;
-let justClosed = false;
-let sparkTimer = 0;
+const TRAIL_P1 = 2, TRAIL_P2 = 3;
+const isTrail = (v) => v === TRAIL_P1 || v === TRAIL_P2;
 
 let ghosts = [];
 let particles = [];
-let tail = [];
-let tailT = 0;
 
-let player = { x: W / 2, y: H - 8, cx: 0, cy: 0, dir: { x: 0, y: 0 } };
+function neueFigur(index) {
+  return {
+    index: index, x: W / 2, y: H - 8, cx: 0, cy: 0, dir: { x: 0, y: 0 },
+    pressed: [], drawing: false, trailWert: index === 0 ? TRAIL_P1 : TRAIL_P2,
+    trailCells: [], trailPoints: [], trailStart: null, justClosed: false, sparkTimer: 0,
+    tail: [], tailT: 0
+  };
+}
+let player = neueFigur(0);
+let player2 = neueFigur(1);
+let modus = "solo";                     // solo | zwei | online
 
 let state = "boot";                     // boot|playing|paused|levelcomplete|gameover|finished
 let levels = [];
@@ -607,8 +685,6 @@ let tick = 0;                       // Spielzüge (Feldwechsel des Spielers)
 let stilVonAussen = false;          // Stil kam über start({stil}) – keine eigene Wahl
 let levelWahl = 0;                  // Startlevel für die nächste Partie
 let endeGemeldet = false;           // :ende genau einmal je Partie
-
-const pressed = [];
 
 /* Offscreen-Canvases */
 const maskCanvas = document.createElement("canvas");
@@ -667,9 +743,10 @@ function layout() {
   const touchEl = $("touch");
   if (touchEl.classList.contains("on")) {
     const isLandscape = vw > vh;
-    const tb = Math.round(
+    let tb = Math.round(
       clamp(Math.min(vw, vh) * (isLandscape ? 0.12 : 0.15), 42, 64)
     );
+    if (modus === "zwei") tb = Math.round(tb * 0.88);
     touchEl.style.setProperty("--tb", tb + "px");
 
     const safeR = "env(safe-area-inset-right, 0px)";
@@ -926,50 +1003,78 @@ function computePercent() {
 /* =====================================================================
    SPIELER
    ===================================================================== */
-function setPlayerCell() {
-  player.cx = cellX(player.x);
-  player.cy = cellY(player.y);
+function setPlayerCell(p) {
+  if (!p) p = player;
+  p.cx = cellX(p.x);
+  p.cy = cellY(p.y);
 }
 
-function placePlayerAtStart() {
-  player.x = W / 2;
-  player.y = H - 8;
-  player.dir = { x: 0, y: 0 };
-  setPlayerCell();
+function figurFuer(sp) {
+  return sp === 1 ? player2 : player;
 }
 
-function beginTrail(ox, oy) {
-  drawing = true;
-  trailStart = { x: ox, y: oy };
-  trailPoints = [{ x: ox, y: oy }];
-  trailCells = [];
-  sparkTimer = 0;
+function aktiveFiguren() {
+  return modus === "solo" ? [player] : [player, player2];
 }
 
-function markTrailCell(cx, cy) {
+function startPositionFor(p) {
+  if (modus === "solo") return { x: W / 2, y: H - 8 };
+  return p.index === 0
+    ? { x: Math.round(W * 0.33), y: H - 8 }
+    : { x: Math.round(W * 0.67), y: H - 8 };
+}
+
+function placePlayerAtStart(p) {
+  if (!p) p = player;
+  const s = startPositionFor(p);
+  p.x = s.x;
+  p.y = s.y;
+  p.dir = { x: 0, y: 0 };
+  setPlayerCell(p);
+}
+
+function placePlayersAtStart() {
+  placePlayerAtStart(player);
+  placePlayerAtStart(player2);
+}
+
+function beginTrail(p, ox, oy) {
+  p.drawing = true;
+  p.trailStart = { x: ox, y: oy };
+  p.trailPoints = [{ x: ox, y: oy }];
+  p.trailCells = [];
+  p.sparkTimer = 0;
+}
+
+function markTrailCell(p, cx, cy) {
   const i = idxOf(cx, cy);
   if (grid[i] === EMPTY) {
-    grid[i] = TRAIL;
-    trailCells.push(i);
+    grid[i] = p.trailWert;
+    p.trailCells.push(i);
   }
 }
 
-function clearTrail() {
-  for (let k = 0; k < trailCells.length; k++) {
-    const i = trailCells[k];
-    if (grid[i] === TRAIL) grid[i] = EMPTY;
+function clearPlayerTrail(p) {
+  for (let k = 0; k < p.trailCells.length; k++) {
+    const i = p.trailCells[k];
+    if (grid[i] === p.trailWert) grid[i] = EMPTY;
   }
-  trailCells.length = 0;
-  trailPoints = [];
-  trailStart = null;
-  drawing = false;
-  justClosed = false;
+  p.trailCells.length = 0;
+  p.trailPoints = [];
+  p.trailStart = null;
+  p.drawing = false;
+  p.justClosed = false;
   maskDirty = true;
 }
 
-function stepPlayer(dt) {
-  const dx = player.dir.x * PLAYER_SPEED * dt;
-  const dy = player.dir.y * PLAYER_SPEED * dt;
+function clearTrail() {
+  clearPlayerTrail(player);
+  clearPlayerTrail(player2);
+}
+
+function stepPlayer(p, dt) {
+  const dx = p.dir.x * PLAYER_SPEED * dt;
+  const dy = p.dir.y * PLAYER_SPEED * dt;
   if (dx === 0 && dy === 0) return;
 
   const dist = Math.abs(dx) + Math.abs(dy);
@@ -977,57 +1082,71 @@ function stepPlayer(dt) {
   const ix = dx / n, iy = dy / n;
 
   for (let s = 0; s < n; s++) {
-    const ox = player.x, oy = player.y;
-    player.x = clamp(player.x + ix, PLAYER_R, W - PLAYER_R);
-    player.y = clamp(player.y + iy, PLAYER_R, H - PLAYER_R);
-    if (player.x === ox && player.y === oy) break;
-    afterMove(ox, oy);
-    if (justClosed) { justClosed = false; break; }
+    const ox = p.x, oy = p.y;
+    p.x = clamp(p.x + ix, PLAYER_R, W - PLAYER_R);
+    p.y = clamp(p.y + iy, PLAYER_R, H - PLAYER_R);
+    if (p.x === ox && p.y === oy) break;
+    afterMove(p, ox, oy);
+    if (p.justClosed) { p.justClosed = false; break; }
   }
 }
 
-function afterMove(ox, oy) {
-  const cx = cellX(player.x);
-  const cy = cellY(player.y);
-  if (cx === player.cx && cy === player.cy) return;
+function afterMove(p, ox, oy) {
+  const cx = cellX(p.x);
+  const cy = cellY(p.y);
+  if (cx === p.cx && cy === p.cy) return;
 
   const i = idxOf(cx, cy);
   const st = grid[i];
   tick++;
 
-  if (drawing) {
+  if (p.drawing) {
     if (st === FILLED) {
-      trailPoints.push({ x: player.x, y: player.y });
-      player.cx = cx; player.cy = cy;
-      closeLoop();
+      p.trailPoints.push({ x: p.x, y: p.y });
+      p.cx = cx; p.cy = cy;
+      closeLoop(p);
       return;
     }
-    trailPoints.push({ x: player.x, y: player.y });
-    if (st === EMPTY) markTrailCell(cx, cy);
+    p.trailPoints.push({ x: p.x, y: p.y });
+    if (st === EMPTY) markTrailCell(p, cx, cy);
   } else if (st === EMPTY) {
-    beginTrail(ox, oy);
-    markTrailCell(cx, cy);
-    trailPoints.push({ x: player.x, y: player.y });
+    beginTrail(p, ox, oy);
+    markTrailCell(p, cx, cy);
+    p.trailPoints.push({ x: p.x, y: p.y });
+  } else if (isTrail(st)) {
+    /* Auf die gemeinsame Linie des Partners treten: von dort weiterzeichnen. */
+    beginTrail(p, ox, oy);
+    p.trailPoints.push({ x: p.x, y: p.y });
   }
 
-  player.cx = cx;
-  player.cy = cy;
+  p.cx = cx;
+  p.cy = cy;
 }
 
 /* =====================================================================
    FLÄCHENSCHLUSS + FLUTBEREICHNUNG
    ===================================================================== */
-function closeLoop() {
-  drawing = false;
-  justClosed = true;
+function closeLoop(closer) {
+  if (!closer) closer = player;
+  const figuren = aktiveFiguren();
+  const pts = closer.trailPoints ? closer.trailPoints.slice() : [];
 
-  const cells = trailCells;
-  trailCells = [];
-  const pts = trailPoints;
-  trailPoints = [];
-  trailStart = null;
-
-  for (let k = 0; k < cells.length; k++) grid[cells[k]] = FILLED;
+  /* Beide offenen Linien gehören zum gemeinsamen Zug und werden zur Grenze.
+     Der Partner verliert dabei nicht seinen Platz, nur seine offene Linie. */
+  for (let f = 0; f < figuren.length; f++) {
+    const q = figuren[f];
+    q.drawing = false;
+    q.trailCells = [];
+    q.trailPoints = [];
+    q.trailStart = null;
+    q.justClosed = (q === closer);
+  }
+  for (let i = 0; i < grid.length; i++) {
+    if (isTrail(grid[i])) grid[i] = FILLED;
+  }
+  maskDirty = true;
+  compDirty = true;
+  edgeDirty = true;
 
   const keep = new Uint8Array(COLS * ROWS);
   const stack = [];
@@ -1408,6 +1527,7 @@ function addFrontierGhost(dir, loopIndex, t) {
     x: p.x, y: p.y,
     tx: p.x, ty: p.y,
     retarget: 0,
+    art: dir < 0 ? 1 : 0,
     color: dir < 0 ? P.grenze[1] : P.grenze[0],
     phase: Math.random() * Math.PI * 2,
     lastX: p.x, lastY: p.y,
@@ -1441,12 +1561,17 @@ function spawnGhosts() {
 
   const normalCount = (levelIdx + 1 >= FIFTH_GHOST_FROM_LEVEL) ? 3 : 2;
 
+  const startFig = aktiveFiguren();
   for (let k = 0; k < normalCount; k++) {
     let x = W / 2, y = H / 2, ok = false;
     for (let i = 0; i < 600; i++) {
       const tx = margin + Math.random() * (W - 2 * margin);
       const ty = margin + Math.random() * (H - 2 * margin);
-      if (Math.hypot(tx - player.x, ty - player.y) < 300) continue;
+      let zuNah = false;
+      for (let f = 0; f < startFig.length; f++) {
+        if (Math.hypot(tx - startFig[f].x, ty - startFig[f].y) < 300) { zuNah = true; break; }
+      }
+      if (zuNah) continue;
       if (!canOccupy(tx, ty)) continue;
       x = tx; y = ty; ok = true;
       break;
@@ -1457,6 +1582,7 @@ function spawnGhosts() {
       x: x, y: y,
       tx: x, ty: y,
       retarget: 0,
+      art: k,
       color: colors[k],
       phase: Math.random() * Math.PI * 2,
       lastX: x, lastY: y,
@@ -1526,7 +1652,8 @@ function stepGhosts(dt) {
 /* =====================================================================
    KOLLISIONEN
    ===================================================================== */
-function trailContact(g) {
+function trailContact(g, p) {
+  if (!p || !p.drawing) return false;
   const gx = cellX(g.x), gy = cellY(g.y);
   for (let dy = -3; dy <= 3; dy++) {
     const cy = gy + dy;
@@ -1534,7 +1661,7 @@ function trailContact(g) {
     for (let dx = -3; dx <= 3; dx++) {
       const cx = gx + dx;
       if (cx < 0 || cx >= COLS) continue;
-      if (grid[idxOf(cx, cy)] !== TRAIL) continue;
+      if (grid[idxOf(cx, cy)] !== p.trailWert) continue;
       const rx = cx * CELL, ry = cy * CELL;
       const nx = clamp(g.x, rx, rx + CELL);
       const ny = clamp(g.y, ry, ry + CELL);
@@ -1546,40 +1673,49 @@ function trailContact(g) {
 
 function checkHits() {
   if (shield > 0) return;
-  if (!drawing) return;
-
-  for (let k = 0; k < ghosts.length; k++) {
-    const g = ghosts[k];
-    if (trailContact(g)) { onHit(g); return; }
-    if (Math.hypot(g.x - player.x, g.y - player.y) < PLAYER_R + GHOST_R) {
-      onHit(g); return;
+  const figuren = aktiveFiguren();
+  for (let f = 0; f < figuren.length; f++) {
+    const p = figuren[f];
+    if (!p.drawing) continue;
+    for (let k = 0; k < ghosts.length; k++) {
+      const g = ghosts[k];
+      if (trailContact(g, p)) { onHit(g, p); return; }
+      if (Math.hypot(g.x - p.x, g.y - p.y) < PLAYER_R + GHOST_R) {
+        onHit(g, p); return;
+      }
     }
   }
 }
 
-function onHit(g) {
+function onHit(g, p) {
+  if (!p) p = player;
   lives--;
   updateHUD();
 
-  spawnSparks(player.x, player.y, P.gegner[0], 28, 260);
+  spawnSparks(p.x, p.y, P.gegner[0], 28, 260);
   if (g) spawnSparks(g.x, g.y, g.color, 14, 180);
 
-  const sx = trailStart ? trailStart.x : W / 2;
-  const sy = trailStart ? trailStart.y : H - 8;
+  const start = startPositionFor(p);
+  const sx = p.trailStart ? p.trailStart.x : start.x;
+  const sy = p.trailStart ? p.trailStart.y : start.y;
 
-  clearTrail();
+  clearPlayerTrail(p);
 
-  player.x = clamp(sx, PLAYER_R, W - PLAYER_R);
-  player.y = clamp(sy, PLAYER_R, H - PLAYER_R);
-  player.dir = { x: 0, y: 0 };
-  setPlayerCell();
-  clearInput();
+  p.x = clamp(sx, PLAYER_R, W - PLAYER_R);
+  p.y = clamp(sy, PLAYER_R, H - PLAYER_R);
+  p.dir = { x: 0, y: 0 };
+  setPlayerCell(p);
+  clearInput(p.index);
 
   shield = 1.6;
 
   if (lives <= 0) {
     state = "gameover";
-    if (!endeGemeldet) {
+    if (modus === "online") {
+      online.verlustText = "Keine Leben mehr – beide Spieler sind ausgeschieden.";
+      online.letzterSync = 0;
+      onlineSyncSenden(true);
+    } else if (!endeGemeldet) {
       endeGemeldet = true;
       ereignis("ende", {
         grund: "verloren", punkte: Math.round(percent),
@@ -1587,11 +1723,13 @@ function onHit(g) {
       });
     }
     hideLevelBanner();
-    $("overLevel").textContent = String(levelIdx + 1);
-    $("overPercent").textContent = Math.round(percent) + " %";
-    window.setTimeout(() => {
-      if (state === "gameover") screenOver.classList.add("open");
-    }, 650);
+    if (modus !== "online") {
+      $("overLevel").textContent = String(levelIdx + 1);
+      $("overPercent").textContent = Math.round(percent) + " %";
+      window.setTimeout(() => {
+        if (state === "gameover") screenOver.classList.add("open");
+      }, 650);
+    }
   }
 }
 
@@ -1610,11 +1748,10 @@ function loadLevel(index) {
   resetGrid();
   clearTrail();
   particles = [];
-  tail = [];
-  tailT = 0;
+  elFill.classList.remove("done");
   lives = lives > 0 ? lives : START_LIVES;
 
-  placePlayerAtStart();
+  placePlayersAtStart();
   spawnGhosts();
 
   percent = 0;
@@ -1635,8 +1772,38 @@ function loadLevel(index) {
 }
 
 function startNewGame() {
+  if (modus === "online") return;
   levelWahl = 0;
   startePartie(0);
+}
+
+function modusSetzen(neu) {
+  modus = neu === "zwei" || neu === "online" ? neu : "solo";
+  document.body.classList.toggle("modus-zwei", modus === "zwei");
+  document.body.classList.toggle("online", modus === "online");
+  padsAktualisieren();
+}
+
+function padsAktualisieren() {
+  const touchEl = $("touch");
+  if (!touchEl) return;
+  const isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+  const p1 = $("touchP1"), p2 = $("touchP2");
+  if (modus === "online" && online.aktiv) {
+    const eigene = online.rolle === "guest" ? 2 : 1;
+    if (p1) p1.hidden = eigene !== 1;
+    if (p2) p2.hidden = eigene !== 2;
+  } else if (modus === "zwei") {
+    if (p1) p1.hidden = false;
+    if (p2) p2.hidden = false;
+  } else {
+    if (p1) p1.hidden = false;
+    if (p2) p2.hidden = true;
+  }
+  touchEl.classList.toggle("on", isTouch);
+  document.body.classList.toggle("modus-zwei", modus === "zwei");
+  document.body.classList.toggle("online", modus === "online");
+  layout();
 }
 
 function beginLevelComplete() {
@@ -1647,8 +1814,17 @@ function beginLevelComplete() {
   percent = 100;
   updateHUD();
   elFill.classList.add("done");
-  elBannerSub.textContent = "Bild vollständig enthüllt";
-  elCountdown.textContent = String(LEVEL_COMPLETE_SECONDS);
+  if (modus === "online") {
+    elBannerSub.textContent = "Bild vollständig enthüllt";
+    elCountdown.textContent = "3";
+    if (online.rolle === "host") {
+      online.letzterSync = 0;
+      onlineSyncSenden(true);
+    }
+  } else {
+    elBannerSub.textContent = "Bild vollständig enthüllt";
+    elCountdown.textContent = String(LEVEL_COMPLETE_SECONDS);
+  }
   screenLevel.classList.add("open");
   ereignis("level", {
     level: levelIdx + 1, levelAnzahl: levels.length, tick: tick
@@ -1664,6 +1840,7 @@ function hideLevelBanner() {
 }
 
 function advanceAfterLevel() {
+  if (modus === "online") return;
   lastCompleteDuration = levelCompleteTimer;
   hideLevelBanner();
   elFill.classList.remove("done");
@@ -1687,86 +1864,118 @@ function advanceAfterLevel() {
 /* =====================================================================
    EINGABE
    ===================================================================== */
-const KEYMAP = {
-  ArrowUp: [0, -1], KeyW: [0, -1],
-  ArrowDown: [0, 1], KeyS: [0, 1],
-  ArrowLeft: [-1, 0], KeyA: [-1, 0],
-  ArrowRight: [1, 0], KeyD: [1, 0]
-};
+const KEYMAP_ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const KEYMAP_WASD = { KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] };
+const KEYMAP = Object.assign({}, KEYMAP_ARROWS, KEYMAP_WASD);
 
-function applyDir() {
-  const last = pressed[pressed.length - 1];
-  player.dir = last ? { x: last.dx, y: last.dy } : { x: 0, y: 0 };
+function tasteFigur(code) {
+  if (modus === "online") return online.rolle === "guest" ? player2 : player;
+  if (modus === "zwei") return KEYMAP_ARROWS[code] ? player2 : player;
+  return player;
 }
 
-function clearInput() {
-  pressed.length = 0;
-  player.dir = { x: 0, y: 0 };
-  document.querySelectorAll(".dp.press").forEach((b) => b.classList.remove("press"));
+function tasteRichtung(code) {
+  if (modus === "online") return KEYMAP_WASD[code] || KEYMAP_ARROWS[code];
+  return KEYMAP_ARROWS[code] || KEYMAP_WASD[code];
 }
 
-function pressDirection(code, dx, dy) {
-  if (pressed.some((k) => k.code === code)) return;
-  pressed.push({ code: code, dx: dx, dy: dy });
-  applyDir();
+function applyDir(p) {
+  const last = p.pressed[p.pressed.length - 1];
+  p.dir = last ? { x: last.dx, y: last.dy } : { x: 0, y: 0 };
 }
 
-function releaseDirection(code) {
-  const i = pressed.findIndex((k) => k.code === code);
-  if (i >= 0) pressed.splice(i, 1);
-  applyDir();
+function clearInputFor(p) {
+  p.pressed.length = 0;
+  p.dir = { x: 0, y: 0 };
+  const wrap = document.getElementById(p.index === 0 ? "touchP1" : "touchP2");
+  if (wrap) wrap.querySelectorAll(".dp.press").forEach((b) => b.classList.remove("press"));
+}
+
+function clearInput(sp) {
+  if (sp === undefined || sp === null) {
+    clearInputFor(player);
+    clearInputFor(player2);
+  } else {
+    clearInputFor(figurFuer(sp));
+  }
+}
+
+function pressDirection(p, code, dx, dy) {
+  if (!p) return;
+  if (p.pressed.some((k) => k.code === code)) return;
+  p.pressed.push({ code: code, dx: dx, dy: dy });
+  applyDir(p);
+  if (modus === "online" && p === player2) onlineEingabeSenden(true);
+}
+
+function releaseDirection(p, code) {
+  if (!p) return;
+  const i = p.pressed.findIndex((k) => k.code === code);
+  if (i >= 0) p.pressed.splice(i, 1);
+  applyDir(p);
+  if (modus === "online" && p === player2) onlineEingabeSenden(true);
 }
 
 function onKeyDown(e) {
   if (e.code === "Space") {
     e.preventDefault();
     if (e.repeat) return;
-    if (state === "playing" || state === "paused") togglePause();
-    else if (state === "boot") { /* noch nicht bereit */ }
+    if (modus !== "online" && (state === "playing" || state === "paused")) togglePause();
     return;
   }
   if (e.code === "Enter") {
-    if (state === "boot" && $("btnStart") && $("startReady").style.display !== "none") {
+    if (modus !== "online" && state === "boot" && $("btnStart") && $("startReady").style.display !== "none") {
       e.preventDefault();
       startNewGame();
     }
     return;
   }
   if (e.code === "KeyR") {
-    if (state !== "boot") { e.preventDefault(); startNewGame(); }
+    if (modus !== "online" && state !== "boot") { e.preventDefault(); startNewGame(); }
     return;
   }
   if (e.code === "Escape") {
-    if (state === "playing" || state === "paused") { e.preventDefault(); togglePause(); }
+    if (modus !== "online" && (state === "playing" || state === "paused")) { e.preventDefault(); togglePause(); }
     return;
   }
 
-  const m = KEYMAP[e.code];
+  const m = tasteRichtung(e.code);
   if (!m) return;
   e.preventDefault();
   if (e.repeat) return;
   if (state !== "playing") return;
-  pressDirection(e.code, m[0], m[1]);
+  pressDirection(tasteFigur(e.code), e.code, m[0], m[1]);
 }
 
 function onKeyUp(e) {
-  const m = KEYMAP[e.code];
+  const m = tasteRichtung(e.code);
   if (!m) return;
   e.preventDefault();
-  releaseDirection(e.code);
+  releaseDirection(player, e.code);
+  releaseDirection(player2, e.code);
 }
 
-function bindTouchButton(el, code, dx, dy) {
+function bindTouchButton(el, spielerIdx, code, dx, dy) {
+  const p = figurFuer(spielerIdx);
+  const erlaubt = () => {
+    if (state !== "playing") return false;
+    if (modus === "online") {
+      const eigene = online.rolle === "guest" ? 1 : 0;
+      return spielerIdx === eigene;
+    }
+    if (modus === "solo" && spielerIdx !== 0) return false;
+    return true;
+  };
   const down = (ev) => {
     ev.preventDefault();
-    if (state !== "playing") return;
+    if (!erlaubt()) return;
     el.classList.add("press");
-    pressDirection(code, dx, dy);
+    pressDirection(p, code, dx, dy);
   };
   const up = (ev) => {
     if (ev) ev.preventDefault();
     el.classList.remove("press");
-    releaseDirection(code);
+    releaseDirection(p, code);
   };
   el.addEventListener("pointerdown", down);
   el.addEventListener("pointerup", up);
@@ -1934,27 +2143,41 @@ function drawFieldBorder(t) {
   ctx.restore();
 }
 
-function drawTrail() {
-  if (!trailPoints || trailPoints.length < 2) return;
+let trailBild = null, trailBildDirty = true, trailBildKey = "";
+
+function hexRgb(hex) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return r + "," + g + "," + b;
+}
+
+function trailFarbe(p) {
+  return p.index === 0 ? P.linie : (P.spieler2 || P.linie);
+}
+
+function drawTrailFor(p) {
+  if (!p.trailPoints || p.trailPoints.length < 2) return;
+  const rgb = p.index === 0 ? P.linieRgb : hexRgb(P.spieler2 || P.linie);
 
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
 
   const path = new Path2D();
-  path.moveTo(trailPoints[0].x, trailPoints[0].y);
-  for (let i = 1; i < trailPoints.length; i++) {
-    path.lineTo(trailPoints[i].x, trailPoints[i].y);
+  path.moveTo(p.trailPoints[0].x, p.trailPoints[0].y);
+  for (let i = 1; i < p.trailPoints.length; i++) {
+    path.lineTo(p.trailPoints[i].x, p.trailPoints[i].y);
   }
 
-  ctx.strokeStyle = "rgba(" + P.linieRgb + ",0.10)";
+  ctx.strokeStyle = "rgba(" + rgb + ",0.10)";
   ctx.lineWidth = 16;
   ctx.stroke(path);
-  ctx.strokeStyle = "rgba(" + P.linieRgb + ",0.16)";
+  ctx.strokeStyle = "rgba(" + rgb + ",0.16)";
   ctx.lineWidth = 10;
   ctx.stroke(path);
 
-  ctx.strokeStyle = P.linie;
+  ctx.strokeStyle = trailFarbe(p);
   ctx.lineWidth = 4;
   ctx.stroke(path);
 
@@ -1963,6 +2186,46 @@ function drawTrail() {
   ctx.stroke(path);
 
   ctx.restore();
+}
+
+function drawTrailAusGitter() {
+  const key = online.letzteRaster || "";
+  if (!trailBild || trailBildDirty || key !== trailBildKey) {
+    if (!trailBild) {
+      trailBild = document.createElement("canvas");
+      trailBild.width = W; trailBild.height = H;
+    }
+    const g = trailBild.getContext("2d");
+    g.clearRect(0, 0, W, H);
+    for (let cy = 0; cy < ROWS; cy++) {
+      const row = cy * COLS;
+      for (let cx = 0; cx < COLS; cx++) {
+        const v = grid[row + cx];
+        if (!isTrail(v)) continue;
+        g.fillStyle = v === TRAIL_P1 ? P.linie : (P.spieler2 || P.linie);
+        g.fillRect(cx * CELL, cy * CELL, CELL, CELL);
+      }
+    }
+    trailBildDirty = false;
+    trailBildKey = key;
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 0.35;
+  ctx.drawImage(trailBild, 0, 0, W, H);
+  ctx.restore();
+  ctx.save();
+  ctx.drawImage(trailBild, 0, 0, W, H);
+  ctx.restore();
+}
+
+function drawTrail() {
+  if (modus === "online" && online.rolle === "guest") {
+    drawTrailAusGitter();
+    return;
+  }
+  const figuren = aktiveFiguren();
+  for (let i = 0; i < figuren.length; i++) drawTrailFor(figuren[i]);
 }
 
 function drawGhosts(t) {
@@ -2008,58 +2271,70 @@ function drawGhosts(t) {
   }
 }
 
-function drawPlayer(t) {
+function drawPlayer(t, p, indexOverride) {
   const blink = (shield > 0) && (Math.floor(t * 16) % 2 === 0);
   if (blink) return;
 
-  const farbe = P.spieler || P.linie;
+  const idx = indexOverride === undefined ? p.index : indexOverride;
+  const x = p.x, y = p.y;
+  const farbe = idx === 0 ? (P.spieler || P.linie) : (P.spieler2 || P.linie);
+  const tailArr = p.tail || [];
 
   ctx.save();
 
-  if (tail.length > 1) {
+  if (tailArr.length > 1) {
     ctx.globalCompositeOperation = "lighter";
-    for (let i = 0; i < tail.length; i++) {
-      const p = tail[i];
-      const a = Math.max(0, p.life / 0.28);
-      blitGlow(p.x, p.y, 9 + 10 * a, farbe, 0.20 * a);
+    for (let i = 0; i < tailArr.length; i++) {
+      const q = tailArr[i];
+      const a = Math.max(0, q.life / 0.28);
+      blitGlow(q.x, q.y, 9 + 10 * a, farbe, 0.20 * a);
       ctx.globalAlpha = 0.5 * a;
       ctx.fillStyle = farbe;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 1.4 + 2.6 * a, 0, Math.PI * 2);
+      ctx.arc(q.x, q.y, 1.4 + 2.6 * a, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
 
   ctx.globalCompositeOperation = "lighter";
-  blitGlow(player.x, player.y, 40, farbe, 0.7);
+  blitGlow(x, y, 40, farbe, 0.7);
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
 
   /* Dunkler Saum + deckender Körper + heller Kern: erkennbar auf jedem Bild. */
   ctx.beginPath();
-  ctx.arc(player.x, player.y, PLAYER_R + P.saumBreite, 0, Math.PI * 2);
+  ctx.arc(x, y, PLAYER_R + P.saumBreite, 0, Math.PI * 2);
   ctx.fillStyle = P.saum;
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(player.x, player.y, PLAYER_R, 0, Math.PI * 2);
+  ctx.arc(x, y, PLAYER_R, 0, Math.PI * 2);
   ctx.fillStyle = farbe;
   ctx.fill();
   ctx.strokeStyle = hexA(P.kernRgb, 0.85);
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.arc(player.x, player.y, PLAYER_R - 0.7, 0, Math.PI * 2);
+  ctx.arc(x, y, PLAYER_R - 0.7, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fillStyle = P.kern;
   ctx.beginPath();
-  ctx.arc(player.x, player.y, PLAYER_R * 0.34, 0, Math.PI * 2);
+  ctx.arc(x, y, PLAYER_R * 0.34, 0, Math.PI * 2);
   ctx.fill();
+
+  /* Nummer auf der Figur: Spieler 1 und 2 bleiben auch dicht beieinander klar. */
+  if (idx === 1 || modus !== "solo") {
+    ctx.fillStyle = P.saum;
+    ctx.font = "800 11px Segoe UI, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(idx + 1), x, y + 0.5);
+  }
 
   if (shield > 0) {
     ctx.strokeStyle = "rgba(" + P.schildRgb + "," + (0.35 + 0.35 * Math.sin(t * 14)) + ")";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(player.x, player.y, PLAYER_R + 7, 0, Math.PI * 2);
+    ctx.arc(x, y, PLAYER_R + 7, 0, Math.PI * 2);
     ctx.stroke();
   }
 
@@ -2101,7 +2376,17 @@ function render() {
   drawBorderBand(t);
   drawTrail();
   drawGhosts(t);
-  if (state !== "finished") drawPlayer(t);
+  if (state !== "finished") {
+    if (modus === "online" && online.rolle === "guest") {
+      for (let i = 0; i < onlineFiguren.length; i++) {
+        const f = onlineFiguren[i];
+        drawPlayer(t, { x: f.x, y: f.y, tail: [] }, i);
+      }
+    } else {
+      const figuren = aktiveFiguren();
+      for (let i = 0; i < figuren.length; i++) drawPlayer(t, figuren[i]);
+    }
+  }
   drawParticles();
   drawFieldBorder(t);
 }
@@ -2137,6 +2422,7 @@ function updateHUD() {
    PAUSE / NEUSTART
    ===================================================================== */
 function togglePause() {
+  if (modus === "online") return;
   if (state === "playing") {
     state = "paused";
     screenPause.classList.add("open");
@@ -2164,31 +2450,56 @@ function frame(ts) {
   if (dt > 0.25) dt = 0.25;
   if (dt < 0) dt = 0;
 
-  if (state === "playing") {
+  const onlineAktiv = modus === "online" && online.aktiv;
+  const onlineHost = onlineAktiv && online.rolle === "host";
+  const onlineGast = onlineAktiv && online.rolle === "guest";
+
+  if (onlineGast) {
+    /* Der Gast zeigt den Stand des Gastgebers; keine eigene Simulation. */
     levelTime += dt;
-    acc += dt;
-    let guard = 0;
-    while (acc >= STEP && guard < 12) {
-      simulate(STEP);
-      acc -= STEP;
-      guard++;
-      if (state !== "playing") break;
+    if (state === "levelcomplete") {
+      const rest = online.levelFertigBis > 0 ? online.levelFertigBis - onlineJetzt() : 0;
+      elCountdown.textContent = String(Math.max(0, Math.ceil(rest / 1000)));
     }
-    if (guard >= 12) acc = 0;
+  } else if (state === "playing") {
+    const darfSimulieren = !onlineAktiv ||
+      (onlineHost && online.phase === "spiel" && online.startAt <= onlineJetzt());
+    if (darfSimulieren) {
+      levelTime += dt;
+      if (onlineHost) {
+        player2.dir = { x: online.gastDir.x, y: online.gastDir.y };
+      }
+      acc += dt;
+      let guard = 0;
+      while (acc >= STEP && guard < 12) {
+        simulate(STEP);
+        acc -= STEP;
+        guard++;
+        if (state !== "playing") break;
+      }
+      if (guard >= 12) acc = 0;
+    }
   } else {
     acc = 0;
     if (state === "levelcomplete") {
       levelTime += dt;
       levelCompleteTimer += dt;
-      const left = Math.max(0, Math.ceil(LEVEL_COMPLETE_SECONDS - levelCompleteTimer));
-      elCountdown.textContent = String(left);
-      if (levelCompleteTimer >= LEVEL_COMPLETE_SECONDS) {
-        advanceAfterLevel();
+      if (onlineHost) {
+        const rest = online.levelFertigBis > 0 ? online.levelFertigBis - onlineJetzt() : 0;
+        elCountdown.textContent = String(Math.max(0, Math.ceil(rest / 1000)));
+      } else {
+        const left = Math.max(0, Math.ceil(LEVEL_COMPLETE_SECONDS - levelCompleteTimer));
+        elCountdown.textContent = String(left);
+        if (levelCompleteTimer >= LEVEL_COMPLETE_SECONDS) {
+          advanceAfterLevel();
+        }
       }
     } else if (state === "gameover" || state === "finished") {
       levelTime += dt;
     }
   }
+
+  if (onlineAktiv && online.phase === "spiel") onlineTakt(dt);
 
   updateParticles(dt);
   if (DEBUG) {
@@ -2205,25 +2516,33 @@ function simulate(dt) {
   if (shield > 0) shield = Math.max(0, shield - dt);
 
   stepGhosts(dt);
-  stepPlayer(dt);
+  const figuren = aktiveFiguren();
+  for (let i = 0; i < figuren.length; i++) {
+    stepPlayer(figuren[i], dt);
+    if (state !== "playing") break;
+  }
+  if (state !== "playing") return;
   checkHits();
+  if (state !== "playing") return;
 
-  tailT -= dt;
-  const moving = player.dir.x !== 0 || player.dir.y !== 0;
-  if (tailT <= 0 && moving) {
-    tailT = 0.03;
-    tail.push({ x: player.x, y: player.y, life: 0.28 });
-  }
-  for (let i = tail.length - 1; i >= 0; i--) {
-    tail[i].life -= dt;
-    if (tail[i].life <= 0) tail.splice(i, 1);
-  }
-
-  if (drawing) {
-    sparkTimer -= dt;
-    if (sparkTimer <= 0) {
-      sparkTimer = 0.05;
-      spawnSparks(player.x, player.y, P.linie, 1, 40);
+  for (let i = 0; i < figuren.length; i++) {
+    const p = figuren[i];
+    p.tailT -= dt;
+    const moving = p.dir.x !== 0 || p.dir.y !== 0;
+    if (p.tailT <= 0 && moving) {
+      p.tailT = 0.03;
+      p.tail.push({ x: p.x, y: p.y, life: 0.28 });
+    }
+    for (let k = p.tail.length - 1; k >= 0; k--) {
+      p.tail[k].life -= dt;
+      if (p.tail[k].life <= 0) p.tail.splice(k, 1);
+    }
+    if (p.drawing) {
+      p.sparkTimer -= dt;
+      if (p.sparkTimer <= 0) {
+        p.sparkTimer = 0.05;
+        spawnSparks(p.x, p.y, trailFarbe(p), 1, 40);
+      }
     }
   }
 }
@@ -2250,7 +2569,28 @@ if (DEBUG) {
     get percent() { return percent; },
     get percentLive() { return computePercent(); },
     get lives() { return lives; },
-    get drawing() { return drawing; },
+    get drawing() { return player.drawing; },
+    get drawing2() { return player2.drawing; },
+    get modusWert() { return modus; },
+    get farben() { return { p1: P.spieler, p2: P.spieler2 || P.spieler, linie: P.linie, linie2: P.spieler2 || P.linie }; },
+    get figurenListe() { return aktiveFiguren().map((q) => ({ index: q.index, x: q.x, y: q.y, zeichnet: q.drawing, spur: q.trailCells.length })); },
+    get onlineWert() {
+      return {
+        aktiv: online.aktiv, rolle: online.rolle, status: online.status, phase: online.phase,
+        level: online.level, punkte: online.punkte, leben: online.leben,
+        startAt: online.startAt, levelFertigBis: online.levelFertigBis,
+        startVersucht: online.startVersucht, serverJetzt: onlineJetzt(),
+        gastDir: { x: online.gastDir.x, y: online.gastDir.y }
+      };
+    },
+    get onlineFigurenListe() {
+      return onlineFiguren.map((f) => ({ x: f.x, y: f.y, zeichnet: !!f.drawing }));
+    },
+    get rasterSumme() {
+      let s = 0;
+      for (let i = 0; i < grid.length; i++) s += grid[i];
+      return s;
+    },
     get levelIdx() { return levelIdx; },
     get levelCount() { return levels.length; },
     get levelCompleteTimer() { return levelCompleteTimer; },
@@ -2263,11 +2603,13 @@ if (DEBUG) {
       return true;
     },
     clearShield() { shield = 0; },
-    setPlayerPos(x, y) {
-      player.x = x; player.y = y;
-      player.dir = { x: 0, y: 0 };
-      setPlayerCell();
+    setPlayerPos(x, y, sp) {
+      const pl = figurFuer(sp === 1 ? 1 : 0);
+      pl.x = x; pl.y = y;
+      pl.dir = { x: 0, y: 0 };
+      setPlayerCell(pl);
     },
+    setZwei(v) { modusSetzen(v ? "zwei" : "solo"); },
     walkTo(pts) {
       let closed = false;
       for (let k = 0; k < pts.length && !closed; k++) {
@@ -2283,12 +2625,12 @@ if (DEBUG) {
             if (axisX) player.x = clamp(player.x + s, PLAYER_R, W - PLAYER_R);
             else player.y = clamp(player.y + s, PLAYER_R, H - PLAYER_R);
             if (player.x === ox && player.y === oy) break;
-            afterMove(ox, oy);
-            if (justClosed) { justClosed = false; closed = true; break; }
+            afterMove(player, ox, oy);
+            if (player.justClosed) { player.justClosed = false; closed = true; break; }
           }
         }
       }
-      return { closed, percent: computePercent(), trail: trailCells.length };
+      return { closed, percent: computePercent(), trail: player.trailCells.length };
     },
     get speeds() { return { player: PLAYER_SPEED, ghost: GHOST_SPEED, ratio: GHOST_SPEED / PLAYER_SPEED }; },
     get layoutInfo() {
@@ -2302,8 +2644,11 @@ if (DEBUG) {
       };
     },
     get player() { return { x: player.x, y: player.y, cx: player.cx, cy: player.cy }; },
-    get trailCellCount() { return trailCells.length; },
-    get trailPoints() { return trailPoints.map((p) => ({ x: p.x, y: p.y })); },
+    get trailCellCount() { return player.trailCells.length; },
+    get trailPoints() { return player.trailPoints.map((p) => ({ x: p.x, y: p.y })); },
+    get player2() { return { x: player2.x, y: player2.y, cx: player2.cx, cy: player2.cy }; },
+    get trail2CellCount() { return player2.trailCells.length; },
+    get trail2Points() { return player2.trailPoints.map((p) => ({ x: p.x, y: p.y })); },
     get ghostList() {
       return ghosts.map((g) => ({
         x: g.x, y: g.y, tx: g.tx, ty: g.ty, color: g.color,
@@ -2443,41 +2788,57 @@ function boot() {
   document.addEventListener("keydown", onKeyDown, { passive: false });
   document.addEventListener("keyup", onKeyUp, { passive: false });
 
-  // Touch-Steuerung
-  const isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
-  if (isTouch) $("touch").classList.add("on");
-  bindTouchButton($("dpUp"), "T-UP", 0, -1);
-  bindTouchButton($("dpDown"), "T-DOWN", 0, 1);
-  bindTouchButton($("dpLeft"), "T-LEFT", -1, 0);
-  bindTouchButton($("dpRight"), "T-RIGHT", 1, 0);
+  // Touch-Steuerung: zwei getrennte Pads (P1 und P2)
+  bindTouchButton($("dpUp"), 0, "T1-UP", 0, -1);
+  bindTouchButton($("dpDown"), 0, "T1-DOWN", 0, 1);
+  bindTouchButton($("dpLeft"), 0, "T1-LEFT", -1, 0);
+  bindTouchButton($("dpRight"), 0, "T1-RIGHT", 1, 0);
+  bindTouchButton($("dpUp2"), 1, "T2-UP", 0, -1);
+  bindTouchButton($("dpDown2"), 1, "T2-DOWN", 0, 1);
+  bindTouchButton($("dpLeft2"), 1, "T2-LEFT", -1, 0);
+  bindTouchButton($("dpRight2"), 1, "T2-RIGHT", 1, 0);
+  padsAktualisieren();
 
   // Buttons
-  $("btnStart").addEventListener("click", startNewGame);
+  $("btnStart").addEventListener("click", () => {
+    if (modus === "online") return;
+    modusSetzen("solo");
+    startNewGame();
+  });
+  if ($("btnStartZwei")) $("btnStartZwei").addEventListener("click", () => {
+    if (modus === "online") return;
+    modusSetzen("zwei");
+    startNewGame();
+  });
   $("btnPause").addEventListener("click", togglePause);
   $("btnRestart").addEventListener("click", () => {
+    if (modus === "online") return;
     screenPause.classList.remove("open");
     startNewGame();
   });
   $("btnResume").addEventListener("click", togglePause);
   $("btnRestart2").addEventListener("click", () => {
+    if (modus === "online") return;
     screenPause.classList.remove("open");
     startNewGame();
   });
   $("btnAgain").addEventListener("click", () => {
+    if (modus === "online") return;
     screenOver.classList.remove("open");
     startNewGame();
   });
   $("btnAgain2").addEventListener("click", () => {
+    if (modus === "online") return;
     screenFinal.classList.remove("open");
     startNewGame();
   });
 
   // Auto-Pause
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && state === "playing") togglePause();
+    if (modus !== "online" && document.hidden && state === "playing") togglePause();
   });
   window.addEventListener("blur", () => {
-    if (state === "playing") togglePause();
+    if (modus !== "online" && state === "playing") togglePause();
   });
 
   // Eigene Stilwahl dieses Browsers (Connector überschreibt sie über start({stil})).
@@ -2485,7 +2846,7 @@ function boot() {
 
   // Standardzustand
   resetGrid();
-  placePlayerAtStart();
+  placePlayersAtStart();
   spawnGhosts();
   percent = 0;
   updateHUD();
@@ -2526,6 +2887,7 @@ function setzePalette() {
   for (const k in glowCache) delete glowCache[k];
   bgCanvas = null;
   edgeDirty = true;
+  trailBildDirty = true;
   for (const lv of levels) {
     if (lv && !(lv.img && lv.img.naturalWidth)) lv.canvas = makeLevelCanvas(lv);
   }
@@ -2572,13 +2934,22 @@ function zurueckZumStart() {
   tick = 0;
   levelIdx = 0;
   resetGrid();
-  placePlayerAtStart();
+  clearTrail();
+  placePlayersAtStart();
   ghosts = [];
   particles = [];
-  tail = [];
+  levelRevealAll = false;
+  if ($("screenOnlineLobby")) {
+    $("screenOnlineLobby").classList.remove("open");
+    $("screenOnlineWeg").classList.remove("open");
+    $("screenOnlineErgebnis").classList.remove("open");
+  }
+  $("onlineCountdown").classList.remove("on");
+  if ($("onlineBanner")) $("onlineBanner").hidden = true;
   levelCanvas = makeLevelCanvas({ index: levelWahl + 1, img: null });
   screenStart.classList.add("open");
   updateHUD();
+  padsAktualisieren();
 }
 
 function startePartie(startLevel) {
@@ -2597,16 +2968,481 @@ function startePartie(startLevel) {
 }
 
 /* =====================================================================
+   ONLINE-KOOP (Trashy-Gecko-Connector, /api/voigtzone)
+   Host = Spieler 1 führt das Feld mit beiden Figuren, Gegnern und dem
+   gemeinsamen Raster; Gast = Spieler 2 schickt seine Richtung und sieht
+   den Stand des Hosts. Der Server führt Tisch, Level, Leben und Ergebnis.
+   ===================================================================== */
+function onlineLeer() {
+  return {
+    aktiv: false, status: "", rolle: "", eigeneId: "", eigeneName: "",
+    partnerId: "", partnerName: "", clockOffset: 0, phase: "",
+    level: 1, punkte: 0, leben: START_LIVES, startAt: 0, levelFertigBis: 0,
+    rev: 0, partner: null, ich: null, seq: 0, letzterSync: 0,
+    levelKey: "", verlustText: "", startVersucht: false,
+    gastDir: { x: 0, y: 0 }, eigeneDirGesendet: "", letzterGastSync: 0,
+    letzteRaster: ""
+  };
+}
+let online = onlineLeer();
+let onlineFiguren = [];
+
+function onlineJetzt() { return Date.now() + (online.clockOffset || 0); }
+function onlineRunden(v) { return Math.round((Number(v) || 0) * 10) / 10; }
+function apiEmittieren(was, detail) { ereignis(was, detail); }
+
+function rasterKodieren(arr) {
+  if (!arr || !arr.length) return "";
+  const teile = [];
+  let v = arr[0], n = 0;
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] === v) { n++; continue; }
+    teile.push(v.toString(36) + n.toString(36));
+    v = arr[i]; n = 1;
+  }
+  teile.push(v.toString(36) + n.toString(36));
+  return teile.join(".");
+}
+
+function rasterDekodieren(text) {
+  const arr = new Uint8Array(COLS * ROWS);
+  const teile = String(text || "").split(".");
+  let pos = 0;
+  for (let k = 0; k < teile.length; k++) {
+    const t = teile[k];
+    if (t.length < 2) continue;
+    const v = parseInt(t.charAt(0), 36);
+    const n = parseInt(t.slice(1), 36);
+    if (!(n > 0)) continue;
+    for (let i = 0; i < n && pos < arr.length; i++) arr[pos++] = v;
+    if (pos >= arr.length) break;
+  }
+  return arr;
+}
+
+function onlineLobbyAktualisieren() {
+  const host = online.rolle === "host";
+  const hostName = host ? (online.eigeneName || "Spieler 1") : (online.partnerName || "Spieler 1");
+  const guestDa = host ? !!online.partnerId : !!online.eigeneId;
+  const guestName = host ? (online.partnerName || "Spieler 2") : (online.eigeneName || "Spieler 2");
+  $("lobbyPaare").textContent = "Spieler 1: " + hostName + "  ·  Spieler 2: " + (guestDa ? guestName : "wartet …");
+  $("lobbyStart").hidden = !(host && guestDa);
+  $("lobbyStart").disabled = !!online.startVersucht;
+  $("lobbyStart").textContent = online.startVersucht ? "STARTE …" : "SPIEL STARTEN";
+  let text;
+  if (guestDa) {
+    text = host
+      ? "Beide Figuren sind bereit. Starte das Spiel – grenzt gemeinsam Flächen ab!"
+      : "Warte auf den Start des Gastgebers …";
+  } else {
+    text = host ? "Warte auf einen Mitspieler …" : "Verbinde mit dem Tisch …";
+  }
+  $("lobbyText").textContent = text;
+}
+
+function onlineBannerZeigen(text) {
+  const b = $("onlineBanner");
+  if (!b) return;
+  b.textContent = text || "";
+  b.hidden = !(text && text.length);
+}
+
+function onlineKartenVerstecken() {
+  for (const id of ["screenOnlineLobby", "screenOnlineWeg", "screenOnlineErgebnis"]) {
+    const el = $(id);
+    if (el) el.classList.remove("open");
+  }
+  $("onlineCountdown").classList.remove("on");
+  onlineBannerZeigen("");
+}
+
+function onlineLokaleScreensZu() {
+  screenStart.classList.remove("open");
+  screenPause.classList.remove("open");
+  screenOver.classList.remove("open");
+  screenFinal.classList.remove("open");
+}
+
+function onlineWegZeigen(text) {
+  online.phase = "weg";
+  state = "boot";
+  onlineLokaleScreensZu();
+  hideLevelBanner();
+  onlineKartenVerstecken();
+  $("onlineWegText").textContent = text || "Die Partie ist im Raum nicht mehr erreichbar.";
+  $("screenOnlineWeg").classList.add("open");
+  padsAktualisieren();
+}
+
+function onlineBeenden() {
+  online = onlineLeer();
+  onlineFiguren = [];
+  modus = "solo";
+  onlineKartenVerstecken();
+  hideLevelBanner();
+  padsAktualisieren();
+}
+
+function onlineStarten(o) {
+  if (state === "playing" || state === "paused" || state === "levelcomplete") {
+    return { ok: false, fehler: "spiel-laeuft" };
+  }
+  online = onlineLeer();
+  online.aktiv = true;
+  online.rolle = o && (o.rolle === "host" || o.rolle === "guest") ? o.rolle : "";
+  online.status = "invited";
+  online.phase = "lobby";
+  online.levelKey = "lobby";
+  if (o && typeof o.jetzt === "number" && isFinite(o.jetzt) && o.jetzt > 0) {
+    online.clockOffset = o.jetzt - Date.now();
+  }
+  if (o && o.eigeneId) online.eigeneId = o.eigeneId;
+  if (o && o.eigeneName) online.eigeneName = o.eigeneName;
+  if (o && o.partnerId) online.partnerId = o.partnerId;
+  if (o && o.partnerName) online.partnerName = o.partnerName;
+  modusSetzen("online");
+  clearInput();
+  levelWahl = 0; levelIdx = 0; percent = 0; lives = START_LIVES; shield = 0; tick = 0; endeGemeldet = false;
+  resetGrid();
+  clearTrail();
+  placePlayersAtStart();
+  ghosts = [];
+  particles = [];
+  levelRevealAll = false;
+  levelCanvas = makeLevelCanvas({ index: 1, img: null });
+  state = "boot";
+  onlineLokaleScreensZu();
+  hideLevelBanner();
+  onlineKartenVerstecken();
+  $("screenOnlineLobby").classList.add("open");
+  onlineLobbyAktualisieren();
+  updateHUD();
+  padsAktualisieren();
+  render();
+  return { ok: true, gestartet: false, online: true, stil: stil, modus: modus };
+}
+
+function onlineLevelLaden(levelNr) {
+  lives = online.leben > 0 ? online.leben : START_LIVES;
+  percent = 0;
+  tick = 0;
+  endeGemeldet = false;
+  levelIdx = clamp((levelNr | 0) - 1, 0, Math.max(0, levels.length - 1));
+  loadLevel(levelIdx);
+}
+
+function onlineErgebnisZeigen(g) {
+  online.phase = "ergebnis";
+  onlineLokaleScreensZu();
+  hideLevelBanner();
+  onlineKartenVerstecken();
+  $("ergebnisTitel").textContent = g.erfolg ? "Gemeinsam geschafft!" : "Partie beendet";
+  $("ergebnisText").textContent = g.text || "";
+  $("ergebnisWerte").textContent = "Level " + online.level + " · " + Math.round(percent) + " % Fläche · " +
+    Math.max(0, online.leben) + " Leben";
+  const host = online.rolle === "host";
+  $("ergebnisNochmal").hidden = !host;
+  $("ergebnisNochmal").disabled = !!online.startVersucht;
+  $("ergebnisNochmal").textContent = online.startVersucht ? "STARTE …" : "Neue Partie";
+  $("ergebnisGast").hidden = host;
+  $("screenOnlineErgebnis").classList.add("open");
+  padsAktualisieren();
+}
+
+function onlineSnapshotBauen() {
+  const figuren = aktiveFiguren();
+  return {
+    v: 1, level: levelIdx + 1, zustand: state,
+    leben: Math.max(0, lives),
+    prozent: Math.round(percent * 10) / 10,
+    ziel: levelTarget,
+    schild: Math.round(shield * 100) / 100,
+    zeit: Math.round(levelTime * 100) / 100,
+    raster: rasterKodieren(grid),
+    spieler: figuren.map((q) => ({ x: onlineRunden(q.x), y: onlineRunden(q.y), d: q.drawing ? 1 : 0 })),
+    gegner: ghosts.map((g) => ({
+      x: onlineRunden(g.x), y: onlineRunden(g.y),
+      b: g.border ? 1 : 0, a: g.art || 0, p: onlineRunden(g.phase || 0)
+    }))
+  };
+}
+
+function onlineStandAnwenden(s) {
+  if (!s || typeof s !== "object") return;
+  const z = String(s.zustand || "playing");
+  const lvl = Math.max(1, Number(s.level) || online.level || 1);
+  if (lvl - 1 !== levelIdx) {
+    levelIdx = clamp(lvl - 1, 0, Math.max(0, levels.length - 1));
+    levelCanvas = levels[levelIdx] ? levels[levelIdx].canvas : makeLevelCanvas({ index: lvl, img: null });
+  }
+  lives = Math.max(0, Number(s.leben) || 0);
+  percent = Math.max(0, Math.min(100, Number(s.prozent) || 0));
+  levelTarget = Number(s.ziel) || targetForLevel(lvl);
+  shield = Math.max(0, Number(s.schild) || 0);
+  ghostSpeedFactor = 1 + (lvl - 1) * GHOST_SPEED_STEP;
+  state = z;
+  levelRevealAll = (z === "levelcomplete");
+  online.letzteRaster = String(s.raster || "");
+  grid = rasterDekodieren(online.letzteRaster);
+  maskDirty = true; compDirty = true; edgeDirty = true; trailBildDirty = true;
+
+  const gs = Array.isArray(s.gegner) ? s.gegner : [];
+  ghosts = gs.map((g) => {
+    const border = !!g.b;
+    const art = Math.max(0, Number(g.a) || 0);
+    const farbe = border ? P.grenze[art % P.grenze.length] : P.gegner[art % P.gegner.length];
+    const gx = Number(g.x) || 0, gy = Number(g.y) || 0;
+    return {
+      x: gx, y: gy, tx: gx, ty: gy, retarget: 999, color: farbe, art: art,
+      border: border, phase: Number(g.p) || 0, lastX: gx, lastY: gy,
+      stuckT: 0, stuck: 0, loop: -1, t: 0, dir: 1
+    };
+  });
+
+  const fs = Array.isArray(s.spieler) ? s.spieler : [];
+  onlineFiguren = fs.map((f) => ({
+    x: Number(f.x) || 0, y: Number(f.y) || 0, drawing: !!f.d, tail: []
+  }));
+
+  if (typeof s.zeit === "number" && isFinite(s.zeit)) levelTime = s.zeit;
+
+  if (z === "levelcomplete") {
+    if (!screenLevel.classList.contains("open")) {
+      screenLevel.classList.add("open");
+      elBannerSub.textContent = "Bild vollständig enthüllt";
+    }
+    const rest = online.levelFertigBis > 0 ? online.levelFertigBis - onlineJetzt() : 0;
+    elCountdown.textContent = String(Math.max(0, Math.ceil(rest / 1000)));
+  } else if (z === "playing") {
+    hideLevelBanner();
+    elFill.classList.remove("done");
+  }
+  updateHUD();
+}
+
+function onlineStand(daten) {
+  if (!online.aktiv) return;
+  const g = daten && daten.game;
+  if (!g) return;
+  const jetzt = Number(daten.jetzt);
+  if (Number.isFinite(jetzt) && jetzt > 0) online.clockOffset = jetzt - Date.now();
+  const du = daten.du;
+  if (du === "host" || du === "guest") online.rolle = du;
+  online.status = g.status || online.status;
+
+  const sitze = Array.isArray(g.spieler) ? g.spieler : [];
+  const ich = sitze.find((x) => x && x.rolle === online.rolle) || null;
+  const partner = sitze.find((x) => x && x.rolle !== online.rolle) || null;
+  online.ich = ich;
+  if (ich) {
+    if (ich.id) online.eigeneId = ich.id;
+    if (ich.name) online.eigeneName = ich.name;
+  }
+  if (partner) {
+    online.partnerId = partner.id || online.partnerId;
+    online.partnerName = partner.name || online.partnerName || "Spieler";
+    online.partner = partner;
+  } else {
+    online.partnerId = "";
+    online.partnerName = "";
+    online.partner = null;
+  }
+  if (online.rolle === "host" && partner) {
+    const dx = Math.max(-1, Math.min(1, Math.trunc(Number(partner.dx) || 0)));
+    const dy = Math.max(-1, Math.min(1, Math.trunc(Number(partner.dy) || 0)));
+    online.gastDir = (dx === 0) !== (dy === 0) || (dx === 0 && dy === 0) ? { x: dx, y: dy } : { x: 0, y: 0 };
+  }
+  online.level = Math.max(1, Number(g.level) || 1);
+  online.punkte = Math.max(0, Number(g.punkte) || 0);
+  online.leben = Math.max(0, Number(g.leben) || 0);
+  online.startAt = Number(g.startAt) || 0;
+  online.levelFertigBis = Number(g.levelFertigBis) || 0;
+  online.rev = Number(g.rev) || 0;
+  modusSetzen("online");
+
+  if (g.status === "invited") {
+    online.phase = "lobby";
+    online.levelKey = "lobby";
+    online.startVersucht = false;
+    state = "boot";
+    onlineLokaleScreensZu();
+    hideLevelBanner();
+    onlineKartenVerstecken();
+    $("screenOnlineLobby").classList.add("open");
+    onlineLobbyAktualisieren();
+    padsAktualisieren();
+    return;
+  }
+
+  if (g.status === "ergebnis") {
+    levelIdx = Math.max(0, Math.min(Math.max(0, levels.length - 1), online.level - 1));
+    if (online.phase !== "ergebnis") online.startVersucht = false;
+    online.phase = "ergebnis";
+    state = g.erfolg ? "finished" : "gameover";
+    onlineErgebnisZeigen(g);
+    updateHUD();
+    return;
+  }
+
+  if (g.status !== "spiel") return;
+  online.phase = "spiel";
+  const levelKey = (g.id || "") + "|" + g.level + "|" + g.startAt;
+  const neu = online.levelKey !== levelKey;
+
+  if (online.rolle === "host") {
+    if (neu) {
+      online.levelKey = levelKey;
+      online.seq = 0; online.letzterSync = 0; online.verlustText = ""; online.startVersucht = false;
+      online.level = Math.max(1, Number(g.level) || 1);
+      online.leben = Math.max(0, Number(g.leben) || START_LIVES);
+      onlineLokaleScreensZu();
+      hideLevelBanner();
+      onlineKartenVerstecken();
+      onlineLevelLaden(online.level);
+      state = "playing";
+      online.phase = "spiel";
+      onlineFiguren = [];
+      onlineBannerZeigen("");
+    } else if (online.levelFertigBis > 0 && state === "levelcomplete") {
+      onlineBannerZeigen("Level " + (levelIdx + 1) + " geschafft – nächstes Level kommt gleich.");
+    }
+    updateHUD();
+    return;
+  }
+
+  /* Gast: zeigt den Stand des Gastgebers. */
+  if (neu) {
+    online.levelKey = levelKey;
+    online.level = Math.max(1, Number(g.level) || 1);
+    online.seq = 0;
+    online.startVersucht = false;
+    onlineFiguren = [];
+    online.letzteRaster = "";
+    onlineLokaleScreensZu();
+    hideLevelBanner();
+    levelIdx = Math.max(0, Math.min(Math.max(0, levels.length - 1), online.level - 1));
+    levelCanvas = levels[levelIdx] ? levels[levelIdx].canvas : makeLevelCanvas({ index: online.level, img: null });
+    resetGrid();
+    clearTrail();
+    ghosts = [];
+    particles = [];
+    percent = 0;
+    lives = online.leben > 0 ? online.leben : START_LIVES;
+    levelTarget = targetForLevel(online.level);
+    ghostSpeedFactor = 1 + (online.level - 1) * GHOST_SPEED_STEP;
+    levelRevealAll = false;
+    levelTime = 0;
+    shield = 0;
+    state = "playing";
+    trailBildDirty = true;
+    online.eigeneDirGesendet = "__neu__";
+    onlineEingabeSenden(true);
+    updateHUD();
+  }
+  if (g.stand && typeof g.stand === "object") {
+    onlineStandAnwenden(g.stand);
+  }
+  if (online.levelFertigBis > 0) {
+    onlineBannerZeigen("Level " + (levelIdx + 1) + " geschafft – nächstes Level kommt gleich.");
+  } else if (state === "playing") {
+    onlineBannerZeigen("");
+  }
+  padsAktualisieren();
+  render();
+}
+
+function onlineSyncSenden(sofort) {
+  if (!online.aktiv || online.phase !== "spiel" || online.status !== "spiel") return;
+  if (online.rolle !== "host") return;
+  const jetzt = onlineJetzt();
+  if (!sofort && jetzt - (online.letzterSync || 0) < 140) return;
+  online.letzterSync = jetzt;
+  online.seq = (online.seq || 0) + 1;
+  apiEmittieren("onlineSync", {
+    level: levelIdx + 1,
+    punkte: Math.round(percent * 10),
+    leben: Math.max(0, lives),
+    seq: online.seq,
+    stand: onlineSnapshotBauen(),
+    levelFertig: state === "levelcomplete",
+    verlust: online.verlustText || ""
+  });
+}
+
+function onlineEingabeSenden(sofort) {
+  if (!online.aktiv || online.rolle !== "guest" || online.phase !== "spiel" || online.status !== "spiel") return;
+  const d = player2.dir || { x: 0, y: 0 };
+  let dx = Math.max(-1, Math.min(1, Math.trunc(Number(d.x) || 0)));
+  let dy = Math.max(-1, Math.min(1, Math.trunc(Number(d.y) || 0)));
+  if ((dx !== 0) === (dy !== 0)) { dx = 0; dy = 0; }
+  const key = dx + "," + dy;
+  const jetzt = onlineJetzt();
+  if (!sofort && key === online.eigeneDirGesendet && jetzt - (online.letzterGastSync || 0) < 700) return;
+  online.eigeneDirGesendet = key;
+  online.letzterGastSync = jetzt;
+  online.seq = (online.seq || 0) + 1;
+  apiEmittieren("onlineSync", { level: online.level, seq: online.seq, dx: dx, dy: dy });
+}
+
+function onlineTakt(dt) {
+  if (!online.aktiv || online.phase !== "spiel" || online.status !== "spiel") return;
+  const rest = online.startAt - onlineJetzt();
+  if (rest > 0) {
+    $("onlineCountdown").classList.add("on");
+    const zahl = String(Math.max(1, Math.ceil(rest / 1000)));
+    if ($("onlineCountdownZahl").textContent !== zahl) $("onlineCountdownZahl").textContent = zahl;
+  } else {
+    $("onlineCountdown").classList.remove("on");
+  }
+  if (online.rolle === "host") onlineSyncSenden(false);
+  else if (online.rolle === "guest") onlineEingabeSenden(false);
+}
+
+function onlineStartAnfragen() {
+  if (!online.aktiv || online.startVersucht) return;
+  online.startVersucht = true;
+  onlineLobbyAktualisieren();
+  apiEmittieren("onlineStarten", {});
+}
+
+function onlineNochmalAnfragen() {
+  if (!online.aktiv || online.startVersucht) return;
+  online.startVersucht = true;
+  const b = $("ergebnisNochmal");
+  if (b) { b.disabled = true; b.textContent = "STARTE …"; }
+  apiEmittieren("onlineNochmal", {});
+}
+
+function onlineVerlassenAnfragen() {
+  apiEmittieren("onlineVerlassen", {});
+}
+
+if ($("lobbyStart")) $("lobbyStart").addEventListener("click", onlineStartAnfragen);
+if ($("lobbyVerlassen")) $("lobbyVerlassen").addEventListener("click", onlineVerlassenAnfragen);
+if ($("ergebnisNochmal")) $("ergebnisNochmal").addEventListener("click", onlineNochmalAnfragen);
+if ($("ergebnisChat")) $("ergebnisChat").addEventListener("click", onlineVerlassenAnfragen);
+if ($("onlineWegChat")) $("onlineWegChat").addEventListener("click", onlineVerlassenAnfragen);
+if ($("onlineWegSolo")) $("onlineWegSolo").addEventListener("click", () => {
+  if (online.aktiv) onlineVerlassenAnfragen();
+  onlineBeenden();
+  modusSetzen("solo");
+  zurueckZumStart();
+});
+
+/* =====================================================================
    SCHNITTSTELLE 2.0.0 (SPIELE-SCHNITTSTELLE.md)
    Aktionen: start, pause, weiter, neu, richtung {x,y}, halt
    ===================================================================== */
 const SCHNITTSTELLE_VERSION = "2.0.0";
-const START_FELDER = ["stil", "level"];
+const START_FELDER = ["stil", "level", "zwei", "online"];
 const hatFeld = (objekt, feld) => Object.prototype.hasOwnProperty.call(objekt, feld);
 
 function pruefeStart(konfiguration) {
   if (konfiguration === undefined || konfiguration === null) {
-    return { ok: true, wert: { stil: stil, level: levelWahl + 1 }, stilFeld: false };
+    return {
+      ok: true, wert: { stil: stil, level: levelWahl + 1, zwei: false, online: null },
+      stilFeld: false, levelFeld: false, zweiFeld: false, onlineFeld: false
+    };
   }
   if (typeof konfiguration !== "object" || Array.isArray(konfiguration)) {
     return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
@@ -2614,10 +3450,11 @@ function pruefeStart(konfiguration) {
   for (const feld of Object.keys(konfiguration)) {
     if (START_FELDER.indexOf(feld) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: feld };
   }
-  const wert = { stil: stil, level: levelWahl + 1 };
+  const wert = { stil: stil, level: levelWahl + 1, zwei: false, online: null };
   const stilFeld = hatFeld(konfiguration, "stil");
   if (stilFeld) wert.stil = stilWert(konfiguration.stil);   // unbekannt/fehlend → normal
-  if (hatFeld(konfiguration, "level")) {
+  const levelFeld = hatFeld(konfiguration, "level");
+  if (levelFeld) {
     const zahl = konfiguration.level;
     const max = Math.max(1, levels.length);
     if (typeof zahl !== "number" || !Number.isInteger(zahl) || zahl < 1 || zahl > max) {
@@ -2625,7 +3462,23 @@ function pruefeStart(konfiguration) {
     }
     wert.level = zahl;
   }
-  return { ok: true, wert: wert, stilFeld: stilFeld };
+  const zweiFeld = hatFeld(konfiguration, "zwei");
+  if (zweiFeld) {
+    if (typeof konfiguration.zwei !== "boolean") return { ok: false, fehler: "zwei-muss-boolesch-sein", feld: "zwei" };
+    wert.zwei = konfiguration.zwei;
+  }
+  const onlineFeld = hatFeld(konfiguration, "online");
+  if (onlineFeld) {
+    if (konfiguration.online !== null &&
+        (typeof konfiguration.online !== "object" || Array.isArray(konfiguration.online))) {
+      return { ok: false, fehler: "online-muss-objekt-sein", feld: "online" };
+    }
+    wert.online = konfiguration.online || {};
+  }
+  return {
+    ok: true, wert: wert, stilFeld: stilFeld, levelFeld: levelFeld,
+    zweiFeld: zweiFeld, onlineFeld: onlineFeld
+  };
 }
 
 let bereitAufloesen = () => {};
@@ -2660,19 +3513,27 @@ const schnittstelle = {
       stilVonAussen = true;
       stilSetzen(pruefung.wert.stil, false);
     }
-    const nurStil = pruefung.stilFeld && !hatFeld(konfiguration, "level");
+    if (pruefung.onlineFeld) {
+      return onlineStarten(pruefung.wert.online || {});
+    }
+    const nurStil = pruefung.stilFeld && !pruefung.levelFeld && !pruefung.zweiFeld;
     if (nurStil) {
       return {
         ok: true, gestartet: false, stil: stil,
         level: levelWahl + 1, levelAnzahl: levels.length
       };
     }
+    if (state === "playing" || state === "paused" || state === "levelcomplete") {
+      return { ok: false, fehler: "spiel-laeuft" };
+    }
+    if (online.aktiv) onlineBeenden();
+    modusSetzen(pruefung.zweiFeld && pruefung.wert.zwei ? "zwei" : "solo");
     const lauf = startePartie(pruefung.wert.level - 1);
     if (!lauf.gestartet) return { ok: false, fehler: "spiel-laeuft" };
     levelWahl = lauf.level - 1;
     return {
       ok: true, gestartet: true, stil: stil,
-      level: lauf.level, levelAnzahl: levels.length
+      level: lauf.level, levelAnzahl: levels.length, modus: modus
     };
   },
   einstellungen() {
@@ -2682,10 +3543,14 @@ const schnittstelle = {
       stile: STILE.slice(),
       level: levelWahl + 1,
       levelAnzahl: levels.length,
+      zwei: true,
+      online: true,
+      modus: modus,
       stilWahl: !stilVonAussen
     };
   },
   zustand() {
+    const figuren = aktiveFiguren();
     return {
       laeuft: state === "playing" || state === "paused" || state === "levelcomplete",
       pausiert: state === "paused",
@@ -2695,30 +3560,45 @@ const schnittstelle = {
       level: levelIdx + 1,
       punkte: Math.round(percent),
       extras: [],
-      startbildschirm: state === "boot",
+      startbildschirm: state === "boot" && modus !== "online",
       stil: stil,
       leben: lives,
       prozent: Math.round(percent * 10) / 10,
       ziel: levelTarget,
       levelAnzahl: levels.length,
-      zeichnet: drawing,
-      gegner: ghosts.length
+      zeichnet: player.drawing,
+      gegner: ghosts.length,
+      modus: modus,
+      spieler: figuren.map((q) => ({ x: q.x, y: q.y, zeichnet: q.drawing })),
+      spieler2: { x: player2.x, y: player2.y, zeichnet: player2.drawing },
+      online: online.aktiv ? {
+        aktiv: true, rolle: online.rolle, status: online.status, phase: online.phase,
+        level: online.level, leben: online.leben, startAt: online.startAt,
+        levelFertig: !!(online.levelFertigBis > 0), serverJetzt: onlineJetzt()
+      } : null,
+      name: "Voigt Zone"
     };
   },
   startbildschirm() {
+    if (online.aktiv) onlineBeenden();
+    modusSetzen("solo");
     zurueckZumStart();
     return { ok: true };
   },
   stop() {
+    if (online.aktiv) onlineBeenden();
+    modusSetzen("solo");
     zurueckZumStart();
     return { ok: true };
   },
   pause() {
+    if (modus === "online") return { ok: false, fehler: "online-keine-pause" };
     if (state !== "playing") return { ok: false, fehler: "spiel-laeuft-nicht" };
     togglePause();
     return { ok: true, pausiert: true };
   },
   resume() {
+    if (modus === "online") return { ok: false, fehler: "online-keine-pause" };
     if (state !== "paused") return { ok: false, fehler: "spiel-laeuft-nicht" };
     togglePause();
     return { ok: true, pausiert: false };
@@ -2731,9 +3611,19 @@ const schnittstelle = {
     }
     const d = daten || {};
 
+    if (name === "onlineStand") {
+      onlineStand(d);
+      return { ok: true };
+    }
+    if (name === "onlineWeg") {
+      if (online.aktiv) onlineWegZeigen(d.text || "");
+      return { ok: true };
+    }
     if (name === "richtung") {
       for (const feld of Object.keys(d)) {
-        if (feld !== "x" && feld !== "y") return { ok: false, fehler: "unbekanntes-feld", feld: feld };
+        if (feld !== "x" && feld !== "y" && feld !== "spieler") {
+          return { ok: false, fehler: "unbekanntes-feld", feld: feld };
+        }
       }
       const x = d.x === undefined ? 0 : d.x;
       const y = d.y === undefined ? 0 : d.y;
@@ -2742,34 +3632,54 @@ const schnittstelle = {
         return { ok: false, fehler: "aktion-nicht-erlaubt" };
       }
       if (state !== "playing") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+      let pl;
+      if (modus === "online") {
+        pl = online.rolle === "guest" ? player2 : player;
+      } else if (modus === "zwei" && d.spieler === 1) {
+        pl = player2;
+      } else {
+        pl = player;
+      }
       /* Eine Richtung gilt, bis sie ersetzt oder mit "halt" gelöst wird –
          dasselbe Seam wie Tastatur und Steuerkreuz. */
-      pressed.length = 0;
-      pressed.push({ code: "API", dx: x, dy: y });
-      applyDir();
-      return { ok: true, richtung: { x: x, y: y } };
+      pl.pressed.length = 0;
+      pl.pressed.push({ code: "API", dx: x, dy: y });
+      applyDir(pl);
+      if (modus === "online" && pl === player2) onlineEingabeSenden(true);
+      return { ok: true, richtung: { x: x, y: y }, spieler: pl.index + 1 };
     }
     if (name === "halt") {
-      clearInput();
+      if (modus === "online") {
+        const pl = online.rolle === "guest" ? player2 : player;
+        clearInputFor(pl);
+        if (pl === player2) onlineEingabeSenden(true);
+      } else {
+        clearInput(d.spieler === 1 ? 1 : (d.spieler === 0 ? 0 : undefined));
+        if (d.spieler === undefined || d.spieler === null) clearInput();
+      }
       return { ok: true };
     }
     if (name === "start") {
+      if (modus === "online") return { ok: false, fehler: "online-laeuft" };
       const lauf = startePartie(levelWahl);
       return lauf.gestartet
         ? { ok: true, level: lauf.level, levelAnzahl: levels.length }
         : { ok: false, fehler: "aktion-nicht-erlaubt" };
     }
     if (name === "pause") {
+      if (modus === "online") return { ok: false, fehler: "online-keine-pause" };
       if (state !== "playing") return { ok: false, fehler: "aktion-nicht-erlaubt" };
       togglePause();
       return { ok: true, pausiert: true };
     }
     if (name === "weiter") {
+      if (modus === "online") return { ok: false, fehler: "online-keine-pause" };
       if (state !== "paused") return { ok: false, fehler: "aktion-nicht-erlaubt" };
       togglePause();
       return { ok: true, pausiert: false };
     }
     if (name === "neu") {
+      if (modus === "online") return { ok: false, fehler: "online-laeuft" };
       if (state === "boot") return { ok: false, fehler: "aktion-nicht-erlaubt" };
       clearInput();
       screenPause.classList.remove("open");

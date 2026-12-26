@@ -53,7 +53,7 @@
 --fr-blitz:#c2603f;--fr-rahmen:#d9bc7c44;--fr-auto-1:#d9806a;
 --fr-auto-2:#6f9fd8;--fr-auto-3:#a58bd8;--fr-auto-4:#e3a76f;
 --fr-auto-5:#7fb3a0;--fr-lkw-1:#e8cd8e;--fr-lkw-2:#cfd6d2;
---fr-lkw-3:#e0a06f;
+--fr-lkw-3:#e0a06f;--fr-mark-1:#f1dca8;--fr-mark-2:#6f9fd8;
 }
 html[data-stil="maedchen"]{
 --text:#3a0f24;--bg-1:#ffe0ef;--bg-2:#f7a6d4;--bg-3:#eb7bc0;
@@ -98,7 +98,7 @@ html[data-stil="maedchen"]{
 --fr-blitz:#ff5f9e;--fr-rahmen:#8f245055;--fr-auto-1:#8f2450;
 --fr-auto-2:#5b2340;--fr-auto-3:#b06b00;--fr-auto-4:#146a55;
 --fr-auto-5:#12495e;--fr-lkw-1:#8f2450;--fr-lkw-2:#146a55;
---fr-lkw-3:#b06b00;
+--fr-lkw-3:#b06b00;--fr-mark-1:#8f2450;--fr-mark-2:#146a55;
 }
 html[data-stil="buben"]{
 --text:#e6e9ec;--bg-1:#1c2a3d;--bg-2:#0c1219;--bg-3:#04070b;
@@ -143,7 +143,7 @@ html[data-stil="buben"]{
 --fr-blitz:#ff5a6a;--fr-rahmen:#c8ff3d44;--fr-auto-1:#4de0ff;
 --fr-auto-2:#c8ff3d;--fr-auto-3:#ff5a6a;--fr-auto-4:#b070ff;
 --fr-auto-5:#ff8a3d;--fr-lkw-1:#c8ff3d;--fr-lkw-2:#4de0ff;
---fr-lkw-3:#ffd24d;
+--fr-lkw-3:#ffd24d;--fr-mark-1:#c8ff3d;--fr-mark-2:#4de0ff;
 }
 
 *{box-sizing:border-box}
@@ -164,14 +164,14 @@ body::after{content:"";position:fixed;inset:0;z-index:20;pointer-events:none;
  grid-template-rows:auto auto minmax(0,1fr) auto auto auto;
  grid-template-areas:"kopf" "hud" "buehne" "menu" "pad" "fuss"}
 .kopf{grid-area:kopf}.hud{grid-area:hud}.buehne{grid-area:buehne}
-.menueleiste{grid-area:menu}.pad{grid-area:pad}.fuss{grid-area:fuss}
+.menueleiste{grid-area:menu}.pads{grid-area:pad}.fuss{grid-area:fuss}
 
 /* Der Startbildschirm bekommt die ganze Fläche zwischen Kopfleiste und Menü –
    nicht nur das Spielfeld mit einem Knopf darüber. */
 #startbildschirm{position:relative;inset:auto;grid-area:start}
 body.zeigt-start .app{grid-template-rows:auto minmax(0,1fr) auto;
  grid-template-areas:"kopf" "start" "menu"}
-body.zeigt-start .hud,body.zeigt-start .buehne,body.zeigt-start .pad,body.zeigt-start .fuss{display:none}
+body.zeigt-start .hud,body.zeigt-start .buehne,body.zeigt-start .pads,body.zeigt-start .fuss{display:none}
 
 /* ------------------------------------------------------------ Kopfleiste */
 
@@ -187,6 +187,8 @@ body.zeigt-start .hud,body.zeigt-start .buehne,body.zeigt-start .pad,body.zeigt-
 .marke-titel{margin:0;font-size:clamp(15px,2.3vh,21px);line-height:1.1;letter-spacing:.24em;
  text-transform:uppercase;color:var(--hell);font-weight:700;
  text-shadow:0 2px 0 var(--schatten-tief),0 0 16px var(--gold)44}
+/* Der Titel steht auf dem Startbildschirm einmal (großes Start-Titelbild). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body.zeigt-start .marke-titel{display:none}
 .marke-tag{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--gold);
  border:1px solid var(--rand-1);border-radius:4px;padding:2px 6px;white-space:nowrap}
 .kopf-rechts{display:flex;align-items:center;gap:8px;margin-left:auto}
@@ -243,7 +245,10 @@ canvas{display:block;border-radius:7px;touch-action:none;background:#04100c;
  border:1px solid var(--rand-1);background:var(--panel);color:var(--gold)}
 .menueleiste .knopf{flex:0 0 auto}
 
-.pad{display:none;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,48px);gap:6px;justify-content:center}
+.pads{display:flex;gap:12px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
+.pad-wrap{display:none;flex-direction:column;gap:4px;align-items:center}
+.pad-name{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.pad{display:none;grid-template-columns:repeat(3,clamp(42px,13vw,58px));grid-template-rows:repeat(2,clamp(38px,10vw,48px));gap:6px;justify-content:center}
 .pad button{font:inherit;font-size:19px;border-radius:9px;cursor:pointer;color:var(--gold);
  border:1px solid var(--rand-1);background:linear-gradient(180deg,var(--pad),var(--leiste));
  box-shadow:0 3px 0 var(--schatten-tief),inset 0 1px 0 var(--glanz);touch-action:none}
@@ -252,7 +257,10 @@ canvas{display:block;border-radius:7px;touch-action:none;background:#04100c;
 .pad .links{grid-column:1;grid-row:2}
 .pad .runter{grid-column:2;grid-row:2}
 .pad .rechts{grid-column:3;grid-row:2}
-@media (any-pointer:coarse){.pad{display:grid}}
+@media (any-pointer:coarse){
+ .pad-wrap.aktiv{display:flex}
+ .pad.aktiv{display:grid}
+}
 
 .fuss{display:flex;align-items:center;justify-content:space-between;gap:10px;
  font-size:11px;color:var(--muted);padding:0 3px;min-height:15px}
@@ -274,6 +282,20 @@ body.vollbild-an .fuss{display:none}
 @media (max-height:600px){.start-szene{display:none}}
 /* Ganz flach (Telefon quer): die Szene weicht, Titel und Infos bleiben. */
 @media (orientation:landscape) and (max-height:460px){.start-bild{display:none}}
+
+/* ------------------------------------------------------------ Online */
+
+body.online .menueleiste{display:none}
+.onlineKarte{z-index:26}
+#onlineWeg,#onlineErgebnis{z-index:29}
+.onlineKarte .arcade-blatt__text{white-space:pre-line}
+.onlineCountdown{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;z-index:27;pointer-events:none}
+.onlineCountdown span{font-size:64px;font-weight:800;color:var(--gold-hell);
+ text-shadow:0 4px 0 var(--schatten-tief),0 0 24px var(--gold)}
+.onlineBanner{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:25;
+ padding:6px 14px;border-radius:9px;background:var(--schleier);border:1px solid var(--rand-2);
+ color:var(--gold-hell);font-size:13px;white-space:nowrap;pointer-events:none;max-width:94%;
+ overflow:hidden;text-overflow:ellipsis}
 
 /* ------------------------------------------------------------ Overlays */
 
@@ -303,7 +325,8 @@ body.ist-vollbild .fuss{display:none}
  body.zeigt-start .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
   grid-template-areas:"kopf" "start" "menu"}
  .kopf{padding:4px 9px}
- .pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,42px);align-content:center}
+ .pads{gap:6px}
+ .pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,38px);align-content:center}
  .menueleiste{padding:4px}
  .fuss{display:none}
  .marke-titel{letter-spacing:.18em}
@@ -386,9 +409,49 @@ body.ist-vollbild .fuss{display:none}
      <li><b>Zeit:</b> Pro Leben laufen 35 Sekunden. Läuft die Zeit ab, ist ein Leben weg. Drei Leben pro Spiel, jedes erreichte Ziel bringt die Zeit zurück.</li>
      <li><b>Level:</b> Zwölf Level mit eigener Verkehrslage; jedes geschaffte Level wird freigeschaltet und bleibt über die Auswahl in der Leiste spielbar. Nach dem Sieg startet das nächste Level automatisch.</li>
      <li><b>Rekord:</b> Die höchste Punktzahl merkt sich der Browser.</li>
+     <li><b>Zu zweit:</b> Auf einem gemeinsamen Feld steuert Spieler 1 seinen Frosch mit WASD, Spieler 2 mit den Pfeiltasten (am Handy mit zwei getrennten Feldern). Jeder Frosch hat eigene Sprünge, Kollisionen und Zeit. Beide müssen in verschiedenen Buchten ankommen – erst dann ist das Level geschafft. Die Leben sind gemeinsam.</li>
     </ol>
     <div class="arcade-blatt__knoepfe">
      <button type="button" class="arcade-knopf arcade-knopf--haupt" id="regelnKnopf">Weiterspielen</button>
+    </div>
+   </section>
+  </div>
+
+  <div class="onlineCountdown" id="onlineCountdown" hidden aria-live="polite"><span id="onlineCountdownZahl">3</span></div>
+  <div class="onlineBanner" id="onlineBanner" hidden></div>
+
+  <div class="meldung onlineKarte" id="onlineLobby" hidden>
+   <section class="arcade-blatt" role="dialog" aria-modal="true" aria-labelledby="onlineLobbyTitel">
+    <h2 class="arcade-blatt__titel" id="onlineLobbyTitel">Frogger zu zweit</h2>
+    <p class="arcade-blatt__text" id="lobbyPaare"></p>
+    <p class="arcade-blatt__text" id="lobbyText"></p>
+    <div class="arcade-blatt__knoepfe">
+     <button type="button" class="arcade-knopf arcade-knopf--haupt" id="lobbyStart" hidden>Spiel starten</button>
+     <button type="button" class="arcade-knopf arcade-knopf--zweit" id="lobbyVerlassen">Verlassen</button>
+    </div>
+   </section>
+  </div>
+
+  <div class="meldung onlineKarte" id="onlineWeg" hidden>
+   <section class="arcade-blatt" role="dialog" aria-modal="true" aria-labelledby="onlineWegTitel">
+    <h2 class="arcade-blatt__titel" id="onlineWegTitel">Partie beendet</h2>
+    <p class="arcade-blatt__text" id="onlineWegText">Die Partie ist im Raum nicht mehr erreichbar.</p>
+    <div class="arcade-blatt__knoepfe">
+     <button type="button" class="arcade-knopf arcade-knopf--haupt" id="onlineWegSolo">Einzelspieler</button>
+     <button type="button" class="arcade-knopf arcade-knopf--zweit" id="onlineWegChat">Zum Chat</button>
+    </div>
+   </section>
+  </div>
+
+  <div class="meldung onlineKarte" id="onlineErgebnis" hidden>
+   <section class="arcade-blatt" role="dialog" aria-modal="true" aria-labelledby="ergebnisTitel">
+    <h2 class="arcade-blatt__titel" id="ergebnisTitel">Gemeinsam geschafft!</h2>
+    <p class="arcade-blatt__text" id="ergebnisText"></p>
+    <p class="arcade-blatt__text" id="ergebnisWerte"></p>
+    <p class="arcade-blatt__text" id="ergebnisGast" hidden>Warte auf den Gastgeber …</p>
+    <div class="arcade-blatt__knoepfe">
+     <button type="button" class="arcade-knopf arcade-knopf--haupt" id="ergebnisNochmal" hidden>Neue Partie</button>
+     <button type="button" class="arcade-knopf arcade-knopf--zweit" id="ergebnisChat">Zum Chat</button>
     </div>
    </section>
   </div>
@@ -396,9 +459,9 @@ body.ist-vollbild .fuss{display:none}
 
   <section class="startbildschirm arcade-start" id="startbildschirm" aria-label="Startbildschirm">
    <div class="arcade-start__kopf">
-    <p class="arcade-start__marke">Arcade · 1 Spieler · Highscore</p>
+    <p class="arcade-start__marke">Arcade · 1 oder 2 Spieler · Highscore</p>
     <div class="arcade-start__titel">Frogger</div>
-    <p class="arcade-start__unterzeile">Bring den Frosch nach Hause</p>
+    <p class="arcade-start__unterzeile">Bring den Frosch nach Hause – allein oder zu zweit</p>
    </div>
 
    <div class="arcade-start__inhalt">
@@ -461,6 +524,8 @@ body.ist-vollbild .fuss{display:none}
       <li><span class="taste">↑</span><span class="taste">↓</span><span class="taste">←</span><span class="taste">→</span> ein Satz pro Feld</span></li>
       <li><span class="taste">W</span><span class="taste">A</span><span class="taste">S</span><span class="taste">D</span> dieselben Sätze am PC</li>
       <li><span class="taste">☝</span> am Handy über das Feld wischen</li>
+      <li><span class="taste">W</span><span class="taste">A</span><span class="taste">S</span><span class="taste">D</span> Spieler 1 · <span class="taste">↑</span><span class="taste">↓</span><span class="taste">←</span><span class="taste">→</span> Spieler 2 (zu zweit am PC)</li>
+      <li><span class="taste">☝</span> zu zweit am Handy: je ein eigenes Tastenfeld pro Spieler</li>
       <li><span class="taste">Leer</span> Start · <span class="taste">P</span> Pause · <span class="taste">Esc</span> Vollbild aus</li>
      </ul>
     </div>
@@ -481,13 +546,16 @@ body.ist-vollbild .fuss{display:none}
    <p class="arcade-start__text">
     Über die Straße, über den Fluss, in eine der fünf Buchten: Jede Bucht gibt
     50 Punkte plus Zeitbonus, alle fünf zusammen bringen das nächste Level.
-    Autos und Wasser kosten ein Leben – und die Zeit läuft.
+    Autos und Wasser kosten ein Leben – und die Zeit läuft. Zu zweit sind beide
+    Frösche gleichzeitig auf demselben Feld unterwegs, und erst wenn beide in
+    verschiedenen Buchten angekommen sind, geht es ins nächste Level.
    </p>
 
    <div data-tg-start-stil></div>
 
    <div class="arcade-start__knoepfe">
     <button type="button" class="arcade-knopf arcade-knopf--haupt" id="btnStart">Starten</button>
+    <button type="button" class="arcade-knopf arcade-knopf--zweit" id="btnStartZwei">Zu zweit starten</button>
    </div>
    <p class="arcade-start__fussnote" id="startFussnote">Level wählst du in der Leiste unter dem Feld.</p>
   </section>
@@ -500,11 +568,25 @@ body.ist-vollbild .fuss{display:none}
   <button type="button" class="knopf" id="btnRegeln" aria-expanded="false" aria-controls="regelnBlatt">Regeln</button>
  </nav>
 
- <div class="pad" aria-label="Steuerung">
-  <button type="button" class="oben" data-dir="hoch" aria-label="nach oben">▲</button>
-  <button type="button" class="links" data-dir="links" aria-label="nach links">◀</button>
-  <button type="button" class="runter" data-dir="runter" aria-label="nach unten">▼</button>
-  <button type="button" class="rechts" data-dir="rechts" aria-label="nach rechts">▶</button>
+ <div class="pads" aria-label="Steuerung">
+  <div class="pad-wrap aktiv" data-spieler="0">
+   <span class="pad-name">Steuerung</span>
+   <div class="pad aktiv" data-spieler="0" role="group" aria-label="Spieler 1">
+    <button type="button" class="oben" data-spieler="0" data-dir="hoch" aria-label="Spieler 1: nach oben">▲</button>
+    <button type="button" class="links" data-spieler="0" data-dir="links" aria-label="Spieler 1: nach links">◀</button>
+    <button type="button" class="runter" data-spieler="0" data-dir="runter" aria-label="Spieler 1: nach unten">▼</button>
+    <button type="button" class="rechts" data-spieler="0" data-dir="rechts" aria-label="Spieler 1: nach rechts">▶</button>
+   </div>
+  </div>
+  <div class="pad-wrap" data-spieler="1">
+   <span class="pad-name">Spieler 2 · Pfeile</span>
+   <div class="pad" data-spieler="1" role="group" aria-label="Spieler 2">
+    <button type="button" class="oben" data-spieler="1" data-dir="hoch" aria-label="Spieler 2: nach oben">▲</button>
+    <button type="button" class="links" data-spieler="1" data-dir="links" aria-label="Spieler 2: nach links">◀</button>
+    <button type="button" class="runter" data-spieler="1" data-dir="runter" aria-label="Spieler 2: nach unten">▼</button>
+    <button type="button" class="rechts" data-spieler="1" data-dir="rechts" aria-label="Spieler 2: nach rechts">▶</button>
+   </div>
+  </div>
  </div>
 
  <div class="fuss">
@@ -534,10 +616,10 @@ const STANDARD_HINWEIS="Wischen, Pfeile oder WASD: ein Satz pro Feld.";
 let zustand="start";        // start, laeuft, pause, level, ende
 let apiTick=0, apiEndeGemeldet=false;
 let punkte=0, level=1, leben=3;
-let zeit=ZEIT_PRO_LEBEN;
-let frosch={x:0,y:0,zielX:0,zielY:0,huepfend:false,t:0};
+let modus="solo";          // solo, zwei (lokal), online (Connector)
+let frösche=[];             // jeder Frosch hat eigenen Zustand, eigene Zeit, eigene Kollision
 let bahnen=[];
-let buchten=[];
+let buchten=[];             // je Bucht: -1 frei, sonst Spielerindex (0/1) des angekommenen Frosches
 let blitz=0;
 let weiterTimer=null;
 let naechstesLevel=0;
@@ -596,7 +678,8 @@ function paletteLaden(){
   glanz:tok("--fr-glanz"), mund:tok("--fr-mund"),
   blitz:tok("--fr-blitz"), rahmen:tok("--fr-rahmen"),
   autoFarben:[tok("--fr-auto-1"),tok("--fr-auto-2"),tok("--fr-auto-3"),tok("--fr-auto-4"),tok("--fr-auto-5")],
-  lkwFarben:[tok("--fr-lkw-1"),tok("--fr-lkw-2"),tok("--fr-lkw-3")]
+  lkwFarben:[tok("--fr-lkw-1"),tok("--fr-lkw-2"),tok("--fr-lkw-3")],
+  mark:[tok("--fr-mark-1"),tok("--fr-mark-2")]
  };
  AUTO_FARBEN=F.autoFarben; LKW_FARBEN=F.lkwFarben;
 }
@@ -682,17 +765,26 @@ function neueBahnen(){
   const palette=b.art==="lkw"?LKW_FARBEN:AUTO_FARBEN;
   /* Die Spur direkt vor der Startwiese beginnt mit einer Lücke um die
      Startspalte. Sonst steht dort beim Levelstart ein Fahrzeug und der
-     erste Vorwärtssprung landet ohne Chance im Auto. */
+     erste Vorwärtssprung landet ohne Chance im Auto. Im Solo bleibt die
+     bisherige Lücke um Spalte 6 unverändert. Zu zweit (Spalten 5 und 7)
+     ist sie breiter und die Anfahrt wird freigehalten, damit beide Frösche
+     auch bei kurzer Reaktionszeit sicher auf die Straße kommen. */
+  const zweiModus=modus!=="solo";
   let startX=-b.breite;
   if(b.reihe===START_ZEILE-1){
-   const mitte=6*Z+Z/2, halb=10, rand=24;
+   const mitte=6*Z+Z/2, halb=10, rand=zweiModus?48:24;
    const erster=b.richtung>0
     ? mitte+halb+rand-b.abstand-b.breite
     : mitte-halb-rand+b.abstand;
    startX=erster-Math.ceil((erster+b.breite)/schritt)*schritt;
   }
   let nr=0;
+  const startLinks=ZWEI_START_SPALTEN[0]*Z+Z/2-34, startRechts=ZWEI_START_SPALTEN[1]*Z+Z/2+34;
+  const Anfahrt=130;
+  const skipVon=b.richtung>0?startLinks-Anfahrt:startLinks;
+  const skipBis=b.richtung<0?startRechts+Anfahrt:startRechts;
   for(let x=startX;x<W+b.breite;x+=schritt){
+   if(zweiModus&&b.reihe===START_ZEILE-1&&x<skipBis&&x+b.breite>skipVon)continue;
    teile.push({x:x,y:b.reihe*Z+4,w:b.breite,h:Z-8,farbe:palette[nr%palette.length]});
    nr++;
   }
@@ -700,11 +792,59 @@ function neueBahnen(){
  });
 }
 
-function froschZurueck(){
- frosch={x:6*Z+Z/2,y:START_ZEILE*Z+Z/2,zielX:6*Z+Z/2,zielY:START_ZEILE*Z+Z/2,huepfend:false,t:0};
- zeit=ZEIT_PRO_LEBEN;
- $("zeit").textContent=Math.ceil(zeit);
- $("zeit").classList.remove("knapp");
+// ---------------------------------------------------------------- Frösche
+
+const ZWEI_START_SPALTEN=[5,7];
+
+function froschStartX(idx){
+ const spalte=modus==="solo"?6:ZWEI_START_SPALTEN[idx===1?1:0];
+ return spalte*Z+Z/2;
+}
+
+function neuerFrosch(idx){
+ const x=froschStartX(idx), y=START_ZEILE*Z+Z/2;
+ return {spieler:idx,x:x,y:y,zielX:x,zielY:y,startX:x,startY:y,huepfend:false,t:0,
+  zielSpalte:idx,zielReihe:START_ZEILE,zuHause:false,bucht:-1,zeit:ZEIT_PRO_LEBEN,fern:false};
+}
+
+function froschZurueck(f){
+ const x=froschStartX(f.spieler), y=START_ZEILE*Z+Z/2;
+ f.x=x; f.y=y; f.zielX=x; f.zielY=y; f.startX=x; f.startY=y;
+ f.huepfend=false; f.t=0; f.zuHause=false; f.bucht=-1; f.zeit=ZEIT_PRO_LEBEN;
+}
+
+function fröscheBauen(){
+ frösche=modus==="solo"?[neuerFrosch(0)]:[neuerFrosch(0),neuerFrosch(1)];
+}
+
+function buchtenZiel(){ return modus==="solo"?5:2; }
+function buchtenAnzahl(){ return buchten.filter(b=>b>=0).length; }
+function buchtenFrei(){ return buchten.map((b,i)=>b<0?i:-1).filter(i=>i>=0); }
+
+function zeitWert(){
+ if(!frösche.length)return ZEIT_PRO_LEBEN;
+ if(modus==="solo")return Math.max(0,Math.ceil(frösche[0].zeit));
+ let m=Infinity;
+ frösche.forEach(f=>{ if(!f.zuHause && !f.fern && Number.isFinite(f.zeit))m=Math.min(m,f.zeit); });
+ return Number.isFinite(m)?Math.max(0,Math.ceil(m)):0;
+}
+
+function startHinweis(){
+ if(modus==="zwei")return "Level "+level+" – Spieler 1: WASD, Spieler 2: Pfeiltasten.";
+ if(modus==="online")return "Level "+level+" – gemeinsam ins Ziel!";
+ return "Level "+level+" – wischen, Pfeile oder WASD.";
+}
+
+function padsAnpassen(){
+ const zwei=modus==="zwei";
+ document.querySelectorAll(".pad-wrap").forEach((w,i)=>{
+  const an=zwei||i===0;
+  w.classList.toggle("aktiv",an);
+  const p=w.querySelector(".pad");
+  if(p)p.classList.toggle("aktiv",an);
+  const name=w.querySelector(".pad-name");
+  if(name)name.textContent=zwei?(i===0?"Spieler 1 · WASD":"Spieler 2 · Pfeile"):(modus==="online"?"Deine Steuerung":"Steuerung");
+ });
 }
 
 // ---------------------------------------------------------------- Ablauf
@@ -741,27 +881,30 @@ function levelStarten(n){
  apiEndeGemeldet=false;
  level=Math.min(LEVEL_DEFS.length,Math.max(1,n));
  punkte=0; leben=3;
- buchten=[false,false,false,false,false];
+ buchten=[-1,-1,-1,-1,-1];
+ fröscheBauen();
  neueBahnen();
- froschZurueck();
  zahlenZeigen();
  auswahlFuellen();
  startbildschirmZeigen(false);
  meldungAus();
+ padsAnpassen();
  zustand="laeuft";
  $("btnPause").textContent="Pause";
  letzteZeit=performance.now();
- hinweis("Level "+level+" – wischen, Pfeile oder WASD.");
+ hinweis(startHinweis());
 }
 
 function neuesSpiel(sofort){
  if(weiterTimer){clearTimeout(weiterTimer);weiterTimer=null;}
  apiTick=0;
  apiEndeGemeldet=false;
+ if(online.aktiv)onlineBeenden();
+ modus="solo";
  punkte=0; level=1; leben=3;
- buchten=[false,false,false,false,false];
+ buchten=[-1,-1,-1,-1,-1];
+ fröscheBauen();
  neueBahnen();
- froschZurueck();
  zahlenZeigen();
  auswahlFuellen();
  $("rekord").textContent=rekordLaden();
@@ -770,22 +913,25 @@ function neuesSpiel(sofort){
  $("btnPause").textContent="Pause";
  hinweis(STANDARD_HINWEIS);
  startbildschirmZeigen(true);
+ padsAnpassen();
  zeichne();
- if(sofort)starten();
+ if(sofort)spielStarten("solo");
 }
 
-function starten(){
- if(zustand!=="start")return;
- zustand="laeuft";
+function spielStarten(wahl){
+ if(zustand!=="start"||modus==="online")return;
+ if(wahl==="zwei"||wahl==="solo")modus=wahl;
+ if(modus!=="zwei")modus="solo";
  /* Der Startknopf behaelt sonst den Fokus. Der Tastaturwaechter oben
     wuerde dann die erste Pfeiltaste schlucken, weil ein Bedienelement
     fokussiert ist – der Frosch bliebe stehen. */
  const fokus=document.activeElement;
  if(fokus&&fokus.tagName==="BUTTON"&&fokus.blur)fokus.blur();
- letzteZeit=performance.now();
- meldungAus();
- startbildschirmZeigen(false);
- hinweis("Level "+level+" – wischen, Pfeile oder WASD.");
+ levelStarten(level);
+}
+
+function starten(){
+ spielStarten("solo");
 }
 
 function pausieren(){
@@ -795,7 +941,7 @@ function pausieren(){
  $("btnPause").textContent="Weiter";
  hinweis("Pause – „Weiter“ setzt fort.");
  meldungZeigen("Pause","Die Partie steht. Das Feld bleibt, wo es ist.",[
-  ["Punkte",punkte],["Level",level],["Leben",Math.max(0,leben)],["Zeit",Math.ceil(zeit)]
+  ["Punkte",punkte],["Level",level],["Leben",Math.max(0,leben)],["Zeit",Math.ceil(zeitWert())]
  ],[
   {text:"Weiter",art:"haupt",tun:weiter},
   {text:"Neustart",art:"zweit",tun:()=>levelStarten(level)},
@@ -810,7 +956,7 @@ function weiter(){
  $("btnPause").textContent="Pause";
  letzteZeit=performance.now();
  meldungAus();
- hinweis("Level "+level+" – wischen, Pfeile oder WASD.");
+ hinweis(startHinweis());
 }
 
 function rekordLaden(){
@@ -845,75 +991,116 @@ function zahlenZeigen(){
  $("punkte").textContent=punkte;
  $("level").textContent=level;
  $("rekord").textContent=rekordLaden();
- $("buchtenStand").textContent=buchten.filter(Boolean).length+"/5";
- $("leben").textContent="●".repeat(Math.max(0,leben))+"○".repeat(Math.max(0,3-leben));
- const s=Math.max(0,Math.ceil(zeit));
+ $("buchtenStand").textContent=buchtenAnzahl()+"/"+buchtenZiel();
+ const l=Math.max(0,Math.min(3,leben));
+ $("leben").textContent="●".repeat(l)+"○".repeat(3-l);
+ const s=zeitWert();
  $("zeit").textContent=s;
  $("zeit").classList.toggle("knapp",s<=10&&zustand==="laeuft");
 }
 
 // ---------------------------------------------------------------- Bewegung
 
-function huepfen(dx,dy){
- if(zustand!=="laeuft"||frosch.huepfend)return;
- const spalte=Math.max(0,Math.min(SPALTEN-1,Math.round((frosch.x-Z/2)/Z)));
- const reihe=Math.round((frosch.y-Z/2)/Z);
+function huepfen(f,dx,dy){
+ if(zustand!=="laeuft"||!f||f.huepfend||f.zuHause)return;
+ const spalte=Math.max(0,Math.min(SPALTEN-1,Math.round((f.x-Z/2)/Z)));
+ const reihe=Math.round((f.y-Z/2)/Z);
  const zielSpalte=spalte+dx;
  const zielReihe=reihe+dy;
 
  if(zielSpalte<0||zielSpalte>=SPALTEN)return;
  if(zielReihe<0||zielReihe>START_ZEILE)return;
 
- frosch.huepfend=true;
- frosch.t=0;
- frosch.startX=frosch.x;
- frosch.startY=frosch.y;
- frosch.zielX=zielSpalte*Z+Z/2;
- frosch.zielY=zielReihe*Z+Z/2;
- frosch.zielSpalte=zielSpalte;
- frosch.zielReihe=zielReihe;
+ f.huepfend=true;
+ f.t=0;
+ f.startX=f.x;
+ f.startY=f.y;
+ f.zielX=zielSpalte*Z+Z/2;
+ f.zielY=zielReihe*Z+Z/2;
+ f.zielSpalte=zielSpalte;
+ f.zielReihe=zielReihe;
 }
 
-function sprungFertig(){
- frosch.x=frosch.zielX;
- frosch.y=frosch.zielY;
- frosch.huepfend=false;
- const reihe=frosch.zielReihe;
+function steuere(idx,dx,dy){
+ const f=frösche[idx];
+ if(!f)return;
+ if(modus==="online"){
+  if(!online.aktiv||online.phase!=="spiel"||onlineJetzt()<online.startAt)return;
+  huepfen(f,dx,dy);
+  onlineSyncSenden(true);
+  return;
+ }
+ huepfen(f,dx,dy);
+}
+
+function sprungFertig(f){
+ f.x=f.zielX;
+ f.y=f.zielY;
+ f.huepfend=false;
+ if(f.zuHause)return;
+ const reihe=f.zielReihe;
 
  if(reihe===HEIM_ZEILE){
-  const spalte=Math.round((frosch.x-Z/2)/Z);
+  const spalte=Math.round((f.x-Z/2)/Z);
   const bucht=BUCHT_SPALTEN.indexOf(spalte);
-  if(bucht>=0&&buchten[bucht]){
-   sterben("Diese Bucht ist schon besetzt");
+  if(bucht<0){
+   sterben(f,"Zwischen den Buchten gelandet");
    return;
   }
-  if(bucht>=0){
-   buchten[bucht]=true;
-   punkte+=50+Math.floor(zeit)*2;
+  if(buchten[bucht]>=0){
+   sterben(f,"Diese Bucht ist schon besetzt");
+   return;
+  }
+  buchten[bucht]=f.spieler;
+  f.bucht=bucht;
+  f.zuHause=true;
+  if(modus!=="online"){
+   punkte+=50+Math.floor(f.zeit)*2;
    zahlenZeigen();
    rekordPruefen();
-   if(buchten.every(b=>b)){
+  }
+  if(modus==="solo"){
+   if(buchten.every(b=>b>=0)){
     levelGeschafft();
     return;
    }
-   froschZurueck();
+   froschZurueck(f);
+   zahlenZeigen();
    return;
   }
-  sterben("Zwischen den Buchten gelandet");
+  if(modus==="online"){
+   online.levelFertig=frösche.every(x=>x.zuHause);
+   onlineSyncSenden(true);
+   zahlenZeigen();
+   if(online.levelFertig)onlineBannerZeigen("Level "+level+" geschafft – beide Frösche sind im Ziel!");
+   return;
+  }
+  zahlenZeigen();
+  if(frösche.every(x=>x.zuHause)){
+   levelGeschafft();
+   return;
+  }
+  const offen=frösche.filter(x=>!x.zuHause).map(x=>"Spieler "+(x.spieler+1)).join(" und ");
+  hinweis("Spieler "+(f.spieler+1)+" ist im Ziel – "+offen+" muss noch ins Ziel.");
  }
 }
 
-function sterben(grund){
- if(zustand!=="laeuft")return;
+function sterben(f,grund){
+ if(zustand!=="laeuft"||!f||f.zuHause)return;
+ if(modus==="online"){
+  sterbenOnline(f,grund);
+  return;
+ }
  blitz=0.35;
  leben--;
  zahlenZeigen();
- hinweis(grund+" – noch "+Math.max(0,leben)+" Leben.");
+ const wer=modus==="zwei"?"Spieler "+(f.spieler+1)+": ":"";
+ hinweis(wer+grund+" – noch "+Math.max(0,leben)+" Leben.");
  if(leben<=0){
   gameOver();
   return;
  }
- froschZurueck();
+ froschZurueck(f);
 }
 
 function gameOver(){
@@ -925,10 +1112,11 @@ function gameOver(){
  }
  $("btnPause").textContent="Pause";
  hinweis("Spiel vorbei – Rekord "+rekordLaden()+".");
- meldungZeigen("Game over","Der Frosch hat kein Leben mehr. Neuer Versuch?",[
-  ["Punkte",punkte],["Level",level],["Buchten",buchten.filter(Boolean).length+"/5"],["Rekord",rekordLaden()]
+ const zwei=modus==="zwei";
+ meldungZeigen("Game over",zwei?"Beide Frösche haben kein Leben mehr. Neuer Versuch?":"Der Frosch hat kein Leben mehr. Neuer Versuch?",[
+  ["Punkte",punkte],["Level",level],["Buchten",buchtenAnzahl()+"/"+buchtenZiel()],["Rekord",rekordLaden()]
  ],[
-  {text:"Nochmal spielen",art:"haupt",tun:()=>neuesSpiel(true)},
+  {text:"Nochmal spielen",art:"haupt",tun:()=>{ if(modus==="zwei"){ level=1; levelStarten(1); } else neuesSpiel(true); }},
   {text:"Startbildschirm",art:"zweit",tun:()=>neuesSpiel()}
  ]);
 }
@@ -949,10 +1137,11 @@ function levelGeschafft(){
  rekordPruefen();
  naechstesLevel=level+1;
  $("btnPause").textContent="Pause";
- hinweis("Alle fünf Buchten besetzt – Level "+naechstesLevel+" wartet.");
+ const zwei=modus==="zwei";
+ hinweis((zwei?"Beide Frösche im Ziel":"Alle fünf Buchten besetzt")+" – Level "+naechstesLevel+" wartet.");
  meldungZeigen("Level "+level+" geschafft",
-  "Alle fünf Buchten besetzt · +200 Punkte · Level "+naechstesLevel+" startet gleich automatisch.",
-  [["Punkte",punkte],["Buchten","5/5"],["Nächstes Level",naechstesLevel],["Rekord",rekordLaden()]],
+  (zwei?"Beide Frösche sind im Ziel":"Alle fünf Buchten besetzt")+" · +200 Punkte · Level "+naechstesLevel+" startet gleich automatisch.",
+  [["Punkte",punkte],["Buchten",zwei?"2/2":"5/5"],["Nächstes Level",naechstesLevel],["Rekord",rekordLaden()]],
   [
    {text:"Weiter",art:"haupt",tun:weiterLevel},
    {text:"Startbildschirm",art:"zweit",tun:()=>neuesSpiel()}
@@ -966,23 +1155,20 @@ function weiterLevel(){
  if(weiterTimer){clearTimeout(weiterTimer);weiterTimer=null;}
  meldungAus();
  level=Math.min(LEVEL_DEFS.length,naechstesLevel||level+1);
- buchten=[false,false,false,false,false];
+ buchten=[-1,-1,-1,-1,-1];
+ fröscheBauen();
  neueBahnen();
- froschZurueck();
  zahlenZeigen();
  auswahlFuellen();
+ padsAnpassen();
  zustand="laeuft";
  letzteZeit=performance.now();
- hinweis("Level "+level+" – wischen, Pfeile oder WASD.");
+ hinweis(startHinweis());
 }
 
 // ---------------------------------------------------------------- Update
 
-function update(dt){
- if(zustand!=="laeuft")return;
- apiTick++;
- if(blitz>0)blitz=Math.max(0,blitz-dt);
-
+function bahnenBewegen(dt){
  bahnen.forEach(b=>{
   b.teile.forEach(t=>{
    t.x+=b.tempo*b.richtung*dt;
@@ -990,45 +1176,62 @@ function update(dt){
    if(b.richtung<0&&t.x+t.w<0) t.x=W;
   });
  });
+}
 
- if(frosch.huepfend){
-  frosch.t=Math.min(1,frosch.t+dt/0.13);
-  const e=frosch.t<0.5?2*frosch.t*frosch.t:1-Math.pow(-2*frosch.t+2,2)/2;
-  frosch.x=frosch.startX+(frosch.zielX-frosch.startX)*e;
-  frosch.y=frosch.startY+(frosch.zielY-frosch.startY)*e;
-  if(frosch.t>=1)sprungFertig();
+/* Ein Frosch, seine Zeit, seine Kollision. Läuft für Solo, beide lokale
+   Frösche und den eigenen Frosch im Online-Koop. */
+function froschUpdate(f,dt){
+ if(!f||f.zuHause||f.fern)return;
+ if(f.huepfend){
+  f.t=Math.min(1,f.t+dt/0.13);
+  const e=f.t<0.5?2*f.t*f.t:1-Math.pow(-2*f.t+2,2)/2;
+  f.x=f.startX+(f.zielX-f.startX)*e;
+  f.y=f.startY+(f.zielY-f.startY)*e;
+  if(f.t>=1)sprungFertig(f);
   return;
  }
 
- zeit-=dt;
- const s=Math.max(0,Math.ceil(zeit));
- if($("zeit").textContent!==String(s)){
-  $("zeit").textContent=s;
-  $("zeit").classList.toggle("knapp",s<=10);
- }
- if(zeit<=0){
-  sterben("Zeit abgelaufen");
+ f.zeit-=dt;
+ if(f.zeit<=0){
+  sterben(f,"Zeit abgelaufen");
   return;
  }
 
- const reihe=Math.round((frosch.y-Z/2)/Z);
+ const reihe=Math.round((f.y-Z/2)/Z);
 
  if(WASSER.includes(reihe)){
   const bahn=bahnen.find(b=>b.reihe===reihe);
-  const treffer=bahn&&bahn.teile.find(t=>frosch.x+9>t.x&&frosch.x-9<t.x+t.w);
+  const treffer=bahn&&bahn.teile.find(t=>f.x+9>t.x&&f.x-9<t.x+t.w);
   if(treffer){
-   frosch.x+=bahn.tempo*bahn.richtung*dt;
-   if(frosch.x<8||frosch.x>W-8)sterben("Vom Baumstamm ins Wasser gefallen");
+   f.x+=bahn.tempo*bahn.richtung*dt;
+   if(f.x<8||f.x>W-8)sterben(f,"Vom Baumstamm ins Wasser gefallen");
   }else{
-   sterben("Platsch – der Frosch kann nicht schwimmen");
+   sterben(f,"Platsch – der Frosch kann nicht schwimmen");
   }
   return;
  }
 
  if(STRASSE.includes(reihe)){
   const bahn=bahnen.find(b=>b.reihe===reihe);
-  const getroffen=bahn&&bahn.teile.find(t=>frosch.x+10>t.x&&frosch.x-10<t.x+t.w);
-  if(getroffen)sterben("Autsch – überfahren");
+  const getroffen=bahn&&bahn.teile.find(t=>f.x+10>t.x&&f.x-10<t.x+t.w);
+  if(getroffen)sterben(f,"Autsch – überfahren");
+ }
+}
+
+function update(dt){
+ if(zustand!=="laeuft"||modus==="online")return;
+ apiTick++;
+ if(blitz>0)blitz=Math.max(0,blitz-dt);
+ bahnenBewegen(dt);
+ for(const f of frösche.slice()){
+  if(zustand!=="laeuft")break;
+  froschUpdate(f,dt);
+ }
+ if(zustand!=="laeuft")return;
+ const s=zeitWert();
+ if($("zeit").textContent!==String(s)){
+  $("zeit").textContent=s;
+  $("zeit").classList.toggle("knapp",s<=10);
  }
 }
 
@@ -1394,7 +1597,8 @@ function zeichneLkw(t,richtung){
 
 function zeichneBucht(i,x){
  const y=HEIM_ZEILE*Z+3, wB=Z-6, hB=Z-6;
- const besetzt=buchten[i];
+ const besitzer=buchten[i];
+ const besetzt=besitzer>=0;
 
  const g=ctx.createLinearGradient(0,y,0,y+hB);
  g.addColorStop(0,F.bucht1);
@@ -1438,6 +1642,13 @@ function zeichneBucht(i,x){
    ctx.arc(x+dx,fy-3.6,1,0,Math.PI*2);
    ctx.fill();
   });
+  if(modus!=="solo"&&F.mark){ 
+   ctx.strokeStyle=F.mark[besitzer]||F.ringBesetzt;
+   ctx.lineWidth=1.6;
+   ctx.beginPath();
+   ctx.arc(x,fy,8.4,0,Math.PI*2);
+   ctx.stroke();
+  }
  }else{
   ctx.fillStyle=F.wasserring;
   ctx.beginPath();
@@ -1451,10 +1662,19 @@ function zeichneBucht(i,x){
  }
 }
 
-function zeichneFrosch(){
- const fx=frosch.x, fy=frosch.y;
- const t=frosch.huepfend?Math.sin(Math.min(1,frosch.t)*Math.PI):0;
+function zeichneFrosch(f){
+ if(!f||f.zuHause)return;
+ const fx=f.x, fy=f.y;
+ const t=f.huepfend?Math.sin(Math.min(1,f.t)*Math.PI):0;
  const sx=1-t*0.12, sy=1+t*0.18;
+
+ if(modus!=="solo"&&F.mark){
+  ctx.strokeStyle=F.mark[f.spieler]||F.ringFrei;
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.ellipse(fx,fy+2,14.5,13,0,0,Math.PI*2);
+  ctx.stroke();
+ }
 
  ctx.fillStyle=F.fschatten;
  ctx.beginPath();
@@ -1544,7 +1764,7 @@ function zeichne(){
 
  for(let i=0;i<5;i++)zeichneBucht(i,BUCHT_SPALTEN[i]*Z+Z/2);
 
- zeichneFrosch();
+ frösche.forEach(f=>zeichneFrosch(f));
 
  if(blitz>0){
   ctx.globalAlpha=Math.min(1,blitz*0.9);
@@ -1630,7 +1850,9 @@ $("regelnKnopf").addEventListener("click",regelnSchliessen);
 function schleife(zeitJetzt){
  const dt=Math.min(0.05,(zeitJetzt-letzteZeit)/1000||0.016);
  letzteZeit=zeitJetzt;
- if(zustand==="laeuft")update(dt);
+ if(modus==="online"){
+  if(online.aktiv)onlineSchleife(dt);
+ }else if(zustand==="laeuft")update(dt);
  zeichne();
  requestAnimationFrame(schleife);
 }
@@ -1648,19 +1870,25 @@ canvas.addEventListener("pointerup",e=>{
  const dx=e.clientX-wischStart.x, dy=e.clientY-wischStart.y;
  wischStart=null;
  if(Math.hypot(dx,dy)<14)return;
- if(Math.abs(dx)>Math.abs(dy))huepfen(dx>0?1:-1,0);
- else huepfen(0,dy>0?1:-1);
  e.preventDefault();
+ /* Zu zweit hat jeder Spieler sein eigenes Tastenfeld; Wischen wäre nicht eindeutig. */
+ if(modus==="zwei")return;
+ const idx=modus==="online"?eigenerIndex():0;
+ if(Math.abs(dx)>Math.abs(dy))steuere(idx,dx>0?1:-1,0);
+ else steuere(idx,0,dy>0?1:-1);
 });
 canvas.addEventListener("pointercancel",()=>{ wischStart=null; });
 
 document.querySelectorAll(".pad button").forEach(knopf=>{
  knopf.addEventListener("click",()=>{
+  let idx=0;
+  if(modus==="zwei")idx=Number(knopf.dataset.spieler)===1?1:0;
+  else if(modus==="online")idx=eigenerIndex();
   const d=knopf.dataset.dir;
-  if(d==="hoch")huepfen(0,-1);
-  else if(d==="runter")huepfen(0,1);
-  else if(d==="links")huepfen(-1,0);
-  else huepfen(1,0);
+  if(d==="hoch")steuere(idx,0,-1);
+  else if(d==="runter")steuere(idx,0,1);
+  else if(d==="links")steuere(idx,-1,0);
+  else steuere(idx,1,0);
  });
 });
 
@@ -1687,41 +1915,61 @@ window.addEventListener("keydown",e=>{
  if(bedienelementFokussiert())return;
  if(!regelnBlatt.hidden)return;
 
+ if(modus==="online"&&(k===" "||k==="Enter"||k==="Spacebar"))return;
+
  if(k===" "||k==="Enter"||k==="Spacebar"){
   e.preventDefault();
-  if(zustand==="start")starten();
+  if(zustand==="start")spielStarten("solo");
   else if(zustand==="pause")weiter();
   else if(zustand==="level")weiterLevel();
-  else if(zustand==="ende")neuesSpiel(true);
+  else if(zustand==="ende"&&modus!=="online")neuesSpiel(true);
   return;
  }
 
  if(k==="p"||k==="P"){
+  if(modus==="online")return;
   if(zustand==="laeuft")pausieren();
   else if(zustand==="pause")weiter();
   return;
  }
 
- let dx=0, dy=0;
- if(k==="ArrowUp"||k==="w"||k==="W")dy=-1;
- else if(k==="ArrowDown"||k==="s"||k==="S")dy=1;
- else if(k==="ArrowLeft"||k==="a"||k==="A")dx=-1;
- else if(k==="ArrowRight"||k==="d"||k==="D")dx=1;
- else return;
+ const pfeilOben=k==="ArrowUp", pfeilRunter=k==="ArrowDown", pfeilLinks=k==="ArrowLeft", pfeilRechts=k==="ArrowRight";
+ const wOben=k==="w"||k==="W", wRunter=k==="s"||k==="S", wLinks=k==="a"||k==="A", wRechts=k==="d"||k==="D";
+ let dx=0, dy=0, welcher=-1;
+ if(modus==="zwei"){
+  if(pfeilOben){dy=-1;welcher=1;}
+  else if(pfeilRunter){dy=1;welcher=1;}
+  else if(pfeilLinks){dx=-1;welcher=1;}
+  else if(pfeilRechts){dx=1;welcher=1;}
+  else if(wOben){dy=-1;welcher=0;}
+  else if(wRunter){dy=1;welcher=0;}
+  else if(wLinks){dx=-1;welcher=0;}
+  else if(wRechts){dx=1;welcher=0;}
+  else return;
+ }else{
+  if(pfeilOben||wOben)dy=-1;
+  else if(pfeilRunter||wRunter)dy=1;
+  else if(pfeilLinks||wLinks)dx=-1;
+  else if(pfeilRechts||wRechts)dx=1;
+  else return;
+  welcher=modus==="online"?eigenerIndex():0;
+ }
 
  e.preventDefault();
- if(dx||dy)huepfen(dx,dy);
+ if(welcher>=0&&(dx||dy))steuere(welcher,dx,dy);
 });
 
 // ---------------------------------------------------------------- Verkabelung
 
-$("btnStart").addEventListener("click",()=>{ starten(); });
+$("btnStart").addEventListener("click",()=>{ spielStarten("solo"); });
+$("btnStartZwei").addEventListener("click",()=>{ spielStarten("zwei"); });
 
-$("btnNeu").addEventListener("click",()=>{ neuesSpiel(); });
+$("btnNeu").addEventListener("click",()=>{ if(modus!=="online")neuesSpiel(); });
 
-$("btnNochmal").addEventListener("click",()=>{ levelStarten(level); });
+$("btnNochmal").addEventListener("click",()=>{ if(modus!=="online")levelStarten(level); });
 
 $("btnPause").addEventListener("click",()=>{
+ if(modus==="online")return;
  if(zustand==="laeuft")pausieren();
  else if(zustand==="pause")weiter();
 });
@@ -1729,11 +1977,12 @@ $("btnPause").addEventListener("click",()=>{
 $("btnRegeln").addEventListener("click",()=>{ regelnZeigen(regelnBlatt.hidden); });
 
 $("levelWahl").addEventListener("change",e=>{
+ if(modus==="online")return;
  const n=Number(e.target.value)||1;
  if(zustand==="start"){
   level=Math.min(LEVEL_DEFS.length,Math.max(1,n));
+  fröscheBauen();
   neueBahnen();
-  froschZurueck();
   zahlenZeigen();
   startbildschirmAktualisieren();
   zeichne();
@@ -1741,6 +1990,13 @@ $("levelWahl").addEventListener("change",e=>{
   levelStarten(n);
  }
 });
+
+$("lobbyStart").addEventListener("click",onlineStartAnfragen);
+$("lobbyVerlassen").addEventListener("click",onlineVerlassenAnfragen);
+$("onlineWegSolo").addEventListener("click",()=>{ if(online.aktiv)onlineBeenden(); neuesSpiel(); });
+$("onlineWegChat").addEventListener("click",onlineVerlassenAnfragen);
+$("ergebnisNochmal").addEventListener("click",onlineNochmalAnfragen);
+$("ergebnisChat").addEventListener("click",onlineVerlassenAnfragen);
 
 // ---------------------------------------------------------------- Vollbild und Feldmaß
 
@@ -1750,6 +2006,340 @@ TGSpiel.vollbild.beiWechsel(()=>{ if(feldAnpassung)feldAnpassung.anstossen(); })
 /* Das Feld bekommt genau den Platz, der zwischen Kopf, Spielstand, Menü und
    Steuerung übrig bleibt – quadratisch und ohne Verzerrung. */
 feldAnpassung=TGSpiel.feldPassen(canvas,buehne,{rand:34,verhaeltnis:1,beiGroesse:leinwandSetzen});
+
+// ---------------------------------------------------------------- Online (Connector)
+
+/* Online-Koop über die Brücke im Connector-Rahmen. Der Server führt Tisch,
+   Level, Leben, Punkte und die beiden Froschstände. Jedes Gerät steuert seinen
+   eigenen Frosch mit eigener Bewegung und Kollision; der Partnerfrosch kommt
+   über onlineStand. Die Bahnen laufen auf beiden Geräten gleich aus der
+   gemeinsamen Startzeit (feste 60-Schritte-Taktung). */
+
+function onlineLeer(){
+ return {aktiv:false, status:"", rolle:"", eigeneId:"", eigeneName:"", partnerId:"", partnerName:"",
+  clockOffset:0, phase:"", level:1, punkte:0, leben:3, startAt:0, rev:0, levelFertigBis:0,
+  partner:null, ich:null, seq:0, letzterSync:0, tode:0, levelFertig:false, startVersucht:false,
+  laneSchritte:0, levelKey:""};
+}
+let online=onlineLeer();
+
+function onlineJetzt(){ return Date.now()+(online.clockOffset||0); }
+function eigenerIndex(){ return online.rolle==="guest"?1:0; }
+
+function onlineBannerZeigen(text){
+ const b=$("onlineBanner");
+ b.textContent=text||"";
+ b.hidden=!(text&&text.length);
+}
+
+function onlineKartenVerstecken(){
+ $("onlineLobby").hidden=true;
+ $("onlineWeg").hidden=true;
+ $("onlineErgebnis").hidden=true;
+ TGSpiel.zeige(meldung,false);
+ $("onlineCountdown").hidden=true;
+ onlineBannerZeigen("");
+}
+
+function onlineLobbyAktualisieren(){
+ const host=online.rolle==="host";
+ const hostName=host?(online.eigeneName||"Spieler 1"):(online.partnerName||"Spieler 1");
+ const guestDa=host?!!online.partnerId:!!online.eigeneId;
+ const guestName=host?(online.partnerName||"Spieler 2"):(online.eigeneName||"Spieler 2");
+ $("lobbyPaare").textContent="Spieler 1: "+hostName+"  ·  Spieler 2: "+(guestDa?guestName:"wartet …");
+ $("lobbyStart").hidden=!(host&&guestDa);
+ $("lobbyStart").disabled=!!online.startVersucht;
+ $("lobbyStart").textContent=online.startVersucht?"STARTE …":"SPIEL STARTEN";
+ let text;
+ if(guestDa){
+  text=host?"Beide Frösche sind bereit. Starte das Spiel – gemeinsam ins Ziel!":"Warte auf den Start des Gastgebers …";
+ }else{
+  text=host?"Warte auf einen Mitspieler …":"Verbinde mit dem Tisch …";
+ }
+ $("lobbyText").textContent=text;
+}
+
+function onlineWegZeigen(text){
+ online.phase="weg";
+ onlineKartenVerstecken();
+ $("onlineWegText").textContent=text||"Die Partie ist im Raum nicht mehr erreichbar.";
+ $("onlineWeg").hidden=false;
+ zustand="online-weg";
+}
+
+function onlineBeenden(){
+ online=onlineLeer();
+ modus="solo";
+ document.body.classList.remove("online");
+ onlineKartenVerstecken();
+ $("onlineCountdown").hidden=true;
+ padsAnpassen();
+}
+
+function onlineStarten(o){
+ if(zustand==="laeuft"||zustand==="pause"||zustand==="level")return apiFehler("spiel-laeuft");
+ if(weiterTimer){clearTimeout(weiterTimer);weiterTimer=null;}
+ online=onlineLeer();
+ online.aktiv=true;
+ online.rolle=o&&(o.rolle==="host"||o.rolle==="guest")?o.rolle:"";
+ online.status="invited";
+ online.phase="lobby";
+ online.levelKey="lobby";
+ if(o&&typeof o.jetzt==="number"&&isFinite(o.jetzt)&&o.jetzt>0)online.clockOffset=o.jetzt-Date.now();
+ modus="online";
+ document.body.classList.add("online");
+ level=1; punkte=0; leben=3;
+ buchten=[-1,-1,-1,-1,-1];
+ fröscheBauen();
+ neueBahnen();
+ zustand="start";
+ apiTick=0; apiEndeGemeldet=false;
+ meldungAus();
+ startbildschirmZeigen(false);
+ padsAnpassen();
+ zahlenZeigen();
+ onlineKartenVerstecken();
+ onlineLobbyAktualisieren();
+ $("onlineLobby").hidden=false;
+ zeichne();
+ return {ok:true,gestartet:false,online:true,stil:apiStilAktuell()};
+}
+
+function onlineErgebnisZeigen(g){
+ online.phase="ergebnis";
+ zustand="ende";
+ onlineKartenVerstecken();
+ $("onlineCountdown").hidden=true;
+ $("ergebnisTitel").textContent=g.erfolg?"Gemeinsam geschafft!":"Gemeinsam gescheitert";
+ $("ergebnisText").textContent=g.text||"";
+ $("ergebnisWerte").textContent="Level "+online.level+" von "+(g.levelAnzahl||LEVEL_DEFS.length)+" · "+punkte+" Punkte";
+ const host=online.rolle==="host";
+ $("ergebnisNochmal").hidden=!host;
+ $("ergebnisNochmal").disabled=!!online.startVersucht;
+ $("ergebnisNochmal").textContent=online.startVersucht?"STARTE …":"NEUE PARTIE";
+ $("ergebnisGast").hidden=host;
+ $("onlineErgebnis").hidden=false;
+}
+
+function onlineStand(daten){
+ if(!online.aktiv)return;
+ const g=daten&&daten.game;
+ if(!g)return;
+ const jetzt=Number(daten.jetzt);
+ if(Number.isFinite(jetzt)&&jetzt>0)online.clockOffset=jetzt-Date.now();
+ const du=daten.du;
+ if(du==="host"||du==="guest")online.rolle=du;
+ online.status=g.status||online.status;
+ const sitze=Array.isArray(g.spieler)?g.spieler:[];
+ const ich=sitze.find(x=>x&&x.rolle===online.rolle)||null;
+ const partner=sitze.find(x=>x&&x.rolle!==online.rolle)||null;
+ online.ich=ich;
+ if(ich){
+  if(ich.id)online.eigeneId=ich.id;
+  if(ich.name)online.eigeneName=ich.name;
+ }
+ if(partner){
+  online.partnerId=partner.id||online.partnerId;
+  online.partnerName=partner.name||online.partnerName||"Spieler";
+  online.partner=partner;
+ }else{
+  online.partnerId=""; online.partnerName=""; online.partner=null;
+ }
+ online.level=Math.max(1,Number(g.level)||1);
+ online.punkte=Math.max(0,Number(g.punkte)||0);
+ online.leben=Math.max(0,Number(g.leben)||0);
+ online.startAt=Number(g.startAt)||0;
+ online.rev=Number(g.rev)||0;
+ online.levelFertigBis=Number(g.levelFertigBis)||0;
+ modus="online";
+ document.body.classList.add("online");
+
+ if(g.status==="invited"){
+  online.phase="lobby";
+  online.startVersucht=false;
+  if(online.levelKey!=="lobby"){
+   online.levelKey="lobby"; online.rundeKey=""; online.seq=0; online.tode=0;
+   level=1; punkte=0; leben=3;
+   buchten=[-1,-1,-1,-1,-1];
+   fröscheBauen();
+   neueBahnen();
+   zustand="start";
+   padsAnpassen();
+  }
+  zustand="start";
+  onlineKartenVerstecken();
+  $("onlineLobby").hidden=false;
+  onlineLobbyAktualisieren();
+  zahlenZeigen();
+  zeichne();
+  return;
+ }
+
+ if(g.status==="ergebnis"){
+  level=online.level; punkte=online.punkte; leben=online.leben;
+  online.startVersucht=false;
+  onlineErgebnisZeigen(g);
+  zahlenZeigen();
+  zeichne();
+  return;
+ }
+
+ if(g.status!=="spiel")return;
+ online.phase="spiel";
+ if(online.levelKey!=="lobby"){
+  // gleiche Runde, gleiches Level
+ }
+ const levelKey=(g.id||"")+"|"+g.level+"|"+g.startAt;
+ const neu=online.levelKey!==levelKey;
+ if(neu||online.levelKey==="lobby"){
+  online.levelKey=levelKey;
+  level=online.level; punkte=online.punkte; leben=online.leben;
+  buchten=[-1,-1,-1,-1,-1];
+  fröscheBauen();
+  neueBahnen();
+  online.laneSchritte=0;
+  online.levelFertig=false;
+  online.seq=Number(ich&&ich.seq)||0;
+  online.tode=Number(ich&&ich.tode)||0;
+  online.letzterSync=0;
+  online.startVersucht=false;
+  onlineKartenVerstecken();
+  document.body.classList.add("online");
+  zustand="laeuft";
+  padsAnpassen();
+  hinweis(startHinweis());
+ }else{
+  level=online.level; punkte=online.punkte; leben=online.leben;
+ }
+
+ const ichIdx=eigenerIndex(), partnerIdx=1-ichIdx;
+ const meinFrosch=frösche[ichIdx], partnerFrosch=frösche[partnerIdx];
+
+ if(partnerFrosch){
+  partnerFrosch.fern=true;
+  if(partner){
+   partnerFrosch.x=Math.max(0,Math.min(W,Number(partner.x)||0));
+   partnerFrosch.y=Math.max(0,Math.min(H,Number(partner.y)||0));
+   partnerFrosch.huepfend=!!partner.huepfend;
+   if(partner.zuHause===true&&Number.isInteger(partner.bucht)&&partner.bucht>=0&&partner.bucht<BUCHT_SPALTEN.length){
+    partnerFrosch.zuHause=true; partnerFrosch.bucht=partner.bucht; partnerFrosch.huepfend=false;
+    partnerFrosch.x=BUCHT_SPALTEN[partner.bucht]*Z+Z/2; partnerFrosch.y=HEIM_ZEILE*Z+Z/2;
+    if(buchten[partner.bucht]<0)buchten[partner.bucht]=partnerIdx;
+   }
+  }
+ }
+ if(meinFrosch){
+  if(ich&&ich.zuHause===true&&Number.isInteger(ich.bucht)&&ich.bucht>=0&&ich.bucht<BUCHT_SPALTEN.length&&!meinFrosch.zuHause){
+   meinFrosch.zuHause=true; meinFrosch.bucht=ich.bucht; meinFrosch.huepfend=false; meinFrosch.fern=false;
+   meinFrosch.x=BUCHT_SPALTEN[ich.bucht]*Z+Z/2; meinFrosch.y=HEIM_ZEILE*Z+Z/2;
+   if(buchten[ich.bucht]<0)buchten[ich.bucht]=ichIdx;
+  }else if(neu&&ich&&ich.zuHause!==true&&!meinFrosch.zuHause&&Number.isFinite(Number(ich.x))&&Number.isFinite(Number(ich.y))){
+   // Wiederverbinden mitten im Level: an der gemeldeten Stelle weiter.
+   meinFrosch.x=Math.max(0,Math.min(W,Number(ich.x)));
+   meinFrosch.y=Math.max(0,Math.min(H,Number(ich.y)));
+   meinFrosch.zielX=meinFrosch.x; meinFrosch.zielY=meinFrosch.y;
+   meinFrosch.startX=meinFrosch.x; meinFrosch.startY=meinFrosch.y;
+   meinFrosch.huepfend=false; meinFrosch.fern=false;
+  }
+  if(neu)online.tode=Math.max(online.tode,Number(ich&&ich.tode)||0);
+ }
+ online.levelFertig=!!(frösche.length>=2&&frösche[0].zuHause&&frösche[1].zuHause);
+ if(online.levelFertig){
+  onlineBannerZeigen("Level "+level+" geschafft – beide Frösche sind im Ziel!");
+ }else{
+  onlineBannerZeigen("");
+ }
+ $("onlineCountdown").hidden=onlineJetzt()>=online.startAt;
+ zahlenZeigen();
+ zeichne();
+}
+
+function sterbenOnline(f,grund){
+ if(!online.aktiv||online.phase!=="spiel"||!f||f.zuHause)return;
+ blitz=0.35;
+ online.tode=(online.tode||0)+1;
+ online.seq++;
+ online.letzterSync=0;
+ const idx=eigenerIndex();
+ if(frösche[idx])onlineSyncSenden(true);
+ hinweis("Spieler "+(f.spieler+1)+": "+grund+" – noch "+Math.max(0,3-online.tode)+" Leben.");
+ froschZurueck(f);
+ f.fern=false;
+ zeichne();
+}
+
+function onlineSyncSenden(sofort){
+ if(!online.aktiv||online.phase!=="spiel")return;
+ const jetzt=onlineJetzt();
+ if(!sofort&&jetzt-online.letzterSync<90)return;
+ online.letzterSync=jetzt;
+ online.seq++;
+ const idx=eigenerIndex();
+ const f=frösche[idx];
+ if(!f)return;
+ apiEmit("onlineSync",{x:Math.round(f.x*10)/10,y:Math.round(f.y*10)/10,
+  huepfend:!!f.huepfend,zuHause:!!f.zuHause,bucht:f.zuHause?f.bucht:-1,
+  zeit:Math.max(0,Math.round(f.zeit*10)/10),tode:online.tode||0,seq:online.seq,level:level});
+}
+
+function onlineSchleife(dt){
+ if(!online.aktiv||online.phase!=="spiel")return;
+ const jetzt=onlineJetzt();
+ if(jetzt<online.startAt){
+  const rest=Math.max(0,online.startAt-jetzt);
+  const zahl=String(Math.max(1,Math.ceil(rest/1000)));
+  $("onlineCountdown").hidden=false;
+  if($("onlineCountdownZahl").textContent!==zahl)$("onlineCountdownZahl").textContent=zahl;
+  onlineSyncSenden(false);
+  return;
+ }
+ $("onlineCountdown").hidden=true;
+ const ziel=Math.max(0,Math.floor(((jetzt-online.startAt)/1000)*60));
+ let schritte=ziel-(online.laneSchritte||0);
+ if(schritte>0){
+  if(schritte>900){
+   online.laneSchritte=ziel;
+  }else{
+   for(let i=0;i<schritte;i++)bahnenBewegen(1/60);
+   online.laneSchritte=ziel;
+  }
+ }
+ if(zustand==="laeuft"){
+  apiTick++;
+  if(blitz>0)blitz=Math.max(0,blitz-dt);
+  const idx=eigenerIndex();
+  const f=frösche[idx];
+  if(f&&!f.zuHause){
+   f.fern=false;
+   froschUpdate(f,dt);
+  }
+ }
+ const s=zeitWert();
+ if($("zeit").textContent!==String(s)){
+  $("zeit").textContent=s;
+  $("zeit").classList.toggle("knapp",s<=10&&zustand==="laeuft");
+ }
+ onlineSyncSenden(false);
+}
+
+function onlineStartAnfragen(){
+ if(!online.aktiv||online.startVersucht)return;
+ online.startVersucht=true;
+ onlineLobbyAktualisieren();
+ apiEmit("onlineStarten",{});
+}
+
+function onlineNochmalAnfragen(){
+ if(!online.aktiv||online.startVersucht)return;
+ online.startVersucht=true;
+ const b=$("ergebnisNochmal");
+ if(b){ b.disabled=true; b.textContent="STARTE …"; }
+ apiEmit("onlineNochmal",{});
+}
+
+function onlineVerlassenAnfragen(){
+ apiEmit("onlineVerlassen",{});
+}
 
 // ---------------------------------------------------------------- API 2.0
 
@@ -1774,16 +2364,26 @@ function apiStilSetzen(stil){
  neuZeichnen();
  return stil;
 }
+function froschZustand(f){
+ return {x:Math.round(f.x*10)/10, y:Math.round(f.y*10)/10, zielX:f.zielX, zielY:f.zielY,
+  huepfend:!!f.huepfend, zuHause:!!f.zuHause, bucht:f.bucht, zeit:Math.max(0,Math.ceil(f.zeit)), spieler:f.spieler};
+}
 function apiZustand(){
+ const f0=frösche[0]||neuerFrosch(0);
  return {
   laeuft:zustand==="laeuft", pausiert:zustand==="pause",
-  startbildschirm:zustand==="start", beendet:zustand==="ende",
+  startbildschirm:zustand==="start"&&modus!=="online", beendet:zustand==="ende"||zustand==="online-weg",
   grund:zustand==="ende"?"verloren":"", tick:apiTick,
   level:level, levelAnzahl:LEVEL_DEFS.length, punkte:punkte, leben:Math.max(0,leben),
-  zeit:Math.max(0,Math.ceil(zeit)), buchten:buchten.filter(Boolean).length, buchtenGesamt:5,
-  frosch:{x:frosch.x,y:frosch.y,zielX:frosch.zielX,zielY:frosch.zielY,huepfend:!!frosch.huepfend},
+  zeit:Math.max(0,Math.ceil(zeitWert())), buchten:buchtenAnzahl(), buchtenGesamt:buchtenZiel(),
+  frosch:{x:f0.x,y:f0.y,zielX:f0.zielX,zielY:f0.zielY,huepfend:!!f0.huepfend,zuHause:!!f0.zuHause,bucht:f0.bucht},
+  froesche:frösche.map(froschZustand),
+  modus:modus,
   richtung:{x:0,y:0}, extras:[], startLevel:level,
-  stil:apiStilAktuell(), stilWahl:false
+  stil:apiStilAktuell(), stilWahl:false,
+  online:online.aktiv?{aktiv:true, rolle:online.rolle, status:online.status, phase:online.phase,
+   du:eigenerIndex(), partner:online.partnerName, level:online.level, levelFertig:!!online.levelFertig,
+   startAt:online.startAt, serverJetzt:onlineJetzt()}:null
  };
 }
 function apiEinstellungen(){
@@ -1795,13 +2395,19 @@ function apiEinstellungen(){
 function apiStart(konfiguration){
  const k=(konfiguration===undefined||konfiguration===null)?{}:konfiguration;
  if(typeof k!=="object"||Array.isArray(k))return apiFehler("konfiguration-muss-objekt-sein");
- const erlaubt=["stil","level"];
+ const erlaubt=["stil","level","online"];
  for(const feld of Object.keys(k)){
   if(erlaubt.indexOf(feld)<0)return apiFehler("unbekanntes-feld",feld);
  }
  if(Object.prototype.hasOwnProperty.call(k,"stil")){
   if(!apiStilSetzen(k.stil))return apiFehler("unbekannter-stil","stil");
  }
+ if(Object.prototype.hasOwnProperty.call(k,"online")){
+  if(k.online!==null&&(typeof k.online!=="object"||Array.isArray(k.online)))return apiFehler("online-muss-objekt-sein","online");
+  return onlineStarten(k.online||{});
+ }
+ if(online.aktiv)return apiFehler("online-laeuft");
+ modus="solo";
  const startet=Object.prototype.hasOwnProperty.call(k,"level");
  if(Object.keys(k).length===0||startet){
   if(zustand==="laeuft"||zustand==="pause"||zustand==="level")return apiFehler("spiel-laeuft");
@@ -1815,6 +2421,7 @@ function apiStart(konfiguration){
  return {ok:true,gestartet:false,stil:apiStilAktuell(),nurAnsicht:true};
 }
 function apiPause(){
+ if(modus==="online")return apiFehler("online-keine-pause");
  if(zustand!=="laeuft")return apiFehler("spiel-laeuft-nicht");
  pausieren();
  return {ok:true,pausiert:true};
@@ -1830,6 +2437,8 @@ function apiAktion(name,daten){
  }
  daten=daten||{};
  if(name==="start")return apiStart(daten);
+ if(name==="onlineStand"){ onlineStand(daten); return {ok:true}; }
+ if(name==="onlineWeg"){ if(online.aktiv)onlineWegZeigen(daten.text||""); return {ok:true}; }
  if(name==="pause")return apiPause();
  if(name==="weiter"||name==="resume"||name==="fortsetzen")return apiResume();
  if(name==="startseite"||name==="stop") { neuesSpiel(); return {ok:true,startbildschirm:true}; }
@@ -1839,6 +2448,7 @@ function apiAktion(name,daten){
   return s?{ok:true,stil:s,nurAnsicht:true}:apiFehler("unbekannter-stil","stil");
  }
  if(name==="level"){
+  if(modus==="online")return apiFehler("online-keine-levelwahl");
   const nr=Number(daten.level);
   if(!Number.isInteger(nr)||nr<1||nr>LEVEL_DEFS.length){
    return apiFehler("level-muss-1-bis-"+LEVEL_DEFS.length+"-sein","level");
@@ -1851,14 +2461,24 @@ function apiAktion(name,daten){
   if(!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)>1||Math.abs(y)>1||(x===0&&y===0)){
    return apiFehler("richtung-ungueltig");
   }
+  if(modus==="online"){
+   if(online.phase!=="spiel")return apiFehler("aktion-nicht-erlaubt");
+   steuere(eigenerIndex(),x,y);
+   return {ok:true};
+  }
   if(zustand!=="laeuft")return apiFehler("aktion-nicht-erlaubt");
-  huepfen(x,y);
+  steuere(0,x,y);
   return {ok:true};
  }
  const richtungen={links:[-1,0],rechts:[1,0],hoch:[0,-1],runter:[0,1]};
  if(richtungen[name]){
+  if(modus==="online"){
+   if(online.phase!=="spiel")return apiFehler("aktion-nicht-erlaubt");
+   steuere(eigenerIndex(),richtungen[name][0],richtungen[name][1]);
+   return {ok:true};
+  }
   if(zustand!=="laeuft")return apiFehler("aktion-nicht-erlaubt");
-  huepfen(richtungen[name][0],richtungen[name][1]);
+  steuere(0,richtungen[name][0],richtungen[name][1]);
   return {ok:true};
  }
  return apiFehler("unbekannte-aktion");

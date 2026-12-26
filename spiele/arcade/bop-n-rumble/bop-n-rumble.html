@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-start.css">
 <link rel="stylesheet" href="bop-n-rumble.css">
+<script src="../../stil.js"></script>
 </head>
 <body>
 <div class="rahmen">
@@ -19,7 +20,7 @@
     </div>
     <div class="kopf-knoepfe">
       <button type="button" id="tonKnopf" class="knopf" aria-pressed="true">Ton an</button>
-      <button type="button" id="vollbildKnopf" class="knopf">Vollbild</button>
+      <button type="button" id="vollbildKnopf" class="knopf" title="Vollbild einschalten"><span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span></button>
     </div>
   </header>
 
@@ -50,6 +51,8 @@
         </div>
 
         <div class="start-rechts">
+          <div data-tg-start-stil></div>
+
           <div class="start-block">
             <p class="abschnitt">So wird gebopt</p>
             <ul class="regeln">

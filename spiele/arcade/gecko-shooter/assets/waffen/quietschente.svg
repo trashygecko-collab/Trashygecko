@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100">
+  <defs>
+    <linearGradient id="duck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset="1" stop-color="#f2b21f"/></linearGradient>
+  </defs>
+  <g transform="rotate(-8 80 52)">
+    <ellipse cx="78" cy="66" rx="50" ry="25" fill="url(#duck)" stroke="#8a5510" stroke-width="3"/>
+    <path d="M54 64c8-13 32-16 44-3-13 8-29 10-44 3z" fill="#ffd84a" stroke="#b47a18" stroke-width="2"/>
+    <circle cx="112" cy="40" r="22" fill="url(#duck)" stroke="#8a5510" stroke-width="3"/>
+    <path d="M130 42c14-4 25 0 26 7-4 8-17 9-30 3z" fill="#ff7a1f" stroke="#9a3d0a" stroke-width="2.5"/>
+    <circle cx="116" cy="34" r="4.5" fill="#25212a"/><circle cx="114.6" cy="32.6" r="1.6" fill="#fff"/>
+    <path d="M98 28c4-10 12-13 17-8" fill="none" stroke="#b47a18" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="34" cy="28" r="9" fill="none" stroke="#bfe8ff" stroke-width="2.5" opacity=".85"/>
+    <circle cx="22" cy="44" r="5" fill="none" stroke="#bfe8ff" stroke-width="2" opacity=".7"/>
+    <path d="M42 84c10 5 28 5 39 0" stroke="#7ec6e8" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+  </g>
+</svg>

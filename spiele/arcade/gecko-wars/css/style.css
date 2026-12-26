@@ -946,7 +946,7 @@ body[data-stil="buben"] .fire-button { background: linear-gradient(135deg, #df58
   .style-card { min-height: 48px; }
   .style-card-text { padding: 5px 3px; }
   .style-card-text strong, .style-card-text span { font-size: 14px; line-height: 1.15; }
-  .style-card canvas { max-height: 74px; }
+  .style-card canvas { max-height: 74px; object-fit: contain; }
 }
 
 @media (max-width: 380px) {

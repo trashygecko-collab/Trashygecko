@@ -68,19 +68,23 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--gr-gold);outline-of
 .gr-kopf-titel{display:flex;flex-direction:column;line-height:1;min-width:0}
 .gr-kopf-marke{font-size:12px;letter-spacing:.24em;color:var(--gr-muted);white-space:nowrap}
 .gr-kopf-name{font-size:clamp(14px,1.9vw,19px);letter-spacing:.13em;color:var(--gr-gold);font-weight:700;white-space:nowrap}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body:has(#startBildschirm:not([hidden])) .gr-kopf-name{display:none}
+/* Auch die Marke steht auf der Startseite schon unter dem großen Titel. */
+body:has(#startBildschirm:not([hidden])) .gr-kopf-marke{display:none}
 .gr-kopf-knoepfe{display:flex;gap:6px;margin-left:auto;align-items:center}
 .gr-klein{font-size:11px!important;padding:8px 11px!important;letter-spacing:.05em!important;text-transform:none!important}
 .gr-aufgeben{border-color:var(--gr-danger);color:#ffe8e5}
 
-.gr-buehne{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.gr-buehne{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;container-type:size}
 .gr-rahmen{
-  position:relative;width:min(100%,1160px);aspect-ratio:16/9;max-height:100%;
+  position:relative;width:min(100cqw,calc(100cqh * 16 / 9),1160px);aspect-ratio:16/9;
   border-radius:14px;overflow:hidden;background:#08120e;
   border:1px solid var(--gr-line);
   box-shadow:0 18px 48px var(--gr-schatten),inset 0 0 0 1px #ffffff12;
   user-select:none;-webkit-user-select:none;
 }
-#feld{display:block;width:100%;height:100%;outline:none;touch-action:none}
+#feld{display:block;width:100%;height:100%;object-fit:contain;outline:none;touch-action:none}
 
 /* ------------------------------------------------------------------- HUD */
 .gr-hud{
@@ -329,17 +333,17 @@ body.gr-touch-an.gr-laeuft .gr-touch-knopf:active{opacity:1}
    Pause, Lobby und Ergebnis bekommen deshalb eine eigene, fast volle
    Fläche unter dem Kopf – sonst würde der Starttext oben und unten
    abgeschnitten. */
-@media (max-width:720px) and (orientation:portrait){
-  body.gr-touch-an .gr-overlay{
+@media (max-width:1000px) and (orientation:portrait){
+  body .gr-overlay{
     position:fixed;left:0;right:0;top:58px;bottom:0;z-index:25;border-radius:0;
     padding:12px 14px max(14px,env(safe-area-inset-bottom));
     background:radial-gradient(90% 70% at 50% 25%,#102e23f2,#06120ef8 78%);
     align-items:flex-start;
   }
-  body.gr-touch-an .gr-overlay > .gr-start-karte,
-  body.gr-touch-an .gr-overlay > .gr-blatt{margin:auto}
-  body.gr-touch-an.ist-vollbild .gr-overlay,
-  body.gr-touch-an.vollbild-an .gr-overlay{top:0}
+  body .gr-overlay > .gr-start-karte,
+  body .gr-overlay > .gr-blatt{margin:auto}
+  body.ist-vollbild .gr-overlay,
+  body.vollbild-an .gr-overlay{top:0}
 }
 @media (prefers-reduced-motion:reduce){
   .gr-banner{animation:none}

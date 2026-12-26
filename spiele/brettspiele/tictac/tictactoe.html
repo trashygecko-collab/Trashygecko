@@ -122,6 +122,8 @@ html[data-stil="buben"] body::after{
   margin:0;font-size:clamp(14px,2.2vh,19px);line-height:1.1;font-weight:700;
   letter-spacing:.2em;color:var(--gold-hell);white-space:nowrap;
 }
+/* Auf dem Startbildschirm steht der Titel einmal in der Starttafel; in der Spielansicht im Kopf. */
+body:has(#startBildschirm:not([hidden])) .kopf-titel h1{display:none}
 html[data-stil="maedchen"] .kopf h1{letter-spacing:.14em}
 html[data-stil="maedchen"] .kopf h1::after{content:" ♥";color:var(--rand);font-size:.8em}
 html[data-stil="buben"] .kopf h1{letter-spacing:.24em;text-shadow:0 0 14px #e0242f66}

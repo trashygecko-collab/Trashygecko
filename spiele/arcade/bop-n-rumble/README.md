@@ -18,8 +18,36 @@ Server.
   springen, BOP, KICK, ★), im Querformat in den Seitenrändern. Auf schmalen
   Seiten steht der Startknopf fest am unteren Bildschirmrand; Intro-, Pause-
   und Ergebnis-Karten nutzen den ganzen Bildschirm.
-- **Vollbild:** Knopf im Kopf; nutzt `spiel-start.js` (`TGSpiel`), wenn die
-  Seite in der Sammlung läuft.
+- **Vollbild:** Genau ein Vollbild-Knopf, der `⛶ Vollbild` im Kopf
+  (Zustand: `⤡ Vollbild aus`, `aria-pressed`, `Esc` beendet). Er nutzt
+  `spiel-start.js` (`TGSpiel`). Läuft die Seite im Connector-Rahmen
+  (`html.tg-im-rahmen`), ist der eigene Knopf ausgeblendet; dort gibt es
+  nur den Vollbild-Knopf der Connector-Leiste (`#spielVoll`).
+- **Titel:** Auf dem Startbildschirm steht „BOP 'N RUMBLE“ einmal im
+  großen `h1`; die kleine Kopfzeile blendet den Namen dort aus und zeigt
+  ihn in der Spielansicht (dort ohne `h1`). Im Connector-Rahmen steht der
+  Name in der Connector-Leiste.
+
+## Grafikstile
+
+Auf der Startseite steht die zentrale Stilauswahl aus `../../stil.js`
+(`Klassisch · Mädchen · Buben`, `[data-tg-start-stil]`). Sie speichert
+unter `tg-stil` (localStorage dieses Browsers) und setzt
+`html[data-stil]`; der Connector und andere Spiele nutzen dieselbe Wahl.
+
+- **Klassisch:** Originalpalette (Melbourne bei Nacht, Gold, Orange, Beton).
+- **Mädchen:** Rosé und Pflaume; helle Flächen, dunkle Schrift, rosa Himmel,
+  Figuren mit rosa Kleidung, Gecko mit rosa Stirnband.
+- **Buben:** Chrom und Plasma; Stahlblau und Schwarz, Neon-Limette und Cyan,
+  Figuren mit dunkler Kleidung und Limetten-Akzenten.
+
+Die Stile sind reine Farbvarianten der vorhandenen Zeichnungen (keine neuen
+Bilder): `bop-n-rumble.css` färbt Kopf, Startseite, HUD, Blätter und
+Touch-Tasten über `html[data-stil]`; `js/grafik.js` färbt Bühnenkulisse
+(`stilStufe`), Starttafel, Figuren-Kleidung (`GR.stilSetzen`) und die
+Spezialfarben im Canvas passend um. Die Wahl auf der Startseite wirkt
+sofort auf die Starttafel und wird beim Start der Partie übernommen; eine
+Änderung während der Partie zeichnet sofort neu.
 
 ## Bühnen
 
@@ -91,7 +119,7 @@ Helfer heißen `TG…`.
 BopNRumble.version        // "2.0.0"
 BopNRumble.bereit         // true nach der Initialisierung
 await BopNRumble.whenReady()
-BopNRumble.start({ level: 4, ton: true })
+BopNRumble.start({ level: 4, ton: true, stil: "maedchen" })
 BopNRumble.einstellungen()
 BopNRumble.zustand()
 BopNRumble.startbildschirm()
@@ -101,9 +129,14 @@ BopNRumble.resume()
 BopNRumble.aktion(name, daten)
 ```
 
-`start()` antwortet mit `{ok, version, level, name, spezial, levelAnzahl}`.
-`start()` ist nur auf dem Startbildschirm erlaubt; `level` liegt zwischen 1
-und 9.
+`start()` antwortet mit `{ok, version, gestartet, level, name, spezial,
+levelAnzahl, stil}`. `start()` ist nur auf dem Startbildschirm erlaubt;
+`level` liegt zwischen 1 und 9. `stil` ist `klassisch`, `maedchen`,
+`buben` (oder `normal` für `klassisch`); eine reine Stilvorgabe ohne
+`level` (z. B. `start({ stil: "buben" })` vom Connector) wechselt nur das
+Aussehen und antwortet mit `{ok, gestartet: false, stil, nurAnsicht: true}`.
+`einstellungen()` nennt `stile: ["klassisch", "maedchen", "buben"]`,
+`stil` und `stilWahl: true`; `zustand()` enthält `stil`.
 
 ### Aktionen
 
@@ -119,11 +152,13 @@ und 9.
 | `pause` / `weiter` | – | laufende bzw. pausierte Partie |
 | `neu` | – | Pause, Bühnenende oder Game over |
 | `level` | `{level}` | Startbildschirm |
-| `start` | `{level, ton}` | Startbildschirm |
+| `stil` | `{stil}` | jederzeit; wechselt nur das Aussehen |
+| `start` | `{level, ton, stil}` | Startbildschirm |
 
 Feste Fehlercodes: `spiel-laeuft`, `spiel-laeuft-nicht`,
 `konfiguration-muss-objekt-sein`, `daten-muessen-objekt-sein`,
-`level-muss-1-bis-9-sein`, `unbekannte-aktion`, `aktion-nicht-erlaubt`.
+`level-muss-1-bis-9-sein`, `unbekannter-stil`, `unbekannte-aktion`,
+`aktion-nicht-erlaubt`.
 
 ### Ereignisse
 
@@ -141,7 +176,7 @@ Feste Fehlercodes: `spiel-laeuft`, `spiel-laeuft-nicht`,
 `zustand()` liefert unter anderem `phase`, `level`, `punkte`, `leben`,
 `energie`, `zeit`, `gegner`, `combo`, `waffen`, `ausgangOffen`,
 `spezialBereit`, `inDerLuft`, `duckt`, `helferAktiv`, `bomben`, `beute`,
-`trefferArt` und den nächsten Gegner (`naechster` mit `typ`, `abstand`, `hp`,
+`trefferArt`, `stil` und den nächsten Gegner (`naechster` mit `typ`, `abstand`, `hp`,
 `maxHp`, `zustand`, `spezAktiv`, `spezPhase`, `spezQ`, `spezName`, `spezCd`,
 `wut`, `blockT`). `gegnerListe` enthält dieselben Angaben für alle aktiven
 Gegner.
@@ -157,8 +192,8 @@ keine Dateien aus dem C64-Image ausgeliefert.
 ## Dateien
 
 ```
-bop-n-rumble.html      Seite, Startbildschirm, HUD, Canvas, Touch-Tasten
-bop-n-rumble.css       Layout, Gestaltung, Hoch-/Querformat
+bop-n-rumble.html      Seite, Startbildschirm (mit Stilauswahl), HUD, Canvas, Touch-Tasten
+bop-n-rumble.css       Layout, Gestaltung, Stilfarben, Hoch-/Querformat
 js/level.js            neun Bühnen, Gegnertypen, Wellen
 js/grafik.js           alle Zeichnungen (Figuren, Hintergründe, Effekte)
 js/spiel.js            Mechanik, Gegner-KI, Ton, Eingaben, Schnittstelle
@@ -173,6 +208,38 @@ js/spiel.js            Mechanik, Gegner-KI, Ton, Eingaben, Schnittstelle
 - Die C64-Vorlage ist gepackt; die Originalmechanik wurde aus dem
   Diskettenverzeichnis, dem C64-Wiki und GameFAQs belegt. Originalgrafik und
   -sound sind nicht enthalten.
+
+## Geprüft (25.12.2026, Titel, Vollbild, Grafikstile)
+
+Chromium (Playwright), PC 1280 × 800 und Handy 390 × 844 (Touch, 2× DPR),
+Skript `temp/2026-12-25-bop-n-rumble/test.mjs` (43 Prüfungen, alle bestanden,
+keine JS-/Konsolenfehler):
+
+- **Titel:** Auf dem Startbildschirm ist „BOP 'N RUMBLE“ genau einmal sichtbar
+  (großes `h1`; `.kopf-name` ausgeblendet), in der Spielansicht genau einmal
+  (`.kopf-name` im Kopf, `h1` ausgeblendet). Im Connector-Rahmen
+  (`html.tg-im-rahmen`) ist `.kopf-name` ausgeblendet.
+- **Vollbild:** In Start- und Spielansicht ist genau ein Vollbild-Knopf
+  sichtbar (`#vollbildKnopf`). Klick: `body.vollbild-an`, `TGSpiel.vollbild.ist()`
+  true, Text „Vollbild aus“, Symbol ⤡, `aria-pressed="true"`; zweiter Klick
+  zurück („Vollbild“, ⛶, `false`). Mit `html.tg-im-rahmen` ist der eigene Knopf
+  ausgeblendet (dort nur `#spielVoll` der Connector-Leiste).
+- **Stilauswahl:** `[data-tg-start-stil]` zeigt „Klassisch · Mädchen · Buben“.
+  Klick setzt `html[data-stil]`, speichert `tg-stil` und setzt `aria-pressed`;
+  ein Reload behält die Wahl. Die Starttafel (Canvas-Mittel `#2a3631` /
+  `#81476b` / `#1a3941`) und die Spielfeld-Mittel (`#1b2527` / `#382736` /
+  `#172123`) unterscheiden sich deutlich je Stil; HUD-Punktefarbe
+  `#e8c24a` / `#3a0f24` / `#e6e9ec`. Die Wahl wird beim Start der Partie
+  übernommen (`zustand().stil`, `BopGrafik.stilAktuell()`).
+- **Schnittstelle:** `aktion("stil", {stil})` wechselt auch während der Partie
+  (unbekannter Stil → `unbekannter-stil`), `start({stil: "buben"})` wechselt
+  nur das Aussehen (`gestartet: false`), `start({level: 2, stil: "maedchen"})`
+  startet mit Stil, `einstellungen()` nennt `stile`, `stil`, `stilWahl`.
+- **Layout:** Kein Querscrollen auf 1280 × 800 und 390 × 844.
+- **Bilder:** `temp/2026-12-25-bop-n-rumble/bild-*.png` und `szene-*.png`.
+- **Nicht geprüft:** echtes Connector-Fenster (dort nur `html.tg-im-rahmen`
+  simuliert), echtes Mobilgerät, echtes Browser-Vollbild (Fullscreen-API im
+  Headless-Browser).
 
 ## Geprüft (4.12.2026, Android-Emulation mit echten Touch-Events)
 

@@ -93,6 +93,8 @@ button { font: inherit; }
 .kopf-titel { display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
 .kopf-marke { font-size:12px; letter-spacing: .22em; color: var(--muted); text-transform: uppercase; }
 .kopf-name { font-size: clamp(13px, 1.6vw, 17px); letter-spacing: .16em; color: var(--hell); font-weight: 700; white-space: nowrap; }
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body.zeigt-start .kopf-name { display: none; }
 .kopf-knoepfe { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 
 /* ------------------------------------------------------------------ Knöpfe */
@@ -130,7 +132,7 @@ button { font: inherit; }
 }
 .knopf--start span { font-size: 28px; line-height: .6; }
 .knopf--start:hover { filter: brightness(1.06); }
-.knopf--nachladen { flex: 0 0 auto; min-width: 104px; min-height: 48px; font-size: 12px; }
+.knopf--nachladen { flex: 0 0 auto; min-width: 92px; min-height: 42px; padding: 5px 10px; font-size: 11.5px; }
 .knopf--nachladen.aktiv { border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 58%, var(--akzent)); color: #fff8e3; box-shadow: 0 0 0 1px var(--akzent), inset 0 1px 0 #ffffff22; }
 
 /* ------------------------------------------------------------------ App */
@@ -145,7 +147,7 @@ button { font: inherit; }
   display: flex;
   flex-direction: column;
   gap: clamp(5px, 1.15vh, 11px);
-  overflow: hidden;
+  overflow: auto;
 }
 .start-hero {
   flex: 0 0 auto;
@@ -353,6 +355,37 @@ button { font: inherit; }
   line-height: 1.3;
 }
 .start-fuss p { margin: 0; }
+.start-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.start-knoepfe .knopf--start { flex: 1 1 220px; }
+.knopf--zwei { flex: 0 1 auto; border-color: var(--akzent); color: var(--hell); background: #ffffff10; }
+.knopf--zwei:hover { background: #ffffff1c; }
+
+/* Kopfbereich über der Bühne: Spielstand und optional das Koop-HUD. */
+.spiel-kopf { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* Koop: zwei getrennte Spielerstände plus gemeinsame Teamwertung */
+.coop-hud {
+  display: flex; align-items: stretch; gap: 6px; padding: 0;
+  flex-wrap: nowrap; min-width: 0;
+}
+.coop-hud[hidden] { display: none; }
+.coop-karte {
+  flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; gap: 8px;
+  padding: 4px 8px; border: 1px solid var(--linie); border-radius: 8px;
+  background: #ffffff0a; color: var(--hell); font-size: 12px; line-height: 1.2;
+  white-space: nowrap; overflow: hidden;
+}
+.coop-karte--p1 { border-left: 3px solid var(--akzent); }
+.coop-karte--p2 { border-right: 3px solid var(--akzent2, #7fe7ff); }
+.coop-name { color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; }
+.coop-punkte { font-variant-numeric: tabular-nums; }
+.coop-punkte strong { color: var(--hell); font-size: 14px; }
+.coop-mun { margin-left: auto; color: #bdf3d0; font-variant-numeric: tabular-nums; }
+.coop-team {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 2px 10px; border-radius: 8px; background: #ffffff12; color: var(--muted);
+  font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+}
+.coop-team strong { color: var(--akzent); font-size: 15px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .start-fuss b { color: var(--hell); }
 
 /* ------------------------------------------------------------------ Spiel */
@@ -402,6 +435,40 @@ button { font: inherit; }
   box-shadow: inset 0 0 30px #00000088, 0 10px 26px #00000033;
 }
 #feld { display: block; width: 100%; height: 100%; touch-action: none; cursor: none; }
+/* Eigene Boss-Lebensanzeige: liegt über der Bühne, für Host und Gast aus
+   demselben Zustand gespeist. */
+.boss-hud {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(540px, calc(100% - 22px));
+  z-index: 4;
+  padding: 5px 9px 7px;
+  border: 1px solid color-mix(in srgb, var(--akzent) 55%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dunkel) 84%, transparent);
+  box-shadow: 0 6px 18px #00000066, inset 0 1px 0 #ffffff1c;
+  pointer-events: none;
+  backdrop-filter: blur(3px);
+}
+.boss-hud[hidden] { display: none; }
+.boss-hud__zeile { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-size: 11px; line-height: 1.1; letter-spacing: .06em; text-transform: uppercase; }
+.boss-hud__name { flex: 1 1 auto; color: var(--hell); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-hud__phase { color: var(--akzent); font-weight: 700; }
+.boss-hud__prozent { color: #fff3d0; font-variant-numeric: tabular-nums; }
+.boss-hud__balken { height: 10px; border-radius: 999px; overflow: hidden; background: #060b09d9; border: 1px solid #ffffff24; }
+.boss-hud__balken i { display: block; height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--akzent), var(--akzent2)); transition: width .12s linear; }
+.boss-hud--warnung { animation: bossPuls 0.55s ease-in-out infinite alternate; }
+.boss-hud--wuetend .boss-hud__balken i { background: linear-gradient(90deg, #ffb347, #ff6a4d); }
+.boss-hud--wuetend .boss-hud__phase { color: #ffb347; }
+.boss-hud--finale .boss-hud__balken i { background: linear-gradient(90deg, #ff6a4d, #ff3d7a); }
+.boss-hud--finale .boss-hud__phase { color: #ff8a9c; }
+.boss-hud--finale { border-color: #ff6a9e99; box-shadow: 0 0 22px #ff3d7a55, 0 6px 18px #00000066; }
+.boss-hud--besiegt .boss-hud__balken i { width: 0 !important; }
+.boss-hud--besiegt .boss-hud__phase { color: #ffe08a; }
+@keyframes bossPuls { from { box-shadow: 0 0 0 #ffcf6e00, 0 6px 18px #00000066; } to { box-shadow: 0 0 20px #ffcf6e88, 0 6px 18px #00000066; } }
+
 .buehne::after {
   content: "";
   position: absolute;
@@ -414,34 +481,43 @@ button { font: inherit; }
 .steuerung {
   display: flex;
   align-items: center;
-  gap: 7px;
-  min-height: 50px;
+  gap: 6px;
+  min-height: 44px;
 }
-.steuerung-waffen { display: flex; flex: 1 1 auto; gap: 5px; min-width: 0; }
+/* Kompaktes Waffendock: vier schmale Plätze mit Bild, Name und Munition.
+   Der aktive Platz zeigt Magazin/Reserve, die übrigen nur das Magazin. */
+.steuerung-waffen { display: flex; flex: 0 1 auto; gap: 4px; min-width: 0; }
 .waffe-knopf {
   position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 46px;
-  max-width: 150px;
-  padding: 3px 7px;
+  flex: 0 1 94px;
+  min-width: 62px;
+  max-width: 112px;
+  min-height: 42px;
+  padding: 2px 5px 2px 4px;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: 15px 15px;
+  align-items: center;
+  column-gap: 4px;
   border: 1px solid var(--linie);
-  border-radius: 9px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--panel) 68%, transparent);
   color: var(--hell);
   cursor: pointer;
   overflow: hidden;
 }
-.waffe-knopf img { display: block; width: 100%; height: 27px; object-fit: contain; object-position: left center; }
-.waffe-knopf__nr {
-  position: absolute; right: 5px; top: 2px; color: var(--akzent); font-size:12px; font-weight: 700;
-}
-.waffe-knopf.aktiv { border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 58%, var(--akzent)); box-shadow: 0 0 0 1px var(--akzent); }
-.waffe-knopf.leer { opacity: .48; }
+.waffe-knopf img { grid-row: 1 / 3; grid-column: 1; display: block; width: 28px; height: 24px; object-fit: contain; }
+.waffe-knopf__nr { position: absolute; right: 4px; top: 1px; color: var(--akzent); font-size: 10px; font-weight: 700; line-height: 1; }
+.waffe-knopf__name { grid-column: 2; grid-row: 1; font-size: 10px; line-height: 1.1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.waffe-knopf__mun { grid-column: 2; grid-row: 2; font-size: 11px; line-height: 1.1; color: #bdf3d0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.waffe-knopf.aktiv { flex: 1 1 120px; max-width: 138px; border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 58%, var(--akzent)); box-shadow: 0 0 0 1px var(--akzent); }
+.waffe-knopf.aktiv .waffe-knopf__name { color: var(--hell); font-weight: 700; }
+.waffe-knopf.leer { opacity: .52; }
+.waffe-knopf.leer .waffe-knopf__mun { color: #ffb9a4; }
 .waffe-knopf.leer::after {
-  content: "leer"; position: absolute; inset: auto 4px 2px auto; color: #ffb9a4; font-size:12px; font-weight: 700;
+  content: "leer"; position: absolute; inset: auto 4px 1px auto; color: #ffb9a4; font-size: 9px; font-weight: 700;
 }
-.steuerung-hinweis { flex: 0 1 310px; margin: 0; padding-left: 5px; color: var(--muted); font-size:12px; line-height: 1.3; }
+.steuerung-hinweis { flex: 1 1 160px; margin: 0; padding-left: 5px; color: var(--muted); font-size: 11px; line-height: 1.25; }
 
 /* ------------------------------------------------------------------ Overlay */
 .overlay {
@@ -546,6 +622,12 @@ button { font: inherit; }
   .knopf--start { min-height: 47px; font-size: 15px; border-radius: 9px; }
   .start-status { font-size:12px; }
   .start-fuss { display: none; }
+  .coop-hud { padding: 0; gap: 4px; flex-wrap: wrap; }
+  .coop-karte { flex: 1 1 44%; font-size: 11px; padding: 3px 5px; gap: 5px; }
+  .coop-name { max-width: 70px; font-size: 10px; }
+  .coop-mun { font-size: 10px; }
+  .coop-team { flex: 1 1 100%; flex-direction: row; gap: 6px; padding: 1px 6px; }
+  .coop-team strong { font-size: 13px; }
   .spiel { padding: 4px 5px calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
   .hud {
     display: grid;
@@ -566,12 +648,21 @@ button { font: inherit; }
   .hud-block--ziel strong { font-size:12px; }
   .hud-knoepfe { grid-column: 3 / 5; grid-row: 2; margin: 0; justify-content: flex-end; }
   .hud-knoepfe .knopf { min-height: 24px; padding: 3px 6px; font-size:12px; }
-  .steuerung { min-height: 54px; gap: 4px; }
-  .steuerung-waffen { gap: 3px; }
-  .waffe-knopf { min-height: 50px; padding: 3px 4px; border-radius: 8px; }
-  .waffe-knopf img { height: 30px; }
-  .waffe-knopf__nr { font-size:12px; }
-  .knopf--nachladen { min-width: 76px; min-height: 50px; font-size:12px; padding: 4px; }
+  .steuerung { min-height: 44px; gap: 4px; }
+  .steuerung-waffen { gap: 3px; flex: 1 1 auto; }
+  .waffe-knopf {
+    flex: 1 1 0; min-width: 0; max-width: none; min-height: 42px;
+    padding: 2px 4px; grid-template-columns: 22px minmax(0, 1fr);
+    grid-template-rows: 13px 13px; column-gap: 3px;
+  }
+  .waffe-knopf img { width: 22px; height: 22px; }
+  .waffe-knopf__name { display: none; }
+  .waffe-knopf__mun { grid-row: 1 / 3; align-self: center; font-size: 11px; }
+  .waffe-knopf.aktiv { flex: 1.3 1 0; max-width: none; }
+  .waffe-knopf.aktiv .waffe-knopf__name { display: block; grid-row: 1; font-size: 9px; }
+  .waffe-knopf.aktiv .waffe-knopf__mun { grid-row: 2; font-size: 10px; }
+  .waffe-knopf__nr { font-size: 9px; right: 3px; top: 1px; }
+  .knopf--nachladen { min-width: 64px; min-height: 42px; font-size: 11px; padding: 3px; }
   .steuerung-hinweis { display: none; }
 }
 @media (max-height: 730px) and (min-width: 721px) {
@@ -636,8 +727,14 @@ button { font: inherit; }
   .modus-karte { min-height: 48px; }
   .modus-karte__name { font-size:12px; }
 }
+@media (max-width: 720px) {
+  .boss-hud { top: 5px; padding: 4px 7px 6px; border-radius: 8px; }
+  .boss-hud__zeile { font-size: 10px; gap: 5px; margin-bottom: 3px; }
+  .boss-hud__balken { height: 8px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .start-held { animation: none; }
+  .boss-hud--warnung { animation: none; }
   * { scroll-behavior: auto !important; }
 }
 

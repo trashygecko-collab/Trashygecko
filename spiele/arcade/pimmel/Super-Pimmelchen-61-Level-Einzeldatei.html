@@ -212,24 +212,6 @@ canvas {
 
 .arcade-btn:active { transform: translateY(1px); }
 
-/* Vollbild verlassen */
-#exit-fullscreen-button { display: none; }
-
-.cabinet.bildschirm-voll #exit-fullscreen-button {
-  display: block;
-  position: absolute;
-  z-index: 20;
-  top: 6px;
-  right: 6px;
-  padding: 6px 9px;
-  color: var(--pink);
-  background: #0a211b;
-  border: 1px solid var(--pink);
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: bold;
-}
-
 /* Touch-Steuerung */
 #touch-controls { display: none; }
 
@@ -436,31 +418,6 @@ canvas {
   min-height: 40px;
 }
 
-/* Position Vollbild-Verlassen-Button auf Touch */
-@media (pointer: coarse) {
-  .cabinet.bildschirm-voll #exit-fullscreen-button {
-    display: block !important;
-    position: absolute !important;
-    z-index: 30 !important;
-    left: max(8px, env(safe-area-inset-left)) !important;
-    right: auto !important;
-    top: auto !important;
-    bottom: calc(max(6px, env(safe-area-inset-bottom)) + 54px) !important;
-    width: max-content !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: 5px 7px !important;
-    color: #a9c3b6 !important;
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    font-size: 10px !important;
-    font-weight: bold !important;
-    text-shadow: 0 0 5px #0a211b, 0 0 8px #a9c3b6 !important;
-    white-space: nowrap;
-    pointer-events: auto !important;
-  }
-}
   
 /* ---- Farben des Connectors: Grün und Gold ---- */
 body{background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
@@ -505,6 +462,11 @@ body.ist-pausiert #pause-blatt { display: grid; position: absolute; inset: 0; z-
 #pause-blatt .blatt { display: flex; flex-direction: column; gap: 8px; min-width: min(250px, 88%); }
 #pause-blatt h2 { margin: 0 0 4px; font-size: 14px; letter-spacing: .12em; text-align: center; color: #e8cd8e; }
 #pause-blatt button { padding: 10px 12px; font-size: 12px; font-weight: 900; }
+
+/* Ein Vollbild-Knopf je Ansicht: in der Pause nur der im Pause-Blatt;
+   im Connector-Rahmen übernimmt #spielVoll. */
+body.ist-pausiert #spiel-leiste { display: none !important; }
+html.tg-im-rahmen #fullscreen-button, html.tg-im-rahmen #spiel-vollbild, html.tg-im-rahmen #pause-vollbild { display: none !important; }
 
 /* Fensterfüllung, wenn der Browser kein echtes Vollbild erlaubt */
 body.pseudo-vollbild { overflow: hidden; height: 100dvh; }
@@ -937,12 +899,10 @@ html[data-stil="normal"] #start-bildschirm #start-game:active {
         <canvas id="game" width="560" height="308" tabindex="0" aria-label="Spielfeld 20×11"></canvas>
       </div>
 
-      <button id="exit-fullscreen-button" type="button">✕ VOLLBILD</button>
-
       <div id="spiel-leiste">
         <button id="pause-button" class="arcade-btn" type="button">⏸ PAUSE</button>
         <button id="schnell-neustart" class="arcade-btn" type="button">↻ NEU</button>
-        <button id="spiel-vollbild" class="arcade-btn" type="button">⛶</button>
+        <button id="spiel-vollbild" class="arcade-btn" type="button" aria-pressed="false">⛶</button>
       </div>
 
       <div id="touch-controls">
@@ -960,7 +920,7 @@ html[data-stil="normal"] #start-bildschirm #start-game:active {
           <h2>PAUSE</h2>
           <button id="pause-weiter" class="arcade-btn" type="button">WEITERSPIELEN</button>
           <button id="pause-neustart" class="arcade-btn" type="button">NEUSTART</button>
-          <button id="pause-vollbild" class="arcade-btn" type="button">⛶ VOLLBILD</button>
+          <button id="pause-vollbild" class="arcade-btn" type="button" aria-pressed="false">⛶ VOLLBILD</button>
           <button id="pause-start" class="arcade-btn" type="button">◀ STARTBILDSCHIRM</button>
           <button id="pause-verlassen" class="arcade-btn" type="button">SPIEL VERLASSEN</button>
         </div>
@@ -995,7 +955,7 @@ html[data-stil="normal"] #start-bildschirm #start-game:active {
           <div class="start-block start-stil" id="stil-block">
             <h2>GRAFIKSTIL</h2>
             <div id="stil-wahl" role="group" aria-label="Grafikstil">
-              <button class="arcade-btn" type="button" data-grafikstil="normal" aria-pressed="true">NORMAL</button>
+              <button class="arcade-btn" type="button" data-grafikstil="normal" aria-pressed="true">Klassisch</button>
               <button class="arcade-btn" type="button" data-grafikstil="maedchen" aria-pressed="false">MÄDCHEN</button>
               <button class="arcade-btn" type="button" data-grafikstil="buben" aria-pressed="false">BUBEN</button>
             </div>
@@ -1005,7 +965,7 @@ html[data-stil="normal"] #start-bildschirm #start-game:active {
 
           <div class="start-neben">
             <button id="show-highscore" class="arcade-btn" type="button">🏆 HIGHSCORE</button>
-            <button id="fullscreen-button" class="arcade-btn" type="button">⛶ VOLLBILD</button>
+            <button id="fullscreen-button" class="arcade-btn" type="button" aria-pressed="false">⛶ VOLLBILD</button>
           </div>
           <p class="start-letzte" id="start-letzte" hidden></p>
         </div>
@@ -3689,13 +3649,16 @@ function getLevelMap(levelIndex) {
     if (window.visualViewport) window.visualViewport.addEventListener('resize', passeBald);
 
     // ---- Vollbild (echt, sonst Fensterfüllung als Rückfall) ----
-    const exitFullscreenButton = document.querySelector('#exit-fullscreen-button');
     const vollbildKnoepfe = [...document.querySelectorAll('#fullscreen-button, #spiel-vollbild, #pause-vollbild')];
 
     function vollbildKlasse() {
       const voll = istVollbild();
       cabinet.classList.toggle('bildschirm-voll', voll);
-      vollbildKnoepfe.forEach(b => { b.textContent = voll ? '⤢ FENSTER' : '⛶ VOLLBILD'; });
+      vollbildKnoepfe.forEach(b => {
+        b.textContent = voll ? '⤢ FENSTER' : '⛶ VOLLBILD';
+        b.setAttribute('aria-pressed', voll ? 'true' : 'false');
+        b.title = voll ? 'Vollbild beenden (Escape)' : 'Vollbild einschalten';
+      });
       passeBuehne();
     }
 
@@ -3727,7 +3690,6 @@ function getLevelMap(levelIndex) {
     }
 
     vollbildKnoepfe.forEach(b => b.addEventListener('click', vollbildUmschalten));
-    if (exitFullscreenButton) exitFullscreenButton.addEventListener('click', () => vollbildUmschalten());
 
     document.addEventListener('fullscreenchange', () => {
       if (!document.fullscreenElement) {

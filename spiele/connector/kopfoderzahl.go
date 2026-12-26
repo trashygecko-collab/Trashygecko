@@ -45,6 +45,8 @@ type KopfOderZahlGame struct {
 	Phase    string                `json:"phase"`  // menue, bereit, ergebnis
 	Runde    int                   `json:"runde"`
 	Spieler  []KopfOderZahlSpieler `json:"spieler"`
+	KopfID   string                `json:"kopfId,omitempty"` // Spieler mit der Seite Kopf
+	ZahlID   string                `json:"zahlId,omitempty"` // Spieler mit der Seite Zahl
 	Ergebnis *KopfOderZahlErgebnis `json:"ergebnis,omitempty"`
 	Note     string                `json:"note,omitempty"`
 }
@@ -120,6 +122,25 @@ func kdzClone(g *KopfOderZahlGame) *KopfOderZahlGame {
 	return &c
 }
 
+// kdzSeitenSichern hält fest, welcher Spieler Kopf und welcher Zahl hat.
+// Ohne eigene Wahl gilt die bisherige Reihenfolge: Sitz 0 ist Kopf, Sitz 1
+// ist Zahl. Eine gültige Wahl bleibt erhalten.
+func (g *KopfOderZahlGame) kdzSeitenSichern() {
+	if g == nil || len(g.Spieler) != kdzMaxSpieler {
+		return
+	}
+	if g.KopfID == g.Spieler[0].ID {
+		g.ZahlID = g.Spieler[1].ID
+		return
+	}
+	if g.KopfID == g.Spieler[1].ID {
+		g.ZahlID = g.Spieler[0].ID
+		return
+	}
+	g.KopfID = g.Spieler[0].ID
+	g.ZahlID = g.Spieler[1].ID
+}
+
 // kdzSicht liefert den Stand für einen Spieler. Alle Ergebnisse sind nach der
 // Aufdeckung für beide sichtbar; Geheimnisse gibt es nicht.
 func kdzSicht(g *KopfOderZahlGame, id string) *KopfOderZahlGame {
@@ -130,6 +151,7 @@ func kdzSicht(g *KopfOderZahlGame, id string) *KopfOderZahlGame {
 	if c.kdzSitz(id) < 0 {
 		return nil
 	}
+	c.kdzSeitenSichern()
 	return c
 }
 
@@ -144,6 +166,7 @@ func (g *KopfOderZahlGame) kdzStarten() (int, string) {
 	g.Modus = ""
 	g.Phase = "menue"
 	g.Runde = 0
+	g.KopfID, g.ZahlID = "", ""
 	g.Ergebnis = nil
 	g.Note = "Wählt einen Modus."
 	return 0, ""
@@ -166,6 +189,7 @@ func kdzModusStart(g *KopfOderZahlGame, id, modus string) (int, string) {
 	g.Runde++
 	g.Phase = "bereit"
 	g.Ergebnis = nil
+	g.kdzSeitenSichern()
 	switch modus {
 	case "kopf":
 		g.Note = "Kopf oder Zahl – die Münze wird geworfen."
@@ -194,9 +218,13 @@ func kdzWerfen(g *KopfOderZahlGame, id string) (int, string) {
 		if kdzZufall(2) == 1 {
 			wert = "zahl"
 		}
-		sieger := 0
+		g.kdzSeitenSichern()
+		sieger := kdzSitz(g, g.KopfID)
 		if wert == "zahl" {
-			sieger = 1
+			sieger = kdzSitz(g, g.ZahlID)
+		}
+		if sieger < 0 {
+			sieger = 0
 		}
 		label := "Kopf"
 		if wert == "zahl" {
@@ -235,6 +263,37 @@ func kdzWerfen(g *KopfOderZahlGame, id string) (int, string) {
 	default:
 		return http.StatusConflict, "Im Orakel wird eine Frage gestellt."
 	}
+	return 0, ""
+}
+
+// kdzZuordnung legt vor dem Münzwurf fest, welcher Spieler Kopf und welcher
+// Zahl übernimmt. Jeder der beiden Spieler darf die Zuordnung ändern; sie
+// gilt für beide und bleibt bis zur nächsten Änderung stehen.
+func kdzZuordnung(g *KopfOderZahlGame, id, kopfID string) (int, string) {
+	if g == nil || g.Status != "active" {
+		return http.StatusConflict, "Es läuft gerade keine aktive Partie."
+	}
+	if g.kdzSitz(id) < 0 {
+		return http.StatusForbidden, "Du sitzt nicht an diesem Tisch."
+	}
+	if g.Modus != "kopf" {
+		return http.StatusConflict, "Die Seiten werden nur bei Kopf oder Zahl gewählt."
+	}
+	if g.Phase != "bereit" {
+		return http.StatusConflict, "Die Seiten lassen sich nur vor dem Münzwurf ändern."
+	}
+	if len(g.Spieler) != kdzMaxSpieler {
+		return http.StatusConflict, "Kopf oder Zahl braucht genau zwei Spieler."
+	}
+	kopfID = strings.TrimSpace(kopfID)
+	sitzKopf := g.kdzSitz(kopfID)
+	if kopfID == "" || sitzKopf < 0 {
+		return http.StatusBadRequest, "Der Spieler für Kopf sitzt nicht an diesem Tisch."
+	}
+	sitzZahl := 1 - sitzKopf
+	g.KopfID = g.Spieler[sitzKopf].ID
+	g.ZahlID = g.Spieler[sitzZahl].ID
+	g.Note = "Kopf oder Zahl – " + kdzName(g, sitzKopf) + " ist Kopf, " + kdzName(g, sitzZahl) + " ist Zahl."
 	return 0, ""
 }
 
@@ -299,6 +358,7 @@ func kdzNeu(g *KopfOderZahlGame, id string) (int, string) {
 	g.Runde++
 	g.Phase = "bereit"
 	g.Ergebnis = nil
+	g.kdzSeitenSichern()
 	switch g.Modus {
 	case "kopf":
 		g.Note = "Kopf oder Zahl – die Münze wird geworfen."
@@ -348,9 +408,10 @@ func kopfoderzahlHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID    string `json:"id"`
-		Modus string `json:"modus"`
-		Frage string `json:"frage"`
+		ID     string `json:"id"`
+		Modus  string `json:"modus"`
+		Frage  string `json:"frage"`
+		KopfID string `json:"kopfId"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -424,6 +485,12 @@ func kopfoderzahlHandler(w http.ResponseWriter, r *http.Request) {
 
 	case "modus":
 		if status, text := kdzModusStart(room.KopfOderZahl, input.ID, input.Modus); status != 0 {
+			fail(text, status)
+			return
+		}
+
+	case "zuordnung":
+		if status, text := kdzZuordnung(room.KopfOderZahl, input.ID, input.KopfID); status != 0 {
 			fail(text, status)
 			return
 		}

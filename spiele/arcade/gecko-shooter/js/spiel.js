@@ -67,6 +67,44 @@
   var zuletztHud = -1;
   var geladen = false;
   var atmoGrad = {};
+  var zeiger2 = { x: 600, y: 420, unten: false, imFeld: false, id: null };
+  var zweiModus = false;
+  var p2Tasten = {};
+  var p2Feuer = false;
+  var coopPointer = {};
+
+  function onlineLeer() {
+    return {
+      aktiv: false, rolle: "", eigeneId: "", eigeneName: "", partnerId: "", partnerName: "",
+      hostName: "", guestName: "", status: "", phase: "", rev: 0, startAt: 0, clockOffset: 0,
+      text: "", erfolg: false, punkte: 0, punkteHost: 0, punkteGast: 0, trefferHost: 0, trefferGast: 0,
+      partner: null, gastZiel: { x: 0, y: 0, imFeld: false },
+      p1Ziel: { x: 500, y: 280, imFeld: false },
+      gastSchussSeq: 0, gastWaffeAutomatisch: false, seq: 0,
+      letzterSync: 0, letzterZielSync: 0, letzterGastSchuss: 0,
+      syncSofort: false, endeGesendet: false, revGestartet: 0
+    };
+  }
+  var online = onlineLeer();
+
+  function neuerBossKampf() {
+    return {
+      aktiv: false, runde: 0, levelNr: 0, id: "", name: "", hp: 0, maxHp: 0,
+      phase: 1, maxPhase: 3, zustand: "ruhe", angriff: "", angriffTimer: 0,
+      angriffAktiv: 0, angriffDauer: 0, angriffe: 0, teleTimer: 0, teleportAnzahl: 0,
+      treffer: 0, gagTreffer: 0, besiegt: false, bonus: 0, warnung: 0, sieger: 0,
+      trefferFlash: 0, phaseFlash: 0
+    };
+  }
+
+  function onlineJetzt() { return Date.now() + (online.clockOffset || 0); }
+  function coopAktiv() { return Boolean(spiel && (spiel.zwei || spiel.online)); }
+  function spielerZustand(wer) { return (Number(wer) === 1 && spiel && spiel.p2) ? spiel.p2 : spiel; }
+  function runde2(v) { return Math.round((Number(v) || 0) * 100) / 100; }
+  function sicherText(t) {
+    return String(t === undefined || t === null ? "" : t)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
 
   /* --------------------------------------------------------------- Speicher */
   function kopie(wert) {
@@ -216,6 +254,21 @@
     el.nachladenKnopf = $("#nachladenKnopf");
     el.pauseKnopf = $("#pauseKnopf");
     el.stopKnopf = $("#stopKnopf");
+    el.coopHud = $("#coopHud");
+    el.coopName1 = $("#coopName1");
+    el.coopPunkte1 = $("#coopPunkte1");
+    el.coopTreffer1 = $("#coopTreffer1");
+    el.coopMun1 = $("#coopMun1");
+    el.coopName2 = $("#coopName2");
+    el.coopPunkte2 = $("#coopPunkte2");
+    el.coopTreffer2 = $("#coopTreffer2");
+    el.coopMun2 = $("#coopMun2");
+    el.coopTeam = $("#coopTeam");
+    el.bossHud = $("#bossHud");
+    el.bossName = $("#bossName");
+    el.bossPhase = $("#bossPhase");
+    el.bossProzent = $("#bossProzent");
+    el.bossBalkenFuell = $("#bossBalkenFuell");
   }
 
   function text(eltern, tag, klassen, inhalt) {
@@ -333,7 +386,7 @@
       setzeBild(bild, w.bild);
       b.appendChild(bild);
       text(b, "strong", "waffe-karte__name", w.name);
-      text(b, "span", "waffe-karte__text", w.kurz + " · " + w.magazin + " Schuss");
+      text(b, "span", "waffe-karte__text", w.kurz);
       var taste = text(b, "span", "waffe-karte__taste", String(index + 1));
       taste.setAttribute("aria-hidden", "true");
       b.addEventListener("click", function () {
@@ -355,13 +408,16 @@
       b.type = "button";
       b.className = "waffe-knopf";
       b.dataset.waffe = id;
-      b.setAttribute("aria-label", "Waffe " + (index + 1) + ": " + w.name);
-      b.title = w.name;
+      b.setAttribute("aria-label", "Waffe " + (index + 1) + ": " + w.name + ", " + w.kurz);
+      b.title = w.name + " · " + w.kurz + " – " + w.beschreibung;
       var bild = document.createElement("img");
       bild.alt = "";
       setzeBild(bild, w.bild);
       b.appendChild(bild);
       text(b, "span", "waffe-knopf__nr", String(index + 1));
+      text(b, "span", "waffe-knopf__name", w.name);
+      var munAnzeige = text(b, "span", "waffe-knopf__mun", "");
+      munAnzeige.setAttribute("aria-hidden", "true");
       b.addEventListener("click", function () { waehleWaffe(id, false); });
       el.steuerungWaffen.appendChild(b);
     });
@@ -452,6 +508,12 @@
   function zeigeStartbildschirm() {
     if (I.ton) I.ton.stoppeMusik();
     spiel = null;
+    online = onlineLeer();
+    zweiModus = false;
+    zeiger2 = { x: 600, y: 420, unten: false, imFeld: false, id: null };
+    p2Tasten = {};
+    p2Feuer = false;
+    coopPointer = {};
     laeuft = false;
     pausiert = false;
     beendet = false;
@@ -467,19 +529,123 @@
     aktualisiereStart();
   }
 
+  function bindeBlattKnoepfe() {
+    if (!el.blatt) return;
+    var knoepfe = el.blatt.querySelectorAll("[data-tun]");
+    Array.prototype.forEach.call(knoepfe, function (b) {
+      b.addEventListener("click", function () {
+        var tun = b.dataset.tun;
+        if (tun === "weiter") API.resume();
+        else if (tun === "neu") neuStarten();
+        else if (tun === "nochmal") onlineNochmalAnfragen();
+        else if (tun === "online-start") onlineStartAnfragen();
+        else if (tun === "start") {
+          if (online.aktiv) onlineVerlassenAnfragen();
+          API.startbildschirm();
+        } else API.startbildschirm();
+      });
+    });
+  }
+
+  function onlineWerte() {
+    var liste = [];
+    var team = spiel ? Math.round(spiel.punkte) : (online.punkte || 0);
+    liste.push(["Team", team.toLocaleString("de-DE") + " Punkte"]);
+    if (spiel && spiel.p1 && spiel.p2) {
+      liste.push([spiel.p1.name || "Spieler 1", Math.round(spiel.p1.punkte).toLocaleString("de-DE") + " P · " + spiel.p1.treffer + " Treffer"]);
+      liste.push([spiel.p2.name || "Spieler 2", Math.round(spiel.p2.punkte).toLocaleString("de-DE") + " P · " + spiel.p2.treffer + " Treffer"]);
+      liste.push(["Zusammen", spiel.treffer + " / " + spiel.schuesse + " Schüsse"]);
+    } else {
+      liste.push([online.hostName || "Gastgeber", Math.round(online.punkteHost || 0).toLocaleString("de-DE") + " P · " + (online.trefferHost || 0) + " Treffer"]);
+      liste.push([online.guestName || "Gast", Math.round(online.punkteGast || 0).toLocaleString("de-DE") + " P · " + (online.trefferGast || 0) + " Treffer"]);
+    }
+    var w = spiel && I.welten[spiel.weltId] ? I.welten[spiel.weltId] : null;
+    if (w) liste.push(["Welt", w.name]);
+    return liste;
+  }
+
+  function blattInhaltOnline(art) {
+    if (!el.blatt) return;
+    var w = spiel && I.welten[spiel.weltId] ? I.welten[spiel.weltId] : null;
+    var marke = "ONLINE-KOOP" + (w ? " · " + sicherText(w.marke) : "");
+    var html = "";
+    if (art === "lobby") {
+      var text;
+      var knoepfe = "";
+      if (online.status === "invited") {
+        if (!online.partnerId) text = "Warte auf einen Mitspieler …";
+        else if (online.rolle === "host") text = "Beide sind da. Starte die gemeinsame Jagd.";
+        else text = "Beide sind da. Der Gastgeber startet die gemeinsame Jagd.";
+        if (online.rolle === "host" && online.partnerId) {
+          knoepfe += '<button class="knopf knopf--haupt" data-tun="online-start">Spiel starten</button>';
+        }
+      } else if (online.status === "spiel") {
+        text = "Gleich geht es los …";
+      } else if (online.status === "ergebnis") {
+        text = "Die Runde ist beendet.";
+      } else {
+        text = "Verbinde mit dem Tisch …";
+      }
+      knoepfe += '<button class="knopf knopf--zweit" data-tun="start">Verlassen</button>';
+      html = '<p class="blatt-marke">' + marke + '</p>' +
+        '<h2 class="blatt-titel">Gecko Shooter</h2>' +
+        '<p class="blatt-text">' + sicherText(text) + '</p>' +
+        '<div class="blatt-knoepfe">' + knoepfe + '</div>';
+    } else if (art === "onlineWeg") {
+      html = '<p class="blatt-marke">GECKO SHOOTER</p>' +
+        '<h2 class="blatt-titel">Verbindung beendet</h2>' +
+        '<p class="blatt-text">' + sicherText(online.text || "Die Partie ist im Raum nicht mehr erreichbar.") + '</p>' +
+        '<div class="blatt-knoepfe"><button class="knopf knopf--haupt" data-tun="start">Zum Start</button></div>';
+    } else {
+      var sieg = online.erfolg || Boolean(spiel && spiel.sieg);
+      var titel = sieg ? "Geschafft" : "Runde beendet";
+      var unter = online.text || (spiel && spiel.endeText) || "Die Runde ist beendet.";
+      var werte = onlineWerte();
+      var knoepfe2 = "";
+      if (online.rolle === "host") {
+        knoepfe2 += '<button class="knopf knopf--haupt" data-tun="nochmal">Nochmal</button>';
+      }
+      knoepfe2 += '<button class="knopf knopf--zweit" data-tun="start">Verlassen</button>';
+      html = '<p class="blatt-marke">' + marke + '</p>' +
+        '<h2 class="blatt-titel">' + titel + '</h2>' +
+        '<p class="blatt-text">' + sicherText(unter) + '</p>' +
+        '<ul class="blatt-werte">' + werte.map(function (p) {
+          return '<li><span class="blatt-wert">' + sicherText(p[0]) + '</span><strong>' + sicherText(p[1]) + '</strong></li>';
+        }).join("") + '</ul>' +
+        (online.rolle === "host" ? "" : '<p class="blatt-text">Der Gastgeber kann eine neue Runde starten.</p>') +
+        '<div class="blatt-knoepfe">' + knoepfe2 + '</div>';
+    }
+    el.blatt.innerHTML = html;
+    bindeBlattKnoepfe();
+  }
+
   function blattInhalt(art) {
-    if (!spiel || !el.blatt) return;
+    if (!el.blatt) return;
+    if (online.aktiv) { blattInhaltOnline(art); return; }
+    if (!spiel) return;
     var w = I.welten[spiel.weltId];
     var titel = art === "pause" ? "Pause" : (spiel.sieg ? "Geschafft" : "Runde beendet");
     var unter = art === "pause"
       ? "Der Moorwind wartet. Deine Zeit steht."
       : (spiel.sieg ? "Die Jagd ist vorbei – stark gespielt." : spiel.endeText || "Diesmal hat es nicht gereicht.");
-    var werte = [
-      ["Punkte", Math.round(spiel.punkte).toLocaleString("de-DE")],
-      ["Treffer", spiel.treffer + " / " + spiel.schuesse],
-      ["Beste Serie", "x" + Math.max(1, spiel.besteCombo)],
-      ["Welt", w.name]
-    ];
+    var werte;
+    if (spiel.p1 && spiel.p2) {
+      werte = [
+        ["Team", Math.round(spiel.punkte).toLocaleString("de-DE") + " Punkte"],
+        [spiel.p1.name || "Spieler 1", Math.round(spiel.p1.punkte).toLocaleString("de-DE") + " P · " + spiel.p1.treffer + " Treffer"],
+        [spiel.p2.name || "Spieler 2", Math.round(spiel.p2.punkte).toLocaleString("de-DE") + " P · " + spiel.p2.treffer + " Treffer"],
+        ["Treffer", spiel.treffer + " / " + spiel.schuesse],
+        ["Beste Serie", "x" + Math.max(1, Math.max(spiel.besteCombo, spiel.p2.besteCombo || 0))],
+        ["Welt", w.name]
+      ];
+    } else {
+      werte = [
+        ["Punkte", Math.round(spiel.punkte).toLocaleString("de-DE")],
+        ["Treffer", spiel.treffer + " / " + spiel.schuesse],
+        ["Beste Serie", "x" + Math.max(1, spiel.besteCombo)],
+        ["Welt", w.name]
+      ];
+    }
     if (art === "pause") {
       el.blatt.innerHTML =
         '<p class="blatt-marke">' + w.marke + '</p>' +
@@ -506,19 +672,12 @@
         '<button class="knopf knopf--zweit" data-tun="start">Zum Start</button>' +
         '</div>';
     }
-    var knoepfe = el.blatt.querySelectorAll("[data-tun]");
-    Array.prototype.forEach.call(knoepfe, function (b) {
-      b.addEventListener("click", function () {
-        var tun = b.dataset.tun;
-        if (tun === "weiter") API.resume();
-        else if (tun === "neu") neuStarten();
-        else API.startbildschirm();
-      });
-    });
+    bindeBlattKnoepfe();
   }
 
   function neuStarten() {
     if (!spiel) return { ok: false, fehler: "spiel-laeuft-nicht" };
+    if (online.aktiv) return { ok: false, fehler: "aktion-nicht-erlaubt" };
     laeuft = false;
     pausiert = false;
     beendet = false;
@@ -549,9 +708,9 @@
     var katalog = {};
     Object.keys(I.waffen).forEach(function (id) {
       var w = I.waffen[id];
-      var reserve = w.magazin * w.reserveFaktor;
+      var reserve = w.unendlich ? 0 : w.magazin * w.reserveFaktor;
       if (auswahl.modus === "praezision") reserve = 0;
-      katalog[id] = { magazin: w.magazin, reserve: reserve };
+      katalog[id] = { magazin: w.unendlich ? 1 : w.magazin, reserve: reserve };
     });
     return katalog;
   }
@@ -569,9 +728,17 @@
 
   function starteSpiel() {
     if (laeuft) return { ok: false, fehler: "spiel-laeuft" };
+    var istOnline = online.aktiv;
+    var istZwei = !istOnline && (zweiModus || Boolean(spiel && spiel.zwei));
     var welt = I.welten[auswahl.welt];
     var waffe = I.waffen[auswahl.waffe];
     if (!welt || !waffe) return { ok: false, fehler: "unbekannte-welt" };
+    /* Im Präzisionsmodus gibt es nur die Pistole – Gag-Waffen würden das
+       knappe Munitionsspiel sonst aushebeln. */
+    if (auswahl.modus === "praezision" && waffe.gag) {
+      waffe = I.waffen.pistole;
+      auswahl.waffe = "pistole";
+    }
     I.lader.ladeWelt(welt);
     F.skala = Math.max(0.62, Math.min(1.28, (el.buehne ? el.buehne.clientWidth : 1000) / 1000));
     F.deckungY = (el.buehne ? el.buehne.clientHeight : 600) * welt.deckung;
@@ -596,9 +763,30 @@
       ambiente: [],
       abgaenge: [],
       ringe: [],
+      marker: [],
+      verstecke: [],
       verhaltenReihe: [],
       bahnReihe: [],
       tiefeReihe: [],
+      spawnQueue: 0,
+      letzterVordergrund: -999,
+      letzteUeberraschung: -999,
+      letzterSchwarm: -999,
+      letzterSchnell: -999,
+      letzterNah: -999,
+      letzteAttacke: -999,
+      intensitaet: 0,
+      spielfluss: "anfang",
+      levelZeit: 0,
+      flugArtReihe: [],
+      flugArtSpaetIntro: false,
+      bodenReihe: [],
+      gagWuerfe: [],
+      gagSpritzer: [],
+      gagTreffer: 0,
+      bossAngriffe: [],
+      bossAbgang: null,
+      bossKampf: neuerBossKampf(),
       winkel: -Math.PI / 2,
       waffenPosition: { x: 0, y: 0 },
       ladeBlitz: 0,
@@ -609,6 +797,9 @@
       nachladeTimer: 0,
       nachladeDauer: 0,
       schussCooldown: 0,
+      wechselTimer: 0,
+      trefferBlitz: 0,
+      fehlBlitz: 0,
       recoil: 0,
       combo: 0,
       comboTimer: 0,
@@ -632,11 +823,47 @@
       endeText: "",
       stimmung: 0,
       zufall: Math.random() * 100000,
-      gestartet: Date.now()
+      gestartet: Date.now(),
+      zwei: istZwei || istOnline,
+      online: istOnline,
+      onlineGast: istOnline && online.rolle === "guest",
+      rev: 0,
+      p1: null,
+      p2: null
     };
+    spiel.waffeId = waffe.id;
+    spiel.waffe = waffe;
     var startW = spiel.waffen[spiel.waffeId];
     spiel.magazin = startW.magazin;
     spiel.reserve = startW.reserve;
+    if (istZwei || istOnline) {
+      var name1 = "Spieler 1", name2 = "Spieler 2";
+      if (istOnline) {
+        if (online.rolle === "host") {
+          name1 = online.eigeneName || "Spieler 1";
+          name2 = online.partnerName || "Spieler 2";
+        } else {
+          name1 = online.partnerName || "Spieler 1";
+          name2 = online.eigeneName || "Spieler 2";
+        }
+      }
+      spiel.p1 = { name: name1, punkte: 0, treffer: 0, schuesse: 0, fehlschuesse: 0 };
+      /* Spieler 2 startet immer mit der zuverlässigen Pistole; lokal kann P2
+         mit Q/E wechseln, im Online-Koop bleibt die Gastwaffe so nutzbar. */
+      var p2w = spiel.p2 ? null : spiel.waffen.pistole;
+      spiel.p2 = {
+        name: name2, punkte: 0, treffer: 0, schuesse: 0, fehlschuesse: 0,
+        waffen: neueWaffen(), waffeId: "pistole", waffe: I.waffen.pistole,
+        magazin: p2w.magazin, reserve: p2w.reserve,
+        nachladen: false, nachladeTimer: 0, nachladeDauer: 0, schussCooldown: 0, recoil: 0,
+        wechselTimer: 0, trefferBlitz: 0, fehlBlitz: 0,
+        combo: 0, comboTimer: 0, besteCombo: 0, multi: 1, multiTimer: 0
+      };
+      if (!istOnline || online.rolle === "host") {
+        zeiger.x = F.breite * 0.38; zeiger.y = F.hoehe * 0.42; zeiger.imFeld = false; zeiger.unten = false; zeiger.id = null;
+      }
+      zeiger2.x = F.breite * 0.62; zeiger2.y = F.hoehe * 0.42; zeiger2.imFeld = false; zeiger2.unten = false; zeiger2.id = null;
+    }
     laeuft = true;
     pausiert = false;
     beendet = false;
@@ -650,7 +877,16 @@
     document.body.classList.add("spiel-aktiv");
     if (el.pauseKnopf) el.pauseKnopf.hidden = false;
     passeFeld();
+    if (spiel && (spiel.zwei || spiel.online)) {
+      if (!spiel.online || online.rolle === "host") {
+        zeiger.x = F.breite * 0.38;
+        zeiger.y = F.hoehe * 0.42;
+      }
+      zeiger2.x = F.breite * 0.62;
+      zeiger2.y = F.hoehe * 0.42;
+    }
     baueAmbiente();
+    baueVerstecke();
     aktualisiereSteuerung();
     aktualisiereHud();
     if (I.ton) {
@@ -678,18 +914,27 @@
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     F.skala = Math.max(0.62, Math.min(1.28, breite / 1000));
     if (spiel) F.deckungY = hoehe * spiel.welt.deckung;
+    if (spiel) baueVerstecke();
     if (spiel && spiel.ziele) {
       spiel.ziele.forEach(function (z) {
         z.x = Math.max(-z.breite, Math.min(breite + z.breite, z.x));
         z.y = Math.max(z.hoehe / 2 + 8, Math.min(hoehe - 4, z.y));
         z.grundY = Math.max(z.hoehe / 2 + 8, Math.min(hoehe - 4, z.grundY));
         if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
-          z.verdecktY = F.deckungY + z.hoehe * 0.62;
-          if (z.verhalten === "busch") z.sichtY = F.deckungY - z.hoehe * 0.16;
-          else if (z.verhalten === "deckung") z.sichtY = F.deckungY - z.hoehe * 0.1;
-          else z.sichtY = F.deckungY + z.hoehe * 0.04;
+          var v = versteckFuer(z);
+          var kante = v ? v.oben : F.deckungY;
+          if (v) {
+            z.breite = Math.min(z.breite, v.breite * 0.94);
+            z.x = v.x;
+          }
+          z.deckungOben = kante;
+          z.verdecktY = kante + z.hoehe * 0.62;
+          var sichtAnteil = z.verhalten === "busch" ? 0.10 : (z.verhalten === "deckung" ? 0.06 : 0.03);
+          z.sichtY = kante - z.hoehe * sichtAnteil;
           z.grundY = z.sichtY;
-        } else if (z.verhalten === "ueberraschung") {
+          if (z.t >= z.auf + z.halt) z.y = Math.max(z.sichtY, Math.min(z.verdecktY, z.y));
+          else if (z.t >= z.auf) z.y = z.sichtY;
+        } else if (z.verhalten === "ueberraschung" || z.verhalten === "vordergrund") {
           z.sichtY = z.y;
           z.verdecktY = z.y;
           z.grundY = z.y;
@@ -716,86 +961,185 @@
     }
   }
 
+  /* --------------------------------------------------------------- Verstecke */
+  function baueVerstecke() {
+    if (!spiel) return;
+    var cfg = Array.isArray(spiel.welt.verstecke) && spiel.welt.verstecke.length ? spiel.welt.verstecke : [
+      { art: "busch", x: 0.12, breite: 1.04 }, { art: "stein", x: 0.31, breite: 0.86 },
+      { art: "kiste", x: 0.50, breite: 1.0 }, { art: "stamm", x: 0.70, breite: 1.08 },
+      { art: "busch", x: 0.89, breite: 1.0 }
+    ];
+    var basis = Math.max(96, Math.min(178, F.breite * 0.155)) * Math.max(0.82, Math.min(1.12, F.skala));
+    spiel.verstecke = cfg.map(function (c, idx) {
+      var art = c.art || "busch";
+      var faktor = art === "busch" ? 0.25 : (art === "stein" ? 0.2 : (art === "kiste" ? 0.21 : 0.18));
+      var h = F.hoehe * faktor * (c.hoehe || 1);
+      var aufschlag = c.aufschlag || 0;
+      var oben = F.deckungY - h * (art === "busch" ? 0.12 : (art === "stein" ? 0.08 : (art === "kiste" ? 0.10 : 0.06))) - aufschlag * F.hoehe;
+      return {
+        idx: idx, art: art, x: c.x * F.breite, breite: basis * (c.breite || 1),
+        oben: Math.max(F.hoehe * 0.42, oben), unten: F.hoehe + 10, hoehe: h, name: c.name || ""
+      };
+    });
+    spiel.verstecke.forEach(function (v) { v.hoehe = v.unten - v.oben; });
+    spiel.ziele.forEach(function (z) {
+      if (typeof z.versteckIdx === "number" && spiel.verstecke[z.versteckIdx]) {
+        z.deckungOben = spiel.verstecke[z.versteckIdx].oben;
+      }
+    });
+    if (spiel.ambiente && !spiel.ambiente.length) baueAmbiente();
+  }
+
+  function versteckFuer(z) {
+    if (!spiel || !spiel.verstecke || typeof z.versteckIdx !== "number") return null;
+    return spiel.verstecke[z.versteckIdx] || null;
+  }
+
+  function deckungsKante(x) {
+    var kante = F.deckungY;
+    if (spiel && spiel.verstecke) {
+      spiel.verstecke.forEach(function (v) {
+        if (x >= v.x - v.breite * 0.5 && x <= v.x + v.breite * 0.5 && v.oben < kante) kante = v.oben;
+      });
+    }
+    return kante;
+  }
+
+  function waehleVersteck(verhalten, nurFrei) {
+    var liste = (spiel && spiel.verstecke) || [];
+    if (!liste.length) return null;
+    var arten;
+    if (verhalten === "busch") arten = ["busch"];
+    else if (verhalten === "deckung") arten = ["stein", "stein", "stamm"];
+    else arten = ["kiste", "kiste", "stamm", "busch"];
+    var freieAlle = liste.filter(function (v) {
+      return !spiel.ziele.some(function (z) { return !z.entfernt && z.versteckIdx === v.idx; });
+    });
+    if (!freieAlle.length) return null;
+    var wunsch = arten[Math.floor(Math.random() * arten.length)];
+    var passendFrei = freieAlle.filter(function (v) { return v.art === wunsch; });
+    if (passendFrei.length) return passendFrei[Math.floor(Math.random() * passendFrei.length)];
+    if (nurFrei) return null;
+    return freieAlle[Math.floor(Math.random() * freieAlle.length)];
+  }
+
   /* ------------------------------------------------------------- Waffenlogik */
   function aktuelleWaffe() {
     return I.waffen[spiel.waffeId];
   }
 
-  function gesamtMunition() {
+  function gesamtMunition(wer) {
     if (!spiel) return 0;
-    var summe = spiel.magazin + spiel.reserve;
-    Object.keys(spiel.waffen).forEach(function (id) {
-      if (id !== spiel.waffeId) summe += spiel.waffen[id].magazin + spiel.waffen[id].reserve;
+    var ps = spielerZustand(wer || 0);
+    var summe = ps.magazin + ps.reserve;
+    Object.keys(ps.waffen).forEach(function (id) {
+      if (id !== ps.waffeId) summe += ps.waffen[id].magazin + ps.waffen[id].reserve;
     });
     return summe;
   }
 
-  function syncMunition() {
-    if (!spiel || !spiel.waffen[spiel.waffeId]) return;
-    spiel.waffen[spiel.waffeId].magazin = spiel.magazin;
-    spiel.waffen[spiel.waffeId].reserve = spiel.reserve;
+  function syncMunitionFuer(ps) {
+    if (!spiel || !ps || !ps.waffen[ps.waffeId]) return;
+    ps.waffen[ps.waffeId].magazin = ps.magazin;
+    ps.waffen[ps.waffeId].reserve = ps.reserve;
   }
 
-  function waehleWaffe(id, automatisch) {
+  function syncMunition() {
+    syncMunitionFuer(spiel);
+  }
+
+  function waehleWaffe(id, automatisch, wer) {
     if (!spiel || !laeuft || pausiert || beendet) return { ok: false, fehler: "aktion-nicht-erlaubt" };
     if (!I.waffen[id]) return { ok: false, fehler: "unbekannte-waffe" };
-    syncMunition();
-    if (spiel.nachladen) {
-      spiel.nachladen = false;
-      spiel.nachladeTimer = 0;
-      spiel.nachladeDauer = 0;
+    var idx = Number(wer) === 1 ? 1 : 0;
+    var ps = spielerZustand(idx);
+    if (ps.waffeId === id && !ps.nachladen) return { ok: true, waffe: id, unveraendert: true };
+    syncMunitionFuer(ps);
+    if (ps.nachladen) {
+      ps.nachladen = false;
+      ps.nachladeTimer = 0;
+      ps.nachladeDauer = 0;
     }
-    spiel.waffeId = id;
-    spiel.waffe = I.waffen[id];
-    spiel.waffeId = id;
-    spiel.magazin = spiel.waffen[id].magazin;
-    spiel.reserve = spiel.waffen[id].reserve;
-    spiel.schussCooldown = Math.max(spiel.schussCooldown, 0.08);
-    spiel.ladeBlitz = 0;
-    auswahl.waffe = id;
-    speichereAuswahl();
+    if (spiel.modusId === "praezision" && I.waffen[id].gag) {
+      return { ok: true, waffe: ps.waffeId, unveraendert: true, grund: "gag-gesperrt" };
+    }
+    ps.waffeId = id;
+    ps.waffe = I.waffen[id];
+    ps.magazin = ps.waffen[id].magazin;
+    ps.reserve = I.waffen[id].unendlich ? 0 : ps.waffen[id].reserve;
+    /* Die Abklingzeit der alten Waffe wird nicht mitgeschleppt. Jede Waffe
+       behält aber ihre eigene kurze Sperre: nach dem Wechselmoment ist die
+       neue Waffe sofort bereit, ohne dass sich Schüsse über den Wechsel
+       hinweg vervielfachen lassen. */
+    var seitSchuss = 999;
+    if (ps.waffen[id] && ps.waffen[id].letzterSchuss) {
+      seitSchuss = (Date.now() - ps.waffen[id].letzterSchuss) / 1000;
+    }
+    var restCooldown = Math.max(0, (I.waffen[id].feuerrate || 0) / 1000 - seitSchuss);
+    ps.schussCooldown = Math.max(0.12, restCooldown);
+    ps.wechselTimer = 0.16;
+    ps.ladeBlitz = 0;
+    /* Nach dem Wechsel muss der Abzug neu gedrückt werden – so kann ein
+       gehaltener Feuerknopf nicht versehentlich Dauerfeuer auslösen. */
+    if (idx === 0) zeiger.unten = false;
+    else { zeiger2.unten = false; p2Feuer = false; }
+    if (idx === 0) {
+      auswahl.waffe = id;
+      speichereAuswahl();
+    }
     aktualisiereSteuerung();
     aktualisiereHud();
     if (I.ton) I.ton.spiele("leer", 0.24);
     return { ok: true, waffe: id };
   }
 
-  function starteNachladen() {
+  function starteNachladen(wer) {
     if (!spiel || !laeuft || pausiert || beendet) return { ok: false, fehler: "aktion-nicht-erlaubt" };
-    var w = aktuelleWaffe();
-    if (spiel.nachladen) return { ok: true, nachgeladen: false, grund: "laeuft" };
-    if (spiel.magazin >= w.magazin) return { ok: true, nachgeladen: false, grund: "voll" };
-    if (spiel.reserve <= 0) {
+    var ps = spielerZustand(wer || 0);
+    var w = I.waffen[ps.waffeId];
+    if (w.unendlich) return { ok: true, nachgeladen: false, grund: "spasswaffe" };
+    if (ps.nachladen) return { ok: true, nachgeladen: false, grund: "laeuft" };
+    if (ps.magazin >= w.magazin) return { ok: true, nachgeladen: false, grund: "voll" };
+    if (ps.reserve <= 0) {
       if (I.ton) I.ton.spiele("leer", 0.4);
       return { ok: true, nachgeladen: false, grund: "leer" };
     }
-    spiel.nachladen = true;
-    spiel.nachladeTimer = w.nachladezeit;
-    spiel.nachladeDauer = w.nachladezeit;
-    spiel.ladeBlitz = 0;
+    ps.nachladen = true;
+    ps.nachladeTimer = w.nachladezeit;
+    ps.nachladeDauer = w.nachladezeit;
+    ps.ladeBlitz = 0;
     if (I.ton) I.ton.spiele("nachladen", 0.5);
     aktualisiereHud();
     return { ok: true, nachgeladen: true };
   }
 
-  function schliesseNachladenAb() {
-    var w = aktuelleWaffe();
-    var platz = w.magazin - spiel.magazin;
-    var nehmen = Math.min(platz, spiel.reserve);
-    spiel.magazin += nehmen;
-    spiel.reserve -= nehmen;
-    syncMunition();
-    spiel.nachladen = false;
-    spiel.nachladeTimer = 0;
-    spiel.nachladeDauer = 0;
-    spiel.schussCooldown = 0;
-    spiel.ladeBlitz = 0.5;
+  function schliesseNachladenAb(wer) {
+    var ps = spielerZustand(wer || 0);
+    var w = I.waffen[ps.waffeId];
+    var platz = w.magazin - ps.magazin;
+    var nehmen = Math.min(platz, ps.reserve);
+    ps.magazin += nehmen;
+    ps.reserve -= nehmen;
+    syncMunitionFuer(ps);
+    ps.nachladen = false;
+    ps.nachladeTimer = 0;
+    ps.nachladeDauer = 0;
+    ps.schussCooldown = 0;
+    ps.ladeBlitz = 0.5;
     if (I.ton) I.ton.spiele("kiste", 0.22);
     aktualisiereHud();
   }
 
-  function kugelPunkt(x, y, streuung) {
+  function kugelPunkt(x, y, streuung, index, anzahl) {
     if (!streuung) return { x: x, y: y };
+    if (anzahl > 1) {
+      /* Windradförmige Garbe: die Kugeln verteilen sich gleichmäßig um das
+         Fadenkreuz, statt zufällig auf einem Haufen zu landen. */
+      var w = (index || 0) * 2.39996 + Math.random() * 0.3;
+      var anteil = ((index || 0) + 0.5) / anzahl;
+      var r2 = streuung * (0.24 + 0.76 * Math.sqrt(anteil)) * (0.86 + Math.random() * 0.14);
+      return { x: x + Math.cos(w) * r2, y: y + Math.sin(w) * r2 };
+    }
     var a = Math.random() * Math.PI * 2;
     var r = Math.sqrt(Math.random()) * streuung;
     return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r };
@@ -813,98 +1157,186 @@
 
   function zielGetroffen(x, y) {
     if (!spiel) return null;
-    for (var n = spiel.ziele.length - 1; n >= 0; n--) {
-      var z = spiel.ziele[n];
-      if (z.entfernt) continue;
-      if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
-        /* Solange das Ziel noch hinter der Deckung steckt, ist es nicht
-           sichtbar und darf auch nicht getroffen werden. */
-        if (z.y - z.hoehe * 0.5 > F.deckungY - 6) continue;
-      }
-      var b = zielBox(z);
-      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
-        /* Ein Ziel, das hinter dem Vordergrund liegt, ist nur oberhalb der
-           Deckungskante sichtbar und darf auch nur dort getroffen werden. */
-        var vorne = I.lader.bild(spiel.welt.vordergrund);
-        if (vorne && vorne.naturalWidth && z.y + z.hoehe * 0.2 > F.deckungY && y > F.deckungY - 3) continue;
-        return z;
+    /* Erst alle anderen Ziele prüfen, das große Vordergrundziel zuletzt:
+       So verdeckt es keine Treffer auf Flieger oder Versteckziele. */
+    for (var pass = 0; pass < 2; pass++) {
+      for (var n = spiel.ziele.length - 1; n >= 0; n--) {
+        var z = spiel.ziele[n];
+        if (!z || z.entfernt || z.versteckt || z.hp <= 0) continue;
+        var istVor = z.verhalten === "vordergrund";
+        if ((pass === 0) === istVor) continue;
+        var istVersteck = z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf";
+        if (istVersteck) {
+          /* Versteckziele sind nur oberhalb ihrer eigenen Deckung und innerhalb
+             des Versteckbereichs sichtbar und treffbar. */
+          if (!z.sichtbar) continue;
+          var v = versteckFuer(z);
+          var kante = v ? v.oben : (z.deckungOben || F.deckungY);
+          if (y > kante + 1) continue;
+          if (v && (x < v.x - v.breite * 0.54 || x > v.x + v.breite * 0.54)) continue;
+        } else {
+          /* Ziele hinter der vorderen Ebene (Hecke, Steine, Kisten, Stämme)
+             dürfen nur oberhalb der jeweiligen Deckungskante getroffen werden.
+             Das große Vordergrundziel schwebt bewusst vor der Deckung. */
+          if (!istVor && y > deckungsKante(x) - 3) continue;
+          if (istVor && z.t > z.gesamt) continue;
+        }
+        var b = zielBox(z);
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return z;
       }
     }
     return null;
   }
 
-  function comboFaktor() {
-    return 1 + Math.min(2, Math.floor(spiel.combo / 4) * 0.25);
+  function punkteFuer(z, wer) {
+    var c = spielerZustand(wer || 0);
+    var faktor = 1 + Math.min(2, Math.floor((c.combo || 0) / 4) * 0.25);
+    return Math.max(5, Math.round(z.punkte * faktor * (c.multi || 1) * spiel.stufe.punkte));
   }
 
-  function punkteFuer(z) {
-    return Math.max(5, Math.round(z.punkte * comboFaktor() * spiel.multi * spiel.stufe.punkte));
+  function punkteAddieren(wer, betrag) {
+    if (!spiel) return;
+    if (spiel.p1 && spiel.p2) {
+      var p = (Number(wer) === 1) ? spiel.p2 : spiel.p1;
+      p.punkte += betrag;
+    }
+    spiel.punkte += betrag;
   }
 
-  function schiessen(x, y, quelle) {
+  function trefferAddieren(wer) {
+    if (!spiel) return;
+    if (spiel.p1 && spiel.p2) {
+      (Number(wer) === 1 ? spiel.p2 : spiel.p1).treffer += 1;
+    }
+    spiel.treffer += 1;
+  }
+
+  function schussAddieren(wer) {
+    if (!spiel) return;
+    if (spiel.p1 && spiel.p2) {
+      (Number(wer) === 1 ? spiel.p2 : spiel.p1).schuesse += 1;
+    }
+    spiel.schuesse += 1;
+  }
+
+  function fehlschussAddieren(wer) {
+    if (!spiel) return;
+    if (spiel.p1 && spiel.p2) {
+      (Number(wer) === 1 ? spiel.p2 : spiel.p1).fehlschuesse += 1;
+    }
+    spiel.fehlschuesse += 1;
+  }
+
+  function schiessen(x, y, quelle, wer) {
     if (!spiel || !laeuft || pausiert || beendet) return { ok: false, fehler: "aktion-nicht-erlaubt" };
     if (!isFinite(x) || !isFinite(y)) return { ok: false, fehler: "aktion-nicht-erlaubt" };
     if (x < 0 || y < 0 || x > F.breite || y > F.hoehe) return { ok: false, fehler: "aktion-nicht-erlaubt" };
-    if (spiel.nachladen) return { ok: true, geschossen: false, grund: "nachladen" };
-    if (spiel.schussCooldown > 0) return { ok: true, geschossen: false, grund: "feuerrate" };
-    var w = aktuelleWaffe();
-    if (spiel.magazin <= 0) {
+    var idx = Number(wer) === 1 ? 1 : 0;
+    var ps = spielerZustand(idx);
+    if (ps.nachladen) return { ok: true, geschossen: false, grund: "nachladen" };
+    if (ps.wechselTimer > 0) return { ok: true, geschossen: false, grund: "wechseln" };
+    if (ps.schussCooldown > 0) return { ok: true, geschossen: false, grund: "feuerrate" };
+    var w = I.waffen[ps.waffeId];
+    var istGag = Boolean(w.gag);
+    if (spiel.modusId === "praezision" && istGag) {
+      return { ok: true, geschossen: false, grund: "gag-gesperrt" };
+    }
+    if (!w.unendlich && ps.magazin <= 0) {
       if (I.ton) I.ton.spiele("leer", 0.4);
-      starteNachladen();
+      starteNachladen(idx);
       return { ok: true, geschossen: false, grund: "leer" };
     }
-    spiel.magazin--;
-    syncMunition();
-    spiel.schussCooldown = w.feuerrate / 1000;
-    spiel.recoil = 1;
-    spiel.schuesse++;
+    if (w.unendlich) {
+      ps.magazin = 1;
+      ps.reserve = 0;
+    } else {
+      ps.magazin--;
+      syncMunitionFuer(ps);
+    }
+    if (ps.waffen[ps.waffeId]) ps.waffen[ps.waffeId].letzterSchuss = Date.now();
+    ps.schussCooldown = w.feuerrate / 1000;
+    ps.recoil = 1;
+    schussAddieren(idx);
     /* Sobald das Magazin leer ist, beginnt das Nachladen sofort – nicht erst
        beim nächsten Abzug. */
-    if (spiel.magazin <= 0 && spiel.reserve > 0) starteNachladen();
-    zeiger.x = x;
-    zeiger.y = y;
-    if (I.ton) I.ton.spiele(w.sound, 0.52);
+    if (!w.unendlich && ps.magazin <= 0 && ps.reserve > 0) starteNachladen(idx);
+    var ziel = idx === 1 ? zeiger2 : zeiger;
+    ziel.x = x;
+    ziel.y = y;
+    if (!(online.aktiv && online.rolle === "guest")) ziel.imFeld = true;
+    if (I.ton && w.sound) I.ton.spiele(w.sound, 0.52);
+    if (istGag) {
+      /* Gag-Waffen fliegen albern durch die Gegend, richten aber keinen
+         echten Schaden an. Die Pistole bleibt die Hauptwaffe. */
+      spieleGagWurf(x, y, w, idx);
+      aktualisiereHud();
+      return { ok: true, geschossen: true, treffer: 0, gag: true, munition: 1, nachladen: false, spieler: idx + 1 };
+    }
     var treffer = {};
-    var haupt = zielGetroffen(x, y);
     var trefferAnzahl = 0;
+    var haupt = null;
     var nP = Math.max(1, w.schuesse || 1);
+    var streuung = (w.streuung || 0) * Math.max(0.62, F.skala || 1);
+    var pelletPunkte = [];
     for (var n = 0; n < nP; n++) {
-      var p = n === 0 && nP === 1 ? { x: x, y: y } : kugelPunkt(x, y, w.streuung);
+      var p = kugelPunkt(x, y, streuung, n, nP);
+      pelletPunkte.push(p);
       var z = zielGetroffen(p.x, p.y);
       if (z && !treffer[z.id]) {
         treffer[z.id] = true;
         trefferAnzahl++;
-        trefferZiel(z, w.schaden, p.x, p.y, false);
+        if (!haupt) haupt = z;
+        trefferZiel(z, w.schaden, p.x, p.y, false, idx);
       }
     }
     if (w.kette && haupt) {
-      spiel.ziele.forEach(function (z) {
+      spiel.ziele.slice().forEach(function (z) {
         if (z === haupt || z.entfernt || treffer[z.id]) return;
         var dx = z.x - haupt.x, dy = z.y - haupt.y;
         if (dx * dx + dy * dy <= w.kette * w.kette) {
           treffer[z.id] = true;
           trefferAnzahl++;
-          trefferZiel(z, Math.max(1, w.schaden * 0.6), z.x, z.y, true);
+          trefferZiel(z, Math.max(1, w.schaden * 0.6), z.x, z.y, true, idx);
         }
       });
     }
+    /* Sichtbare Leuchtspur vom Waffenmund bis zum Zielpunkt. */
+    var mund = mundPunkt(x, y);
+    var mx = mund.x;
+    var my = mund.y;
+    var spurFarbe = idx === 1 ? ((spiel.welt.farben && spiel.welt.farben.akzent2) || "#7fe7ff") : w.farbe;
     spiel.spuren.push({
-      x1: x, y1: y, x2: x, y2: y, leben: 0.12, max: 0.12, farbe: w.farbe
+      x1: mx, y1: my, x2: x, y2: y, leben: 0.12, max: 0.12, farbe: spurFarbe, breite: w.modus === "garbe" ? 2 : 3
     });
+    if (w.modus === "garbe") {
+      for (var s = 1; s < pelletPunkte.length; s += 2) {
+        spiel.spuren.push({
+          x1: mx, y1: my, x2: pelletPunkte[s].x, y2: pelletPunkte[s].y,
+          leben: 0.08, max: 0.08, farbe: spurFarbe, breite: 1.5
+        });
+      }
+    }
+    var comboQuelle = idx === 1 ? spiel.p2 : spiel;
     if (!trefferAnzahl) {
-      spiel.combo = 0;
-      spiel.comboTimer = 0;
-      spiel.fehlschuesse++;
+      if (comboQuelle) { comboQuelle.combo = 0; comboQuelle.comboTimer = 0; comboQuelle.fehlBlitz = 0.28; }
+      fehlschussAddieren(idx);
+      spiel.marker.push({ x: x, y: y, t: 0, dauer: 0.34, art: "fehl", farbe: "#e6dfcf", spieler: idx, gross: false });
+      spiel.ringe.push({ x: x, y: y, t: 0, dauer: 0.24, farbe: "rgba(220,215,200,.6)", groesse: 18 });
       partikelStoss(x, y, "rauch", 3, 0.3, 0.55);
     } else {
-      spiel.combo += 1;
-      spiel.comboTimer = 4.2;
-      spiel.besteCombo = Math.max(spiel.besteCombo, spiel.combo);
+      if (comboQuelle) {
+        comboQuelle.combo += 1;
+        comboQuelle.comboTimer = 4.2;
+        comboQuelle.besteCombo = Math.max(comboQuelle.besteCombo, comboQuelle.combo);
+        comboQuelle.trefferBlitz = 0.26;
+        if (comboQuelle.combo > 0 && comboQuelle.combo % 5 === 0) {
+          if (I.ton) I.ton.spiele("combo", 0.48);
+        }
+      }
       if (I.ton) I.ton.spiele("treffer", 0.35);
-      if (spiel.combo > 0 && spiel.combo % 5 === 0) I.ton.spiele("combo", 0.48);
     }
     aktualisiereHud();
-    return { ok: true, geschossen: true, treffer: trefferAnzahl, munition: spiel.magazin, nachladen: spiel.nachladen };
+    return { ok: true, geschossen: true, treffer: trefferAnzahl, munition: ps.magazin, nachladen: ps.nachladen, spieler: idx + 1 };
   }
 
   function starteAbgang(z) {
@@ -922,88 +1354,136 @@
       dreh: 0,
       drehGeschw: (Math.random() - 0.5) * 7,
       t: 0,
-      dauer: z.boss ? 0.7 : 0.46,
+      dauer: z.boss ? 0.7 : (z.verhalten === "vordergrund" ? 0.6 : 0.46),
       farbe: spiel.welt.farben.akzent,
       gold: Boolean(z.gold),
-      boss: Boolean(z.boss)
+      boss: Boolean(z.boss),
+      vorne: z.verhalten === "vordergrund"
     });
   }
 
-  function trefferZiel(z, schaden, x, y, kette) {
+  function trefferZiel(z, schaden, x, y, kette, wer) {
     if (!spiel || z.entfernt) return;
+    var idx = Number(wer) === 1 ? 1 : 0;
+    var ps = spielerZustand(idx);
     z.hp -= schaden;
     z.blinken = 0.18;
-    z.wackeln = 0.22;
-    if (z.verhalten === "flug") {
-      z.kbX = (z.vx ? -Math.sign(z.vx) : 0) * 150;
-      z.kbY = -55;
+    z.wackeln = 0.26;
+    if (z.boss) {
+      /* Der Boss wird nur leicht angeschubst und zeigt jeden Treffer
+         sichtbar; bei zwei Dritteln und einem Drittel wechselt er die Phase. */
+      z.kbX = -(z.richtung || 1) * 55;
+      z.kbY = -22;
+      var bk = spiel.bossKampf;
+      bk.treffer = (bk.treffer || 0) + 1;
+      bk.hp = Math.max(0, z.hp);
+      bk.trefferFlash = 0.28;
+      if (z.hp > 0) {
+        var anteilBoss = z.hp / Math.max(1, z.maxHp);
+        var neuePhase = anteilBoss > 0.66 ? 1 : (anteilBoss > 0.33 ? 2 : 3);
+        if (neuePhase > bk.phase) {
+          bk.phase = neuePhase;
+          bk.phaseFlash = 0.5;
+          bk.angriffTimer = Math.min(bk.angriffTimer, 1.1);
+          bk.teleTimer = 0.6;
+          bk.angriff = "";
+          bk.angriffAktiv = 0;
+          spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.75, farbe: neuePhase === 2 ? "#ffb347" : "#ff8a9c", groesse: z.breite * 0.82 });
+          partikelStoss(z.x, z.y, "konfetti", 16, 1, 1.2);
+          spiel.texte.push({ x: z.x, y: Math.max(40, z.y - z.hoehe * 0.56), text: neuePhase === 2 ? "PHASE 2 · WÜTEND!" : "PHASE 3 · FINALE!", leben: 1.3, max: 1.3, farbe: neuePhase === 2 ? "#ffb347" : "#ff8a9c", groesse: 20 });
+          if (I.ton) I.ton.spiele("boss", 0.45);
+        }
+      }
+    } else if (z.verhalten === "flug") {
+      z.kbX = (z.vx ? -Math.sign(z.vx) : 0) * (z.boss ? 55 : 150);
+      z.kbY = z.boss ? -22 : -55;
     }
-    spiel.treffer++;
+    ps.trefferBlitz = 0.26;
+    trefferAddieren(idx);
+    var istGold = z.bonus === "gold" || z.gold;
+    var istBesonders = z.ueberraschung || z.verhalten === "vordergrund";
+    var farbe = istGold ? "#ffe58a" : (istBesonders ? "#fff0a8" : spiel.welt.farben.akzent);
     spiel.ringe.push({
-      x: x, y: y, t: 0, dauer: 0.34,
-      farbe: z.bonus === "gold" || z.gold ? "#ffe58a" : spiel.welt.farben.akzent,
-      groesse: z.boss ? 70 : 34
+      x: x, y: y, t: 0, dauer: z.boss || z.verhalten === "vordergrund" ? 0.4 : 0.34,
+      farbe: farbe, groesse: z.boss ? 70 : (z.verhalten === "vordergrund" ? 64 : (kette ? 42 : 34))
     });
-    spiel.texte.push({
-      x: x, y: y - 8, text: "+" + punkteFuer(z), leben: 0.9, max: 0.9, farbe: spiel.welt.farben.akzent, groesse: 15
+    spiel.marker.push({
+      x: x, y: y, t: 0, dauer: z.boss || z.verhalten === "vordergrund" ? 0.36 : 0.28,
+      art: "treffer", farbe: farbe, spieler: idx, gross: Boolean(z.boss || z.verhalten === "vordergrund")
     });
+    var punkteJetzt = punkteFuer(z, idx);
     var eigenerTreffer = !z.bonus && spiel.welt.effektTreffer ? spiel.welt.effektTreffer : null;
-    partikelStoss(x, y, z.bonus === "gold" ? "konfetti" : "sparkle", z.bonus === "gold" ? 10 : 4, 1, 0.9, eigenerTreffer);
+    partikelStoss(x, y, istGold ? "konfetti" : "sparkle", istGold ? 10 : 4, 1, 0.9, eigenerTreffer);
     if (z.bonus === "munition") {
       z.entfernt = true;
-      var w = aktuelleWaffe();
-      spiel.reserve += Math.max(4, w.magazin * 2);
-      syncMunition();
-      spiel.punkte += punkteFuer(z);
+      var w = I.waffen[ps.waffeId];
+      var zugabe = Math.max(4, w.magazin * 2);
+      ps.reserve += zugabe;
+      syncMunitionFuer(ps);
+      punkteAddieren(idx, punkteJetzt);
       if (I.ton) I.ton.spiele("kiste", 0.5);
-      spiel.texte.push({ x: z.x, y: z.y - 24, text: "MUNITION +" + Math.max(4, w.magazin * 2), leben: 1.15, max: 1.15, farbe: "#ffe8a0", groesse: 17 });
+      spiel.texte.push({ x: x, y: y - 10, text: "+" + punkteJetzt, leben: 0.8, max: 0.8, farbe: "#ffe8a0", groesse: 14 });
+      spiel.texte.push({ x: z.x, y: Math.max(24, z.y - 34), text: "MUNITION +" + zugabe, leben: 1.15, max: 1.15, farbe: "#ffe8a0", groesse: 17 });
       partikelStoss(z.x, z.y, "konfetti", 8, 1, 1);
       spiel.ziele = spiel.ziele.filter(function (q) { return q !== z; });
+      aktualisiereHud();
       return;
     }
     if (z.bonus === "multiplikator") {
       z.entfernt = true;
-      spiel.multi = Math.min(5, spiel.multi + 1);
-      spiel.multiTimer = 9;
-      spiel.punkte += punkteFuer(z);
+      ps.multi = Math.min(5, (ps.multi || 1) + 1);
+      ps.multiTimer = 9;
+      punkteAddieren(idx, punkteJetzt);
       if (I.ton) I.ton.spiele("bonusTreffer", 0.55);
-      spiel.texte.push({ x: z.x, y: z.y - 24, text: "×" + spiel.multi + " MULTIPLIKATOR", leben: 1.2, max: 1.2, farbe: "#ffd66e", groesse: 18 });
+      spiel.texte.push({ x: x, y: y - 10, text: "+" + punkteJetzt, leben: 0.8, max: 0.8, farbe: "#ffd66e", groesse: 14 });
+      spiel.texte.push({ x: z.x, y: Math.max(24, z.y - 34), text: "×" + ps.multi + " MULTIPLIKATOR", leben: 1.2, max: 1.2, farbe: "#ffd66e", groesse: 18 });
       spiel.ziele = spiel.ziele.filter(function (q) { return q !== z; });
+      aktualisiereHud();
       return;
     }
     if (z.hp <= 0) {
       z.entfernt = true;
-      starteAbgang(z);
-      spiel.punkte += punkteFuer(z);
+      if (!z.boss) starteAbgang(z);
+      punkteAddieren(idx, punkteJetzt);
+      spiel.texte.push({
+        x: x, y: Math.max(22, y - 12), text: "+" + punkteJetzt, leben: 0.9, max: 0.9, farbe: farbe,
+        groesse: z.verhalten === "vordergrund" ? 20 : (istGold || z.boss ? 17 : 15)
+      });
       if (z.ueberraschung) {
-        spiel.texte.push({ x: z.x, y: z.y - 42, text: "ÜBERRASCHUNG!", leben: 1.1, max: 1.1, farbe: "#fff0a8", groesse: 17 });
+        spiel.texte.push({ x: z.x, y: Math.max(24, z.y - 46), text: "ÜBERRASCHUNG!", leben: 1.1, max: 1.1, farbe: "#fff0a8", groesse: 17 });
+      }
+      if (z.verhalten === "vordergrund") {
+        spiel.texte.push({ x: z.x, y: Math.max(24, z.y - 46), text: "VOLLTREFFER!", leben: 1.0, max: 1.0, farbe: "#fff0a8", groesse: 17 });
+        partikelStoss(z.x, z.y, "konfetti", 14, 1, 1.15);
       }
       if (z.boss) {
-        spiel.bossAktiv = false;
-        spiel.letzterBoss = spiel.zeit;
-        spiel.punkte += Math.round(100 * spiel.multi);
-        if (I.ton) I.ton.spiele("bonusTreffer", 0.75);
-        spiel.texte.push({ x: z.x, y: z.y - 30, text: "BOSS BESIEGT!", leben: 1.8, max: 1.8, farbe: "#ffe8a0", groesse: 23 });
-        partikelStoss(z.x, z.y, "konfetti", 24, 1, 1.4);
-        if (z.typ && z.typ.bonusText) { /* optional */ }
+        starteBossAbgang(z, idx);
+        var bkBonus = spiel.bossKampf.bonus || 0;
+        punkteAddieren(idx, bkBonus);
+        if (I.ton) I.ton.spiele("bonusTreffer", 0.8);
+        spiel.texte.push({ x: z.x, y: Math.max(56, z.y - z.hoehe * 0.56), text: "BOSS BESIEGT! +" + bkBonus, leben: 2.1, max: 2.1, farbe: "#ffe8a0", groesse: 23 });
+        spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.9, farbe: "#ffe8a0", groesse: z.breite * 0.9 });
+        partikelStoss(z.x, z.y, "konfetti", 32, 1.2, 1.5);
       } else if (z.gold) {
-        spiel.punkte += 75;
+        punkteAddieren(idx, 75);
         if (I.ton) I.ton.spiele("bonusTreffer", 0.6);
-        spiel.texte.push({ x: z.x, y: z.y - 24, text: spiel.welt.bonusText, leben: 1.5, max: 1.5, farbe: "#ffe8a0", groesse: 20 });
+        spiel.texte.push({ x: z.x, y: Math.max(24, z.y - 24), text: spiel.welt.bonusText, leben: 1.5, max: 1.5, farbe: "#ffe8a0", groesse: 20 });
         partikelStoss(z.x, z.y, "konfetti", 16, 1, 1.2);
-      } else {
-        partikelStoss(z.x, z.y, z.typ.bewegung === "laufen" ? "rauch" : "feder", 8, 1, 0.9);
+      } else if (z.verhalten !== "vordergrund") {
+        partikelStoss(z.x, z.y, z.bewegung === "laufen" ? "rauch" : "feder", 8, 1, 0.9);
         spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.42, farbe: spiel.welt.farben.akzent, groesse: 48 });
       }
-      if (z.bonus !== "gold" && (!z.typ || !z.typ.bonus)) {
+      if (z.bonus !== "gold" && (!z.typ || !z.typ.bonus) && !z.boss) {
         spiel.fortschritt += 1;
       }
       spiel.ziele = spiel.ziele.filter(function (q) { return q !== z; });
       pruefeModus();
     } else {
-      spiel.punkte += Math.max(2, Math.round(punkteFuer(z) * 0.18));
+      var teil = Math.max(2, Math.round(punkteJetzt * 0.18));
+      punkteAddieren(idx, teil);
+      spiel.texte.push({ x: x, y: Math.max(20, y - 10), text: "+" + teil, leben: 0.6, max: 0.6, farbe: farbe, groesse: 13 });
       if (z.boss) {
-        spiel.texte.push({ x: z.x, y: z.y - 30, text: "TREFFER", leben: 0.55, max: 0.55, farbe: "#fff0b8", groesse: 14 });
+        spiel.texte.push({ x: z.x, y: Math.max(22, z.y - 32), text: "TREFFER", leben: 0.55, max: 0.55, farbe: "#fff0b8", groesse: 14 });
       }
       if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
         /* Ein Treffer schreckt ein hervorschauendes Ziel auf: es bleibt noch
@@ -1045,11 +1525,13 @@
     spiel.sieg = Boolean(sieg);
     spiel.endeText = text || (sieg ? "Runde abgeschlossen." : "Die Ziele waren diesmal schneller.");
     zeiger.unten = false;
+    zeiger2.unten = false;
+    p2Feuer = false;
     if (I.ton) {
       I.ton.stoppeMusik();
       I.ton.spiele("ende", 0.55);
     }
-    speichereRekord();
+    if (!online.aktiv) speichereRekord();
     var detail = {
       grund: sieg ? "gewonnen" : "verloren",
       punkte: Math.round(spiel.punkte),
@@ -1062,9 +1544,19 @@
       waffe: spiel.waffeId,
       treffer: spiel.treffer,
       schuesse: spiel.schuesse,
-      besteCombo: spiel.besteCombo
+      besteCombo: spiel.besteCombo,
+      zwei: Boolean(spiel.zwei || spiel.online),
+      punkteSpieler1: spiel.p1 ? Math.round(spiel.p1.punkte) : null,
+      punkteSpieler2: spiel.p2 ? Math.round(spiel.p2.punkte) : null,
+      trefferSpieler1: spiel.p1 ? spiel.p1.treffer : null,
+      trefferSpieler2: spiel.p2 ? spiel.p2.treffer : null
     };
     I.event("ende", detail);
+    if (online.aktiv && online.rolle === "host" && online.status === "spiel") {
+      online.phase = "ergebnis";
+      online.endeGesendet = true;
+      onlineSyncSenden(true);
+    }
     aktualisiereHud();
     zeigeErgebnis();
   }
@@ -1072,7 +1564,9 @@
   /* ---------------------------------------------------------------- Ziele */
   function waehleTyp() {
     var namen = Object.keys(spiel.welt.figuren).filter(function (n) {
-      return !(spiel.modusId === "praezision" && spiel.welt.figuren[n].bonus === "munition");
+      var t = spiel.welt.figuren[n];
+      if (t.boss) return false;
+      return !(spiel.modusId === "praezision" && t.bonus === "munition");
     });
     var summe = 0;
     namen.forEach(function (n) { summe += Math.max(0, spiel.welt.figuren[n].gewicht || 0); });
@@ -1084,6 +1578,51 @@
     return namen[0];
   }
 
+  function waehleBonusTyp() {
+    var namen = Object.keys(spiel.welt.figuren).filter(function (n) {
+      var t = spiel.welt.figuren[n];
+      if (t.boss || !t.bonus) return false;
+      return !(spiel.modusId === "praezision" && t.bonus === "munition");
+    });
+    if (!namen.length) return waehleTyp();
+    var summe = 0;
+    namen.forEach(function (n) { summe += Math.max(0, spiel.welt.figuren[n].gewicht || 0); });
+    var r = Math.random() * summe;
+    for (var i = 0; i < namen.length; i++) {
+      r -= Math.max(0, spiel.welt.figuren[namen[i]].gewicht || 0);
+      if (r <= 0) return namen[i];
+    }
+    return namen[0];
+  }
+
+  function waehleBodenTyp() {
+    var namen = Object.keys(spiel.welt.figuren).filter(function (n) {
+      var t = spiel.welt.figuren[n];
+      return !t.boss && !t.bonus && !t.gold;
+    });
+    if (!namen.length) return waehleTyp();
+    var summe = 0;
+    namen.forEach(function (n) { summe += Math.max(0.5, spiel.welt.figuren[n].gewicht || 1); });
+    var r = Math.random() * summe;
+    for (var i = 0; i < namen.length; i++) {
+      r -= Math.max(0.5, spiel.welt.figuren[namen[i]].gewicht || 1);
+      if (r <= 0) return namen[i];
+    }
+    return namen[0];
+  }
+
+  function waehleFlugTyp(flugArt) {
+    if (flugArt === "normal") {
+      if (Math.random() < 0.13) return waehleBonusTyp();
+      var basis = spiel.welt.flugFiguren && spiel.welt.flugFiguren.normal;
+      if (basis && basis.length) return basis[Math.floor(Math.random() * basis.length)];
+      return waehleTyp();
+    }
+    var liste = spiel.welt.flugFiguren && spiel.welt.flugFiguren[flugArt];
+    if (liste && liste.length) return liste[Math.floor(Math.random() * liste.length)];
+    return waehleTyp();
+  }
+
   function gemischt(liste) {
     var a = liste.slice();
     for (var n = a.length - 1; n > 0; n--) {
@@ -1093,66 +1632,131 @@
     return a;
   }
 
-  function waehleVerhalten(typ) {
-    if (!typ || typ.boss || typ.bonus) return "flug";
-    if (!spiel.verhaltenReihe || !spiel.verhaltenReihe.length) {
-      /* Gemischte Reihe: Flug, Busch, Deckung, Kopf und seltener
-         Überraschungsgast wechseln sich ab, damit nicht alle Ziele
-         dasselbe Muster zeigen. */
-      spiel.verhaltenReihe = gemischt([
-        "flug", "flug", "flug",
-        "busch", "busch",
-        "deckung", "deckung",
-        "kopf", "kopf",
-        "ueberraschung"
-      ]);
+  function naechstesBodenVerhalten() {
+    if (!spiel.verstecke || !spiel.verstecke.length) return null;
+    if (!spiel.bodenReihe || !spiel.bodenReihe.length) {
+      spiel.bodenReihe = gemischt(["busch", "busch", "deckung", "deckung", "kopf", "kopf"]);
     }
-    return spiel.verhaltenReihe.shift();
+    var kopie = spiel.bodenReihe.slice();
+    while (kopie.length) {
+      var v = kopie.shift();
+      var test = waehleVersteck(v, true);
+      if (test) { spiel.bodenReihe = kopie; return v; }
+    }
+    return null;
   }
 
-  function spawnZiel(typName, verhaltenWahl) {
-    if (!spiel) return;
-    var name = typName || waehleTyp();
+  function waehleVerhalten(typ) {
+    if (!typ || typ.boss || typ.bonus) return "flug";
+    return naechstesBodenVerhalten() || "flug";
+  }
+
+  function maxZiele() {
+    var flow = spiel.spielfluss || "anfang";
+    var max = spiel.stufe.max;
+    if (flow === "anfang") max = Math.min(max, 4);
+    if (flow === "mitte") max = Math.min(max + 1, 8);
+    if (flow === "spaet" || flow === "nachspiel") max += 1;
+    if (spiel.modusId === "endlos") max += Math.min(3, Math.floor(spiel.zeit / 40));
+    if (spiel.modusId === "level") max += Math.min(2, Math.floor(spiel.level / 6));
+    if (spiel.modusId === "praezision") max = 4;
+    return Math.max(3, Math.min(14, max));
+  }
+
+  function naechsteFlugArt(flow) {
+    if (!spiel.flugArtReihe || !spiel.flugArtReihe.length) {
+      if (flow === "anfang") spiel.flugArtReihe = ["normal", "normal", "normal", "normal"];
+      else if (flow === "mitte") spiel.flugArtReihe = gemischt(["normal", "normal", "sturz", "zickzack", "sturz", "zickzack"]);
+      else if (!spiel.flugArtSpaetIntro) {
+        /* Erstes Spätfenster: fester Aufbau, damit jede neue Flugart sicher
+           vorkommt; danach wird frei gemischt. */
+        spiel.flugArtSpaetIntro = true;
+        spiel.flugArtReihe = ["normal", "sturz", "zickzack", "schwarm", "schnell", "nah"];
+      } else spiel.flugArtReihe = gemischt(["normal", "sturz", "zickzack", "normal", "schnell", "schwarm", "zickzack", "sturz", "schnell", "nah"]);
+    }
+    var art = spiel.flugArtReihe.shift() || "normal";
+    var anzahl = spiel.ziele.filter(function (z) { return !z.entfernt; }).length;
+    if (flow === "anfang") return "normal";
+    if (flow === "mitte" && (art === "schwarm" || art === "schnell" || art === "nah")) art = Math.random() < 0.5 ? "sturz" : "zickzack";
+    if (art === "schwarm" && (spiel.zeit - (spiel.letzterSchwarm || -999) < 8 || maxZiele() - anzahl < 4)) {
+      spiel.flugArtReihe.push(art);
+      art = "normal";
+    }
+    if (art === "schnell" && spiel.zeit - (spiel.letzterSchnell || -999) < 4.5) {
+      spiel.flugArtReihe.push(art);
+      art = "zickzack";
+    }
+    if (art === "nah" && (spiel.zeit - (spiel.letzterNah || -999) < 8 || spiel.ziele.some(function (z) { return !z.entfernt && z.flugArt === "nah"; }))) {
+      spiel.flugArtReihe.push(art);
+      art = "normal";
+    }
+    return art;
+  }
+
+  function spawnZiel(typName, verhaltenWahl, flugArtWahl, optionen) {
+    if (!spiel) return null;
+    var opt = optionen || {};
+    var verhalten = verhaltenWahl || "flug";
+    var flugArt = flugArtWahl || opt.flugArt || "normal";
+    var name = typName || (verhalten === "flug" ? waehleFlugTyp(flugArt) : waehleBodenTyp());
     var typ = spiel.welt.figuren[name];
-    if (!typ) return;
-    var verhalten = verhaltenWahl || waehleVerhalten(typ);
-    if (typ.boss || typ.bonus) verhalten = "flug";
+    if (!typ || typ.boss) return null;
+    if (typ.bonus) {
+      verhalten = "flug";
+      if (flugArt === "schwarm" || flugArt === "schnell" || flugArt === "nah" || flugArt === "sturz" || flugArt === "zickzack") flugArt = "normal";
+    }
+    if (verhalten !== "flug") flugArt = "";
     var stufe = spiel.stufe;
-    var tempoFaktor = stufe.tempo * (1 + (spiel.level - 1) * 0.055);
-    if (spiel.modusId === "endlos") tempoFaktor *= 1 + Math.min(0.75, spiel.zeit / 90);
+    var inten = spiel.intensitaet || 0;
+    var tempoFaktor = stufe.tempo * (1 + (spiel.level - 1) * 0.05) * (1 + inten * 0.14);
+    if (spiel.modusId === "endlos") tempoFaktor *= 1 + Math.min(0.55, spiel.zeit / 130);
     if (spiel.modusId === "praezision") tempoFaktor *= 0.94;
     var tiefe;
-    if (typ.boss) tiefe = 1;
-    else if (typ.bonus) tiefe = 0.82 + Math.random() * 0.3;
-    else if (verhalten === "busch" || verhalten === "deckung" || verhalten === "kopf") tiefe = 0.7 + Math.random() * 0.5;
-    else if (verhalten === "ueberraschung") tiefe = 0.82 + Math.random() * 0.34;
+    var fern = false;
+    if (typ.bonus) tiefe = 0.85 + Math.random() * 0.28;
+    else if (verhalten === "busch" || verhalten === "deckung" || verhalten === "kopf") tiefe = 0.93 + Math.random() * 0.18;
+    else if (verhalten === "vordergrund") tiefe = 1.68 + Math.random() * 0.28;
+    else if (verhalten === "ueberraschung") tiefe = 0.88 + Math.random() * 0.3;
+    else if (flugArt === "schwarm") tiefe = 0.86 + Math.random() * 0.22;
+    else if (flugArt === "schnell") tiefe = 1.02 + Math.random() * 0.16;
+    else if (flugArt === "nah") tiefe = 1.34 + Math.random() * 0.12;
+    else if (flugArt === "sturz") tiefe = 0.88 + Math.random() * 0.22;
+    else if (flugArt === "zickzack") tiefe = 0.84 + Math.random() * 0.26;
     else {
       if (!spiel.tiefeReihe || !spiel.tiefeReihe.length) {
-        spiel.tiefeReihe = gemischt([0.55, 0.72, 0.9, 1.08, 1.25, 1.35]);
+        spiel.tiefeReihe = gemischt([0.48, 0.58, 0.7, 0.88, 1.04, 1.18, 1.3]);
       }
-      tiefe = spiel.tiefeReihe.shift() + (Math.random() - 0.5) * 0.04;
-      tiefe = Math.max(0.5, Math.min(1.38, tiefe));
+      tiefe = spiel.tiefeReihe.shift() + (Math.random() - 0.5) * 0.05;
+      tiefe = Math.max(0.46, Math.min(1.36, tiefe));
     }
-    var breite = typ.breite * F.skala * tiefe;
-    var hoehe = typ.hoehe * F.skala * tiefe;
+    if (typeof opt.tiefe === "number") tiefe = opt.tiefe;
+    fern = (tiefe < 0.74) && flugArt !== "nah";
+    var artGroesse = flugArt === "schwarm" ? 0.58 : (flugArt === "schnell" ? 0.74 : (flugArt === "nah" ? 1.36 : 1));
+    if (typeof opt.groesse === "number") artGroesse *= opt.groesse;
+    var breite = typ.breite * F.skala * tiefe * artGroesse;
+    var hoehe = typ.hoehe * F.skala * tiefe * artGroesse;
     var vonLinks = Math.random() < 0.5;
-    var yMin = Math.max(62, hoehe / 2 + 12);
-    var yMax = Math.min(F.hoehe * 0.6, F.deckungY - hoehe * 0.3);
+    var yMin = Math.max(46, hoehe / 2 + 10);
+    var yMax = Math.min(F.hoehe * 0.62, F.deckungY - hoehe * 0.32);
     if (yMax < yMin + 36) yMax = yMin + 36;
-    var tiefenAnteil = Math.max(0, Math.min(1, (tiefe - 0.55) / 0.8));
-    var tempoVar = 0.82 + Math.random() * 0.42;
-    var tiefenTempo = 0.78 + tiefenAnteil * 0.36;
+    var tiefenAnteil = Math.max(0, Math.min(1, (tiefe - 0.5) / 0.8));
+    var tempoVar = 0.78 + Math.random() * 0.58;
+    var tiefenTempo = 1.32 - tiefenAnteil * 0.28;
+    var artTempo = flugArt === "schnell" ? 2.35 : (flugArt === "nah" ? 0.72 : (flugArt === "sturz" ? 1.04 : (flugArt === "zickzack" ? 1.08 : (flugArt === "schwarm" ? 1.12 : 1))));
+    var basisTempo = typ.tempo * F.skala * tempoFaktor * tempoVar * tiefenTempo * artTempo;
     var z = {
       id: "z" + (++tick) + "_" + Math.round(Math.random() * 99999),
       typName: name,
       typ: typ,
       verhalten: verhalten,
+      flugArt: flugArt || "boden",
       x: vonLinks ? -breite / 2 : F.breite + breite / 2,
       grundY: 0,
       y: 0,
       breite: breite,
       hoehe: hoehe,
-      vx: (vonLinks ? 1 : -1) * typ.tempo * F.skala * tempoFaktor * tempoVar * tiefenTempo,
+      vx: (vonLinks ? 1 : -1) * basisTempo,
+      vy: 0,
       t: 0,
       phase: Math.random() * Math.PI * 2,
       seed: Math.random() * 1000,
@@ -1166,100 +1770,568 @@
       entfernt: false,
       gold: Boolean(typ.gold),
       bonus: typ.bonus || null,
-      boss: Boolean(typ.boss),
+      boss: false,
       punkte: typ.punkte || 10,
       wellen: Boolean(typ.wellen),
       bewegung: typ.bewegung || "fliegen",
       tiefe: tiefe,
       tiefenAnteil: tiefenAnteil,
+      fern: fern,
       frameMs: 105 + Math.random() * 70,
       bahn: "gerade",
       ueberraschung: false,
       sichtbar: true,
+      versteckt: false,
       yMin: yMin,
       yMax: yMax,
-      zaehlt: !typ.bonus || typ.bonus === "gold"
+      versteckIdx: -1,
+      deckungOben: 0,
+      zaehlt: !typ.bonus || typ.bonus === "gold",
+      schwarmId: opt.schwarmId || "",
+      sturzDauer: 0,
+      sturzStartY: 0,
+      sturzZielY: 0,
+      zickTimer: 0,
+      zickVy: 0,
+      maxFlugZeit: 0,
+      bossPhase: 0
     };
 
     if (verhalten === "busch" || verhalten === "deckung" || verhalten === "kopf") {
-      var spots = [0.07, 0.19, 0.32, 0.45, 0.57, 0.69, 0.81, 0.93];
-      var spot = spots[Math.floor(Math.random() * spots.length)];
-      z.x = Math.max(breite / 2 + 8, Math.min(F.breite - breite / 2 - 8, F.breite * spot + (Math.random() - 0.5) * F.breite * 0.04));
-      z.verdecktY = F.deckungY + hoehe * 0.62;
-      if (verhalten === "busch") {
-        z.sichtY = F.deckungY - hoehe * 0.16;
-        z.auf = 0.38; z.halt = 1.0 + Math.random() * 0.55; z.ab = 0.42;
-      } else if (verhalten === "deckung") {
-        z.sichtY = F.deckungY - hoehe * 0.1;
-        z.auf = 0.18; z.halt = 0.7 + Math.random() * 0.45; z.ab = 0.22;
+      var v = waehleVersteck(verhalten);
+      if (!v) {
+        verhalten = "flug";
+        flugArt = "normal";
+        z.verhalten = "flug";
+        z.flugArt = "normal";
       } else {
-        z.sichtY = F.deckungY + hoehe * 0.04;
-        z.auf = 0.14; z.halt = 0.45 + Math.random() * 0.3; z.ab = 0.18;
+        var wunschBreite = typ.breite * F.skala * tiefe;
+        z.breite = Math.min(wunschBreite, v.breite * 0.94);
+        z.hoehe = typ.hoehe * F.skala * tiefe * (z.breite / Math.max(1, wunschBreite));
+        z.versteckIdx = v.idx;
+        z.deckungOben = v.oben;
+        z.x = v.x + (Math.random() - 0.5) * v.breite * 0.12;
+        z.verdecktY = v.oben + z.hoehe * 0.62;
+        var sichtAnteil = verhalten === "busch" ? 0.1 : (verhalten === "deckung" ? 0.06 : 0.03);
+        z.sichtY = v.oben - z.hoehe * sichtAnteil;
+        var druck = 1 - inten * 0.24;
+        if (verhalten === "busch") {
+          z.auf = 0.34; z.halt = (0.95 + Math.random() * 0.55) * druck; z.ab = 0.38;
+        } else if (verhalten === "deckung") {
+          z.auf = 0.18; z.halt = (0.7 + Math.random() * 0.5) * druck; z.ab = 0.22;
+        } else {
+          z.auf = 0.13; z.halt = (0.48 + Math.random() * 0.35) * druck; z.ab = 0.16;
+        }
+        z.grundY = z.sichtY;
+        z.y = z.verdecktY;
+        z.vx = 0;
+        z.richtung = Math.random() < 0.5 ? -1 : 1;
+        z.bahn = verhalten === "busch" ? "busch" : (verhalten === "deckung" ? "stein" : "kopf");
+        z.gesamt = z.auf + z.halt + z.ab;
+        z.sichtbar = false;
+        z.zaehlt = true;
+        partikelStoss(v.x, v.oben, "feder", 3, 0.42, 0.7);
       }
-      z.grundY = z.sichtY;
-      z.y = z.verdecktY;
+    }
+    if (z.verhalten === "vordergrund") {
+      /* Große Nahziele bleiben in den Außenzonen, damit sie nicht dauernd
+         die Mitte und andere Ziele überlagern. */
+      var seiteVor = Math.random() < 0.5;
+      var xAnteil = seiteVor ? (0.14 + Math.random() * 0.16) : (0.70 + Math.random() * 0.16);
+      z.x = Math.max(z.breite / 2 + 8, Math.min(F.breite - z.breite / 2 - 8, F.breite * xAnteil));
+      z.y = F.hoehe * (0.24 + Math.random() * 0.16);
+      z.grundY = z.y;
+      z.sichtY = z.y;
+      z.verdecktY = z.y;
+      z.auf = 0.11; z.halt = 0.72 + Math.random() * 0.32; z.ab = 0.18;
+      z.gesamt = z.auf + z.halt + z.ab;
       z.vx = 0;
       z.richtung = Math.random() < 0.5 ? -1 : 1;
-      z.bahn = "deckung";
-      z.gesamt = z.auf + z.halt + z.ab;
-      z.sichtbar = false;
+      z.bahn = "vordergrund";
+      z.bewegung = "schweben";
+      z.punkte = Math.round((typ.punkte || 10) * 2.4);
       z.zaehlt = true;
-    } else if (verhalten === "ueberraschung") {
-      z.x = breite / 2 + 20 + Math.random() * Math.max(20, F.breite - breite - 40);
+      spiel.letzterVordergrund = spiel.zeit;
+      spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.5, farbe: "#fff0a8", groesse: z.breite * 0.62 });
+      spiel.texte.push({ x: z.x, y: Math.max(24, z.y - z.hoehe * 0.58), text: "NAHES ZIEL!", leben: 0.85, max: 0.85, farbe: "#fff0a8", groesse: 15 });
+      partikelStoss(z.x, z.y, "sparkle", 8, 0.8, 0.9);
+    } else if (z.verhalten === "ueberraschung") {
+      z.x = z.breite / 2 + 20 + Math.random() * Math.max(20, F.breite - z.breite - 40);
       z.y = yMin + (yMax - yMin) * (0.15 + Math.random() * 0.55);
       z.grundY = z.y;
       z.sichtY = z.y;
       z.verdecktY = z.y;
-      z.auf = 0.12; z.halt = 0.55 + Math.random() * 0.35; z.ab = 0.16;
+      z.auf = 0.1; z.halt = 0.8 + Math.random() * 0.35; z.ab = 0.18;
       z.gesamt = z.auf + z.halt + z.ab;
       z.vx = 0;
       z.richtung = Math.random() < 0.5 ? -1 : 1;
       z.bahn = "ueberraschung";
       z.ueberraschung = true;
-      z.punkte = Math.round((typ.punkte || 10) * 1.5);
+      z.punkte = Math.round((typ.punkte || 10) * 2.2);
       z.zaehlt = true;
-      spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.45, farbe: "#fff0a8", groesse: breite * 0.7 });
+      spiel.letzteUeberraschung = spiel.zeit;
+      spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.45, farbe: "#fff0a8", groesse: z.breite * 0.7 });
       partikelStoss(z.x, z.y, "sparkle", 5, 0.7, 0.8);
-    } else {
+    } else if (z.verhalten === "flug") {
       var laufend = typ.bewegung === "laufen" || typ.bewegung === "huepfen";
-      var yMitte = yMin + (yMax - yMin) * (0.12 + tiefenAnteil * 0.72);
-      var grundY = laufend
-        ? yMin + (yMax - yMin) * (0.35 + tiefenAnteil * 0.6)
-        : yMitte + (Math.random() - 0.5) * (yMax - yMin) * 0.22;
+      var yMitte;
+      if (flugArt === "schnell") yMitte = yMin + (yMax - yMin) * (0.08 + Math.random() * 0.34);
+      else if (flugArt === "nah") yMitte = Math.max(yMin, Math.min(yMax - hoehe * 0.12, F.deckungY - hoehe * 0.52));
+      else if (flugArt === "zickzack") yMitte = yMin + (yMax - yMin) * (0.30 + Math.random() * 0.34);
+      else if (flugArt === "sturz") yMitte = yMin + (yMax - yMin) * (0.32 + Math.random() * 0.28);
+      else if (flugArt === "schwarm") yMitte = yMin + (yMax - yMin) * (0.24 + Math.random() * 0.30);
+      else if (fern) yMitte = yMin + (yMax - yMin) * (0.06 + Math.random() * 0.26);
+      else yMitte = yMin + (yMax - yMin) * (0.12 + tiefenAnteil * 0.66 + (Math.random() - 0.5) * 0.22);
+      var grundY = laufend && flugArt === "normal"
+        ? yMin + (yMax - yMin) * (0.35 + tiefenAnteil * 0.55)
+        : yMitte;
       grundY = Math.max(yMin, Math.min(yMax, grundY));
       z.grundY = grundY;
       z.y = grundY;
-      if (typ.bewegung === "fliegen") {
-        if (typ.boss) {
-          z.bahn = "welle";
-        } else {
-          if (!spiel.bahnReihe || !spiel.bahnReihe.length) {
-            spiel.bahnReihe = gemischt(["welle", "gerade", "bogen", "diagonal"]);
-          }
-          z.bahn = spiel.bahnReihe.shift();
+      z.amp = (typ.wellen ? 34 + Math.random() * 34 : 8 + Math.random() * 10) * F.skala * (0.75 + tiefenAnteil * 0.35);
+      z.freq = 1.25 + Math.random() * 1.3;
+      z.bogenAmp = (30 + Math.random() * 55) * F.skala;
+      if (flugArt === "sturz") {
+        var vonLinksS = Math.random() < 0.5;
+        z.sturzDauer = 0.95 + Math.random() * 0.35;
+        z.sturzStartY = -hoehe * 0.55;
+        z.sturzZielY = Math.max(yMin + 10, Math.min(F.deckungY - hoehe - 16, F.hoehe * (0.30 + Math.random() * 0.22)));
+        if (z.sturzZielY < yMin + 10) z.sturzZielY = yMin + 10;
+        z.x = vonLinksS ? F.breite * (0.10 + Math.random() * 0.24) : F.breite * (0.90 - Math.random() * 0.24);
+        z.vx = (vonLinksS ? 1 : -1) * Math.abs(z.vx);
+        z.grundY = z.sturzZielY;
+        z.y = z.sturzStartY;
+        z.bahn = "sturzflug";
+        z.amp = 10 * F.skala;
+      } else if (flugArt === "zickzack") {
+        z.bahn = "zickzack";
+        z.zickTimer = 0.32 + Math.random() * 0.28;
+        z.zickVy = (Math.random() < 0.5 ? -1 : 1) * (100 + Math.random() * 80) * F.skala * tempoFaktor * Math.max(0.65, tiefe);
+        z.maxFlugZeit = 9;
+        z.amp = 12 * F.skala;
+      } else if (flugArt === "schnell") {
+        z.bahn = "schnell";
+        z.maxFlugZeit = 5;
+        z.amp = 7 * F.skala;
+      } else if (flugArt === "nah") {
+        z.bahn = "nah";
+        z.amp = (16 + Math.random() * 16) * F.skala;
+        z.maxFlugZeit = 13;
+      } else if (flugArt === "schwarm") {
+        z.bahn = "schwarm";
+        z.amp = (10 + Math.random() * 12) * F.skala;
+        z.freq = 1.8 + Math.random() * 1.1;
+      } else if (typ.bewegung === "fliegen") {
+        if (!spiel.bahnReihe || !spiel.bahnReihe.length) {
+          spiel.bahnReihe = gemischt(["welle", "welle", "gerade", "bogen", "diagonal"]);
+        }
+        z.bahn = spiel.bahnReihe.shift() || "welle";
+        if (fern && z.bahn === "welle") z.bahn = Math.random() < 0.5 ? "bogen" : "gerade";
+        if (z.bahn === "diagonal") {
+          z.steig = (Math.random() < 0.5 ? -1 : 1) * (24 + Math.random() * 52) * F.skala;
+          z.grundY = z.steig < 0 ? yMax : yMin;
+          z.y = z.grundY;
         }
       }
-      z.amp = (typ.wellen ? 34 + Math.random() * 34 : 8 + Math.random() * 10) * F.skala * (0.75 + tiefenAnteil * 0.35);
-      z.freq = 1.25 + Math.random() * 0.8;
-      z.bogenAmp = (30 + Math.random() * 45) * F.skala;
-      if (z.bahn === "diagonal") {
-        z.steig = (Math.random() < 0.5 ? -1 : 1) * (24 + Math.random() * 46) * F.skala;
-        z.grundY = z.steig < 0 ? yMax : yMin;
-        z.y = z.grundY;
-      }
+      if (typeof opt.x === "number") z.x = opt.x;
+      if (typeof opt.y === "number") { z.y = opt.y; z.grundY = opt.y; }
+      if (typeof opt.vx === "number") z.vx = opt.vx;
+      if (fern && !typ.bonus) z.punkte = Math.round((typ.punkte || 10) * 1.3);
     }
     spiel.ziele.push(z);
     return z;
   }
 
-  function spawnBoss() {
-    if (!spiel || spiel.bossAktiv) return;
-    var boss = spiel.welt.figuren.boss;
-    if (!boss) return;
+  function spawnFlugStaffel(flow) {
+    var art = naechsteFlugArt(flow);
+    if (art === "schwarm") {
+      if (spawnSchwarm(flow)) { spiel.letzterSchwarm = spiel.zeit; return true; }
+      art = "normal";
+    }
+    if (art === "schnell") spiel.letzterSchnell = spiel.zeit;
+    if (art === "nah") spiel.letzterNah = spiel.zeit;
+    return Boolean(spawnZiel(null, "flug", art));
+  }
+
+  function spawnSchwarm(flow) {
+    if (!spiel) return false;
+    var platz = maxZiele() - spiel.ziele.length;
+    var anzahl = Math.min(platz, 3 + Math.floor(Math.random() * 3));
+    if (anzahl < 2) return false;
+    var typName = waehleFlugTyp("schwarm");
+    var typ = spiel.welt.figuren[typName];
+    if (!typ) return false;
+    var vonLinks = Math.random() < 0.5;
+    var dir = vonLinks ? 1 : -1;
+    var schwarmId = "s" + (++tick) + "_" + Math.round(Math.random() * 9999);
+    var basisY = F.hoehe * (0.22 + Math.random() * 0.20);
+    var basisTempo = typ.tempo * F.skala * spiel.stufe.tempo * (1 + (spiel.level - 1) * 0.05) * (1 + (spiel.intensitaet || 0) * 0.14) * 1.12;
+    if (spiel.modusId === "endlos") basisTempo *= 1 + Math.min(0.55, spiel.zeit / 130);
+    basisTempo *= 0.86 + Math.random() * 0.18;
+    for (var i = 0; i < anzahl; i++) {
+      var reihe = Math.ceil(i / 2);
+      var seite = i === 0 ? 0 : (i % 2 ? -1 : 1) * reihe;
+      var klein = typ.breite * F.skala * 0.58;
+      var offset = dir * -i * klein * 0.82;
+      var x0 = (vonLinks ? -klein * 0.7 : F.breite + klein * 0.7) + offset;
+      var y0 = Math.max(50, Math.min(F.deckungY - typ.hoehe * 0.5, basisY + seite * typ.hoehe * F.skala * 0.42));
+      spawnZiel(typName, "flug", "schwarm", {
+        x: x0, y: y0, vx: dir * basisTempo * (0.94 + Math.random() * 0.12),
+        schwarmId: schwarmId, groesse: 0.96 + Math.random() * 0.1, tiefe: 0.92 + Math.random() * 0.14
+      });
+    }
+    spiel.texte.push({ x: F.breite * 0.5, y: Math.max(60, basisY - 52), text: "SCHWARM!", leben: 0.9, max: 0.9, farbe: "#ffe08a", groesse: 16 });
+    return true;
+  }
+
+  function spawnBodenZiel(flow) {
+    if (!spiel) return false;
+    var aktiveBoden = spiel.ziele.filter(function (z) {
+      return !z.entfernt && (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf");
+    }).length;
+    var maxBoden = flow === "anfang" ? 1 : 2;
+    if (aktiveBoden >= maxBoden) return false;
+    var v = naechstesBodenVerhalten();
+    if (!v) return false;
+    return Boolean(spawnZiel(null, v));
+  }
+
+  function pruefeBossEinmaligkeit() {
+    if (!spiel) return 0;
+    var bossZiele = spiel.ziele.filter(function (z) { return z && z.boss; });
+    if (bossZiele.length <= 1) return bossZiele.length;
+    var k = spiel.bossKampf;
+    var behalten = null;
+    if (k && k.id) behalten = bossZiele.filter(function (z) { return z.id === k.id; })[0] || null;
+    if (!behalten) behalten = bossZiele[0];
+    spiel.ziele = spiel.ziele.filter(function (z) { return !z.boss || z === behalten; });
+    return 1;
+  }
+
+  function bossSchwelle() {
+    if (spiel.modusId === "zeit60") return 34;
+    if (spiel.modusId === "zeit90") return 56;
+    if (spiel.modusId === "endlos") return 26;
+    if (spiel.modusId === "level") return 22;
+    return Infinity;
+  }
+
+  function spielflussBerechnen() {
+    var k = spiel.bossKampf;
+    if (spiel.modusId === "praezision") return "mitte";
+    if (k.aktiv) return "boss";
+    if (spiel.modusId === "level") {
+      if (k.levelNr === spiel.level) return "nachspiel";
+      if (spiel.levelZeit >= bossSchwelle()) return "boss";
+    } else if (spiel.modusId === "endlos") {
+      if (spiel.zeit >= bossSchwelle() && (k.runde === 0 || spiel.zeit - spiel.letzterBoss > 34)) return "boss";
+      if (k.runde > 0 && k.besiegt) return "nachspiel";
+    } else {
+      if (k.runde > 0) return "nachspiel";
+      if (spiel.zeit >= bossSchwelle()) return "boss";
+    }
+    var inten = spiel.intensitaet || 0;
+    var zeitA = spiel.modusId === "level" ? spiel.levelZeit : spiel.zeit;
+    if (zeitA < 8 && inten < 0.22) return "anfang";
+    /* Vor dem Boss gibt es ein deutliches Spätfenster für Schwärme,
+       Schnellflieger und Nahziele – unabhängig vom Modus. */
+    var spaetAb = spiel.modusId === "level" ? bossSchwelle() * 0.55 : bossSchwelle() * 0.62;
+    if (zeitA >= spaetAb || inten >= 0.52) return "spaet";
+    return "mitte";
+  }
+
+  function pruefeBossStart() {
+    if (!spiel || spiel.modusId === "praezision" || spiel.bossKampf.aktiv) return;
+    var k = spiel.bossKampf;
+    var bereit = false;
+    if (spiel.modusId === "level") bereit = k.levelNr !== spiel.level && spiel.levelZeit >= bossSchwelle();
+    else if (spiel.modusId === "endlos") bereit = spiel.zeit >= bossSchwelle() && (k.runde === 0 || spiel.zeit - spiel.letzterBoss > 34);
+    else bereit = k.runde === 0 && spiel.zeit >= bossSchwelle();
+    if (bereit) starteBossKampf();
+  }
+
+  function starteBossKampf() {
+    if (!spiel) return false;
+    var k = spiel.bossKampf;
+    var typ = spiel.welt.figuren.boss;
+    if (!typ || k.aktiv) return false;
+    pruefeBossEinmaligkeit();
+    if (spiel.ziele.some(function (z) { return z && z.boss; })) return false;
+    k.aktiv = true;
+    k.runde += 1;
+    if (spiel.modusId === "level") k.levelNr = spiel.level;
+    k.id = "boss_" + k.runde + "_" + (++tick);
+    k.name = typ.name;
+    k.maxHp = Math.max(6, typ.hp || 18);
+    k.hp = k.maxHp;
+    k.phase = 1;
+    k.maxPhase = 3;
+    k.zustand = "warnung";
+    k.warnung = 2.0;
+    k.angriff = "";
+    k.angriffTimer = 3.2;
+    k.angriffAktiv = 0;
+    k.angriffe = 0;
+    k.teleTimer = 5.5;
+    k.teleportAnzahl = 0;
+    k.treffer = 0;
+    k.gagTreffer = 0;
+    k.besiegt = false;
+    k.bonus = 0;
+    k.sieger = 0;
+    k.trefferFlash = 0;
+    k.phaseFlash = 0;
+    k.versteckt = false;
     spiel.bossAktiv = true;
-    spiel.bossWarnung = 2.2;
-    spawnZiel("boss");
+    spiel.bossWarnung = k.warnung;
+    spiel.spawnQueue = 0;
+    spiel.bossAngriffe = [];
+    spiel.bossAbgang = null;
     if (I.ton) I.ton.spiele("boss", 0.55);
+    spiel.texte.push({ x: F.breite / 2, y: F.hoehe * 0.2, text: k.name.toUpperCase() + " NAHT!", leben: 1.3, max: 1.3, farbe: "#ffe08a", groesse: 20 });
+    return true;
+  }
+
+  function erzeugeBossZiel() {
+    if (!spiel) return null;
+    var k = spiel.bossKampf;
+    var typ = spiel.welt.figuren.boss;
+    if (!typ) return null;
+    /* Harte Einzelinstanz: vorhandene Bossziele fliegen raus, bevor genau
+       dieses eine Bossziel entsteht. */
+    spiel.ziele = spiel.ziele.filter(function (q) { return !q.boss; });
+    var breite = typ.breite * F.skala * 1.1;
+    var hoehe = typ.hoehe * F.skala * 1.1;
+    var cx = F.breite * 0.5;
+    var cy = F.hoehe * 0.28;
+    var z = {
+      id: k.id || ("boss_" + k.runde + "_" + (++tick)),
+      typName: "boss", typ: typ, verhalten: "flug", flugArt: "boss",
+      x: cx, y: cy, grundY: cy, sichtY: cy, verdecktY: cy,
+      breite: breite, hoehe: hoehe, vx: 0, vy: 0, t: 0, bossT: 0,
+      phase: Math.random() * Math.PI * 2, seed: Math.random() * 1000,
+      richtung: 1, hp: k.hp, maxHp: k.maxHp, blinken: 0.35, wackeln: 0,
+      kbX: 0, kbY: 0, entfernt: false, gold: false, bonus: null, boss: true,
+      punkte: typ.punkte || 650, wellen: true, bewegung: "fliegen",
+      tiefe: 1.08, tiefenAnteil: 0.95, fern: false, frameMs: 135,
+      bahn: "boss", ueberraschung: false, sichtbar: true, versteckt: false,
+      yMin: Math.max(60, hoehe / 2 + 30), yMax: Math.min(F.deckungY - hoehe * 0.48, F.hoehe * 0.62),
+      versteckIdx: -1, deckungOben: 0, zaehlt: true, bossPhase: 1
+    };
+    if (z.yMax < z.yMin + 20) z.yMax = z.yMin + 20;
+    spiel.ziele.push(z);
+    k.id = z.id;
+    k.zustand = "kampf";
+    k.warnung = 0;
+    spiel.bossWarnung = 0;
+    spiel.bossAktiv = true;
+    pruefeBossEinmaligkeit();
+    spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.7, farbe: "#ffe08a", groesse: z.breite * 0.65 });
+    spiel.texte.push({ x: z.x, y: Math.max(46, z.y - z.hoehe * 0.55), text: k.name.toUpperCase(), leben: 1.1, max: 1.1, farbe: "#fff0b8", groesse: 18 });
+    partikelStoss(z.x, z.y, "konfetti", 14, 1, 1.15);
+    return z;
+  }
+
+  function starteBossAngriff(z, k) {
+    var stil = spiel.weltId;
+    var phase = k.phase;
+    if (phase >= 2 && (phase === 3 ? Math.random() < 0.55 : Math.random() < 0.38)) {
+      k.angriff = "sturzflug";
+      k.angriffDauer = phase === 3 ? 0.95 : 1.25;
+      k.angriffAktiv = k.angriffDauer;
+      k.angriffTimer = phase === 3 ? 3.2 : 4.4;
+      k.angriffe += 1;
+      spiel.texte.push({ x: z.x, y: Math.max(34, z.y - z.hoehe * 0.48), text: phase === 3 ? "STURZFLUG!" : "ACHTUNG, STURZ!", leben: 0.7, max: 0.7, farbe: "#ffcf6e", groesse: 15 });
+      if (I.ton) I.ton.spiele("boss", 0.32);
+      return;
+    }
+    var anzahl = phase === 1 ? 3 : (phase === 2 ? 4 : 5);
+    var art = stil === "normal" ? "feder" : (stil === "buben" ? "geist" : "stern");
+    k.angriff = stil === "normal" ? "eierregen" : (stil === "buben" ? "geisterregen" : "sternenschauer");
+    k.angriffDauer = 0.6;
+    k.angriffAktiv = 0.6;
+    k.angriffTimer = phase === 1 ? 5.4 : (phase === 2 ? 4.2 : 3.0);
+    k.angriffe += 1;
+    var mx = z.x;
+    var my = z.y + z.hoehe * 0.25;
+    for (var i = 0; i < anzahl; i++) {
+      var w = (i - (anzahl - 1) / 2) / Math.max(1, anzahl - 1);
+      spiel.bossAngriffe.push({
+        art: art, stil: stil, x: mx, y: my, startX: mx, startY: my, t: 0,
+        leben: 2.1 + Math.random() * 0.3,
+        vx: w * (130 + Math.random() * 40) * F.skala,
+        vy: 55 + Math.random() * 45,
+        schwerkraft: 150 * F.skala,
+        dreh: Math.random() * 6,
+        drehGeschw: (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 2),
+        groesse: (art === "feder" ? 20 : (art === "geist" ? 22 : 18)) * F.skala,
+        farbe: spiel.welt.farben.akzent
+      });
+    }
+    partikelStoss(z.x, z.y + z.hoehe * 0.2, "sparkle", 8, 0.8, 0.9);
+    spiel.texte.push({ x: F.breite / 2, y: Math.max(54, F.hoehe * 0.18), text: stil === "normal" ? "EIERREGEN!" : (stil === "buben" ? "GEISTERREGEN!" : "STERNENSCHAUER!"), leben: 0.75, max: 0.75, farbe: "#ffcf6e", groesse: 15 });
+    if (I.ton) I.ton.spiele("boss", 0.36);
+  }
+
+  function aktualisiereBossKampf(dt) {
+    if (!spiel || !spiel.bossKampf) return;
+    var k = spiel.bossKampf;
+    k.trefferFlash = Math.max(0, k.trefferFlash - dt);
+    k.phaseFlash = Math.max(0, k.phaseFlash - dt);
+    if (k.aktiv && k.zustand === "warnung") {
+      k.warnung = Math.max(0, k.warnung - dt);
+      spiel.bossWarnung = k.warnung;
+      if (k.warnung <= 0) erzeugeBossZiel();
+    }
+    if (k.aktiv && k.zustand === "besiegt") {
+      k.warnung = 0;
+      spiel.bossWarnung = 0;
+      if (spiel.bossAbgang && spiel.bossAbgang.aktiv) {
+        spiel.bossAbgang.t += dt;
+        if (spiel.bossAbgang.t >= spiel.bossAbgang.dauer) {
+          spiel.bossAbgang = null;
+          k.aktiv = false;
+          k.zustand = "fort";
+          spiel.bossAktiv = false;
+          if (spiel.modusId !== "level") spiel.naechsterSpawn = Math.max(spiel.naechsterSpawn, 0.9);
+        }
+      } else {
+        k.aktiv = false;
+        k.zustand = "fort";
+        spiel.bossAktiv = false;
+      }
+    }
+    for (var a = spiel.bossAngriffe.length - 1; a >= 0; a--) {
+      var p = spiel.bossAngriffe[a];
+      p.t += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += p.schwerkraft * dt;
+      p.dreh += p.drehGeschw * dt;
+      if (p.t >= p.leben || p.y > F.deckungY + 30 || p.x < -40 || p.x > F.breite + 40) {
+        if (p.y > F.deckungY - 10) partikelStoss(Math.max(10, Math.min(F.breite - 10, p.x)), Math.min(F.deckungY + 10, p.y), "rauch", 3, 0.4, 0.7);
+        spiel.bossAngriffe.splice(a, 1);
+      }
+    }
+  }
+
+  function aktualisiereBossZiel(z, dt) {
+    var k = spiel.bossKampf;
+    if (!k || !k.aktiv) return true;
+    z.t += dt;
+    z.bossT = (z.bossT || 0) + dt;
+    if (z.blinken > 0) z.blinken -= dt;
+    if (z.wackeln > 0) z.wackeln -= dt;
+    if (k.angriffAktiv > 0) {
+      k.angriffAktiv = Math.max(0, k.angriffAktiv - dt);
+      if (k.angriffAktiv <= 0) k.angriff = "";
+    }
+    if (k.angriffTimer > 0) k.angriffTimer -= dt;
+    if (k.versteckt) {
+      k.teleTimer -= dt;
+      z.sichtbar = false;
+      z.versteckt = true;
+      z.bossPhase = k.phase;
+      if (k.teleTimer <= 0) {
+        k.teleportAnzahl += 1;
+        var seite = z.x < F.breite / 2 ? 1 : -1;
+        var nx = F.breite * (seite > 0 ? (0.60 + Math.random() * 0.18) : (0.22 + Math.random() * 0.18));
+        var ny = F.hoehe * (0.20 + Math.random() * 0.20);
+        z.x = Math.max(z.breite / 2 + 10, Math.min(F.breite - z.breite / 2 - 10, nx));
+        z.y = Math.max(z.hoehe / 2 + 50, Math.min(Math.max(z.hoehe / 2 + 50, F.deckungY - z.hoehe * 0.48), ny));
+        z.grundY = z.y; z.sichtY = z.y; z.verdecktY = z.y;
+        z.bossT = 0;
+        z.blinken = 0.45;
+        z.versteckt = false;
+        z.sichtbar = true;
+        k.versteckt = false;
+        k.teleTimer = k.phase === 1 ? 6.2 : (k.phase === 2 ? 4.6 : 3.4);
+        spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.55, farbe: spiel.welt.farben.akzent, groesse: z.breite * 0.55 });
+        partikelStoss(z.x, z.y, "sparkle", 10, 0.9, 1.0);
+        spiel.texte.push({ x: z.x, y: Math.max(30, z.y - z.hoehe * 0.55), text: "DA BIN ICH WIEDER!", leben: 0.8, max: 0.8, farbe: "#fff0a8", groesse: 14 });
+      }
+      return false;
+    }
+    if (k.teleTimer > 0) k.teleTimer -= dt;
+    if (k.teleTimer <= 0 && k.phaseFlash <= 0 && k.angriffAktiv <= 0) {
+      k.versteckt = true;
+      k.teleTimer = 0.85;
+      z.versteckt = true;
+      z.sichtbar = false;
+      spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.35, farbe: "#9fd6ff", groesse: z.breite * 0.4 });
+      partikelStoss(z.x, z.y, "rauch", 10, 0.8, 1.0);
+      return false;
+    }
+    if (k.angriffTimer <= 0 && k.angriffAktiv <= 0) starteBossAngriff(z, k);
+    var cx = F.breite * 0.5;
+    var cy = F.hoehe * 0.28;
+    var rx = Math.max(80, Math.min(F.breite * 0.32, F.breite / 2 - z.breite / 2 - 12));
+    var ry = Math.max(30, Math.min(F.hoehe * 0.12, Math.max(30, F.deckungY - z.hoehe * 0.55 - cy)));
+    var nx2, ny2, tt = z.bossT;
+    if (k.phase === 1) {
+      nx2 = cx + Math.sin(tt * 0.72) * rx * 0.85;
+      ny2 = cy + Math.sin(tt * 1.25 + 0.5) * ry * 0.55;
+    } else if (k.phase === 2) {
+      nx2 = cx + Math.sin(tt * 1.02 + 0.9) * rx * 0.95;
+      ny2 = cy + Math.sin(tt * 2.05) * ry * 0.65;
+      if (k.angriff === "sturzflug") {
+        var qd = Math.min(1, 1 - k.angriffAktiv / Math.max(0.01, k.angriffDauer));
+        var zielTief = Math.max(ny2, F.deckungY - z.hoehe * 0.5);
+        ny2 += Math.sin(qd * Math.PI) * (zielTief - ny2) * 0.66;
+      }
+    } else {
+      nx2 = cx + Math.sin(tt * 1.25) * rx;
+      ny2 = cy + Math.sin(tt * 2.4 + 0.4) * ry * 0.75;
+      if (k.angriff === "sturzflug") {
+        var qd2 = Math.min(1, 1 - k.angriffAktiv / Math.max(0.01, k.angriffDauer));
+        var zielTief2 = Math.max(ny2, F.deckungY - z.hoehe * 0.48);
+        ny2 += Math.sin(qd2 * Math.PI) * (zielTief2 - ny2) * 0.72;
+      }
+    }
+    var f = Math.min(1, dt * (k.phase === 3 ? 5.2 : 4.2));
+    z.x += (nx2 - z.x) * f;
+    z.y += (ny2 - z.y) * f;
+    z.x += (z.kbX || 0) * dt * 0.35;
+    z.y += (z.kbY || 0) * dt * 0.35;
+    z.kbX *= Math.pow(0.002, dt);
+    z.kbY *= Math.pow(0.002, dt);
+    var minX = z.breite / 2 + 8;
+    var maxX = Math.max(minX, F.breite - z.breite / 2 - 8);
+    var topY = z.hoehe / 2 + 42;
+    var lowY = Math.max(topY, Math.min(F.hoehe - 10, F.deckungY - z.hoehe * 0.48));
+    z.x = Math.max(minX, Math.min(maxX, z.x));
+    z.y = Math.max(topY, Math.min(lowY, z.y));
+    z.grundY = z.y; z.sichtY = z.y; z.verdecktY = z.y;
+    z.richtung = nx2 >= z.x ? 1 : -1;
+    z.vx = z.richtung * 40 * (k.phase === 3 ? 1.6 : (k.phase === 2 ? 1.25 : 1));
+    z.sichtbar = true;
+    z.versteckt = false;
+    z.bossPhase = k.phase;
+    return false;
+  }
+
+  function starteBossAbgang(z, idx) {
+    var k = spiel.bossKampf;
+    if (!spiel || !z || !k) return;
+    z.entfernt = true;
+    k.besiegt = true;
+    k.aktiv = true;
+    k.zustand = "besiegt";
+    k.angriff = "";
+    k.angriffAktiv = 0;
+    k.versteckt = false;
+    k.sieger = idx;
+    k.hp = 0;
+    k.bonus = Math.round(400 * spiel.stufe.punkte * (spielerZustand(idx).multi || 1));
+    spiel.bossAktiv = false;
+    spiel.letzterBoss = spiel.zeit;
+    spiel.bossAbgang = {
+      aktiv: true, t: 0, dauer: 2.0, x: z.x, y: z.y, breite: z.breite, hoehe: z.hoehe,
+      typ: z.typ, idx: idx, richtung: z.richtung || 1, farbe: spiel.welt.farben.akzent,
+      weltId: spiel.weltId, phase: k.phase
+    };
+    spiel.ziele = spiel.ziele.filter(function (q) { return q !== z; });
+    if (I.ton) I.ton.spiele("boss", 0.5);
   }
 
   function zielIntervall() {
@@ -1274,21 +2346,183 @@
     return Math.max(0.33, 1.26 * s * f);
   }
 
-  function maxZiele() {
-    var max = spiel.stufe.max;
-    if (spiel.modusId === "endlos") max += Math.min(4, Math.floor(spiel.zeit / 30));
-    if (spiel.modusId === "level") max += Math.min(3, Math.floor(spiel.level / 4));
-    if (spiel.modusId === "praezision") max = 4;
-    return Math.max(3, Math.min(14, max));
+  function intensitaetBerechnen() {
+    if (!spiel) return 0;
+    var i = 0;
+    if (spiel.modusId === "endlos") i = spiel.zeit / 80;
+    else if (spiel.modusId === "level") i = (spiel.level - 1) / 19;
+    else if (spiel.modusId === "praezision") i = spiel.zeit / 180;
+    else {
+      var dauer = spiel.modus && spiel.modus.zeit ? spiel.modus.zeit : 60;
+      if (spiel.restzeit === null || spiel.restzeit === undefined) i = spiel.zeit / 80;
+      else i = 1 - spiel.restzeit / dauer;
+    }
+    return Math.max(0, Math.min(1, i));
+  }
+
+  function spawnRegeln() {
+    if (!spiel) return;
+    if (spiel.bossKampf.aktiv || spiel.bossKampf.zustand === "besiegt") {
+      spiel.naechsterSpawn = 0.4;
+      return;
+    }
+    var flow = spiel.spielfluss || "anfang";
+    var aktiveVor = spiel.ziele.some(function (z) { return !z.entfernt && z.verhalten === "vordergrund"; });
+    var platz = maxZiele() - spiel.ziele.length;
+    if (platz <= 0) {
+      spiel.naechsterSpawn = 0.2 + Math.random() * 0.25;
+      return;
+    }
+    if (aktiveVor && spiel.ziele.length >= 3) {
+      spiel.naechsterSpawn = 0.35 + Math.random() * 0.2;
+      return;
+    }
+    var inten = spiel.intensitaet || 0;
+    if (spiel.spawnQueue > 0) {
+      if (spiel.spawnQueue % 2 === 0 && spawnBodenZiel(flow)) spiel.spawnQueue -= 1;
+      else { spawnFlugStaffel(flow); spiel.spawnQueue -= 1; }
+      spiel.naechsterSpawn = 0.15 + Math.random() * 0.16;
+      return;
+    }
+    /* Gelegentliches großes Vordergrundziel, nie während des Bosskampfs,
+       nicht direkt nach einem anderen und nicht in der Mitte anderer Ziele. */
+    if (flow !== "anfang" && spiel.modusId !== "praezision" && !aktiveVor &&
+        spiel.zeit - spiel.letzterVordergrund >= 13 &&
+        !spiel.ziele.some(function (z) { return !z.entfernt && (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf" || z.verhalten === "vordergrund"); }) &&
+        spiel.ziele.length <= 3 && Math.random() < (flow === "spaet" || flow === "nachspiel" ? 0.22 : 0.12)) {
+      if (spawnZiel(null, "vordergrund")) {
+        spiel.naechsterSpawn = zielIntervall() * 1.35;
+        return;
+      }
+    }
+    /* Seltene Überraschungsziele bleiben erhalten. */
+    if (flow !== "anfang" && spiel.modusId !== "praezision" &&
+        spiel.zeit - spiel.letzteUeberraschung >= 12 &&
+        !spiel.ziele.some(function (z) { return !z.entfernt && z.ueberraschung; }) &&
+        Math.random() < 0.12) {
+      if (spawnZiel(null, "ueberraschung")) {
+        spiel.naechsterSpawn = zielIntervall() * (0.9 + Math.random() * 0.4);
+        return;
+      }
+    }
+    /* Kurze Ruhephase, damit die Action nicht unübersichtlich wird. */
+    if (flow !== "anfang" && Math.random() < (flow === "spaet" || flow === "nachspiel" ? 0.15 : 0.22)) {
+      spiel.naechsterSpawn = (0.8 + Math.random() * 0.6) * (1 - inten * 0.15);
+      return;
+    }
+    /* Flieger und Bodenziele sinnvoll mischen: während oben Flieger ziehen,
+       können unten gleichzeitig Ziele aus zwei verschiedenen Verstecken kommen. */
+    var combo = (flow === "mitte" || flow === "spaet" || flow === "nachspiel") && platz >= 2 && Math.random() < (flow === "spaet" || flow === "nachspiel" ? 0.34 : 0.22);
+    if (combo) {
+      spawnFlugStaffel(flow);
+      if (platz >= 2) spawnBodenZiel(flow);
+      spiel.naechsterSpawn = zielIntervall() * (1.05 + Math.random() * 0.5);
+      return;
+    }
+    var bodenChance = flow === "anfang" ? 0.22 : (flow === "mitte" ? 0.32 : 0.38);
+    if (Math.random() < bodenChance) {
+      if (spawnBodenZiel(flow)) {
+        if (flow !== "anfang" && platz >= 2 && Math.random() < 0.4) spawnFlugStaffel(flow);
+        spiel.naechsterSpawn = zielIntervall() * (0.8 + Math.random() * 0.5);
+        return;
+      }
+    }
+    spawnFlugStaffel(flow);
+    if (flow !== "anfang" && platz >= 2 && Math.random() < (flow === "spaet" || flow === "nachspiel" ? 0.14 : 0.08)) spiel.spawnQueue = 1;
+    spiel.naechsterSpawn = zielIntervall() * (0.76 + Math.random() * 0.52);
+  }
+
+  /* ------------------------------------------------------------- Gag-Waffen */
+  function mundPunkt(x, y) {
+    var mundLaenge = Math.min(190, Math.max(120, F.breite * 0.17));
+    var winkel = Math.atan2(y - (F.hoehe - 2), x - F.breite * 0.5);
+    return { x: F.breite * 0.5 + Math.cos(winkel) * mundLaenge, y: (F.hoehe - 2) + Math.sin(winkel) * mundLaenge };
+  }
+
+  function spieleGagWurf(x, y, w, idx) {
+    if (!spiel) return;
+    var m = mundPunkt(x, y);
+    var dauer = w.gagArt === "torte" ? 0.5 : (w.gagArt === "ente" ? 0.42 : 0.3);
+    var bogen = w.gagArt === "torte" ? 130 : (w.gagArt === "ente" ? 90 : 26);
+    spiel.gagWuerfe.push({
+      id: "g" + (++tick), art: w.gagArt, idx: idx, x0: m.x, y0: m.y,
+      zielX: x, zielY: y, x: m.x, y: m.y, t: 0, dauer: dauer, bogen: bogen,
+      farbe: w.farbe, dreh: Math.random() * 6
+    });
+    if (spiel.gagWuerfe.length > 12) spiel.gagWuerfe.shift();
+  }
+
+  function gagTreffer(z, w, x, y, idx) {
+    if (!spiel || !z || z.entfernt) return;
+    trefferAddieren(idx);
+    spiel.gagTreffer = (spiel.gagTreffer || 0) + 1;
+    z.wackeln = Math.max(z.wackeln || 0, 0.65);
+    z.blinken = Math.max(z.blinken || 0, 0.2);
+    if (z.verhalten === "flug") {
+      z.kbX = (z.vx ? -Math.sign(z.vx) : 0) * 65;
+      z.kbY = -28;
+    }
+    if (z.boss) {
+      spiel.bossKampf.gagTreffer = (spiel.bossKampf.gagTreffer || 0) + 1;
+      spiel.bossKampf.trefferFlash = Math.max(spiel.bossKampf.trefferFlash || 0, 0.18);
+    }
+    punkteAddieren(idx, 2);
+    spiel.gagSpritzer.push({
+      art: w.gagArt, x: z.x, y: z.y, zielId: z.id, idx: idx, t: 0,
+      dauer: w.gagArt === "torte" ? 1.15 : (w.gagArt === "ente" ? 0.85 : 0.8),
+      farbe: w.farbe, phase: Math.random() * 6.28
+    });
+    if (spiel.gagSpritzer.length > 16) spiel.gagSpritzer.shift();
+    spiel.ringe.push({ x: x, y: y, t: 0, dauer: 0.35, farbe: w.farbe, groesse: z.boss ? 72 : 34 });
+    var text = w.gagArt === "ente" ? "QUIEK!" : (w.gagArt === "konfetti" ? "KONFETTI!" : "SCHLAGSAHNE!");
+    spiel.texte.push({ x: z.x, y: Math.max(20, z.y - z.hoehe * 0.42), text: text, leben: 0.9, max: 0.9, farbe: w.farbe, groesse: z.boss ? 20 : 15 });
+    partikelStoss(x, y, w.gagArt === "konfetti" ? "konfetti" : "sparkle", w.gagArt === "konfetti" ? 14 : 6, 0.9, 1.0, spiel.welt.effektTreffer);
+    var cq = idx === 1 ? spiel.p2 : spiel;
+    if (cq) cq.trefferBlitz = 0.2;
+    if (I.ton) I.ton.spiele(w.gagArt === "ente" ? "quietsche" : (w.gagArt === "konfetti" ? "konfetti" : "torte"), 0.32);
+  }
+
+  function aktualisiereGags(dt) {
+    if (!spiel) return;
+    for (var i = spiel.gagWuerfe.length - 1; i >= 0; i--) {
+      var g = spiel.gagWuerfe[i];
+      g.t += dt;
+      var p = Math.min(1, g.t / Math.max(0.01, g.dauer));
+      g.x = g.x0 + (g.zielX - g.x0) * p;
+      g.y = g.y0 + (g.zielY - g.y0) * p - Math.sin(p * Math.PI) * g.bogen;
+      g.dreh += dt * (g.art === "konfetti" ? 11 : 7.5);
+      if (p >= 1) {
+        spiel.gagWuerfe.splice(i, 1);
+        var ziel = zielGetroffen(g.zielX, g.zielY);
+        if (ziel) {
+          var w = I.waffen[g.art === "ente" ? "schrot" : (g.art === "konfetti" ? "schnell" : "bonus")];
+          gagTreffer(ziel, w, g.zielX, g.zielY, g.idx);
+        } else {
+          fehlschussAddieren(g.idx);
+          spiel.marker.push({ x: g.zielX, y: g.zielY, t: 0, dauer: 0.34, art: "fehl", farbe: "#e6dfcf", spieler: g.idx, gross: false });
+          spiel.ringe.push({ x: g.zielX, y: g.zielY, t: 0, dauer: 0.24, farbe: "rgba(220,215,200,.6)", groesse: 18 });
+          partikelStoss(g.zielX, g.zielY, "rauch", 3, 0.3, 0.55);
+        }
+      }
+    }
+    for (var s = spiel.gagSpritzer.length - 1; s >= 0; s--) {
+      var q = spiel.gagSpritzer[s];
+      q.t += dt;
+      if (q.t >= q.dauer) spiel.gagSpritzer.splice(s, 1);
+    }
   }
 
   /* -------------------------------------------------------------- Aktualisieren */
   function aktualisiere(dt) {
     if (!spiel || !laeuft || pausiert || beendet) return;
     spiel.zeit += dt;
+    spiel.levelZeit += dt;
+    aktualisiereBossKampf(dt);
     spiel.recoil = Math.max(0, spiel.recoil - dt * 7);
+    if (spiel.wechselTimer > 0) spiel.wechselTimer = Math.max(0, spiel.wechselTimer - dt);
+    if (spiel.trefferBlitz > 0) spiel.trefferBlitz = Math.max(0, spiel.trefferBlitz - dt);
+    if (spiel.fehlBlitz > 0) spiel.fehlBlitz = Math.max(0, spiel.fehlBlitz - dt);
     if (spiel.ladeBlitz > 0) spiel.ladeBlitz = Math.max(0, spiel.ladeBlitz - dt);
-    if (spiel.bossWarnung > 0) spiel.bossWarnung -= dt;
     if (spiel.schussCooldown > 0) spiel.schussCooldown = Math.max(0, spiel.schussCooldown - dt);
     if (spiel.comboTimer > 0) {
       spiel.comboTimer -= dt;
@@ -1302,8 +2536,31 @@
       spiel.nachladeTimer -= dt;
       if (spiel.nachladeTimer <= 0) schliesseNachladenAb();
     }
-    if (zeiger.unten && spiel.waffe.automatisch && spiel.schussCooldown <= 0 && !spiel.nachladen) {
+    if (spiel.p2) {
+      if (spiel.p2.schussCooldown > 0) spiel.p2.schussCooldown = Math.max(0, spiel.p2.schussCooldown - dt);
+      if (spiel.p2.wechselTimer > 0) spiel.p2.wechselTimer = Math.max(0, spiel.p2.wechselTimer - dt);
+      if (spiel.p2.trefferBlitz > 0) spiel.p2.trefferBlitz = Math.max(0, spiel.p2.trefferBlitz - dt);
+      if (spiel.p2.fehlBlitz > 0) spiel.p2.fehlBlitz = Math.max(0, spiel.p2.fehlBlitz - dt);
+      if (spiel.p2.recoil > 0) spiel.p2.recoil = Math.max(0, spiel.p2.recoil - dt * 7);
+      if (spiel.p2.comboTimer > 0) {
+        spiel.p2.comboTimer -= dt;
+        if (spiel.p2.comboTimer <= 0) { spiel.p2.combo = 0; spiel.p2.comboTimer = 0; }
+      }
+      if (spiel.p2.multiTimer > 0) {
+        spiel.p2.multiTimer -= dt;
+        if (spiel.p2.multiTimer <= 0) { spiel.p2.multi = 1; spiel.p2.multiTimer = 0; }
+      }
+      if (spiel.p2.nachladen) {
+        spiel.p2.nachladeTimer -= dt;
+        if (spiel.p2.nachladeTimer <= 0) schliesseNachladenAb(1);
+      }
+      if (!spiel.online) bewegeZeiger2(dt);
+    }
+    if (zeiger.unten && spiel.waffe.automatisch && spiel.wechselTimer <= 0 && spiel.schussCooldown <= 0 && !spiel.nachladen) {
       schiessen(zeiger.x, zeiger.y, "zeiger");
+    }
+    if (spiel.p2 && !spiel.online && spiel.p2.waffe.automatisch && spiel.p2.wechselTimer <= 0 && spiel.p2.schussCooldown <= 0 && !spiel.p2.nachladen) {
+      if (zeiger2.unten || p2Feuer) schiessen(zeiger2.x, zeiger2.y, "taste", 1);
     }
     if (spiel.levelWechsel > 0) {
       spiel.levelWechsel -= dt;
@@ -1317,6 +2574,16 @@
           spiel.quota = quotaFuerLevel(spiel.level);
           spiel.restzeit = moderateZeit(spiel.level);
           spiel.ziele = [];
+          spiel.levelZeit = 0;
+          spiel.flugArtReihe = [];
+          spiel.flugArtSpaetIntro = false;
+          spiel.bossKampf = neuerBossKampf();
+          spiel.bossAktiv = false;
+          spiel.bossWarnung = 0;
+          spiel.bossAbgang = null;
+          spiel.bossAngriffe = [];
+          spiel.gagWuerfe = [];
+          spiel.gagSpritzer = [];
           spiel.naechsterSpawn = 0.5;
           if (I.ton) I.ton.spiele("level", 0.5);
         }
@@ -1342,28 +2609,32 @@
       beendeSpiel(false, "Keine Leben mehr – kein Entkommen.");
       return;
     }
-    if (spiel.modusId === "praezision" && gesamtMunition() <= 0 && !spiel.nachladen) {
+    var munitionRest = gesamtMunition(0) + (spiel.p2 ? gesamtMunition(1) : 0);
+    var laedtNoch = spiel.nachladen || Boolean(spiel.p2 && spiel.p2.nachladen);
+    if (spiel.modusId === "praezision" && munitionRest <= 0 && !laedtNoch) {
       beendeSpiel(false, "Keine Munition mehr – Präzision verlangt Voraussicht.");
       return;
     }
+    spiel.intensitaet = intensitaetBerechnen();
+    pruefeBossStart();
+    spiel.spielfluss = spielflussBerechnen();
+    pruefeBossEinmaligkeit();
     spiel.naechsterSpawn -= dt;
-    if (spiel.naechsterSpawn <= 0) {
-      spiel.naechsterSpawn = zielIntervall() * (0.78 + Math.random() * 0.44);
-      if (spiel.ziele.length < maxZiele()) {
-        if (!spiel.bossAktiv && spiel.zeit - spiel.letzterBoss > 24 && spiel.zeit > 10 && spiel.modusId !== "praezision" && Math.random() < 0.7) {
-          spawnBoss();
-        } else {
-          spawnZiel();
-        }
-      }
-    }
+    if (spiel.naechsterSpawn <= 0) spawnRegeln();
     for (var n = spiel.ziele.length - 1; n >= 0; n--) {
       var z = spiel.ziele[n];
+      if (z.boss) {
+        if (aktualisiereBossZiel(z, dt)) {
+          if (z.entfernt) spiel.ziele.splice(n, 1);
+        }
+        continue;
+      }
       z.t += dt;
       if (z.blinken > 0) z.blinken -= dt;
       if (z.wackeln > 0) z.wackeln -= dt;
       var weg = false;
       if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
+        var kante = (typeof z.deckungOben === "number" && z.deckungOben > 0) ? z.deckungOben : F.deckungY;
         if (z.t < z.auf) {
           var q = z.t / z.auf;
           q = 1 - Math.pow(1 - q, 3);
@@ -1377,15 +2648,48 @@
         } else {
           weg = true;
         }
-        z.sichtbar = (z.y - z.hoehe * 0.5) < F.deckungY - 4;
-      } else if (z.verhalten === "ueberraschung") {
+        z.sichtbar = (z.y - z.hoehe * 0.5) < kante - 4;
+      } else if (z.verhalten === "ueberraschung" || z.verhalten === "vordergrund") {
         z.sichtbar = z.t < z.gesamt;
         if (z.t >= z.gesamt) weg = true;
       } else {
         z.x += z.vx * dt + z.kbX * dt;
         z.kbX *= Math.pow(0.002, dt);
         if (z.bewegung === "fliegen") {
-          if (z.bahn === "welle") z.y = z.grundY + Math.sin(z.t * z.freq + z.phase) * z.amp;
+          if (z.flugArt === "sturz") {
+            if (z.t < z.sturzDauer) {
+              var qs = Math.max(0, Math.min(1, z.t / Math.max(0.01, z.sturzDauer)));
+              var es = 1 - Math.pow(1 - qs, 3);
+              z.y = z.sturzStartY + (z.sturzZielY - z.sturzStartY) * es;
+            } else {
+              z.y = z.sturzZielY + Math.sin((z.t - z.sturzDauer) * 1.7 + z.phase) * 10 * F.skala;
+            }
+            z.y += z.kbY;
+            z.kbY *= Math.pow(0.002, dt);
+          } else if (z.flugArt === "zickzack") {
+            z.zickTimer -= dt;
+            if (z.zickTimer <= 0) {
+              z.zickTimer = 0.34 + Math.random() * 0.32;
+              z.zickVy = -(z.zickVy || 1) * (0.9 + Math.random() * 0.2);
+              if (Math.random() < 0.32) z.vx = -z.vx;
+            }
+            z.y += (z.zickVy || 0) * dt + z.kbY;
+            if (z.y <= z.yMin) { z.y = z.yMin; z.zickVy = Math.abs(z.zickVy || 100) * 0.9; }
+            if (z.y >= z.yMax) { z.y = z.yMax; z.zickVy = -Math.abs(z.zickVy || 100) * 0.9; }
+            z.kbY *= Math.pow(0.002, dt);
+          } else if (z.flugArt === "schnell") {
+            z.y = z.grundY + Math.sin(z.t * 2.2 + z.phase) * z.amp;
+            z.y += z.kbY;
+            z.kbY *= Math.pow(0.002, dt);
+          } else if (z.flugArt === "nah") {
+            z.y = z.grundY + Math.sin(z.t * 1.15 + z.phase) * z.amp;
+            z.y += z.kbY;
+            z.kbY *= Math.pow(0.002, dt);
+          } else if (z.flugArt === "schwarm") {
+            z.y = z.grundY + Math.sin(z.t * z.freq + z.phase) * z.amp;
+            z.y += z.kbY;
+            z.kbY *= Math.pow(0.002, dt);
+          }           else if (z.bahn === "welle") z.y = z.grundY + Math.sin(z.t * z.freq + z.phase) * z.amp;
           else if (z.bahn === "bogen") z.y = z.grundY - Math.sin(Math.min(Math.PI, z.t * 0.85 + z.phase * 0.15)) * z.bogenAmp;
           else if (z.bahn === "diagonal") z.y = Math.max(z.yMin, Math.min(z.yMax, z.grundY + z.steig * z.t));
           else z.y = z.grundY + Math.sin(z.t * 1.1 + z.phase) * 6;
@@ -1400,7 +2704,9 @@
         z.y += z.kbY;
         z.kbY *= Math.pow(0.002, dt);
         z.sichtbar = true;
-        if (z.x < -z.breite * 1.5 || z.x > F.breite + z.breite * 1.5) weg = true;
+        if (z.maxFlugZeit && z.t > z.maxFlugZeit) weg = true;
+        var randBreite = z.flugArt === "schwarm" ? z.breite * 6 : z.breite * 1.5;
+        if (z.x < -randBreite || z.x > F.breite + randBreite) weg = true;
       }
       if (weg) {
         if (z.boss) spiel.bossAktiv = false;
@@ -1409,14 +2715,16 @@
         } else {
           spiel.combo = 0;
           spiel.comboTimer = 0;
-          if (spiel.modusId === "endlos") {
+          if (spiel.p2) { spiel.p2.combo = 0; spiel.p2.comboTimer = 0; }
+          if (spiel.modusId === "endlos" && z.verhalten !== "vordergrund" && !z.ueberraschung) {
             spiel.leben--;
-            partikelStoss(z.x, Math.min(z.y, F.deckungY), "rauch", 4, 0.5, 0.8);
+            partikelStoss(z.x, Math.min(z.y, deckungsKante(z.x)), "rauch", 4, 0.5, 0.8);
           }
         }
         spiel.ziele.splice(n, 1);
       }
     }
+    aktualisiereGags(dt);
     aktualisierePartikel(dt);
     aktualisiereAmbiente(dt);
     aktualisiereHud();
@@ -1454,6 +2762,10 @@
     for (var r = spiel.ringe.length - 1; r >= 0; r--) {
       spiel.ringe[r].t += dt;
       if (spiel.ringe[r].t >= spiel.ringe[r].dauer) spiel.ringe.splice(r, 1);
+    }
+    for (var m = spiel.marker.length - 1; m >= 0; m--) {
+      spiel.marker[m].t += dt;
+      if (spiel.marker[m].t >= spiel.marker[m].dauer) spiel.marker.splice(m, 1);
     }
   }
 
@@ -1558,14 +2870,16 @@
     /* Umlaufende Atmosphäre hinter den Zielen */
     zeichneAmbiente();
 
-    /* Ziele: weit entfernte zuerst, nahe Ziele überdecken sie */
+    /* Ziele: weit entfernte zuerst, nahe Ziele überdecken sie. Die großen
+       Vordergrundziele kommen erst nach Deckung und Verstecken. */
     var ziele = spiel.ziele.slice().sort(function (a, b) {
       return (a.tiefe - b.tiefe) || (a.grundY - b.grundY);
     });
-    ziele.forEach(function (z) { zeichneZiel(z, now); });
+    ziele.forEach(function (z) { if (z.verhalten !== "vordergrund") zeichneZiel(z, now); });
+    zeichneBossAngriffe();
 
     /* Abschussreaktionen fallen hinter die Deckung */
-    zeichneAbgaenge();
+    zeichneAbgaenge(false);
 
     /* Vordergrund (Deckung) */
     var fg = I.lader.bild(w.vordergrund);
@@ -1576,12 +2890,32 @@
       ctx.drawImage(fg, -F.breite * 0.02, F.deckungY - 2, F.breite * 1.04, fh);
     }
 
+    /* Eigene Verstecke (Büsche, Steine, Kisten, Stämme) liegen vor den
+       Zielen und verdecken sie sauber an ihrer jeweiligen Oberkante. */
+    zeichneVerstecke(now);
+
+    /* Überraschend auftauchende Nahziele liegen ganz vorne. */
+    ziele.forEach(function (z) { if (z.verhalten === "vordergrund") zeichneZiel(z, now); });
+    zeichneAbgaenge(true);
+    zeichneBossAbgang(now);
+    zeichneGags();
+
     zeichneRinge();
     zeichneSpuren();
     zeichnePartikel();
+    zeichneMarker();
     zeichneTexte();
-    if (laeuft && !pausiert && !beendet) zeichneWaffe(now);
-    if (zeiger.imFeld && laeuft && !pausiert && !beendet) zeichneFadenkreuz(zeiger.x, zeiger.y);
+    var gastModus = online.aktiv && online.rolle === "guest";
+    if (laeuft && !pausiert && !beendet) zeichneWaffe(now, gastModus ? online.p1Ziel : zeiger);
+    if (coopAktiv()) {
+      if (laeuft && !pausiert && !beendet) {
+        var z1 = gastModus ? online.p1Ziel : zeiger;
+        if (z1 && z1.imFeld) zeichneFadenkreuz(z1.x, z1.y, 0);
+        if (zeiger2 && zeiger2.imFeld) zeichneFadenkreuz(zeiger2.x, zeiger2.y, 1);
+      }
+    } else if (zeiger.imFeld && laeuft && !pausiert && !beendet) {
+      zeichneFadenkreuz(zeiger.x, zeiger.y);
+    }
     if (spiel.bossWarnung > 0) zeichneBossWarnung();
     if (spiel.levelWechsel > 0) zeichneLevelWechsel();
     if (spiel.modusId === "endlos" && spiel.leben <= 0 && !beendet) zeichneEndeHinweis();
@@ -1675,7 +3009,529 @@
     ctx.restore();
   }
 
+  function zeichneFlugSpur(z) {
+    if (!ctx || !spiel || z.verhalten !== "flug" || z.boss) return;
+    var art = z.flugArt;
+    if (art !== "schnell" && art !== "sturz" && art !== "zickzack" && art !== "schwarm" && art !== "nah") return;
+    var farbe = spiel.welt.farben.akzent || "#f0c96b";
+    var dir = (z.vx || z.richtung) >= 0 ? -1 : 1;
+    ctx.save();
+    ctx.strokeStyle = farbe;
+    ctx.lineCap = "round";
+    if (art === "schnell") {
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = Math.max(2, 2.4 * F.skala);
+      for (var i = 0; i < 3; i++) {
+        var laenge = Math.min(120 * F.skala, z.breite * (1.15 + i * 0.22));
+        var oy = (i - 1) * z.hoehe * 0.2;
+        ctx.beginPath();
+        ctx.moveTo(z.x + dir * z.breite * 0.35, z.y + oy);
+        ctx.lineTo(z.x + dir * (z.breite * 0.35 + laenge), z.y + oy);
+        ctx.stroke();
+      }
+    } else if (art === "sturz") {
+      ctx.globalAlpha = 0.38;
+      ctx.lineWidth = Math.max(1.6, 2 * F.skala);
+      if (z.t < z.sturzDauer) {
+        var dx = z.vx >= 0 ? -1 : 1;
+        for (var s = 0; s < 3; s++) {
+          ctx.beginPath();
+          ctx.moveTo(z.x + dx * z.breite * (0.1 + s * 0.18), z.y - z.hoehe * (0.15 + s * 0.14));
+          ctx.lineTo(z.x + dx * z.breite * (0.55 + s * 0.22), z.y - z.hoehe * (0.62 + s * 0.2));
+          ctx.stroke();
+        }
+      } else {
+        for (var s2 = 0; s2 < 2; s2++) {
+          var ly = (s2 - 0.5) * z.hoehe * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(z.x + dir * z.breite * 0.32, z.y + ly);
+          ctx.lineTo(z.x + dir * z.breite * 0.95, z.y + ly);
+          ctx.stroke();
+        }
+      }
+    } else if (art === "zickzack") {
+      ctx.globalAlpha = 0.32;
+      ctx.lineWidth = Math.max(1.6, 2 * F.skala);
+      ctx.beginPath();
+      var px = z.x + dir * z.breite * 0.4;
+      var py = z.y + Math.sin(z.t * 11 + z.phase) * z.amp * 0.8;
+      ctx.moveTo(px, py);
+      for (var k = 1; k <= 4; k++) {
+        ctx.lineTo(z.x + dir * (z.breite * 0.4 + k * z.breite * 0.38), z.y + Math.sin((z.t - k * 0.07) * 11 + z.phase) * z.amp * 0.9 * (k % 2 ? -1 : 1));
+      }
+      ctx.stroke();
+    } else if (art === "schwarm") {
+      ctx.globalAlpha = 0.25;
+      ctx.lineWidth = Math.max(1.4, 1.8 * F.skala);
+      ctx.beginPath();
+      ctx.moveTo(z.x + dir * z.breite * 0.4, z.y);
+      ctx.lineTo(z.x + dir * z.breite * 1.15, z.y + Math.sin(z.t * 4 + z.phase) * 6);
+      ctx.stroke();
+    } else if (art === "nah") {
+      ctx.globalAlpha = 0.16;
+      ctx.lineWidth = Math.max(2.5, 4 * F.skala);
+      for (var n = 0; n < 2; n++) {
+        var ny = (n - 0.5) * z.hoehe * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(z.x + dir * z.breite * 0.42, z.y + ny);
+        ctx.lineTo(z.x + dir * z.breite * 0.78, z.y + ny);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function zeichneStern(cx, cy, r, spitzen, innen) {
+    ctx.beginPath();
+    for (var i = 0; i < spitzen * 2; i++) {
+      var rad = i % 2 ? r * (innen || 0.45) : r;
+      var a = -Math.PI / 2 + i * Math.PI / spitzen;
+      var px = cx + Math.cos(a) * rad;
+      var py = cy + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function zeichneBossAura(x, y, w, h, z, now) {
+    var k = spiel.bossKampf || {};
+    var phase = k.phase || 1;
+    var farbe = spiel.welt.farben.akzent || "#f0c96b";
+    var phaseFarbe = phase >= 3 ? "#ff6a8a" : (phase === 2 ? "#ffb347" : farbe);
+    var puls = 0.5 + 0.5 * Math.sin(now / 300);
+    ctx.save();
+    ctx.translate(x, y);
+    var g = ctx.createRadialGradient(0, 0, w * 0.12, 0, 0, w * 0.78);
+    g.addColorStop(0, phaseFarbe);
+    g.addColorStop(0.45, phaseFarbe + "55");
+    g.addColorStop(1, phaseFarbe + "00");
+    ctx.globalAlpha = 0.34 + 0.12 * puls;
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, w * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    if (phase >= 2) {
+      ctx.globalAlpha = 0.26 + 0.12 * puls;
+      ctx.strokeStyle = phaseFarbe;
+      ctx.lineWidth = Math.max(2, w * 0.014);
+      for (var r = 0; r < 2; r++) {
+        ctx.beginPath();
+        ctx.arc(0, 0, w * (0.46 + r * 0.11) + Math.sin(now / 420 + r) * 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 0.9;
+    if (spiel.weltId === "normal") {
+      /* Sonnengelbe Federstrahlen hinter dem Farmhahn */
+      for (var i = 0; i < 10; i++) {
+        var a = now / 2800 + i * Math.PI / 5;
+        var r1 = w * 0.46;
+        var r2 = w * (0.58 + 0.05 * Math.sin(now / 260 + i));
+        ctx.strokeStyle = phaseFarbe;
+        ctx.lineWidth = Math.max(3, w * 0.018);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1 * 0.78);
+        ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2 * 0.78);
+        ctx.stroke();
+      }
+    } else if (spiel.weltId === "buben") {
+      /* Gruselige Flammen und kleine Geisteraugen */
+      for (var b = 0; b < 7; b++) {
+        var ab = now / 1900 + b * Math.PI * 2 / 7;
+        var bx = Math.cos(ab) * w * 0.52;
+        var by = Math.sin(ab) * h * 0.46;
+        var fl = w * (0.035 + 0.014 * Math.sin(now / 170 + b));
+        ctx.fillStyle = phase >= 2 ? "#ff8a6a" : "#9dffb0";
+        ctx.globalAlpha = 0.55 + 0.25 * Math.sin(now / 220 + b);
+        ctx.beginPath();
+        ctx.moveTo(bx, by - fl * 1.9);
+        ctx.quadraticCurveTo(bx + fl, by - fl * 0.4, bx, by + fl);
+        ctx.quadraticCurveTo(bx - fl, by - fl * 0.4, bx, by - fl * 1.9);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#f2ffb8";
+      for (var e = 0; e < 3; e++) {
+        var ea = -now / 2400 + e * Math.PI * 2 / 3;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ea) * w * 0.4, Math.sin(ea) * h * 0.35, w * 0.022, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      /* Schwebende Herzen und Sternchen der Traumkönigin */
+      for (var s = 0; s < 8; s++) {
+        var as = now / 2200 + s * Math.PI / 4;
+        var sx = Math.cos(as) * w * 0.5;
+        var sy = Math.sin(as) * h * 0.44;
+        ctx.globalAlpha = 0.72 + 0.2 * Math.sin(now / 230 + s);
+        if (s % 2 === 0) {
+          ctx.fillStyle = phase >= 3 ? "#ff8ab5" : "#fff0a8";
+          zeichneStern(sx, sy, w * 0.055, 5, 0.45);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#ffb4d6";
+          ctx.beginPath();
+          ctx.arc(sx - w * 0.018, sy, w * 0.024, 0, Math.PI * 2);
+          ctx.arc(sx + w * 0.018, sy, w * 0.024, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function zeichneBossKrone(z, now) {
+    if (!ctx) return;
+    var k = spiel.bossKomp || spiel.bossKampf || {};
+    var farbe = spiel.welt.farben.akzent || "#f0c96b";
+    var kroneFarbe = spiel.weltId === "buben" ? "#b58cff" : (spiel.weltId === "maedchen" ? "#fff0a8" : "#ffd84a");
+    var oben = z.y - z.hoehe * 0.43;
+    ctx.save();
+    ctx.translate(z.x, oben);
+    if (spiel.weltId === "normal") {
+      ctx.fillStyle = kroneFarbe;
+      ctx.strokeStyle = "#7a4a0c";
+      ctx.lineWidth = Math.max(1.5, z.breite * 0.008);
+      ctx.beginPath();
+      ctx.moveTo(-z.breite * 0.12, 0);
+      ctx.lineTo(-z.breite * 0.15, -z.hoehe * 0.1);
+      ctx.lineTo(-z.breite * 0.06, -z.hoehe * 0.045);
+      ctx.lineTo(0, -z.hoehe * 0.14);
+      ctx.lineTo(z.breite * 0.06, -z.hoehe * 0.045);
+      ctx.lineTo(z.breite * 0.15, -z.hoehe * 0.1);
+      ctx.lineTo(z.breite * 0.12, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (spiel.weltId === "buben") {
+      ctx.fillStyle = kroneFarbe;
+      ctx.globalAlpha = 0.9;
+      for (var i = -2; i <= 2; i++) {
+        var bx = i * z.breite * 0.055;
+        var bh = z.hoehe * (0.055 + (2 - Math.abs(i)) * 0.032);
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.quadraticCurveTo(bx + z.breite * 0.035, -bh * 0.7, bx, -bh);
+        ctx.quadraticCurveTo(bx - z.breite * 0.035, -bh * 0.7, bx, 0);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = kroneFarbe;
+      ctx.strokeStyle = "#b77ab8";
+      ctx.lineWidth = Math.max(1.5, z.breite * 0.008);
+      zeichneStern(0, -z.hoehe * 0.105, z.hoehe * 0.08, 5, 0.45);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ff9ecb";
+      [-0.11, 0.11].forEach(function (fx) {
+        ctx.beginPath();
+        ctx.arc(fx * z.breite, -z.hoehe * 0.03, z.hoehe * 0.035, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    ctx.restore();
+  }
+
+  function zeichneBossAngriffe() {
+    if (!ctx || !spiel || !spiel.bossAngriffe) return;
+    spiel.bossAngriffe.forEach(function (a) {
+      var leben = Math.max(0, Math.min(1, 1 - a.t / a.leben));
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(a.dreh);
+      ctx.globalAlpha = Math.max(0.1, leben);
+      var f = a.farbe || "#ffd84a";
+      if (a.art === "feder") {
+        ctx.fillStyle = "#fff2cc";
+        ctx.strokeStyle = "#9c6b2f";
+        ctx.lineWidth = Math.max(1.4, a.groesse * 0.09);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, a.groesse * 0.95, a.groesse * 0.38, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-a.groesse * 0.8, 0);
+        ctx.lineTo(a.groesse * 0.85, 0);
+        ctx.stroke();
+      } else if (a.art === "geist") {
+        ctx.fillStyle = spiel.bossKampf && spiel.bossKampf.phase >= 2 ? "#ffb3a0" : "#c8b3ff";
+        ctx.strokeStyle = "#3e2a5a";
+        ctx.lineWidth = Math.max(1.4, a.groesse * 0.09);
+        ctx.beginPath();
+        ctx.arc(0, -a.groesse * 0.22, a.groesse * 0.62, Math.PI, 0);
+        ctx.lineTo(a.groesse * 0.62, a.groesse * 0.46);
+        ctx.lineTo(a.groesse * 0.3, a.groesse * 0.24);
+        ctx.lineTo(0, a.groesse * 0.46);
+        ctx.lineTo(-a.groesse * 0.3, a.groesse * 0.24);
+        ctx.lineTo(-a.groesse * 0.62, a.groesse * 0.46);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#25212a";
+        ctx.beginPath();
+        ctx.arc(-a.groesse * 0.22, -a.groesse * 0.2, a.groesse * 0.1, 0, Math.PI * 2);
+        ctx.arc(a.groesse * 0.22, -a.groesse * 0.2, a.groesse * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = spiel.bossKampf && spiel.bossKampf.phase >= 2 ? "#ffe47a" : "#fff0a8";
+        ctx.strokeStyle = "#b77ab8";
+        ctx.lineWidth = Math.max(1.4, a.groesse * 0.08);
+        zeichneStern(0, 0, a.groesse * 0.85, 5, 0.45);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ffffffb0";
+        ctx.beginPath();
+        ctx.arc(0, 0, a.groesse * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
+  function zeichneBossAbgang(now) {
+    var a = spiel && spiel.bossAbgang;
+    if (!ctx || !a || !a.aktiv) return;
+    var p = Math.max(0, Math.min(1, a.t / a.dauer));
+    var frames = (a.typ && a.typ.dateien) || [];
+    var bild = frames.length ? I.lader.bild(frames[Math.floor(now / 120) % frames.length]) : null;
+    var x = a.x + Math.sin(a.t * 9) * (1 - p) * 34 * F.skala * (a.richtung || 1);
+    var y = a.y + p * p * F.hoehe * 0.22 + 30 * p;
+    var dreh = a.t * 2.4 * (a.richtung || 1);
+    var sk = Math.max(0.25, 1 - p * 0.25 + Math.sin(a.t * 16) * 0.035);
+    var farbe = a.farbe || "#ffe08a";
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = Math.max(0.2, 1 - p * 0.72);
+    var g = ctx.createRadialGradient(0, 0, 10, 0, 0, a.breite * 0.7);
+    g.addColorStop(0, "#fff0b8cc");
+    g.addColorStop(0.5, farbe + "66");
+    g.addColorStop(1, farbe + "00");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, a.breite * 0.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = farbe;
+    ctx.lineWidth = 3;
+    for (var r = 0; r < 2; r++) {
+      ctx.globalAlpha = Math.max(0, 0.6 - p * 0.5 - r * 0.12);
+      ctx.beginPath();
+      ctx.arc(0, 0, a.breite * (0.22 + p * 0.55 + r * 0.08), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = Math.max(0.2, 1 - p * 0.72);
+    ctx.rotate(dreh);
+    ctx.scale(sk, sk);
+    if (z_bildDa(bild)) ctx.drawImage(bild, -a.breite / 2, -a.hoehe / 2, a.breite, a.hoehe);
+    else zeichnePlatzhalter(-a.breite / 2, -a.hoehe / 2, a.breite, a.hoehe, farbe);
+    ctx.restore();
+    /* Sterne und Konfetti wirbeln um den stürzenden Boss */
+    ctx.save();
+    ctx.translate(x, y);
+    for (var i = 0; i < 10; i++) {
+      var w = a.t * (2.1 + (i % 3) * 0.7) + i * 1.7;
+      var rad = a.breite * (0.28 + p * 0.42 + (i % 4) * 0.07);
+      var sx = Math.cos(w) * rad;
+      var sy = Math.sin(w * 1.2) * rad * 0.7 + p * 40;
+      ctx.globalAlpha = Math.max(0, 0.9 - p * 0.7);
+      ctx.fillStyle = i % 3 === 0 ? "#ff9ecb" : (i % 3 === 1 ? "#ffe47a" : "#8ee7ff");
+      zeichneStern(sx, sy, 8 + (i % 3) * 2, i % 2 ? 5 : 4, 0.42);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function z_bildDa(b) { return Boolean(b && b.naturalWidth); }
+
+  function zeichneGags() {
+    if (!ctx || !spiel) return;
+    /* Fliegende Gag-Geschosse */
+    (spiel.gagWuerfe || []).forEach(function (g) {
+      var p = Math.max(0, Math.min(1, g.t / Math.max(0.01, g.dauer)));
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.rotate(g.dreh);
+      if (g.art === "ente") {
+        var gr = 13 * F.skala;
+        ctx.fillStyle = "#ffd84a";
+        ctx.strokeStyle = "#7f5210";
+        ctx.lineWidth = Math.max(1.6, 2 * F.skala);
+        ctx.beginPath();
+        ctx.ellipse(0, 2, gr * 1.15, gr * 0.74, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(gr * 0.55, -gr * 0.45, gr * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = "#fff3a0";
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ff7a1f";
+        ctx.beginPath();
+        ctx.moveTo(gr * 1.0, -gr * 0.48);
+        ctx.lineTo(gr * 1.62, -gr * 0.28);
+        ctx.lineTo(gr * 1.0, -gr * 0.12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#25212a";
+        ctx.beginPath();
+        ctx.arc(gr * 0.72, -gr * 0.58, gr * 0.12, 0, Math.PI * 2);
+        ctx.fill();
+        if (spiel.weltId === "maedchen") {
+          ctx.strokeStyle = "#ff6fa8";
+          ctx.lineWidth = Math.max(1.6, 2 * F.skala);
+          ctx.beginPath();
+          ctx.arc(gr * 0.25, -gr * 0.95, gr * 0.3, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (spiel.weltId === "buben") {
+          ctx.fillStyle = "#b58cff";
+          ctx.beginPath();
+          ctx.moveTo(gr * 0.1, -gr * 0.6); ctx.lineTo(-gr * 0.45, -gr * 1.15); ctx.lineTo(-gr * 0.05, -gr * 0.35);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (g.art === "konfetti") {
+        ctx.fillStyle = g.farbe || "#ff8fb8";
+        ctx.strokeStyle = "#4a244f";
+        ctx.lineWidth = Math.max(1.4, 2 * F.skala);
+        ctx.beginPath();
+        ctx.moveTo(-11 * F.skala, 0);
+        ctx.lineTo(12 * F.skala, -8 * F.skala);
+        ctx.lineTo(12 * F.skala, 8 * F.skala);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        for (var k = 0; k < 5; k++) {
+          var ka = k * 1.3 + p * 6;
+          ctx.fillStyle = ["#ffd23f", "#7fe7ff", "#ff7b9c", "#b6ff8a", "#c8a2ff"][k];
+          ctx.fillRect(Math.cos(ka) * 18 * F.skala - 2, Math.sin(ka) * 13 * F.skala - 2, 4, 4);
+        }
+      } else {
+        var tr = 14 * F.skala;
+        ctx.fillStyle = "#f0c47b";
+        ctx.strokeStyle = "#7a4a1c";
+        ctx.lineWidth = Math.max(1.6, 2 * F.skala);
+        ctx.beginPath();
+        ctx.ellipse(0, 3, tr * 1.2, tr * 0.66, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fffaf1";
+        ctx.beginPath();
+        ctx.ellipse(0, -2, tr * 1.08, tr * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ffd7e8";
+        ctx.beginPath();
+        ctx.arc(0, -tr * 0.48, tr * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e8344e";
+        ctx.beginPath();
+        ctx.arc(0, -tr * 0.72, tr * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    /* Treffer-Spritzer der Gag-Waffen */
+    (spiel.gagSpritzer || []).forEach(function (s) {
+      var z = null;
+      if (s.zielId) {
+        for (var i = 0; i < spiel.ziele.length; i++) {
+          if (spiel.ziele[i] && spiel.ziele[i].id === s.zielId) { z = spiel.ziele[i]; break; }
+        }
+      }
+      var px = z ? z.x : s.x;
+      var py = z ? z.y : s.y;
+      var p = Math.max(0, Math.min(1, s.t / Math.max(0.01, s.dauer)));
+      var alpha = p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28);
+      var breite = z ? z.breite : 80;
+      var hoehe = z ? z.hoehe : 70;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.globalAlpha = alpha;
+      if (s.art === "torte") {
+        var sahne = spiel.weltId === "buben" ? "#d8f5a8" : (spiel.weltId === "maedchen" ? "#ffe3f2" : "#fffaf1");
+        var toppings = spiel.weltId === "buben" ? "#b58cff" : (spiel.weltId === "maedchen" ? "#ff8fbd" : "#e8344e");
+        ctx.rotate(Math.sin(s.phase) * 0.25);
+        ctx.fillStyle = sahne;
+        ctx.strokeStyle = "rgba(40,30,20,.35)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, breite * 0.38 * Math.min(1, 0.6 + p), hoehe * 0.28 * Math.min(1, 0.6 + p), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        for (var d = 0; d < 4; d++) {
+          var dx = (d - 1.5) * breite * 0.13;
+          var dl = hoehe * (0.14 + 0.08 * Math.sin(p * 6 + d));
+          ctx.beginPath();
+          ctx.ellipse(dx, hoehe * 0.2, breite * 0.045, dl, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = toppings;
+        ctx.beginPath();
+        ctx.arc(0, -hoehe * 0.22, Math.max(5, breite * 0.07), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffffcc";
+        ctx.beginPath();
+        ctx.arc(-breite * 0.14, -hoehe * 0.14, Math.max(4, breite * 0.055), 0, Math.PI * 2);
+        ctx.fill();
+      } else if (s.art === "konfetti") {
+        var palette = spiel.weltId === "buben" ? ["#8ee36f", "#b58cff", "#57f0ff", "#ff6a8a", "#ffe47a"] :
+          (spiel.weltId === "maedchen" ? ["#ffb4d6", "#b98cf5", "#fff0a8", "#8fd8ff", "#ff8fbd"] :
+            ["#ffd23f", "#ff7b5c", "#6fd8e8", "#8fd158", "#ff8fb8"]);
+        for (var k = 0; k < 16; k++) {
+          var a = s.phase + k * 2.39996;
+          var rad = (0.22 + 0.55 * p) * Math.min(breite, 180) * (0.65 + (k % 3) * 0.16);
+          var cx2 = Math.cos(a) * rad;
+          var cy2 = Math.sin(a) * rad * 0.7 + p * p * 45;
+          ctx.save();
+          ctx.translate(cx2, cy2);
+          ctx.rotate(a + p * 7);
+          ctx.fillStyle = palette[k % palette.length];
+          if (k % 3 === 0) {
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(2.5, breite * 0.018), 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-breite * 0.028, -breite * 0.014, breite * 0.056, breite * 0.028);
+          }
+          ctx.restore();
+        }
+      } else {
+        /* Quietschente umkreist das Ziel und hinterlässt Spritzer */
+        ctx.rotate(p * 6 + s.phase);
+        var er = Math.min(breite, 140) * (0.18 + 0.06 * p);
+        var ex = Math.cos(p * 8 + s.phase) * (breite * 0.26);
+        var ey = Math.sin(p * 8 + s.phase) * (hoehe * 0.2) - hoehe * 0.12;
+        ctx.fillStyle = "#ffd84a";
+        ctx.strokeStyle = "#7f5210";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, er, er * 0.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ex + er * 0.55, ey - er * 0.45, er * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#ff7a1f";
+        ctx.beginPath();
+        ctx.moveTo(ex + er * 0.95, ey - er * 0.48);
+        ctx.lineTo(ex + er * 1.45, ey - er * 0.28);
+        ctx.lineTo(ex + er * 0.95, ey - er * 0.12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#8fdcff99";
+        for (var q = 0; q < 5; q++) {
+          var qa = s.phase + q * 1.3;
+          ctx.beginPath();
+          ctx.arc(Math.cos(qa) * breite * 0.25, Math.sin(qa) * hoehe * 0.18, 4 + q, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    });
+  }
+
   function zeichneZiel(z, now) {
+    if (z.versteckt) return;
     var frames = z.typ.dateien || [];
     var bild = frames.length ? I.lader.bild(frames[Math.floor(now / (z.frameMs || 135) + z.seed) % frames.length]) : null;
     var w = z.breite;
@@ -1683,6 +3539,8 @@
     var x = z.x;
     var y = z.y;
     var istVersteck = z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf";
+    if (z.boss) zeichneBossAura(x, y, w, h, z, now);
+    if (!z.boss) zeichneFlugSpur(z);
     if (!istVersteck) {
       ctx.save();
       ctx.fillStyle = "rgba(0,0,0," + (0.08 + z.tiefenAnteil * 0.1).toFixed(3) + ")";
@@ -1693,10 +3551,18 @@
     }
     ctx.save();
     if (istVersteck) {
-      /* Hervorschauende Ziele werden sauber an der Deckungskante beschnitten. */
-      ctx.beginPath();
-      ctx.rect(0, 0, F.breite, F.deckungY + 2);
-      ctx.clip();
+      /* Hervorschauende Ziele werden am Rand ihres eigenen Verstecks
+         beschnitten – nicht am gesamten Bildschirm. */
+      var v = versteckFuer(z);
+      if (v) {
+        ctx.beginPath();
+        ctx.rect(v.x - v.breite * 0.56, 0, v.breite * 1.12, v.oben + 2);
+        ctx.clip();
+      } else {
+        ctx.beginPath();
+        ctx.rect(0, 0, F.breite, F.deckungY + 2);
+        ctx.clip();
+      }
     }
     ctx.translate(x, y);
     var sk = 1;
@@ -1710,15 +3576,42 @@
         sk = 1 - 0.72 * qb * qb;
         alpha *= 1 - qb * 0.65;
       }
+    } else if (z.verhalten === "vordergrund") {
+      if (z.t < z.auf) {
+        var qv = Math.max(0, Math.min(1, z.t / z.auf));
+        sk = 0.42 + 0.58 * (1 - Math.pow(1 - qv, 3));
+        alpha *= 0.35 + 0.65 * qv;
+      } else if (z.t > z.auf + z.halt) {
+        var qz = Math.min(1, (z.t - z.auf - z.halt) / z.ab);
+        sk = 1 - 0.2 * qz;
+        alpha *= 1 - qz * 0.82;
+      } else {
+        sk = 1 + Math.sin((z.t - z.auf) * 9 + z.phase) * 0.022;
+      }
     }
     ctx.scale(sk, sk);
     var flip = z.vx < 0 || (z.vx === 0 && z.richtung < 0);
     if (flip) ctx.scale(-1, 1);
     var neigung;
-    if (istVersteck) {
+    if (z.boss) {
+      neigung = Math.sin(z.t * 1.7 + z.phase) * 0.045 + (z.wackeln > 0 ? Math.sin(z.wackeln * 34) * 0.08 : 0);
+    } else if (istVersteck) {
       neigung = Math.sin(z.t * 3 + z.phase) * 0.045 + (z.wackeln > 0 ? Math.sin(z.wackeln * 42) * 0.14 : 0);
     } else if (z.verhalten === "ueberraschung") {
       neigung = Math.sin(z.t * 14 + z.phase) * 0.05;
+    } else if (z.verhalten === "vordergrund") {
+      neigung = Math.sin(z.t * 6 + z.phase) * 0.045;
+    } else if (z.flugArt === "sturz") {
+      if (z.t < z.sturzDauer) {
+        var qn = Math.min(1, z.t / Math.max(0.01, z.sturzDauer));
+        neigung = Math.atan2((z.sturzZielY - z.sturzStartY) / Math.max(0.01, z.sturzDauer), Math.abs(z.vx) || 120) * 0.5 * (1 - qn * 0.25);
+      } else {
+        neigung = Math.sin(z.t * 1.8 + z.phase) * 0.07;
+      }
+    } else if (z.flugArt === "zickzack") {
+      neigung = Math.atan2(z.zickVy || 0, Math.abs(z.vx) || 100) * 0.32 + Math.sin(z.t * 6 + z.phase) * 0.05;
+    } else if (z.flugArt === "schnell") {
+      neigung = Math.sin(z.t * 3 + z.phase) * 0.05;
     } else if (z.bewegung === "fliegen") {
       neigung = Math.sin(z.t * 2.2 + z.phase) * 0.08;
       if (z.bahn === "diagonal" && z.steig) neigung += Math.atan2(z.steig, Math.abs(z.vx) || 100) * 0.35;
@@ -1732,9 +3625,9 @@
     }
     if (z.blinken > 0) alpha *= 0.55 + Math.sin(z.blinken * 80) * 0.25;
     ctx.globalAlpha = Math.max(0.15, Math.min(1, alpha));
-    if (z.gold || z.bonus === "multiplikator" || z.boss || z.ueberraschung) {
-      ctx.shadowColor = z.gold || z.ueberraschung ? "#ffe58a" : (z.boss ? "#ff8a6a" : spiel.welt.farben.akzent);
-      ctx.shadowBlur = z.gold || z.ueberraschung ? 24 : 14;
+    if (z.gold || z.bonus === "multiplikator" || z.boss || z.ueberraschung || z.verhalten === "vordergrund") {
+      ctx.shadowColor = z.gold || z.ueberraschung || z.verhalten === "vordergrund" ? "#ffe58a" : (z.boss ? (spiel.bossKampf.phase >= 3 ? "#ff6a8a" : (spiel.bossKampf.phase === 2 ? "#ffb347" : "#ff8a6a")) : spiel.welt.farben.akzent);
+      ctx.shadowBlur = z.boss ? 34 : (z.gold || z.ueberraschung || z.verhalten === "vordergrund" ? 26 : 14);
     }
     if (bild && bild.naturalWidth) {
       ctx.drawImage(bild, -w / 2, -h / 2, w, h);
@@ -1742,21 +3635,12 @@
       zeichnePlatzhalter(-w / 2, -h / 2, w, h, spiel.welt.farben.akzent);
     }
     ctx.restore();
-    if (z.boss) {
-      var b = zielBox(z);
-      var p = Math.max(0, z.hp / z.maxHp);
-      ctx.save();
-      ctx.fillStyle = "rgba(8,12,10,.72)";
-      rundRect(b.x, b.y - 14, b.w, 7, 4);
-      ctx.fill();
-      ctx.fillStyle = p > 0.35 ? "#8ee36f" : "#ff8a6a";
-      ctx.fillRect(b.x + 1, b.y - 13, Math.max(0, (b.w - 2) * p), 5);
-      ctx.restore();
-    }
+    if (z.boss) zeichneBossKrone(z, now);
   }
 
-  function zeichneAbgaenge() {
+  function zeichneAbgaenge(vorne) {
     spiel.abgaenge.forEach(function (ab) {
+      if (Boolean(ab.vorne) !== Boolean(vorne)) return;
       var p = Math.min(1, ab.t / ab.dauer);
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - p);
@@ -1813,9 +3697,18 @@
   function zeichneSpuren() {
     spiel.spuren.forEach(function (s) {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, s.leben / s.max) * 0.75;
+      ctx.globalAlpha = Math.max(0, s.leben / s.max);
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(0,0,0,.35)";
+      ctx.lineWidth = (s.breite || 3) + 2.5;
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
       ctx.strokeStyle = s.farbe || "#ffe8a0";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = s.breite || 3;
+      ctx.shadowColor = s.farbe || "#ffe8a0";
+      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.moveTo(s.x1, s.y1);
       ctx.lineTo(s.x2, s.y2);
@@ -1856,13 +3749,327 @@
     });
   }
 
-  function zeichneWaffe(now) {
+  function zeichneMarker() {
+    spiel.marker.forEach(function (m) {
+      var p = Math.max(0, Math.min(1, m.t / Math.max(0.01, m.dauer)));
+      var a = 1 - p;
+      var farbe = m.farbe || (m.art === "treffer" ? "#fff0a8" : "#e6dfcf");
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(m.x, m.y);
+      if (m.art === "treffer") {
+        var r0 = m.gross ? 11 : 8;
+        var r1 = (m.gross ? 30 : 22) * (0.65 + p * 0.6);
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(0,0,0,.55)";
+        ctx.lineWidth = 6;
+        [-1, 1].forEach(function (sx) {
+          [-1, 1].forEach(function (sy) {
+            ctx.beginPath(); ctx.moveTo(sx * r0, sy * r0); ctx.lineTo(sx * r1, sy * r1); ctx.stroke();
+          });
+        });
+        ctx.strokeStyle = farbe;
+        ctx.lineWidth = 3;
+        [-1, 1].forEach(function (sx) {
+          [-1, 1].forEach(function (sy) {
+            ctx.beginPath(); ctx.moveTo(sx * r0, sy * r0); ctx.lineTo(sx * (r1 - 2), sy * (r1 - 2)); ctx.stroke();
+          });
+        });
+      } else {
+        var r = 6 + p * 10;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-r, -r); ctx.lineTo(r, r);
+        ctx.moveTo(r, -r); ctx.lineTo(-r, r);
+        ctx.stroke();
+        ctx.strokeStyle = farbe; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-r, -r); ctx.lineTo(r, r);
+        ctx.moveTo(r, -r); ctx.lineTo(-r, r);
+        ctx.stroke();
+        if (p < 0.8) {
+          ctx.font = "700 10px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "alphabetic";
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.55)";
+          ctx.strokeText("DANEBEN", 0, -18 - p * 5);
+          ctx.fillStyle = farbe;
+          ctx.fillText("DANEBEN", 0, -18 - p * 5);
+        }
+      }
+      ctx.restore();
+    });
+  }
+
+  function zeichneVerstecke(now) {
+    if (!spiel || !spiel.verstecke || !spiel.verstecke.length) return;
+    var st = spiel.welt.versteckFarben || {};
+    var id = spiel.weltId;
+    var t = (now || 0) / 1000;
+    function f(key, fallback) { return st[key] || fallback; }
+    spiel.verstecke.forEach(function (v) {
+      var x = v.x, b = v.breite, oben = v.oben, unten = v.unten, h = unten - oben;
+      ctx.save();
+      /* Weicher Standschatten */
+      ctx.fillStyle = "rgba(0,0,0,.22)";
+      ctx.beginPath();
+      ctx.ellipse(x, unten - 4, b * 0.48, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (v.art === "busch") {
+        var sway = Math.sin(t * 1.1 + v.idx * 1.7) * 2.5;
+        var cD = f("buschDunkel", "#2f6337"), cM = f("buschMid", "#4a8a43"), cH = f("buschHell", "#7fbf62");
+        ctx.fillStyle = cD;
+        ctx.beginPath();
+        ctx.ellipse(x, unten - h * 0.25, b * 0.46, h * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(x - b * 0.43, unten - h * 0.25, b * 0.86, h * 0.25);
+        var blobs = [
+          [-0.32, 0.30, 0.24, cD], [-0.12, 0.21, 0.28, cM], [0.11, 0.23, 0.27, cD],
+          [0.32, 0.32, 0.23, cM], [-0.24, 0.47, 0.24, cM], [0.02, 0.44, 0.28, cD], [0.25, 0.49, 0.23, cM]
+        ];
+        blobs.forEach(function (bl, i) {
+          ctx.fillStyle = bl[3];
+          ctx.beginPath();
+          ctx.ellipse(x + bl[0] * b + sway * (0.35 + i * 0.05), oben + bl[1] * h, bl[2] * b, bl[2] * b * 0.86, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = cH;
+        ctx.globalAlpha = 0.62;
+        [[-0.20, 0.20, 0.16], [0.03, 0.16, 0.17], [0.24, 0.24, 0.14]].forEach(function (hl, i) {
+          ctx.beginPath();
+          ctx.ellipse(x + hl[0] * b + sway * (0.5 + i * 0.08), oben + hl[1] * h, hl[2] * b, hl[2] * b * 0.55, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+        if (id === "buben") {
+          ctx.strokeStyle = "rgba(180,150,255,.55)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (var d0 = 0; d0 < 5; d0++) {
+            var bx = x + Math.sin(v.idx * 2.1 + d0 * 1.7) * b * 0.36 + sway;
+            var by = oben + h * (0.2 + (d0 % 3) * 0.12);
+            ctx.moveTo(bx, by); ctx.lineTo(bx + 9, by - 12); ctx.lineTo(bx + 4, by);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "rgba(181,140,255,.85)";
+          [[-0.22, 0.34], [0.18, 0.29], [0.02, 0.5], [0.34, 0.42]].forEach(function (pt) {
+            ctx.beginPath(); ctx.arc(x + pt[0] * b + sway, oben + pt[1] * h, 3.2, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (id === "maedchen") {
+          var bluete = f("bluete", "#fff0a8");
+          var punkte = [[-0.26, 0.30], [-0.05, 0.22], [0.17, 0.28], [0.33, 0.38], [-0.16, 0.5], [0.08, 0.46], [0.26, 0.55]];
+          punkte.forEach(function (pt, i) {
+            var fx = x + pt[0] * b + sway * 0.7, fy = oben + pt[1] * h;
+            ctx.fillStyle = i % 2 ? "#fff5fb" : bluete;
+            ctx.globalAlpha = 0.9;
+            for (var k = 0; k < 5; k++) {
+              var a = k * Math.PI * 2 / 5 + i;
+              ctx.beginPath(); ctx.arc(fx + Math.cos(a) * 4.2, fy + Math.sin(a) * 4.2, 3.1, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = "#ff8fc0";
+            ctx.beginPath(); ctx.arc(fx, fy, 2.2, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.fillStyle = f("bluete", "#ffe8a0");
+          ctx.globalAlpha = 0.85;
+          [[-0.28, 0.32], [0.02, 0.26], [0.29, 0.36], [-0.10, 0.52], [0.20, 0.56]].forEach(function (pt) {
+            ctx.beginPath(); ctx.arc(x + pt[0] * b + sway * 0.6, oben + pt[1] * h, 3, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+        }
+      } else if (v.art === "stein") {
+        var sD = f("steinDunkel", "#4d5a57"), sM = f("steinMid", "#78867d"), sH = f("steinHell", "#bcc5b2");
+        if (id === "buben") {
+          /* Grabstein */
+          var sw = Math.min(b * 0.78, 150), sx = x - sw / 2, sy = oben + 4;
+          ctx.fillStyle = sD;
+          ctx.beginPath();
+          ctx.moveTo(sx, unten); ctx.lineTo(sx, sy + sw * 0.32);
+          ctx.quadraticCurveTo(sx, sy, x, sy);
+          ctx.quadraticCurveTo(sx + sw, sy, sx + sw, sy + sw * 0.32);
+          ctx.lineTo(sx + sw, unten); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = sM;
+          ctx.beginPath();
+          ctx.moveTo(sx + 9, unten); ctx.lineTo(sx + 9, sy + sw * 0.36);
+          ctx.quadraticCurveTo(sx + 9, sy + 9, x, sy + 9);
+          ctx.quadraticCurveTo(sx + sw - 9, sy + 9, sx + sw - 9, sy + sw * 0.36);
+          ctx.lineTo(sx + sw - 9, unten); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = sH; ctx.globalAlpha = 0.35;
+          ctx.beginPath(); ctx.ellipse(x - sw * 0.18, sy + sw * 0.25, sw * 0.13, sw * 0.34, 0.1, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = f("extra", "#8ee36f"); ctx.globalAlpha = 0.75;
+          ctx.fillRect(x - 4, sy + sw * 0.24, 8, sw * 0.4);
+          ctx.fillRect(x - sw * 0.16, sy + sw * 0.34, sw * 0.32, 8);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "rgba(108,127,74,.65)";
+          ctx.beginPath(); ctx.ellipse(sx + sw * 0.18, sy + sw * 0.14, sw * 0.2, 8, -0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(sx + sw * 0.84, unten - 26, sw * 0.14, 14, 0.2, 0, Math.PI * 2); ctx.fill();
+        } else if (id === "maedchen") {
+          /* Pastellfarbener Zuckerstein / Wolkenfels */
+          ctx.fillStyle = sD;
+          ctx.beginPath(); ctx.ellipse(x, unten - h * 0.12, b * 0.47, h * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(x - b * 0.43, unten - h * 0.14, b * 0.86, h * 0.14);
+          ctx.fillStyle = sM;
+          ctx.beginPath();
+          ctx.moveTo(x - b * 0.43, unten - h * 0.1);
+          ctx.quadraticCurveTo(x - b * 0.47, oben + h * 0.24, x - b * 0.22, oben + h * 0.12);
+          ctx.quadraticCurveTo(x - b * 0.02, oben - 2, x + b * 0.14, oben + h * 0.14);
+          ctx.quadraticCurveTo(x + b * 0.42, oben + h * 0.17, x + b * 0.44, unten - h * 0.1);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = sH; ctx.globalAlpha = 0.55;
+          ctx.beginPath(); ctx.ellipse(x - b * 0.14, oben + h * 0.24, b * 0.2, h * 0.1, -0.25, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(x + b * 0.2, oben + h * 0.3, b * 0.12, h * 0.07, 0.2, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#fff8d6";
+          [[-0.30, 0.16], [0.06, 0.10], [0.32, 0.22], [-0.12, 0.42], [0.24, 0.48]].forEach(function (pt) {
+            var gx = x + pt[0] * b, gy = oben + pt[1] * h;
+            ctx.beginPath(); ctx.moveTo(gx, gy - 5); ctx.lineTo(gx + 2, gy); ctx.lineTo(gx, gy + 5); ctx.lineTo(gx - 2, gy); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(gx - 5, gy); ctx.lineTo(gx, gy - 2); ctx.lineTo(gx + 5, gy); ctx.lineTo(gx, gy + 2); ctx.closePath(); ctx.fill();
+          });
+        } else {
+          /* Findling / Feldstein */
+          ctx.fillStyle = sD;
+          ctx.beginPath();
+          ctx.moveTo(x - b * 0.48, unten);
+          ctx.quadraticCurveTo(x - b * 0.52, oben + h * 0.22, x - b * 0.28, oben + h * 0.05);
+          ctx.quadraticCurveTo(x - b * 0.04, oben - 4, x + b * 0.18, oben + h * 0.04);
+          ctx.quadraticCurveTo(x + b * 0.46, oben + h * 0.16, x + b * 0.48, unten);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = sM;
+          ctx.beginPath();
+          ctx.moveTo(x - b * 0.39, unten);
+          ctx.quadraticCurveTo(x - b * 0.4, oben + h * 0.26, x - b * 0.22, oben + h * 0.12);
+          ctx.quadraticCurveTo(x - b * 0.02, oben + h * 0.03, x + b * 0.16, oben + h * 0.12);
+          ctx.quadraticCurveTo(x + b * 0.35, oben + h * 0.24, x + b * 0.37, unten);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = sH; ctx.globalAlpha = 0.5;
+          ctx.beginPath(); ctx.ellipse(x - b * 0.14, oben + h * 0.2, b * 0.18, h * 0.085, -0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = "rgba(35,44,40,.5)"; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x + b * 0.08, oben + h * 0.2); ctx.lineTo(x + b * 0.02, oben + h * 0.34); ctx.lineTo(x + b * 0.12, oben + h * 0.44);
+          ctx.moveTo(x - b * 0.2, oben + h * 0.36); ctx.lineTo(x - b * 0.28, oben + h * 0.48);
+          ctx.stroke();
+          ctx.fillStyle = f("buschHell", "#78b55c"); ctx.globalAlpha = 0.8;
+          [[-0.42, 0.08], [-0.30, 0.10], [0.31, 0.12], [0.43, 0.07]].forEach(function (g) {
+            ctx.beginPath(); ctx.ellipse(x + g[0] * b, unten - 36, b * g[1], 14, 0, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+        }
+      } else if (v.art === "kiste") {
+        var kD = f("holzDunkel", "#54361e"), kM = f("holzMid", "#86592f"), kH = f("holzHell", "#c08a4d");
+        var kw = b * 0.78, kx = x - kw / 2, ky = oben + b * 0.13, kh = unten - ky;
+        if (id === "maedchen") {
+          /* Geschenkbox */
+          ctx.fillStyle = kM; ctx.strokeStyle = kD; ctx.lineWidth = 3;
+          rundRect(kx, ky, kw, kh, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = f("extra", "#ffb4d6");
+          ctx.fillRect(x - kw * 0.07, ky, kw * 0.14, kh);
+          ctx.fillRect(kx, ky + kh * 0.3, kw, kh * 0.12);
+          ctx.fillStyle = kH;
+          rundRect(kx - 6, ky - 12, kw + 12, 20, 7); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = f("extra", "#ffb4d6"); ctx.strokeStyle = kD; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(x - kw * 0.13, ky - 20, kw * 0.16, kh * 0.06, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(x + kw * 0.13, ky - 20, kw * 0.16, kh * 0.06, 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, ky - 18, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (id === "buben") {
+          /* Sargkiste */
+          ctx.fillStyle = kD; ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 3;
+          rundRect(kx, ky + 8, kw, kh, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = kM;
+          rundRect(kx + 7, ky + 16, kw - 14, kh, 6); ctx.fill();
+          ctx.fillStyle = kH; ctx.globalAlpha = 0.28;
+          ctx.fillRect(kx + 12, ky + 20, kw - 24, 4);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = kD;
+          rundRect(kx - 5, ky - 8, kw + 10, 22, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = f("extra", "#8ee36f"); ctx.globalAlpha = 0.8;
+          ctx.beginPath(); ctx.arc(x, ky + kh * 0.34, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = "rgba(142,227,111,.6)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x - kw * 0.24, ky + kh * 0.55); ctx.lineTo(x + kw * 0.24, ky + kh * 0.55); ctx.stroke();
+        } else {
+          /* Holzkiste mit Heu */
+          ctx.fillStyle = kD; ctx.strokeStyle = "rgba(30,18,8,.65)"; ctx.lineWidth = 3;
+          rundRect(kx, ky, kw, kh, 7); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "rgba(48,28,12,.55)"; ctx.lineWidth = 2;
+          for (var pl = 1; pl < 3; pl++) {
+            ctx.beginPath(); ctx.moveTo(kx + 4, ky + kh * pl / 3); ctx.lineTo(kx + kw - 4, ky + kh * pl / 3); ctx.stroke();
+          }
+          ctx.strokeStyle = kH; ctx.globalAlpha = 0.55; ctx.lineWidth = 2;
+          ctx.strokeRect(kx + 7, ky + 7, kw - 14, kh - 14);
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#3c3a33";
+          ctx.fillRect(kx, ky, 9, 14); ctx.fillRect(kx + kw - 9, ky, 9, 14);
+          ctx.fillRect(kx, unten - 22, 9, 22); ctx.fillRect(kx + kw - 9, unten - 22, 9, 22);
+          ctx.fillStyle = f("stroh", "#e8c367");
+          [[-0.3, 0.0], [-0.12, -0.03], [0.08, 0.0], [0.28, 0.01]].forEach(function (s, i) {
+            ctx.beginPath(); ctx.ellipse(x + s[0] * kw, ky + s[1] * kh - 5, kw * 0.12, 10, i % 2 ? 0.3 : -0.3, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+      } else {
+        /* Baumstamm */
+        var lD = f("holzDunkel", "#54361e"), lM = f("holzMid", "#86592f"), lH = f("holzHell", "#c08a4d");
+        var lw = b * 1.04, lx = x - lw / 2, ly = oben + h * 0.1, lh = Math.max(56, h * 0.62);
+        var grad = ctx.createLinearGradient(0, ly, 0, ly + lh);
+        grad.addColorStop(0, lH); grad.addColorStop(0.45, lM); grad.addColorStop(1, lD);
+        ctx.fillStyle = grad; ctx.strokeStyle = "rgba(30,18,8,.55)"; ctx.lineWidth = 3;
+        rundRect(lx, ly, lw, lh, Math.min(26, lh * 0.42)); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(40,24,10,.35)"; ctx.lineWidth = 2;
+        for (var rb = 0; rb < 5; rb++) {
+          var by = ly + lh * (0.22 + rb * 0.14);
+          ctx.beginPath(); ctx.moveTo(lx + lw * 0.17, by); ctx.quadraticCurveTo(lx + lw * 0.5, by + 4, lx + lw * 0.8, by); ctx.stroke();
+        }
+        var ex = lx + lw * 0.84, ey = ly + lh * 0.5, er = lh * 0.36;
+        ctx.fillStyle = lH;
+        ctx.beginPath(); ctx.ellipse(ex, ey, er * 0.55, er, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(60,35,15,.55)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(ex, ey, er * 0.34, er * 0.64, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(ex, ey, er * 0.14, er * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+        if (id === "maedchen") {
+          ["#ff9ecb", "#ffd28a", "#b6e3ff", "#cdb0ff"].forEach(function (col, i) {
+            ctx.strokeStyle = col; ctx.globalAlpha = 0.6; ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(lx + lw * (0.18 + i * 0.16), ly + 5);
+            ctx.quadraticCurveTo(lx + lw * (0.2 + i * 0.16), ly + lh * 0.5, lx + lw * (0.18 + i * 0.16), ly + lh - 5);
+            ctx.stroke();
+          });
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "#fff5fb";
+          ctx.beginPath(); ctx.arc(lx + lw * 0.42, ly - 3, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffd66e";
+          ctx.beginPath(); ctx.arc(lx + lw * 0.42, ly - 3, 4, 0, Math.PI * 2); ctx.fill();
+        } else if (id === "buben") {
+          ctx.fillStyle = "rgba(108,127,74,.8)";
+          ctx.beginPath(); ctx.ellipse(lx + lw * 0.35, ly + 3, lw * 0.22, 11, -0.05, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(142,227,111,.45)";
+          ctx.beginPath(); ctx.ellipse(lx + lw * 0.2, ly - 3, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#b58cff";
+          ctx.beginPath(); ctx.ellipse(lx + lw * 0.2, ly - 4, 14, 8, 0, Math.PI, Math.PI * 2); ctx.fill();
+          ctx.fillRect(lx + lw * 0.2 - 3, ly - 4, 6, 11);
+        } else {
+          ctx.fillStyle = "rgba(101,166,74,.85)";
+          ctx.beginPath(); ctx.ellipse(lx + lw * 0.37, ly + 4, lw * 0.24, 13, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(lx + lw * 0.64, ly + 7, lw * 0.14, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(60,35,15,.6)"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(lx + lw * 0.28, ly + 8); ctx.lineTo(lx + lw * 0.24, ly - 10); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    });
+  }
+
+  function zeichneWaffe(now, zielPunkt) {
     var w = aktuelleWaffe();
     var img = I.lader.bild(w.bild);
     var breite = Math.min(300, Math.max(150, F.breite * 0.27));
     var hoehe = breite * 0.5;
-    var zielX = Math.max(0, Math.min(F.breite, zeiger.x));
-    var zielY = Math.max(0, Math.min(F.hoehe, zeiger.y));
+    var zp = zielPunkt || zeiger;
+    var zielX = Math.max(0, Math.min(F.breite, zp.x));
+    var zielY = Math.max(0, Math.min(F.hoehe, zp.y));
     var gunX = F.breite * 0.5;
     var gunY = F.hoehe - 2;
     /* Der Drehpunkt sitzt am Griff unten in der Mitte. Der Zielpunkt wird
@@ -1878,6 +4085,7 @@
       : 0;
     ladeP = Math.max(0, Math.min(1, ladeP));
     var ladeNeigung = spiel.nachladen ? Math.sin(Math.PI * ladeP) * 0.26 : 0;
+    var wechselNeigung = spiel.wechselTimer > 0 ? (spiel.wechselTimer / 0.16) * 0.2 : 0;
     var rueck = spiel.recoil * 22;
     var px = gunX - Math.cos(winkel) * rueck;
     var py = gunY - Math.sin(winkel) * rueck;
@@ -1885,7 +4093,7 @@
     var pivotY = hoehe * 0.59;
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(winkel + ladeNeigung);
+    ctx.rotate(winkel + ladeNeigung + wechselNeigung);
     if (img && img.naturalWidth) {
       ctx.drawImage(img, -pivotX, -pivotY, breite, hoehe);
     } else {
@@ -1974,44 +4182,119 @@
     }
   }
 
-  function zeichneFadenkreuz(x, y) {
-    var w = aktuelleWaffe();
-    var r = 13 + (spiel.nachladen ? Math.sin(performance.now() / 90) * 3 : 0);
+  function zeichneFadenkreuz(x, y, wer) {
+    var idx = Number(wer) === 1 && spiel.p2 ? 1 : 0;
+    var ps = idx === 1 ? spiel.p2 : spiel;
+    var w = I.waffen[ps.waffeId] || aktuelleWaffe();
+    var basis = idx === 1 ? ((spiel.welt.farben && spiel.welt.farben.akzent2) || "#7fe7ff") : "#fff8d7";
+    var farbe = basis;
+    if (ps.trefferBlitz > 0) farbe = "#a8ffb0";
+    else if (ps.fehlBlitz > 0) farbe = "#ffb9a4";
+    else if (ps.nachladen) farbe = "#ffd66e";
+    else if (ps.wechselTimer > 0 || ps.schussCooldown > 0) farbe = idx === 1 ? basis : (w.farbe || basis);
+    var r = 14 + ps.recoil * 4 + (ps.fehlBlitz > 0 ? 2 : 0);
     ctx.save();
-    ctx.strokeStyle = "rgba(255,248,215,.9)";
-    ctx.lineWidth = 1.7;
+    ctx.lineCap = "round";
+    /* Dunkle Kontur hält das Fadenkreuz auch auf hellen Pastellwelten lesbar. */
+    ctx.strokeStyle = "rgba(4,10,8,.72)";
+    ctx.lineWidth = idx === 1 ? 4.6 : 4.2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.moveTo(x - r - 8, y); ctx.lineTo(x - r + 3, y);
+    ctx.moveTo(x + r - 3, y); ctx.lineTo(x + r + 8, y);
+    ctx.moveTo(x, y - r - 8); ctx.lineTo(x, y - r + 3);
+    ctx.moveTo(x, y + r - 3); ctx.lineTo(x, y + r + 8);
     ctx.stroke();
+    ctx.strokeStyle = farbe;
+    ctx.lineWidth = idx === 1 ? 2.4 : 2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x - r - 7, y); ctx.lineTo(x - r + 3, y);
-    ctx.moveTo(x + r - 3, y); ctx.lineTo(x + r + 7, y);
-    ctx.moveTo(x, y - r - 7); ctx.lineTo(x, y - r + 3);
-    ctx.moveTo(x, y + r - 3); ctx.lineTo(x, y + r + 7);
+    ctx.moveTo(x - r - 7, y); ctx.lineTo(x - r + 2, y);
+    ctx.moveTo(x + r - 2, y); ctx.lineTo(x + r + 7, y);
+    ctx.moveTo(x, y - r - 7); ctx.lineTo(x, y - r + 2);
+    ctx.moveTo(x, y + r - 2); ctx.lineTo(x, y + r + 7);
     ctx.stroke();
-    ctx.fillStyle = w.farbe;
-    ctx.beginPath();
-    ctx.arc(x, y, 2.4, 0, Math.PI * 2);
-    ctx.fill();
-    if (spiel.nachladen) {
-      var p = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || aktuelleWaffe().nachladezeit);
-      ctx.strokeStyle = w.farbe;
+    ctx.fillStyle = "rgba(4,10,8,.72)";
+    ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = farbe;
+    ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill();
+
+    /* Abklingzeit als dünner Bogen: läuft bei Schuss sofort an und zeigt,
+       wann die Waffe wieder bereit ist. */
+    if (!ps.nachladen && ps.schussCooldown > 0 && !ps.wechselTimer) {
+      var gesamt = Math.max(0.05, (w.feuerrate || 250) / 1000);
+      var rest = Math.max(0, Math.min(1, ps.schussCooldown / gesamt));
+      ctx.strokeStyle = "rgba(255,255,255,.2)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = farbe;
+      ctx.beginPath(); ctx.arc(x, y, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - rest)); ctx.stroke();
+    }
+    if (ps.nachladen) {
+      var p = 1 - Math.max(0, ps.nachladeTimer) / Math.max(0.01, ps.nachladeDauer || w.nachladezeit);
+      p = Math.max(0, Math.min(1, p));
+      ctx.strokeStyle = "rgba(255,255,255,.18)";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(x, y, r + 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = w.farbe || "#ffd66e";
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(x, y, r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); ctx.stroke();
+      ctx.font = "700 10px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(5,10,8,.8)";
+      ctx.strokeText("LÄDT " + Math.round(p * 100) + "%", x, y + r + 23);
+      ctx.fillStyle = "#ffe6a0";
+      ctx.fillText("LÄDT " + Math.round(p * 100) + "%", x, y + r + 23);
+    }
+    if (ps.trefferBlitz > 0) {
+      var a = Math.max(0, Math.min(1, ps.trefferBlitz / 0.26));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = "rgba(6,18,10,.7)";
+      ctx.lineWidth = 5;
+      [-1, 1].forEach(function (sx) {
+        [-1, 1].forEach(function (sy) {
+          ctx.beginPath(); ctx.moveTo(x + sx * 6, y + sy * 6); ctx.lineTo(x + sx * 14, y + sy * 14); ctx.stroke();
+        });
+      });
+      ctx.strokeStyle = "#d8ffd6";
+      ctx.lineWidth = 2.5;
+      [-1, 1].forEach(function (sx) {
+        [-1, 1].forEach(function (sy) {
+          ctx.beginPath(); ctx.moveTo(x + sx * 6, y + sy * 6); ctx.lineTo(x + sx * 13, y + sy * 13); ctx.stroke();
+        });
+      });
+      ctx.restore();
+    }
+    if (coopAktiv()) {
+      var label = idx === 1 ? "P2" : "P1";
+      ctx.font = "700 12px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(5,10,8,.85)";
+      ctx.strokeText(label, x, y - r - 12);
+      ctx.fillStyle = farbe;
+      ctx.fillText(label, x, y - r - 12);
     }
     ctx.restore();
   }
 
   function zeichneBossWarnung() {
+    var k = spiel.bossKampf || {};
     ctx.save();
-    ctx.fillStyle = "rgba(8,10,8,.66)";
-    ctx.fillRect(0, F.hoehe * 0.16, F.breite, 54);
+    var puls = 0.75 + 0.25 * Math.sin(spiel.zeit * 11);
+    ctx.fillStyle = "rgba(8,10,8,.7)";
+    ctx.fillRect(0, F.hoehe * 0.2, F.breite, 66);
+    ctx.globalAlpha = puls;
     ctx.fillStyle = "#ffcf6e";
     ctx.font = "700 " + Math.max(20, Math.min(32, F.breite * 0.032)) + "px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("BOSS AM HORIZONT", F.breite / 2, F.hoehe * 0.16 + 36);
+    ctx.fillText("ACHTUNG · " + String(k.name || "BOSS").toUpperCase(), F.breite / 2, F.hoehe * 0.2 + 32);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#fff3d0";
+    ctx.font = "600 " + Math.max(12, Math.min(17, F.breite * 0.018)) + "px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
+    ctx.fillText("Der Bosskampf beginnt gleich!", F.breite / 2, F.hoehe * 0.2 + 54);
     ctx.restore();
   }
 
@@ -2060,6 +4343,8 @@
       el.hudWaffe.textContent = "–";
       el.hudMulti.textContent = "×1";
       el.hudZiel.textContent = "Bereit";
+      if (el.coopHud) el.coopHud.hidden = true;
+      if (el.bossHud) el.bossHud.hidden = true;
       return;
     }
     el.hudPunkte.textContent = Math.round(spiel.punkte).toLocaleString("de-DE");
@@ -2070,7 +4355,11 @@
     else if (spiel.modusId === "level") el.hudLeben.textContent = "LV " + spiel.level;
     else el.hudLeben.textContent = "–";
     var ladeP = 0;
-    if (spiel.nachladen) {
+    if (spiel.waffe.unendlich) {
+      el.hudMunition.textContent = "∞";
+      el.hudMunition.classList.remove("laedt");
+      if (el.hudLadebalken) el.hudLadebalken.hidden = true;
+    } else if (spiel.nachladen) {
       ladeP = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit);
       ladeP = Math.max(0, Math.min(1, ladeP));
       el.hudMunition.textContent = "NACHLADEN " + Math.round(ladeP * 100) + " %";
@@ -2090,7 +4379,52 @@
     else if (spiel.modusId === "praezision") el.hudZiel.textContent = "Quote " + spiel.fortschritt + "/" + (spiel.quotaZiel || 16);
     else if (spiel.modusId === "endlos") el.hudZiel.textContent = "Überleben";
     else el.hudZiel.textContent = "Jagd";
+    if (el.coopHud) {
+      var coop = coopAktiv();
+      el.coopHud.hidden = !coop;
+      if (coop && spiel.p1 && spiel.p2) {
+        el.coopName1.textContent = spiel.p1.name || "Spieler 1";
+        el.coopPunkte1.textContent = Math.round(spiel.p1.punkte).toLocaleString("de-DE");
+        el.coopTreffer1.textContent = String(spiel.p1.treffer);
+        el.coopMun1.textContent = spiel.waffe.unendlich ? "∞" : (spiel.magazin + " / " + spiel.reserve);
+        el.coopName2.textContent = spiel.p2.name || "Spieler 2";
+        el.coopPunkte2.textContent = Math.round(spiel.p2.punkte).toLocaleString("de-DE");
+        el.coopTreffer2.textContent = String(spiel.p2.treffer);
+        el.coopMun2.textContent = spiel.p2.waffe.unendlich
+          ? "∞"
+          : (spiel.p2.nachladen
+            ? "lädt " + Math.round(Math.max(0, Math.min(1, 1 - spiel.p2.nachladeTimer / Math.max(0.01, spiel.p2.nachladeDauer || spiel.p2.waffe.nachladezeit))) * 100) + " %"
+            : (spiel.p2.magazin + " / " + spiel.p2.reserve));
+        el.coopTeam.textContent = Math.round(spiel.punkte).toLocaleString("de-DE");
+      }
+    }
+    aktualisiereBossHud();
     aktualisiereSteuerung();
+  }
+
+  function aktualisiereBossHud() {
+    if (!el.bossHud) return;
+    if (!spiel || !spiel.bossKampf) { el.bossHud.hidden = true; return; }
+    var k = spiel.bossKampf;
+    var sichtbar = Boolean(k.aktiv || k.zustand === "besiegt");
+    if (!sichtbar || !k.maxHp) { el.bossHud.hidden = true; return; }
+    el.bossHud.hidden = false;
+    var anteil = Math.max(0, Math.min(1, (Number(k.hp) || 0) / Math.max(1, k.maxHp)));
+    var prozent = Math.round(anteil * 100);
+    el.bossName.textContent = k.name || "Boss";
+    if (k.zustand === "warnung") el.bossPhase.textContent = "Anflug";
+    else if (k.zustand === "besiegt") el.bossPhase.textContent = "Besiegt";
+    else {
+      var phasenName = k.phase === 1 ? "Wachsam" : (k.phase === 2 ? "Wütend" : "Finale");
+      el.bossPhase.textContent = "Phase " + k.phase + " · " + phasenName;
+    }
+    el.bossProzent.textContent = prozent + " %";
+    if (el.bossBalkenFuell) el.bossBalkenFuell.style.width = prozent + "%";
+    el.bossHud.setAttribute("aria-valuenow", String(prozent));
+    el.bossHud.classList.toggle("boss-hud--warnung", k.zustand === "warnung");
+    el.bossHud.classList.toggle("boss-hud--wuetend", k.zustand !== "warnung" && k.zustand !== "besiegt" && k.phase === 2);
+    el.bossHud.classList.toggle("boss-hud--finale", k.zustand !== "warnung" && k.zustand !== "besiegt" && k.phase >= 3);
+    el.bossHud.classList.toggle("boss-hud--besiegt", k.zustand === "besiegt");
   }
 
   function aktualisiereSteuerung() {
@@ -2100,15 +4434,34 @@
       b.classList.toggle("aktiv", aktiv);
       b.setAttribute("aria-pressed", aktiv ? "true" : "false");
       var mun = spiel.waffen[b.dataset.waffe];
-      b.classList.toggle("leer", !mun || (mun.magazin + mun.reserve) <= 0);
+      var daten = I.waffen[b.dataset.waffe];
+      var nameEl = b.querySelector(".waffe-knopf__name");
+      if (nameEl && daten) nameEl.textContent = daten.name;
+      var leer = !mun || (!daten.unendlich && (mun.magazin + mun.reserve) <= 0);
+      b.classList.toggle("leer", leer);
+      var munEl = b.querySelector(".waffe-knopf__mun");
+      if (munEl) {
+        if (daten && daten.unendlich) munEl.textContent = "∞";
+        else if (!mun) munEl.textContent = "–";
+        else if (aktiv) munEl.textContent = mun.magazin + "/" + mun.reserve;
+        else munEl.textContent = String(mun.magazin);
+      }
     });
     if (el.nachladenKnopf) {
-      el.nachladenKnopf.classList.toggle("aktiv", spiel.nachladen);
-      if (spiel.nachladen) {
-        var lp = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit);
-        el.nachladenKnopf.textContent = "Lädt " + Math.round(Math.max(0, Math.min(1, lp)) * 100) + " %";
+      var wAkt = I.waffen[spiel.waffeId];
+      if (wAkt && wAkt.unendlich) {
+        el.nachladenKnopf.classList.remove("aktiv");
+        el.nachladenKnopf.textContent = "Spaßwaffe ∞";
+        el.nachladenKnopf.disabled = true;
       } else {
-        el.nachladenKnopf.textContent = "Nachladen";
+        el.nachladenKnopf.disabled = false;
+        el.nachladenKnopf.classList.toggle("aktiv", spiel.nachladen);
+        if (spiel.nachladen) {
+          var lp = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit);
+          el.nachladenKnopf.textContent = "Lädt " + Math.round(Math.max(0, Math.min(1, lp)) * 100) + " %";
+        } else {
+          el.nachladenKnopf.textContent = "Nachladen";
+        }
       }
     }
   }
@@ -2129,12 +4482,65 @@
     zeiger.imFeld = true;
   }
 
+  function zeigerAktualisieren2(ev) {
+    var p = pointerPosition(ev);
+    zeiger2.x = p.x;
+    zeiger2.y = p.y;
+    zeiger2.imFeld = true;
+  }
+
+  function bewegeZeiger2(dt) {
+    if (!coopAktiv() || !spiel) return;
+    if (online.aktiv && online.rolle === "host") return;
+    var dx = 0, dy = 0;
+    if (p2Tasten.ArrowLeft) dx -= 1;
+    if (p2Tasten.ArrowRight) dx += 1;
+    if (p2Tasten.ArrowUp) dy -= 1;
+    if (p2Tasten.ArrowDown) dy += 1;
+    if (!dx && !dy) return;
+    zeiger2.x = Math.max(0, Math.min(F.breite, zeiger2.x + dx * 560 * dt));
+    zeiger2.y = Math.max(0, Math.min(F.hoehe, zeiger2.y + dy * 560 * dt));
+    zeiger2.imFeld = true;
+  }
+
   function bindeEingaben() {
     if (!el.feld) return;
+    function spielerFuerPointer(ev) {
+      if (online.aktiv) return online.rolle === "guest" ? 1 : 0;
+      if (!spiel || !spiel.p2) return 0;
+      if (ev.pointerId !== undefined && coopPointer[ev.pointerId] !== undefined) return coopPointer[ev.pointerId];
+      if (ev.pointerType && ev.pointerType !== "mouse" && ev.pointerId !== undefined) {
+        var belegt = Object.keys(coopPointer).some(function (k) { return coopPointer[k] === 0; });
+        var idx = belegt ? 1 : 0;
+        coopPointer[ev.pointerId] = idx;
+        return idx;
+      }
+      return 0;
+    }
     el.feld.addEventListener("pointerdown", function (ev) {
       if (!laeuft || pausiert || beendet) return;
       if (ev.button !== undefined && ev.button !== 0) return;
       ev.preventDefault();
+      var coop = coopAktiv();
+      if (online.aktiv && online.rolle === "guest") {
+        zeigerAktualisieren2(ev);
+        zeiger2.unten = true;
+        zeiger2.id = ev.pointerId;
+        try { el.feld.setPointerCapture(ev.pointerId); } catch (e) {}
+        onlineGastSchuss(zeiger2.x, zeiger2.y);
+        return;
+      }
+      if (coop) {
+        var idx = spielerFuerPointer(ev);
+        var zp = pointerPosition(ev);
+        var z = idx === 1 ? zeiger2 : zeiger;
+        z.x = zp.x; z.y = zp.y; z.imFeld = true;
+        z.unten = true; z.id = ev.pointerId;
+        if (ev.pointerId !== undefined) coopPointer[ev.pointerId] = idx;
+        try { el.feld.setPointerCapture(ev.pointerId); } catch (e) {}
+        schiessen(z.x, z.y, "zeiger", idx);
+        return;
+      }
       zeigerAktualisieren(ev);
       zeiger.unten = true;
       zeiger.id = ev.pointerId;
@@ -2143,28 +4549,80 @@
     });
     el.feld.addEventListener("pointermove", function (ev) {
       if (!laeuft || pausiert || beendet) return;
+      if (online.aktiv && online.rolle === "guest") { zeigerAktualisieren2(ev); return; }
+      if (coopAktiv()) {
+        var idx = 0;
+        if (!online.aktiv) {
+          if (ev.pointerId !== undefined && coopPointer[ev.pointerId] !== undefined) idx = coopPointer[ev.pointerId];
+          else if (ev.pointerType && ev.pointerType !== "mouse") return;
+        }
+        var zp = pointerPosition(ev);
+        var z = idx === 1 ? zeiger2 : zeiger;
+        z.x = zp.x; z.y = zp.y; z.imFeld = true;
+        return;
+      }
       zeigerAktualisieren(ev);
     });
     function los(ev) {
+      if (online.aktiv && online.rolle === "guest") {
+        if (ev && ev.pointerId !== undefined && zeiger2.id !== null && ev.pointerId !== zeiger2.id) return;
+        zeiger2.unten = false;
+        zeiger2.id = null;
+        return;
+      }
+      if (coopAktiv()) {
+        if (ev && ev.pointerId !== undefined) {
+          var idx = coopPointer[ev.pointerId];
+          if (idx !== undefined) {
+            var z = idx === 1 ? zeiger2 : zeiger;
+            z.unten = false; z.id = null;
+            delete coopPointer[ev.pointerId];
+            return;
+          }
+        }
+        if (online.aktiv && online.rolle === "host") { zeiger.unten = false; zeiger.id = null; }
+        return;
+      }
       if (ev && zeiger.id !== null && ev.pointerId !== undefined && ev.pointerId !== zeiger.id) return;
       zeiger.unten = false;
       zeiger.id = null;
     }
     el.feld.addEventListener("pointerup", los);
     el.feld.addEventListener("pointercancel", los);
-    el.feld.addEventListener("pointerleave", function () { zeiger.imFeld = false; zeiger.unten = false; zeiger.id = null; });
+    el.feld.addEventListener("pointerleave", function () {
+      if (online.aktiv && online.rolle === "guest") {
+        zeiger2.imFeld = false; zeiger2.unten = false; zeiger2.id = null;
+        return;
+      }
+      if (coopAktiv()) {
+        if (online.aktiv) {
+          zeiger.imFeld = false; zeiger.unten = false; zeiger.id = null;
+        } else {
+          zeiger.imFeld = false; zeiger.unten = false; zeiger.id = null;
+          zeiger2.imFeld = false; zeiger2.unten = false; zeiger2.id = null;
+          coopPointer = {};
+        }
+        return;
+      }
+      zeiger.imFeld = false; zeiger.unten = false; zeiger.id = null;
+    });
     el.feld.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
-    el.feld.addEventListener("pointerenter", function () { zeiger.imFeld = true; });
+    el.feld.addEventListener("pointerenter", function () {
+      if (online.aktiv && online.rolle === "guest") { zeiger2.imFeld = true; return; }
+      if (!(coopAktiv() && online.aktiv && online.rolle === "host")) zeiger.imFeld = true;
+    });
 
     window.addEventListener("keydown", function (ev) {
       var ziel = ev.target;
       var bedien = ziel && (ziel.matches && ziel.matches("button,input,select,textarea,a[href],[contenteditable='true']"));
       if ((ev.key === " " || ev.key === "Enter") && bedien) return;
+      var coop = coopAktiv();
       if (ev.key === "Escape") {
         if (window.TGSpiel && window.TGSpiel.vollbild.ist()) return;
         if (!el.overlay.hidden && spiel) {
           if (pausiert) API.resume();
           else if (startbildschirm) { /* nichts */ }
+          else if (online.aktiv) { /* Lobby/Ergebnis bleibt offen */ }
           else API.startbildschirm();
           ev.preventDefault();
           return;
@@ -2179,13 +4637,43 @@
         }
         return;
       }
-      if (ev.key === "r" || ev.key === "R") { ev.preventDefault(); API.aktion("nachladen"); }
+      if (coop && (ev.key === "ArrowUp" || ev.key === "ArrowDown" || ev.key === "ArrowLeft" || ev.key === "ArrowRight")) {
+        if (!(online.aktiv && online.rolle === "host")) {
+          ev.preventDefault();
+          p2Tasten[ev.key] = true;
+          zeiger2.imFeld = true;
+        }
+        return;
+      }
+      if (coop && (ev.key === " " || ev.key === "Enter")) {
+        ev.preventDefault();
+        if (ev.repeat) return;
+        p2Feuer = true;
+        if (online.aktiv && online.rolle === "guest") onlineGastSchuss(zeiger2.x, zeiger2.y);
+        else if (!(online.aktiv && online.rolle === "host")) schiessen(zeiger2.x, zeiger2.y, "taste", 1);
+        return;
+      }
+      var guest = online.aktiv && online.rolle === "guest";
+      if (ev.key === "r" || ev.key === "R") { ev.preventDefault(); if (!guest && !ev.repeat) API.aktion("nachladen"); }
       else if (ev.key >= "1" && ev.key <= "4") {
+        if (guest || ev.repeat) return;
         var ids = Object.keys(I.waffen);
         var id = ids[Number(ev.key) - 1];
-        if (id) { ev.preventDefault(); waehleWaffe(id, true); }
+        if (id) { ev.preventDefault(); waehleWaffe(id, true, 0); }
+      } else if (coop && (ev.key === "q" || ev.key === "Q" || ev.key === "e" || ev.key === "E")) {
+        if (guest || ev.repeat) return;
+        var ids2 = Object.keys(I.waffen);
+        var cur = ids2.indexOf(spiel.p2.waffeId);
+        if (cur < 0) cur = 0;
+        var schritt = (ev.key === "e" || ev.key === "E") ? 1 : -1;
+        var naechste = ids2[(cur + schritt + ids2.length) % ids2.length];
+        if (naechste) { ev.preventDefault(); waehleWaffe(naechste, true, 1); }
       } else if (ev.key === "p" || ev.key === "P") { ev.preventDefault(); API.pause(); }
       else if (ev.key === "m" || ev.key === "M") { ev.preventDefault(); soundUmschalten(); }
+    });
+    window.addEventListener("keyup", function (ev) {
+      if (ev.key && ev.key.indexOf("Arrow") === 0) p2Tasten[ev.key] = false;
+      if (ev.key === " " || ev.key === "Enter") p2Feuer = false;
     });
 
     window.addEventListener("resize", function () { if (!startbildschirm) passeFeld(); });
@@ -2205,6 +4693,596 @@
       if (auswahl.sound && laeuft && !pausiert && !beendet && spiel) I.ton.starteMusik(spiel.weltId);
     }
     aktualisiereStart();
+  }
+
+  /* -------------------------------------------------------------- Online-Koop */
+  function onlineLobbyZeigen() {
+    if (el.start) el.start.hidden = true;
+    if (el.spiel) el.spiel.hidden = false;
+    document.body.classList.remove("zeigt-start");
+    document.body.classList.add("spiel-aktiv");
+    if (el.pauseKnopf) el.pauseKnopf.hidden = true;
+    blattInhaltOnline("lobby");
+    if (el.overlay) el.overlay.hidden = false;
+  }
+
+  function onlineWegZeigen(text) {
+    online.text = String(text || "Die Partie ist im Raum nicht mehr erreichbar.");
+    online.phase = "weg";
+    laeuft = false;
+    pausiert = false;
+    beendet = true;
+    if (spiel) spiel.endeText = online.text;
+    if (el.start) el.start.hidden = true;
+    if (el.spiel) el.spiel.hidden = false;
+    document.body.classList.remove("zeigt-start");
+    document.body.classList.add("spiel-aktiv");
+    blattInhaltOnline("onlineWeg");
+    if (el.overlay) el.overlay.hidden = false;
+  }
+
+  function onlineStartAnfragen() {
+    if (!online.aktiv || online.rolle !== "host") return;
+    online.lobbyText = "Start wird gesendet …";
+    I.event("onlineStarten", {});
+  }
+
+  function onlineNochmalAnfragen() {
+    if (!online.aktiv || online.rolle !== "host") return;
+    I.event("onlineNochmal", {});
+  }
+
+  function onlineVerlassenAnfragen() {
+    if (!online.aktiv) return;
+    I.event("onlineVerlassen", {});
+  }
+
+  function onlineGastSchuss(x, y) {
+    if (!online.aktiv || online.rolle !== "guest" || online.status !== "spiel" || !laeuft || beendet) return;
+    var jetzt = Date.now();
+    if (jetzt - (online.letzterGastSchuss || 0) < 55) return;
+    online.letzterGastSchuss = jetzt;
+    online.gastSchussSeq = (online.gastSchussSeq || 0) + 1;
+    online.seq = (online.seq || 0) + 1;
+    zeiger2.x = x;
+    zeiger2.y = y;
+    zeiger2.imFeld = true;
+    I.event("onlineSync", {
+      seq: online.seq,
+      zielX: Math.round(x), zielY: Math.round(y), imFeld: true,
+      schussX: Math.round(x), schussY: Math.round(y), schussSeq: online.gastSchussSeq
+    });
+  }
+
+  function onlineGastAimSenden(sofort) {
+    if (!online.aktiv || online.rolle !== "guest" || online.status !== "spiel" || !laeuft || beendet) return;
+    var jetzt = Date.now();
+    if (!sofort && jetzt - (online.letzterZielSync || 0) < 160) return;
+    online.letzterZielSync = jetzt;
+    online.seq = (online.seq || 0) + 1;
+    I.event("onlineSync", {
+      seq: online.seq,
+      zielX: Math.round(zeiger2.x), zielY: Math.round(zeiger2.y), imFeld: Boolean(zeiger2.imFeld)
+    });
+  }
+
+  function onlineSnapshotBauen() {
+    if (!spiel) return null;
+    var zielListe = spiel.ziele.map(function (z) {
+      return {
+        id: z.id, typName: z.typName, verhalten: z.verhalten,
+        x: runde2(z.x), y: runde2(z.y), grundY: runde2(z.grundY), sichtY: runde2(z.sichtY), verdecktY: runde2(z.verdecktY),
+        breite: runde2(z.breite), hoehe: runde2(z.hoehe), t: runde2(z.t), phase: runde2(z.phase), seed: runde2(z.seed),
+        vx: runde2(z.vx), kbX: runde2(z.kbX), kbY: runde2(z.kbY), hp: z.hp, maxHp: z.maxHp,
+        blinken: runde2(z.blinken), wackeln: runde2(z.wackeln), sichtbar: Boolean(z.sichtbar),
+        gold: Boolean(z.gold), bonus: z.bonus || null, boss: Boolean(z.boss), punkte: z.punkte,
+        wellen: Boolean(z.wellen), bewegung: z.bewegung || "fliegen", tiefe: runde2(z.tiefe), tiefenAnteil: runde2(z.tiefenAnteil),
+        frameMs: runde2(z.frameMs), bahn: z.bahn, ueberraschung: Boolean(z.ueberraschung), richtung: z.richtung,
+        yMin: runde2(z.yMin), yMax: runde2(z.yMax), zaehlt: Boolean(z.zaehlt),
+        auf: runde2(z.auf), halt: runde2(z.halt), ab: runde2(z.ab), gesamt: runde2(z.gesamt),
+        amp: runde2(z.amp), freq: runde2(z.freq), bogenAmp: runde2(z.bogenAmp), steig: runde2(z.steig),
+        versteckIdx: typeof z.versteckIdx === "number" ? z.versteckIdx : -1,
+        deckungOben: runde2(z.deckungOben || 0), fern: Boolean(z.fern),
+        flugArt: z.flugArt || "", versteckt: Boolean(z.versteckt), bossPhase: z.bossPhase || 0,
+        schwarmId: z.schwarmId || "", sturzDauer: runde2(z.sturzDauer || 0),
+        sturzStartY: runde2(z.sturzStartY || 0), sturzZielY: runde2(z.sturzZielY || 0),
+        zickTimer: runde2(z.zickTimer || 0), zickVy: runde2(z.zickVy || 0),
+        maxFlugZeit: runde2(z.maxFlugZeit || 0), bossT: runde2(z.bossT || 0)
+      };
+    });
+    var s1 = spiel.p1 || { punkte: spiel.punkte, treffer: spiel.treffer, schuesse: spiel.schuesse, fehlschuesse: spiel.fehlschuesse };
+    var kSnap = spiel.bossKampf || neuerBossKampf();
+    var bossSnap = {
+      aktiv: Boolean(kSnap.aktiv), runde: kSnap.runde || 0, levelNr: kSnap.levelNr || 0,
+      id: kSnap.id || "", name: kSnap.name || "", hp: Math.max(0, Number(kSnap.hp) || 0),
+      maxHp: Math.max(0, Number(kSnap.maxHp) || 0), phase: kSnap.phase || 1, maxPhase: kSnap.maxPhase || 3,
+      zustand: kSnap.zustand || "ruhe", angriff: kSnap.angriff || "", angriffe: kSnap.angriffe || 0,
+      teleportAnzahl: kSnap.teleportAnzahl || 0, treffer: kSnap.treffer || 0, gagTreffer: kSnap.gagTreffer || 0,
+      besiegt: Boolean(kSnap.besiegt), bonus: kSnap.bonus || 0, warnung: runde2(kSnap.warnung || 0),
+      versteckt: Boolean(kSnap.versteckt), sieger: kSnap.sieger || 0, trefferFlash: runde2(kSnap.trefferFlash || 0),
+      phaseFlash: runde2(kSnap.phaseFlash || 0), angriffTimer: runde2(kSnap.angriffTimer || 0),
+      angriffAktiv: runde2(kSnap.angriffAktiv || 0), angriffDauer: runde2(kSnap.angriffDauer || 0)
+    };
+    var abSnap = null;
+    if (spiel.bossAbgang && spiel.bossAbgang.aktiv) {
+      var ab0 = spiel.bossAbgang;
+      abSnap = {
+        aktiv: true, t: runde2(ab0.t), dauer: ab0.dauer, x: runde2(ab0.x), y: runde2(ab0.y),
+        breite: runde2(ab0.breite), hoehe: runde2(ab0.hoehe), idx: ab0.idx || 0,
+        richtung: ab0.richtung || 1, farbe: ab0.farbe, weltId: ab0.weltId || spiel.weltId, phase: ab0.phase || 1
+      };
+    }
+    var s1 = spiel.p1 || { punkte: spiel.punkte, treffer: spiel.treffer, schuesse: spiel.schuesse, fehlschuesse: spiel.fehlschuesse };
+    var s2 = spiel.p2 || { punkte: 0, treffer: 0, schuesse: 0, fehlschuesse: 0, waffeId: spiel.waffeId, magazin: spiel.magazin, reserve: spiel.reserve, nachladen: false, combo: 0, multi: 1, besteCombo: 0 };
+    var aim1 = online.rolle === "guest" ? online.p1Ziel : zeiger;
+    var p2Lade = s2.nachladen ? 1 - Math.max(0, s2.nachladeTimer) / Math.max(0.01, s2.nachladeDauer || (I.waffen[s2.waffeId] ? I.waffen[s2.waffeId].nachladezeit : 1)) : 0;
+    var p1Lade = spiel.nachladen ? 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit) : 0;
+    return {
+      v: 1, welt: spiel.weltId, modus: spiel.modusId, stufe: spiel.stufeId, level: spiel.level,
+      restzeit: spiel.restzeit === null ? null : runde2(spiel.restzeit),
+      fortschritt: spiel.fortschritt, quota: spiel.quota, ziel: spiel.quotaZiel || 0,
+      leben: spiel.leben, zeit: runde2(spiel.zeit), bossWarnung: runde2(spiel.bossWarnung),
+      spielfluss: spiel.spielfluss || "anfang", boss: bossSnap, bossAbgang: abSnap,
+      levelWechsel: runde2(spiel.levelWechsel), levelSieg: Boolean(spiel.levelSieg),
+      punkte: Math.round(spiel.punkte), treffer: spiel.treffer, schuesse: spiel.schuesse,
+      erfolg: Boolean(spiel.sieg), text: spiel.endeText || "",
+      spieler: [
+        {
+          x: runde2(aim1.x), y: runde2(aim1.y), imFeld: Boolean(aim1.imFeld),
+          name: s1.name || "Spieler 1", punkte: Math.round(s1.punkte), treffer: s1.treffer,
+          schuesse: s1.schuesse, fehlschuesse: s1.fehlschuesse || 0,
+          combo: spiel.combo, multi: spiel.multi, besteCombo: spiel.besteCombo,
+          waffeId: spiel.waffeId, magazin: spiel.magazin, reserve: spiel.reserve,
+          nachladen: Boolean(spiel.nachladen), nachladeP: runde2(p1Lade)
+        },
+        {
+          x: runde2(zeiger2.x), y: runde2(zeiger2.y), imFeld: Boolean(zeiger2.imFeld),
+          name: s2.name || "Spieler 2", punkte: Math.round(s2.punkte), treffer: s2.treffer,
+          schuesse: s2.schuesse, fehlschuesse: s2.fehlschuesse || 0,
+          combo: s2.combo || 0, multi: s2.multi || 1, besteCombo: s2.besteCombo || 0,
+          waffeId: s2.waffeId, magazin: s2.magazin, reserve: s2.reserve,
+          nachladen: Boolean(s2.nachladen), nachladeP: runde2(p2Lade)
+        }
+      ],
+      ziele: zielListe,
+      ringe: spiel.ringe.slice(-12).map(function (r) { return { x: runde2(r.x), y: runde2(r.y), t: runde2(r.t), dauer: r.dauer, farbe: r.farbe, groesse: r.groesse }; }),
+      marker: spiel.marker.slice(-12).map(function (m) { return { x: runde2(m.x), y: runde2(m.y), t: runde2(m.t), dauer: m.dauer, art: m.art, farbe: m.farbe, spieler: m.spieler, gross: Boolean(m.gross) }; }),
+      texte: spiel.texte.slice(-8).map(function (t) { return { x: runde2(t.x), y: runde2(t.y), text: t.text, leben: runde2(t.leben), max: t.max, farbe: t.farbe, groesse: t.groesse }; }),
+      spuren: spiel.spuren.slice(-10).map(function (sp) { return { x1: runde2(sp.x1), y1: runde2(sp.y1), x2: runde2(sp.x2), y2: runde2(sp.y2), leben: runde2(sp.leben), max: sp.max, farbe: sp.farbe, breite: sp.breite || 3 }; }),
+      bossAngriffe: spiel.bossAngriffe.slice(-16).map(function (a) {
+        return { art: a.art, stil: a.stil, x: runde2(a.x), y: runde2(a.y), startX: runde2(a.startX), startY: runde2(a.startY), t: runde2(a.t), leben: a.leben, vx: runde2(a.vx), vy: runde2(a.vy), schwerkraft: runde2(a.schwerkraft), dreh: runde2(a.dreh), drehGeschw: runde2(a.drehGeschw), groesse: runde2(a.groesse), farbe: a.farbe };
+      }),
+      gagWuerfe: spiel.gagWuerfe.slice(-10).map(function (g) {
+        return { id: g.id, art: g.art, idx: g.idx, x0: runde2(g.x0), y0: runde2(g.y0), zielX: runde2(g.zielX), zielY: runde2(g.zielY), x: runde2(g.x), y: runde2(g.y), t: runde2(g.t), dauer: g.dauer, bogen: g.bogen, farbe: g.farbe, dreh: runde2(g.dreh) };
+      }),
+      gagSpritzer: spiel.gagSpritzer.slice(-12).map(function (q) {
+        return { art: q.art, x: runde2(q.x), y: runde2(q.y), zielId: q.zielId || "", idx: q.idx, t: runde2(q.t), dauer: q.dauer, farbe: q.farbe, phase: runde2(q.phase || 0) };
+      })
+    };
+  }
+
+  function onlineSyncSenden(sofort) {
+    if (!online.aktiv || online.rolle !== "host" || online.status !== "spiel") return;
+    if (!spiel || !spiel.online) return;
+    var jetzt = Date.now();
+    if (!sofort && jetzt - (online.letzterSync || 0) < 90) return;
+    online.letzterSync = jetzt;
+    online.seq = (online.seq || 0) + 1;
+    var s1 = spiel.p1 || { punkte: spiel.punkte, treffer: spiel.treffer, schuesse: spiel.schuesse };
+    var s2 = spiel.p2 || { punkte: 0, treffer: 0, schuesse: 0 };
+    I.event("onlineSync", {
+      seq: online.seq,
+      punkte: Math.round(spiel.punkte),
+      punkteHost: Math.round(s1.punkte),
+      punkteGast: Math.round(s2.punkte),
+      trefferHost: s1.treffer,
+      trefferGast: s2.treffer,
+      stand: onlineSnapshotBauen(),
+      ende: Boolean(beendet),
+      erfolg: Boolean(spiel.sieg),
+      text: spiel.endeText || ""
+    });
+  }
+
+  function onlineSpielerDaten(p, idx) {
+    if (!p || !spiel) return;
+    var ps = idx === 1 ? spiel.p2 : spiel;
+    if (!ps) return;
+    var ziel = idx === 1 ? spiel.p2 : (spiel.p1 || spiel);
+    var w = I.waffen[p.waffeId] || null;
+    if (w) {
+      ps.waffeId = p.waffeId;
+      ps.waffe = w;
+    }
+    ziel.punkte = Math.max(0, Number(p.punkte) || 0);
+    ziel.treffer = Math.max(0, Number(p.treffer) || 0);
+    ziel.schuesse = Math.max(0, Number(p.schuesse) || 0);
+    ziel.fehlschuesse = Math.max(0, Number(p.fehlschuesse) || 0);
+    ps.magazin = Math.max(0, Number(p.magazin) || 0);
+    ps.reserve = Math.max(0, Number(p.reserve) || 0);
+    ps.nachladen = Boolean(p.nachladen);
+    ps.nachladeDauer = w ? w.nachladezeit : 1;
+    ps.nachladeTimer = ps.nachladen ? (1 - Math.max(0, Math.min(1, Number(p.nachladeP) || 0))) * ps.nachladeDauer : 0;
+    if (idx === 0) {
+      spiel.combo = Math.max(0, Number(p.combo) || 0);
+      spiel.multi = Math.max(1, Number(p.multi) || 1);
+      spiel.besteCombo = Math.max(0, Number(p.besteCombo) || 0);
+    } else {
+      ziel.combo = Math.max(0, Number(p.combo) || 0);
+      ziel.multi = Math.max(1, Number(p.multi) || 1);
+      ziel.besteCombo = Math.max(0, Number(p.besteCombo) || 0);
+    }
+  }
+
+  function onlineSnapshotAnwenden(s) {
+    if (!s || typeof s !== "object" || !spiel) return;
+    if (s.welt && I.welten[s.welt] && s.welt !== spiel.weltId) {
+      spiel.weltId = s.welt;
+      spiel.welt = I.welten[s.welt];
+      auswahl.welt = s.welt;
+      document.body.dataset.welt = s.welt;
+      var farben = spiel.welt.farben;
+      Object.keys(farben).forEach(function (k) { document.documentElement.style.setProperty("--" + k, farben[k]); });
+      I.lader.ladeWelt(spiel.welt);
+      baueAmbiente();
+      baueVerstecke();
+    }
+    if (s.modus && MODI[s.modus]) { spiel.modusId = s.modus; spiel.modus = MODI[s.modus]; }
+    if (s.stufe && STUFEN[s.stufe]) { spiel.stufeId = s.stufe; spiel.stufe = STUFEN[s.stufe]; }
+    spiel.level = Math.max(1, Number(s.level) || 1);
+    spiel.restzeit = s.restzeit === null || s.restzeit === undefined ? null : Math.max(0, Number(s.restzeit) || 0);
+    spiel.fortschritt = Math.max(0, Number(s.fortschritt) || 0);
+    spiel.quota = Math.max(0, Number(s.quota) || 0);
+    spiel.quotaZiel = Math.max(0, Number(s.ziel) || 0);
+    spiel.leben = Math.max(0, Number(s.leben) || 0);
+    spiel.zeit = Math.max(0, Number(s.zeit) || 0);
+    spiel.bossWarnung = Math.max(0, Number(s.bossWarnung) || 0);
+    spiel.levelWechsel = Math.max(0, Number(s.levelWechsel) || 0);
+    spiel.levelSieg = Boolean(s.levelSieg);
+    spiel.punkte = Math.max(0, Number(s.punkte) || 0);
+    spiel.treffer = Math.max(0, Number(s.treffer) || 0);
+    spiel.schuesse = Math.max(0, Number(s.schuesse) || 0);
+    spiel.sieg = Boolean(s.erfolg);
+    spiel.spielfluss = s.spielfluss || spiel.spielfluss || "anfang";
+    if (s.text) spiel.endeText = String(s.text);
+    var psListe = Array.isArray(s.spieler) ? s.spieler : [];
+    if (psListe.length >= 2) {
+      onlineSpielerDaten(psListe[0], 0);
+      onlineSpielerDaten(psListe[1], 1);
+      online.p1Ziel = { x: Number(psListe[0].x) || 0, y: Number(psListe[0].y) || 0, imFeld: Boolean(psListe[0].imFeld) };
+      var w2 = I.waffen[psListe[1].waffeId];
+      online.gastWaffeAutomatisch = Boolean(w2 && w2.automatisch);
+    }
+    var liste = Array.isArray(s.ziele) ? s.ziele : [];
+    spiel.ziele = liste.map(function (roh) {
+      var typ = spiel.welt.figuren[roh.typName];
+      if (!typ) return null;
+      var z = Object.assign({}, roh);
+      z.typ = typ;
+      z.entfernt = false;
+      z.kbX = Number(z.kbX) || 0;
+      z.kbY = Number(z.kbY) || 0;
+      z.grundY = Number(z.grundY) || Number(z.y) || 0;
+      z.sichtY = Number(z.sichtY) || Number(z.y) || 0;
+      z.verdecktY = Number(z.verdecktY) || Number(z.y) || 0;
+      z.phase = Number(z.phase) || 0;
+      z.seed = Number(z.seed) || 0;
+      z.frameMs = Number(z.frameMs) || 135;
+      z.tiefenAnteil = Number(z.tiefenAnteil) || 0;
+      z.auf = Number(z.auf) || 0;
+      z.halt = Number(z.halt) || 0;
+      z.ab = Number(z.ab) || 0;
+      z.gesamt = Number(z.gesamt) || 0;
+      z.amp = Number(z.amp) || 0;
+      z.freq = Number(z.freq) || 1;
+      z.bogenAmp = Number(z.bogenAmp) || 0;
+      z.steig = Number(z.steig) || 0;
+      z.yMin = Number(z.yMin) || 0;
+      z.yMax = Number(z.yMax) || F.hoehe;
+      z.hp = Number(z.hp) || 1;
+      z.maxHp = Number(z.maxHp) || 1;
+      z.punkte = Number(z.punkte) || 10;
+      z.breite = Number(z.breite) || 10;
+      z.hoehe = Number(z.hoehe) || 10;
+      z.blinken = Number(z.blinken) || 0;
+      z.wackeln = Number(z.wackeln) || 0;
+      z.t = Number(z.t) || 0;
+            z.x = Number(z.x) || 0;
+      z.y = Number(z.y) || 0;
+      z.vx = Number(z.vx) || 0;
+      z.versteckIdx = Number.isInteger(Number(z.versteckIdx)) ? Number(z.versteckIdx) : -1;
+      if (z.versteckIdx < 0) z.versteckIdx = -1;
+      z.deckungOben = Number(z.deckungOben) || 0;
+      z.fern = Boolean(z.fern);
+      z.flugArt = roh.flugArt || (z.verhalten === "flug" ? "normal" : "");
+      z.versteckt = Boolean(roh.versteckt);
+      z.bossPhase = Number(roh.bossPhase) || 0;
+      z.schwarmId = roh.schwarmId || "";
+      z.sturzDauer = Number(roh.sturzDauer) || 0;
+      z.sturzStartY = Number(roh.sturzStartY) || 0;
+      z.sturzZielY = Number(roh.sturzZielY) || 0;
+      z.zickTimer = Number(roh.zickTimer) || 0;
+      z.zickVy = Number(roh.zickVy) || 0;
+      z.maxFlugZeit = Number(roh.maxFlugZeit) || 0;
+      z.bossT = Number(roh.bossT) || 0;
+      z.netX = z.x;
+      z.netY = z.y;
+      return z;
+    }).filter(Boolean);
+    /* Auch im Online-Snapshot darf höchstens ein Boss im Feld stehen. */
+    var bossImFeld = null;
+    spiel.ziele = spiel.ziele.filter(function (z) {
+      if (!z.boss) return true;
+      if (bossImFeld) return false;
+      bossImFeld = z;
+      return true;
+    });
+    if (s.boss && typeof s.boss === "object") {
+      var sb = s.boss;
+      var kb = neuerBossKampf();
+      Object.keys(kb).forEach(function (key) { if (hat(sb, key)) kb[key] = sb[key]; });
+      kb.aktiv = Boolean(sb.aktiv);
+      kb.runde = Math.max(0, Number(sb.runde) || 0);
+      kb.levelNr = Math.max(0, Number(sb.levelNr) || 0);
+      kb.id = String(sb.id || "");
+      kb.name = String(sb.name || "");
+      kb.hp = Math.max(0, Number(sb.hp) || 0);
+      kb.maxHp = Math.max(0, Number(sb.maxHp) || 0);
+      kb.phase = Math.max(1, Math.min(3, Number(sb.phase) || 1));
+      kb.zustand = String(sb.zustand || "ruhe");
+      kb.angriff = String(sb.angriff || "");
+      kb.besiegt = Boolean(sb.besiegt);
+      kb.versteckt = Boolean(sb.versteckt);
+      kb.warnung = Math.max(0, Number(sb.warnung) || 0);
+      kb.trefferFlash = Math.max(0, Number(sb.trefferFlash) || 0);
+      kb.phaseFlash = Math.max(0, Number(sb.phaseFlash) || 0);
+      if (bossImFeld) {
+        kb.aktiv = true;
+        kb.id = bossImFeld.id;
+        kb.hp = Math.max(0, bossImFeld.hp);
+        kb.maxHp = Math.max(1, bossImFeld.maxHp);
+        if (bossImFeld.bossPhase) kb.phase = bossImFeld.bossPhase;
+        kb.zustand = "kampf";
+        kb.versteckt = Boolean(bossImFeld.versteckt);
+      }
+      spiel.bossKampf = kb;
+    } else if (bossImFeld) {
+      var kb2 = neuerBossKampf();
+      kb2.aktiv = true;
+      kb2.id = bossImFeld.id;
+      kb2.name = (spiel.welt.figuren.boss && spiel.welt.figuren.boss.name) || "Boss";
+      kb2.hp = Math.max(0, bossImFeld.hp);
+      kb2.maxHp = Math.max(1, bossImFeld.maxHp);
+      kb2.phase = bossImFeld.bossPhase || 1;
+      kb2.zustand = bossImFeld.versteckt ? "versteckt" : "kampf";
+      spiel.bossKampf = kb2;
+    } else {
+      spiel.bossKampf = neuerBossKampf();
+    }
+    spiel.bossAktiv = Boolean(spiel.bossKampf.aktiv);
+    spiel.bossWarnung = spiel.bossKampf.warnung;
+    spiel.bossAbgang = s.bossAbgang && s.bossAbgang.aktiv ? {
+      aktiv: true, t: Number(s.bossAbgang.t) || 0, dauer: Number(s.bossAbgang.dauer) || 2,
+      x: Number(s.bossAbgang.x) || 0, y: Number(s.bossAbgang.y) || 0,
+      breite: Number(s.bossAbgang.breite) || 100, hoehe: Number(s.bossAbgang.hoehe) || 100,
+      typ: spiel.welt.figuren.boss, idx: Number(s.bossAbgang.idx) || 0,
+      richtung: Number(s.bossAbgang.richtung) || 1, farbe: s.bossAbgang.farbe || spiel.welt.farben.akzent,
+      weltId: s.bossAbgang.weltId || spiel.weltId, phase: Number(s.bossAbgang.phase) || 1
+    } : null;
+    spiel.bossAngriffe = (Array.isArray(s.bossAngriffe) ? s.bossAngriffe : []).map(function (a) {
+      return { art: a.art, stil: a.stil, x: Number(a.x) || 0, y: Number(a.y) || 0, startX: Number(a.startX) || 0, startY: Number(a.startY) || 0, t: Number(a.t) || 0, leben: Number(a.leben) || 2, vx: Number(a.vx) || 0, vy: Number(a.vy) || 0, schwerkraft: Number(a.schwerkraft) || 140, dreh: Number(a.dreh) || 0, drehGeschw: Number(a.drehGeschw) || 2, groesse: Number(a.groesse) || 18, farbe: a.farbe };
+    });
+    spiel.gagWuerfe = (Array.isArray(s.gagWuerfe) ? s.gagWuerfe : []).map(function (g) {
+      return { id: g.id || "", art: g.art, idx: Number(g.idx) || 0, x0: Number(g.x0) || 0, y0: Number(g.y0) || 0, zielX: Number(g.zielX) || 0, zielY: Number(g.zielY) || 0, x: Number(g.x) || 0, y: Number(g.y) || 0, t: Number(g.t) || 0, dauer: Number(g.dauer) || 0.4, bogen: Number(g.bogen) || 0, farbe: g.farbe, dreh: Number(g.dreh) || 0 };
+    });
+    spiel.gagSpritzer = (Array.isArray(s.gagSpritzer) ? s.gagSpritzer : []).map(function (q) {
+      return { art: q.art, x: Number(q.x) || 0, y: Number(q.y) || 0, zielId: q.zielId || "", idx: Number(q.idx) || 0, t: Number(q.t) || 0, dauer: Number(q.dauer) || 0.8, farbe: q.farbe, phase: Number(q.phase) || 0 };
+    });
+
+    spiel.ringe = (Array.isArray(s.ringe) ? s.ringe : []).map(function (r) {
+      return { x: r.x, y: r.y, t: r.t, dauer: r.dauer, farbe: r.farbe, groesse: r.groesse };
+    });
+    spiel.marker = (Array.isArray(s.marker) ? s.marker : []).map(function (m) {
+      return { x: m.x, y: m.y, t: m.t, dauer: m.dauer, art: m.art, farbe: m.farbe, spieler: m.spieler, gross: Boolean(m.gross) };
+    });
+    spiel.texte = (Array.isArray(s.texte) ? s.texte : []).map(function (t) {
+      return { x: t.x, y: t.y, text: t.text, leben: t.leben, max: t.max, farbe: t.farbe, groesse: t.groesse };
+    });
+    spiel.spuren = (Array.isArray(s.spuren) ? s.spuren : []).map(function (sp) {
+      return { x1: sp.x1, y1: sp.y1, x2: sp.x2, y2: sp.y2, leben: sp.leben, max: sp.max, farbe: sp.farbe, breite: sp.breite || 3 };
+    });
+    aktualisiereHud();
+  }
+
+  function onlineAntwortAnwenden(daten) {
+    if (!daten || !daten.game) return;
+    var g = daten.game;
+    if (Number(daten.jetzt) > 0) online.clockOffset = Number(daten.jetzt) - Date.now();
+    if (daten.du === "host" || daten.du === "guest") online.rolle = daten.du;
+    online.status = String(g.status || online.status);
+    online.rev = Number(g.rev) || 0;
+    online.startAt = Number(g.startAt) || 0;
+    online.text = String(g.text || "");
+    online.erfolg = Boolean(g.erfolg);
+    online.punkte = Math.max(0, Number(g.punkte) || 0);
+    online.punkteHost = Math.max(0, Number(g.punkteHost) || 0);
+    online.punkteGast = Math.max(0, Number(g.punkteGast) || 0);
+    online.trefferHost = Math.max(0, Number(g.trefferHost) || 0);
+    online.trefferGast = Math.max(0, Number(g.trefferGast) || 0);
+    online.hostName = String(g.hostName || online.hostName || "");
+    online.guestName = String(g.guestName || online.guestName || "");
+    var gastSitz = null;
+    (Array.isArray(g.spieler) ? g.spieler : []).forEach(function (sitz) {
+      if (sitz && sitz.rolle === "guest") gastSitz = sitz;
+    });
+    if (gastSitz) {
+      online.gastZiel = { x: Number(gastSitz.x) || 0, y: Number(gastSitz.y) || 0, imFeld: Boolean(gastSitz.imFeld) };
+      if (online.rolle === "host") {
+        zeiger2.x = Math.max(0, Math.min(F.breite, online.gastZiel.x));
+        zeiger2.y = Math.max(0, Math.min(F.hoehe, online.gastZiel.y));
+        zeiger2.imFeld = online.gastZiel.imFeld;
+      }
+    }
+    if (online.rolle === "host" && online.status === "spiel" && spiel && spiel.online && Array.isArray(g.schuesse)) {
+      g.schuesse.forEach(function (schuss) {
+        if (!schuss) return;
+        var sq = Number(schuss.seq) || 0;
+        if (sq <= (online.gastSchussSeq || 0)) return;
+        online.gastSchussSeq = sq;
+        if (!beendet && laeuft && (!online.startAt || onlineJetzt() >= online.startAt)) {
+          schiessen(Number(schuss.x) || 0, Number(schuss.y) || 0, "online", 1);
+        }
+      });
+    }
+    if (online.status === "invited") {
+      online.phase = "lobby";
+      onlineLobbyZeigen();
+      return;
+    }
+    if (online.status === "spiel") {
+      var neu = !spiel || !spiel.online || spiel.rev !== online.rev || startbildschirm || !laeuft;
+      online.phase = "spiel";
+      if (neu) {
+        online.ersterStandGesendet = false;
+        online.syncSofort = true;
+        starteSpiel();
+        spiel.rev = online.rev;
+        spiel.online = true;
+        spiel.onlineGast = online.rolle === "guest";
+        online.endeGesendet = false;
+        if (online.rolle === "guest") online.gastSchussSeq = 0;
+      }
+      if (el.overlay) el.overlay.hidden = true;
+      if (online.rolle === "guest" && g.stand && typeof g.stand === "object") {
+        onlineSnapshotAnwenden(g.stand);
+      }
+      return;
+    }
+    if (online.status === "ergebnis") {
+      online.phase = "ergebnis";
+      if (!spiel || !spiel.online) {
+        starteSpiel();
+        spiel.rev = online.rev;
+        spiel.online = true;
+        spiel.onlineGast = online.rolle === "guest";
+      }
+      if (online.rolle === "guest" && g.stand && typeof g.stand === "object") onlineSnapshotAnwenden(g.stand);
+      if (!beendet) {
+        laeuft = false;
+        pausiert = false;
+        beendet = true;
+        spiel.sieg = online.erfolg;
+        spiel.endeText = online.text || "Die Runde ist beendet.";
+        if (I.ton) I.ton.stoppeMusik();
+      }
+      if (el.overlay && el.overlay.hidden) zeigeErgebnis();
+    }
+  }
+
+  function onlineTakt(dt) {
+    if (!online.aktiv || online.status !== "spiel" || !laeuft || beendet) return;
+    var jetzt = Date.now();
+    if (online.rolle === "host") {
+      if (!online.startAt || onlineJetzt() >= online.startAt || online.syncSofort) {
+        if (online.syncSofort || !online.ersterStandGesendet || jetzt - (online.letzterSync || 0) >= 90) {
+          online.ersterStandGesendet = true;
+          onlineSyncSenden(Boolean(online.syncSofort));
+          online.syncSofort = false;
+        }
+      }
+    } else if (online.rolle === "guest" && spiel && spiel.onlineGast) {
+      if (zeiger2.imFeld && (online.letzterZielSync === 0 || jetzt - online.letzterZielSync >= 160)) onlineGastAimSenden(false);
+      if (zeiger2.unten && online.gastWaffeAutomatisch && jetzt - (online.letzterGastSchuss || 0) >= 100) onlineGastSchuss(zeiger2.x, zeiger2.y);
+    }
+  }
+
+  function onlineGastBewegung(dt) {
+    if (!spiel) return;
+    spiel.ziele.forEach(function (z) {
+      z.t += dt;
+      if (z.blinken > 0) z.blinken -= dt;
+      if (z.wackeln > 0) z.wackeln -= dt;
+      if (z.boss) {
+        if (z.versteckt) { z.sichtbar = false; return; }
+        z.bossT = (z.bossT || 0) + dt;
+        if (typeof z.netX === "number") {
+          var fb = Math.min(1, dt * 10);
+          z.x += (z.netX - z.x) * fb;
+          z.y += (z.netY - z.y) * fb;
+        }
+        z.grundY = z.y; z.sichtY = z.y; z.verdecktY = z.y;
+        if (spiel.bossKampf) {
+          z.bossPhase = spiel.bossKampf.phase || 1;
+          z.sichtbar = !spiel.bossKampf.versteckt && spiel.bossKampf.zustand === "kampf";
+        } else z.sichtbar = true;
+        return;
+      }
+      if (z.versteckt) { z.sichtbar = false; return; }
+      if (z.verhalten !== "busch" && z.verhalten !== "deckung" && z.verhalten !== "kopf" && z.verhalten !== "ueberraschung" && z.verhalten !== "vordergrund" && typeof z.netX === "number") {
+        var ff = Math.min(1, dt * 12);
+        z.x += (z.netX - z.x) * ff;
+        z.y += (z.netY - z.y) * ff;
+        z.grundY = z.grundY + (z.netY - z.grundY) * ff;
+        z.sichtbar = true;
+        return;
+      }
+      if (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf") {
+        var kante = z.deckungOben > 0 ? z.deckungOben : F.deckungY;
+        if (z.t < z.auf) {
+          var q = z.t / z.auf;
+          q = 1 - Math.pow(1 - q, 3);
+          z.y = z.verdecktY + (z.sichtY - z.verdecktY) * q;
+        } else if (z.t < z.auf + z.halt) {
+          z.y = z.sichtY + Math.sin((z.t - z.auf) * 5 + z.phase) * Math.min(3, z.hoehe * 0.02);
+        } else if (z.t < z.gesamt) {
+          var q2 = Math.min(1, (z.t - z.auf - z.halt) / z.ab);
+          q2 = q2 * q2;
+          z.y = z.sichtY + (z.verdecktY - z.sichtY) * q2;
+        }
+        z.sichtbar = (z.y - z.hoehe * 0.5) < kante - 4;
+      } else if (z.verhalten === "ueberraschung" || z.verhalten === "vordergrund") {
+        z.sichtbar = z.t < z.gesamt;
+      } else {
+        z.x += z.vx * dt + (z.kbX || 0) * dt;
+        if (z.kbX) z.kbX *= Math.pow(0.002, dt);
+        if (z.bewegung === "fliegen") {
+          if (z.bahn === "welle") z.y = z.grundY + Math.sin(z.t * z.freq + z.phase) * z.amp;
+          else if (z.bahn === "bogen") z.y = z.grundY - Math.sin(Math.min(Math.PI, z.t * 0.85 + z.phase * 0.15)) * z.bogenAmp;
+          else if (z.bahn === "diagonal") z.y = Math.max(z.yMin, Math.min(z.yMax, z.grundY + z.steig * z.t));
+          else if (z.bahn === "zickzack") z.y = Math.max(z.yMin, Math.min(z.yMax, z.grundY + Math.sin(z.t * (2.8 + z.freq * 0.5) + z.phase) * z.amp));
+          else if (z.bahn === "sturz") z.y = Math.max(z.yMin, Math.min(z.yMax, z.grundY + Math.sin(z.t * 2.1 + z.phase) * z.bogenAmp * 0.85));
+          else z.y = z.grundY + Math.sin(z.t * 1.1 + z.phase) * 6;
+        } else if (z.bewegung === "huepfen") {
+          var h = Math.abs(Math.sin(z.t * 2.1 + z.phase));
+          z.y = z.grundY - h * Math.min(110, F.hoehe * 0.18) * (0.7 + z.tiefenAnteil * 0.4);
+        } else if (z.bewegung === "schweben") {
+          z.y = z.grundY + Math.sin(z.t * 1.25 + z.phase) * 20;
+        } else if (z.bewegung === "laufen") {
+          z.y = z.grundY + Math.sin(z.t * 7 + z.phase) * 2;
+        }
+        z.y += z.kbY || 0;
+        if (z.kbY) z.kbY *= Math.pow(0.002, dt);
+      }
+    });
+    spiel.gagWuerfe.forEach(function (g) {
+      g.t += dt;
+      var p = Math.min(1, g.t / Math.max(0.01, g.dauer));
+      g.x = g.x0 + (g.zielX - g.x0) * p;
+      g.y = g.y0 + (g.zielY - g.y0) * p - Math.sin(p * Math.PI) * g.bogen;
+      g.dreh += dt * (g.art === "konfetti" ? 11 : 7.5);
+    });
+    spiel.gagSpritzer.forEach(function (q) { q.t += dt; });
+    spiel.bossAngriffe.forEach(function (a) {
+      a.t += dt;
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.vy += (a.schwerkraft || 140) * dt;
+      a.dreh += (a.drehGeschw || 2) * dt;
+    });
+    if (spiel.bossAbgang && spiel.bossAbgang.aktiv) spiel.bossAbgang.t += dt * 0.5;
+    aktualisierePartikel(dt);
+    aktualisiereAmbiente(dt);
+    aktualisiereHud();
   }
 
   /* ------------------------------------------------------------ Schnittstelle */
@@ -2239,7 +5317,12 @@
           hp: z.hp, maxHp: z.maxHp, boss: z.boss, bonus: z.bonus,
           gold: z.gold, punkte: z.punkte,
           verhalten: z.verhalten, tiefe: z.tiefe, sichtbar: z.sichtbar,
-          bahn: z.bahn, ueberraschung: z.ueberraschung, richtung: z.richtung
+          bahn: z.bahn, ueberraschung: z.ueberraschung, richtung: z.richtung,
+          versteck: typeof z.versteckIdx === "number" ? z.versteckIdx : -1,
+          deckungOben: z.deckungOben || 0, fern: Boolean(z.fern),
+          t: z.t, auf: z.auf || 0, halt: z.halt || 0, ab: z.ab || 0, gesamt: z.gesamt || 0,
+          flugArt: z.flugArt || "", versteckt: Boolean(z.versteckt),
+          bossPhase: z.bossPhase || 0, schwarmId: z.schwarmId || ""
         };
       });
     }
@@ -2258,6 +5341,19 @@
       modus: s ? s.modusId : auswahl.modus,
       stufe: s ? s.stufeId : auswahl.stufe,
       waffe: s ? s.waffeId : auswahl.waffe,
+      waffenDaten: (function () {
+        var katalog = {};
+        Object.keys(I.waffen).forEach(function (id) {
+          var w = I.waffen[id];
+          katalog[id] = {
+            name: w.name, modus: w.modus, schaden: w.schaden, feuerrate: w.feuerrate,
+            magazin: w.magazin, nachladezeit: w.nachladezeit, streuung: w.streuung,
+            schuesse: w.schuesse, automatisch: Boolean(w.automatisch), kette: w.kette || 0,
+            gag: Boolean(w.gag), unendlich: Boolean(w.unendlich), gagArt: w.gagArt || ""
+          };
+        });
+        return katalog;
+      })(),
       munition: s ? { magazin: s.magazin, reserve: s.reserve } : { magazin: 0, reserve: 0 },
       nachladen: s ? s.nachladen : false,
       nachladeFortschritt: s && s.nachladen ? Math.max(0, Math.min(1, 1 - s.nachladeTimer / Math.max(0.01, s.nachladeDauer || s.waffe.nachladezeit))) : 0,
@@ -2276,6 +5372,55 @@
       praezision: s && s.schuesse ? s.treffer / s.schuesse : 0,
       multi: s ? s.multi : 1,
       sound: auswahl.sound,
+      zwei: s ? Boolean(s.zwei) : Boolean(zweiModus),
+      team: {
+        punkte: s ? Math.round(s.punkte) : 0,
+        treffer: s ? s.treffer : 0,
+        schuesse: s ? s.schuesse : 0
+      },
+      spieler: s && s.p1 && s.p2 ? [
+        {
+          name: s.p1.name, punkte: Math.round(s.p1.punkte), treffer: s.p1.treffer, schuesse: s.p1.schuesse,
+          fehlschuesse: s.p1.fehlschuesse, x: (online.aktiv && online.rolle === "guest" ? online.p1Ziel.x : zeiger.x),
+          y: (online.aktiv && online.rolle === "guest" ? online.p1Ziel.y : zeiger.y),
+          imFeld: Boolean(online.aktiv && online.rolle === "guest" ? online.p1Ziel.imFeld : zeiger.imFeld),
+          magazin: s.magazin, reserve: s.reserve, waffeId: s.waffeId,
+          nachladen: Boolean(s.nachladen), combo: s.combo, multi: s.multi
+        },
+        {
+          name: s.p2.name, punkte: Math.round(s.p2.punkte), treffer: s.p2.treffer, schuesse: s.p2.schuesse,
+          fehlschuesse: s.p2.fehlschuesse, x: zeiger2.x, y: zeiger2.y, imFeld: Boolean(zeiger2.imFeld),
+          magazin: s.p2.magazin, reserve: s.p2.reserve, waffeId: s.p2.waffeId,
+          nachladen: Boolean(s.p2.nachladen), combo: s.p2.combo, multi: s.p2.multi
+        }
+      ] : [],
+      online: {
+        aktiv: online.aktiv, rolle: online.rolle, status: online.status, phase: online.phase,
+        rev: online.rev, startAt: online.startAt, serverJetzt: onlineJetzt(),
+        eigeneName: online.eigeneName, partnerName: online.partnerName,
+        hostName: online.hostName, guestName: online.guestName,
+        unserStart: Boolean(s && s.online), gastWaffeAutomatisch: Boolean(online.gastWaffeAutomatisch),
+        gastZiel: { x: online.gastZiel.x, y: online.gastZiel.y, imFeld: online.gastZiel.imFeld },
+        p1Ziel: { x: online.p1Ziel.x, y: online.p1Ziel.y, imFeld: online.p1Ziel.imFeld },
+        seq: online.seq, gastSchussSeq: online.gastSchussSeq
+      },
+      spielfluss: s ? (s.spielfluss || "anfang") : "anfang",
+      zeit: s ? s.zeit : 0,
+      levelZeit: s ? s.levelZeit : 0,
+      gagTreffer: s ? (s.gagTreffer || 0) : 0,
+      gagAktiv: s ? { wuerfe: s.gagWuerfe.length, spritzer: s.gagSpritzer.length } : { wuerfe: 0, spritzer: 0 },
+      bossAngriffe: s ? s.bossAngriffe.length : 0,
+      boss: s && s.bossKampf ? {
+        aktiv: Boolean(s.bossKampf.aktiv), name: s.bossKampf.name || "", hp: Math.max(0, Number(s.bossKampf.hp) || 0),
+        maxHp: Math.max(1, Number(s.bossKampf.maxHp) || 1), phase: s.bossKampf.phase || 1,
+        zustand: s.bossKampf.zustand || "ruhe", angriff: s.bossKampf.angriff || "",
+        versteckt: Boolean(s.bossKampf.versteckt), besiegt: Boolean(s.bossKampf.besiegt),
+        treffer: s.bossKampf.treffer || 0, gagTreffer: s.bossKampf.gagTreffer || 0,
+        bonus: s.bossKampf.bonus || 0, teleportAnzahl: s.bossKampf.teleportAnzahl || 0,
+        id: s.bossKampf.id || "", anzahl: s.ziele.filter(function (z) { return z.boss; }).length,
+        warnung: s.bossKampf.warnung || 0, runde: s.bossKampf.runde || 0,
+        maxPhase: s.bossKampf.maxPhase || 3, siege: s.bossKampf.siege || 0
+      } : { aktiv: false, name: "", hp: 0, maxHp: 1, phase: 1, zustand: "ruhe", angriff: "", versteckt: false, besiegt: false, treffer: 0, gagTreffer: 0, bonus: 0, teleportAnzahl: 0, id: "", anzahl: 0, warnung: 0, runde: 0, maxPhase: 3, siege: 0 },
       feld: { breite: F.breite, hoehe: F.hoehe }
     };
   }
@@ -2287,7 +5432,7 @@
     if (typeof config !== "object" || Array.isArray(config)) {
       return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
     }
-    var erlaubt = ["stufe", "level", "modus", "waffe", "welt", "stil", "sound"];
+    var erlaubt = ["stufe", "level", "modus", "waffe", "welt", "stil", "sound", "zwei", "online"];
     for (var key in config) {
       if (!hat(config, key)) continue;
       if (erlaubt.indexOf(key) < 0) return { ok: false, fehler: "unbekanntes-feld", feld: key };
@@ -2340,6 +5485,21 @@
       if (typeof config.sound !== "boolean") return { ok: false, fehler: "sound-muss-boolean-sein" };
       neu.sound = config.sound;
     }
+    var zweiWunsch = false;
+    if (hat(config, "zwei") && config.zwei !== undefined && config.zwei !== null) {
+      if (typeof config.zwei !== "boolean") return { ok: false, fehler: "zwei-muss-boolean-sein" };
+      zweiWunsch = config.zwei;
+    }
+    var onlineCfg = null;
+    if (hat(config, "online") && config.online !== undefined && config.online !== null) {
+      if (typeof config.online !== "object" || Array.isArray(config.online)) {
+        return { ok: false, fehler: "online-muss-objekt-sein" };
+      }
+      onlineCfg = config.online;
+      if (onlineCfg.rolle !== "host" && onlineCfg.rolle !== "guest") {
+        return { ok: false, fehler: "online-rolle-fehlt" };
+      }
+    }
     var nurWelt = (hat(config, "welt") || hat(config, "stil")) && Object.keys(config).every(function (k) { return k === "welt" || k === "stil"; });
     if (stilWert) {
       neu.welt = stilWert;
@@ -2356,6 +5516,31 @@
         waffe: auswahl.waffe, sound: auswahl.sound
       };
     }
+    if (onlineCfg) {
+      online = onlineLeer();
+      online.aktiv = true;
+      online.rolle = onlineCfg.rolle === "guest" ? "guest" : "host";
+      online.eigeneId = String(onlineCfg.eigeneId || "");
+      online.eigeneName = String(onlineCfg.eigeneName || "");
+      online.partnerId = String(onlineCfg.partnerId || "");
+      online.partnerName = String(onlineCfg.partnerName || "");
+      if (Number(onlineCfg.jetzt) > 0) online.clockOffset = Number(onlineCfg.jetzt) - Date.now();
+      online.status = "invited";
+      online.phase = "lobby";
+      zweiModus = false;
+      laeuft = false;
+      pausiert = false;
+      beendet = false;
+      startbildschirm = false;
+      spiel = null;
+      onlineLobbyZeigen();
+      return {
+        ok: true, stufe: auswahl.stufe, level: auswahl.level, levelAnzahl: MAX_LEVEL,
+        welt: auswahl.welt, stil: auswahl.welt, modus: auswahl.modus,
+        waffe: auswahl.waffe, sound: auswahl.sound, online: true, rolle: online.rolle
+      };
+    }
+    zweiModus = zweiWunsch;
     var r = starteSpiel();
     if (!r.ok) return r;
     return {
@@ -2367,7 +5552,8 @@
       stil: auswahl.welt,
       modus: auswahl.modus,
       waffe: auswahl.waffe,
-      sound: auswahl.sound
+      sound: auswahl.sound,
+      zwei: Boolean(zweiModus)
     };
   }
 
@@ -2377,11 +5563,13 @@
   }
 
   function apiStop() {
+    if (online.aktiv) onlineVerlassenAnfragen();
     zeigeStartbildschirm();
     return { ok: true };
   }
 
   function apiPause() {
+    if (online.aktiv) return { ok: false, fehler: "online-keine-pause" };
     if (!spiel || !laeuft) return { ok: false, fehler: "spiel-laeuft-nicht" };
     if (pausiert) return { ok: true, pausiert: true };
     pausiert = true;
@@ -2393,6 +5581,7 @@
   }
 
   function apiResume() {
+    if (online.aktiv) return { ok: false, fehler: "online-keine-pause" };
     if (!spiel || !laeuft) return { ok: false, fehler: "spiel-laeuft-nicht" };
     if (!pausiert) return { ok: true, pausiert: false };
     pausiert = false;
@@ -2404,17 +5593,20 @@
 
   function apiAktion(name, daten) {
     if (typeof name !== "string") return { ok: false, fehler: "unbekannte-aktion" };
-    var erlaubte = ["schiessen", "feuer", "nachladen", "waffe", "pause", "weiter", "neu", "start", "welt", "stil"];
+    var erlaubte = ["schiessen", "feuer", "nachladen", "waffe", "pause", "weiter", "neu", "start", "welt", "stil", "onlineStand", "onlineWeg"];
     if (erlaubte.indexOf(name) < 0) return { ok: false, fehler: "unbekannte-aktion" };
     if (daten !== undefined && daten !== null && (typeof daten !== "object" || Array.isArray(daten))) {
       return { ok: false, fehler: "daten-muessen-objekt-sein" };
     }
     daten = daten || {};
+    if (name === "onlineStand") { onlineAntwortAnwenden(daten); return { ok: true }; }
+    if (name === "onlineWeg") { onlineWegZeigen(daten.text); return { ok: true }; }
     if (name === "pause") return apiPause();
     if (name === "weiter") return apiResume();
     if (name === "start") return apiStart();
     if (name === "neu") {
       if (!spiel) return { ok: false, fehler: "spiel-laeuft-nicht" };
+      if (online.aktiv) return { ok: false, fehler: "aktion-nicht-erlaubt" };
       return neuStarten();
     }
     if (name === "welt" || name === "stil") {
@@ -2431,20 +5623,29 @@
       if (typeof daten.x !== "number" || typeof daten.y !== "number" || !isFinite(daten.x) || !isFinite(daten.y)) {
         return { ok: false, fehler: "aktion-nicht-erlaubt" };
       }
+      if (online.aktiv && online.rolle === "guest") {
+        onlineGastSchuss(daten.x, daten.y);
+        return { ok: true, geschossen: true, spieler: 2, online: true };
+      }
+      if (spiel.p2) return schiessen(daten.x, daten.y, "api", daten.spieler === 1 ? 1 : 0);
       return schiessen(daten.x, daten.y, "api");
     }
     if (name === "nachladen") {
       if (pausiert) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+      if (online.aktiv && online.rolle === "guest") return { ok: true, nachgeladen: false, grund: "automatisch" };
+      if (spiel.p2) return starteNachladen(daten.spieler === 1 ? 1 : 0);
       return starteNachladen();
     }
     if (name === "waffe") {
       if (pausiert) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+      if (online.aktiv && online.rolle === "guest") return { ok: false, fehler: "aktion-nicht-erlaubt" };
       var id = daten.waffe;
       if (id === undefined && typeof daten.index === "number") {
         var ids = Object.keys(I.waffen);
         id = ids[daten.index - 1];
       }
       if (typeof id !== "string" || !I.waffen[id]) return { ok: false, fehler: "unbekannte-waffe" };
+      if (spiel.p2) return waehleWaffe(id, true, daten.spieler === 1 ? 1 : 0);
       return waehleWaffe(id, true);
     }
     return { ok: false, fehler: "unbekannte-aktion" };
@@ -2499,6 +5700,8 @@
     if (el.nachladenKnopf) el.nachladenKnopf.addEventListener("click", function () { apiAktion("nachladen"); });
     var startKnopf = $("#startKnopf");
     if (startKnopf) startKnopf.addEventListener("click", function () { apiStart(); });
+    var zweiKnopf = $("#zweiKnopf");
+    if (zweiKnopf) zweiKnopf.addEventListener("click", function () { apiStart({ zwei: true }); });
 
     zeigeStartbildschirm();
     aktualisiereStart();
@@ -2534,8 +5737,21 @@
     var dt = Math.min(0.05, Math.max(0, (now - letzterFrame) / 1000));
     letzterFrame = now;
     if (laeuft && !pausiert && !beendet) {
-      tick++;
-      aktualisiere(dt);
+      if (online.aktiv && online.rolle === "guest") {
+        if (online.status === "spiel" && spiel && spiel.onlineGast) {
+          tick++;
+          bewegeZeiger2(dt);
+          onlineGastBewegung(dt);
+        }
+      } else if (online.aktiv && online.rolle === "host" && online.status === "spiel" && online.startAt > 0 && onlineJetzt() < online.startAt) {
+        /* gemeinsamer Vorlauf: das Feld steht noch still */
+      } else {
+        tick++;
+        aktualisiere(dt);
+      }
+    }
+    if (laeuft && !pausiert && !beendet && online.aktiv && online.status === "spiel") {
+      onlineTakt(dt);
     }
     if (!startbildschirm && spiel) zeichneSzene(now);
   }

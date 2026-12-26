@@ -34,6 +34,34 @@
   const ok = (extra) => Object.assign({ ok: true }, extra || {});
   const fehler = (text, extra) => Object.assign({ ok: false, fehler: text }, extra || {});
 
+  // ------------------------------------------------------------ Grafikstil
+  // Die Wahl trifft der Spieler auf dem Startblatt über die zentrale Auswahl
+  // aus ../../stil.js (html[data-stil], localStorage "tg-stil"). Die Gestaltung
+  // hängt an html[data-stil] (siehe cabo.html); hier werden nur Tabfarbe,
+  // Farbmodus und die Schnittstelle 2.0 mitgeführt.
+  const STIL_LISTE = ["klassisch", "maedchen", "buben"];
+  const STIL_SEITENFARBE = { klassisch: "#0b241d", maedchen: "#eb7bc0", buben: "#04070b" };
+  const stilAktuell = () => {
+    const wert = document.documentElement.dataset.stil;
+    return wert === "maedchen" || wert === "buben" ? wert : "klassisch";
+  };
+  function stilUebernehmen() {
+    const wert = stilAktuell();
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", STIL_SEITENFARBE[wert] || STIL_SEITENFARBE.klassisch);
+    return wert;
+  }
+  /* Setzt den Stil direkt (Connector-Vorgabe oder Schnittstelle), ohne die
+     persönliche Wahl zu speichern. */
+  function stilSetzen(wert) {
+    if (typeof wert !== "string") return null;
+    if (wert === "normal") wert = "klassisch";
+    if (STIL_LISTE.indexOf(wert) < 0) return null;
+    document.documentElement.dataset.stil = wert;
+    document.documentElement.style.colorScheme = wert === "buben" ? "dark" : "light";
+    return stilUebernehmen();
+  }
+
   function sicht() {
     if (online) return onlineSicht;
     return g ? R.sicht(g, ICH) : null;
@@ -998,7 +1026,7 @@
       modi: ["solo", "online"], modus: online ? "online" : startModus,
       stufe: stufe, stufen: ["leicht", "mittel", "schwer"],
       spielerzahl: spielerZahl, spielerzahlen: [2, 3, 4],
-      stil: "normal", stile: ["normal"]
+      stil: stilAktuell(), stile: STIL_LISTE.slice(), stilWahl: true
     };
   }
 
@@ -1010,7 +1038,8 @@
       modus: online ? "online" : "solo", stufe: stufe,
       spielerzahl: online ? (s ? s.spieler.length : 0) : spielerZahl,
       status: s ? (s.status || (s.phase === "ende" ? "finished" : "active")) : (online ? "invited" : "start"),
-      you: online ? (s ? s.sitz : -1) : ICH
+      you: online ? (s ? s.sitz : -1) : ICH,
+      stil: stilAktuell()
     };
     if (!s) return basis;
     basis.runde = s.runde; basis.zug = s.zug; basis.phase = s.phase; basis.note = s.note || "";
@@ -1031,7 +1060,12 @@
       if (!Object.prototype.hasOwnProperty.call(konfig, feld)) continue;
       if (erlaubt.indexOf(feld) < 0) return fehler("unbekanntes-feld", { feld: feld });
     }
-    if (konfig.stil !== undefined && Object.keys(konfig).length === 1) return ok({ stil: konfig.stil });
+    if (konfig.stil !== undefined) {
+      const stilWert = stilSetzen(konfig.stil);
+      if (!stilWert) return fehler("unbekannter-stil", { feld: "stil" });
+      /* Reine Stilvorgabe (z. B. vom Connector): nur das Aussehen wechseln. */
+      if (Object.keys(konfig).length === 1) return ok({ stil: stilWert, nurAnsicht: true });
+    }
     if (konfig.online !== undefined) {
       if (!konfig.online || typeof konfig.online !== "object" || Array.isArray(konfig.online)) {
         return fehler("konfiguration-muss-objekt-sein");
@@ -1045,7 +1079,7 @@
       if (timer) { clearTimeout(timer); timer = 0; }
       el.blatt.hidden = true; el.start.hidden = false;
       startbildschirmAktualisieren();
-      return ok({ modus: "online", stil: konfig.stil || "normal" });
+      return ok({ modus: "online", stil: stilAktuell() });
     }
     if (konfig.modus !== undefined && ["solo", "lokal", "bot"].indexOf(konfig.modus) < 0) {
       return fehler("unbekannter-modus");
@@ -1061,7 +1095,7 @@
     if (konfig.name !== undefined) $("name").value = String(konfig.name).slice(0, 14) || "Du";
     startModus = "solo"; wahl(el.wahlModus, "m", "solo"); startbildschirmAktualisieren();
     starte();
-    return ok({ modus: "solo", stufe: stufe, spielerzahl: spielerZahl, stil: konfig.stil || "normal" });
+    return ok({ modus: "solo", stufe: stufe, spielerzahl: spielerZahl, stil: stilAktuell() });
   }
 
   function aktion(name, daten) {
@@ -1069,6 +1103,10 @@
     if (daten === undefined) daten = {};
     if (daten === null || typeof daten !== "object" || Array.isArray(daten)) return fehler("daten-muessen-objekt-sein");
     if (name === "stand") return standUebernehmen(daten);
+    if (name === "stil") {
+      const s = stilSetzen(daten.stil);
+      return s ? ok({ stil: s, nurAnsicht: true }) : fehler("unbekannter-stil", { feld: "stil" });
+    }
     if (name === "startbildschirm") {
       if (online) onlineBeenden();
       g = null; ergebnisOffen = false; el.blatt.hidden = true; el.start.hidden = false;
@@ -1121,6 +1159,8 @@
   });
 
   startbildschirmAktualisieren();
+  stilUebernehmen();
+  if (window.TGStil && TGStil.beiWechsel) TGStil.beiWechsel(() => stilUebernehmen());
   bereit = true;
   zeichne();
 })();

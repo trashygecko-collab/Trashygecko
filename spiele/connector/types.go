@@ -302,17 +302,23 @@ type Room struct {
 	Poker           *PokerGame
 	Siebzehn        *SiebzehnGame
 	Schiffe         *SchiffeGame
-	Pong            *PongGame        // Pong (Online-Duell)
-	GeckoVolley     *GeckoVolleyGame // Gecko Volley (Online-Duell)
-	GeckoReborn     *GeckoRebornGame // Gecko Reborn (Online-Koop)
-	GeckoRunner     *GeckoRunnerGame // Gecko Runner (Online-Rennen)
-	FlappyBird      *FlappyBirdGame  // Flappy Bird (Online-Rennen)
-	GeckoWars       *GeckoWarsGame   // Gecko Wars (Online-Duell)
-	Tron            *TronGame        // Tron (Lichtrennen online)
-	C64             *C64Game         // C64 zu zweit (eigene Emulatoren, Eingaben über Connector)
-	Bomberman       *BomberGame      // Bomberman (Bomben-Duell online)
-	Bubble          *BubbleGame      // Bubble Shooter (Duell online)
-	Snake           *SnakeGame       // Snake (Duell online)
+	Pong            *PongGame         // Pong (Online-Duell)
+	AirHockey       *AirHockeyGame    // Airhockey (Online-Duell)
+	GeckoVolley     *GeckoVolleyGame  // Gecko Volley (Online-Duell)
+	GeckoReborn     *GeckoRebornGame  // Gecko Reborn (Online-Koop)
+	GeckoRunner     *GeckoRunnerGame  // Gecko Runner (Online-Rennen)
+	FlappyBird      *FlappyBirdGame   // Flappy Bird (Online-Rennen)
+	Frogger         *FroggerGame      // Frogger (Online-Koop)
+	Pacman          *PacmanGame       // Pac-Man (Online-Koop)
+	Invaders        *InvadersGame     // Space Invaders (Online-Koop)
+	Voigt           *VoigtGame        // Voigt Zone (Online-Koop)
+	GeckoShooter    *GeckoShooterGame // Gecko Shooter (Online-Koop)
+	GeckoWars       *GeckoWarsGame    // Gecko Wars (Online-Duell)
+	Tron            *TronGame         // Tron (Lichtrennen online)
+	C64             *C64Game          // C64 zu zweit (eigene Emulatoren, Eingaben über Connector)
+	Bomberman       *BomberGame       // Bomberman (Bomben-Duell online)
+	Bubble          *BubbleGame       // Bubble Shooter (Duell online)
+	Snake           *SnakeGame        // Snake (Duell online)
 	Schwimmen       *SchwimmenGame
 	Arschloch       *ArschlochGame
 	Sechsundsechzig *SechsundsechzigGame
@@ -321,6 +327,7 @@ type Room struct {
 	Galgen          *GalgenGame            // Galgenmännchen
 	SSP             *SSPGame               // Schere, Stein, Papier (Duell, 2 Plätze)
 	KopfOderZahl    *KopfOderZahlGame      // Kopf oder Zahl (drei Modi, 2 Plätze)
+	WerIstEs        *WerIstEsGame          // Wer ist es? (Ratespiel, 2 Plätze)
 	SOS             *SOSGame               // SOS (zwei Spieler, servergeprüfter Stand)
 	Doodle          *DoodleGame            // Doodle Jump (Höhenrennen online)
 	Quiz            *QuizGame              // Scherzshow (humorvolles Quiz)

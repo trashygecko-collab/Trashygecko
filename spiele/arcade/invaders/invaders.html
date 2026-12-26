@@ -27,7 +27,7 @@
 --iv-nebel:#2a1d5a44;--iv-klar:#00000000;
 --iv-stern-hell:#9df6e4;--iv-stern:#cfd6ff;--iv-bunker:#3ee0c0;
 --iv-inv-1:#ff6fb5;--iv-inv-2:#5ff2d0;--iv-inv-3:#ffd66b;--iv-ufo:#ff5c6b;
---iv-kanone:#7cf7c8;--iv-kanone-schein:#5ff2d0;
+--iv-kanone:#7cf7c8;--iv-kanone-2:#ffd66b;--iv-kanone-schein:#5ff2d0;
 --iv-schuss:#eafffb;--iv-schuss-schein:#d8fff5;--iv-bombe:#ff7aa8;
 --iv-trenner:#2b2f55;--iv-welle:#5ff2d0;--iv-klein:#8f96b8;
 }
@@ -50,7 +50,7 @@ main{max-width:760px;margin:auto}
  padding:clamp(8px,1.8vh,16px) clamp(10px,2.2vw,20px);gap:clamp(4px,1.2vh,10px)}
 #startbildschirm .arcade-start__titel{font-size:clamp(32px,7vh,58px)}
 #startbildschirm .arcade-start__text{font-size:clamp(12px,1.6vh,14px);line-height:1.4}
-#startVorschau{max-height:18vh;width:min(100%,440px);margin:0 auto}
+#startVorschau{max-height:18vh;width:min(100%,440px);height:auto;object-fit:contain;margin:0 auto}
 .start-stil{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .start-stil h2{margin:0 4px 0 0}
 .start-stil button{font:inherit;font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer;
@@ -58,6 +58,8 @@ main{max-width:760px;margin:auto}
 .start-stil button[aria-pressed="true"]{border-color:var(--gruen);color:var(--gruen);
  background:var(--gruen-1);box-shadow:0 0 12px var(--gruen-1)}
 body.zeigt-start #spielbereich{display:none}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body.zeigt-start .titelleiste .titel{display:none}
 body.zeigt-start #meldung{display:none}
 @media (max-height:700px){#startVorschau{display:none}#startbildschirm .arcade-start__kopf{padding-top:0}}
 @media (max-width:430px){#startbildschirm{padding-left:8px;padding-right:8px}}
@@ -101,6 +103,18 @@ canvas{display:block;margin:0 auto;border-radius:14px;touch-action:none;backgrou
 .meldung button{font-family:inherit;font-size:15px;padding:11px 18px;border-radius:999px;cursor:pointer;
  border:1px solid var(--gruen-1);background:linear-gradient(180deg,var(--gruen),var(--gruen-dunkel));color:var(--gruen-text);
  font-weight:bold;letter-spacing:.06em;box-shadow:0 6px 20px var(--gruen-schatten)}
+#btnStartZwei{background:var(--kasten-1);color:var(--titel);border:1px solid var(--linie-6)}
+.arcade-start__knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.meldung .onlineKnoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.meldung .sekundaer{background:var(--knopf);color:var(--knopf-text);border-color:var(--linie-6);box-shadow:none}
+.onlineCountdown{position:absolute;inset:10px;display:flex;align-items:center;justify-content:center;pointer-events:none;
+ z-index:30;border-radius:14px;background:var(--schleier);color:var(--titel);font-size:68px;font-weight:bold;
+ text-shadow:0 0 24px var(--gruen-2)}
+.onlineBanner{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:31;max-width:calc(100% - 28px);
+ padding:7px 14px;border-radius:999px;border:1px solid var(--gruen-1);background:var(--kasten-1);color:var(--titel);
+ font-size:13px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pads{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+body.modus-zwei .pads{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 8px 4px;background:var(--fenster-2)}
 .pad button{font-family:inherit;font-size:16px;padding:12px 0;border-radius:12px;cursor:pointer;
  border:1px solid var(--linie-5);background:var(--knopf);color:var(--knopf-text)}
@@ -159,7 +173,7 @@ html[data-stil="maedchen"]{
 --iv-nebel:#ff9ec433;--iv-klar:#00000000;
 --iv-stern-hell:#ffd9ec;--iv-stern:#ffb3d4;--iv-bunker:#8fe6c8;
 --iv-inv-1:#ff8fc0;--iv-inv-2:#c9a7ff;--iv-inv-3:#ffe08a;--iv-ufo:#ff5f9e;
---iv-kanone:#ffd0e4;--iv-kanone-schein:#ff7ab0;
+--iv-kanone:#ffd0e4;--iv-kanone-2:#9fe6ff;--iv-kanone-schein:#ff7ab0;
 --iv-schuss:#fff6fa;--iv-schuss-schein:#ff9ec4;--iv-bombe:#ff5f9e;
 --iv-trenner:#7a2b52;--iv-welle:#ff8fc0;--iv-klein:#c98aa8;
 }
@@ -184,7 +198,7 @@ html[data-stil="buben"]{
 --iv-nebel:#c8ff3d22;--iv-klar:#00000000;
 --iv-stern-hell:#e6ff86;--iv-stern:#9fb0bd;--iv-bunker:#4de0ff;
 --iv-inv-1:#ff5a6a;--iv-inv-2:#c8ff3d;--iv-inv-3:#ffd24d;--iv-ufo:#ff8a90;
---iv-kanone:#e6ff86;--iv-kanone-schein:#c8ff3d;
+--iv-kanone:#e6ff86;--iv-kanone-2:#ff8a3d;--iv-kanone-schein:#c8ff3d;
 --iv-schuss:#ffffff;--iv-schuss-schein:#4de0ff;--iv-bombe:#ff5a6a;
 --iv-trenner:#2a3542;--iv-welle:#c8ff3d;--iv-klein:#adb4bc;
 }
@@ -216,7 +230,7 @@ html[data-stil="buben"] .statuszeile b{text-shadow:0 0 10px #ff4a1e66}
 
  <section class="startbildschirm arcade-start" id="startbildschirm" aria-label="Startbildschirm">
   <div class="arcade-start__kopf">
-   <p class="arcade-start__marke">Arcade · 1 Spieler · 20 Level</p>
+   <p class="arcade-start__marke">Arcade · 1–2 Spieler · 20 Level</p>
    <h1 class="arcade-start__titel">Space Invaders</h1>
    <p class="arcade-start__unterzeile">Die Flotte kommt näher</p>
   </div>
@@ -227,9 +241,9 @@ html[data-stil="buben"] .statuszeile b{text-shadow:0 0 10px #ff4a1e66}
    <div>
     <h2 class="arcade-start__abschnitt">So wird gespielt</h2>
     <ul class="arcade-start__steuerung">
-     <li><span class="taste">←</span><span class="taste">→</span> oder <span class="taste">A</span><span class="taste">D</span> steuern</li>
-     <li><span class="taste">Leer</span> schießt · <span class="taste">X</span> ist die Nova</li>
-     <li><span class="taste">P</span> Pause · am Handy über das Feld ziehen</li>
+     <li><span class="taste">←</span><span class="taste">→</span> oder <span class="taste">A</span><span class="taste">D</span> steuern · <span class="taste">Leer</span> schießt · <span class="taste">X</span> Nova</li>
+     <li>Zu zweit: Spieler 1 <span class="taste">A</span><span class="taste">D</span> + <span class="taste">W</span>, Spieler 2 <span class="taste">←</span><span class="taste">→</span> + <span class="taste">Leer</span></li>
+     <li><span class="taste">P</span> Pause · am Handy getrennte Felder für beide Türme</li>
     </ul>
    </div>
    <div>
@@ -251,8 +265,9 @@ html[data-stil="buben"] .statuszeile b{text-shadow:0 0 10px #ff4a1e66}
   </div>
   <div class="arcade-start__knoepfe">
    <button type="button" class="arcade-knopf arcade-knopf--haupt" id="btnStart">Spiel starten</button>
+   <button type="button" class="arcade-knopf" id="btnStartZwei">Zu zweit spielen</button>
   </div>
-  <p class="arcade-start__fussnote" id="startFussnote">Pfeiltasten oder A/D steuern, Leertaste schießt, X feuert die Nova.</p>
+  <p class="arcade-start__fussnote" id="startFussnote">Pfeiltasten oder A/D steuern, Leertaste schießt, X feuert die Nova. Zu zweit: Spieler 1 mit A/D + W, Spieler 2 mit Pfeiltasten + Leertaste.</p>
  </section>
 
  <div id="spielbereich" hidden>
@@ -282,13 +297,61 @@ html[data-stil="buben"] .statuszeile b{text-shadow:0 0 10px #ff4a1e66}
     <button id="meldungKnopf">Starten</button>
    </div>
   </div>
+
+  <div class="meldung onlineKarte" id="onlineLobby" hidden>
+   <div class="kasten">
+    <h2>Space Invaders zu zweit</h2>
+    <p id="lobbyPaare"></p>
+    <p id="lobbyText"></p>
+    <div class="onlineKnoepfe">
+     <button type="button" id="lobbyStart" hidden>Spiel starten</button>
+     <button type="button" id="lobbyVerlassen" class="sekundaer">Verlassen</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="meldung onlineKarte" id="onlineWeg" hidden>
+   <div class="kasten">
+    <h2>Partie beendet</h2>
+    <p id="onlineWegText">Die Partie ist im Raum nicht mehr erreichbar.</p>
+    <div class="onlineKnoepfe">
+     <button type="button" id="onlineWegSolo">Einzelspieler</button>
+     <button type="button" id="onlineWegChat" class="sekundaer">Zum Chat</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="meldung onlineKarte" id="onlineErgebnis" hidden>
+   <div class="kasten">
+    <h2 id="ergebnisTitel">Partie beendet</h2>
+    <p id="ergebnisText"></p>
+    <p id="ergebnisWerte"></p>
+    <p id="ergebnisGast" hidden>Warte auf den Gastgeber …</p>
+    <div class="onlineKnoepfe">
+     <button type="button" id="ergebnisNochmal" hidden>Neue Partie</button>
+     <button type="button" id="ergebnisChat" class="sekundaer">Zum Chat</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="onlineCountdown" id="onlineCountdown" hidden aria-live="polite"><span id="onlineCountdownZahl">3</span></div>
+  <div class="onlineBanner" id="onlineBanner" hidden></div>
  </div>
 
- <div class="pad">
-  <button class="links" data-dir="links" aria-label="nach links">◀</button>
-  <button class="feuer" id="btnFeuer">FEUER</button>
-  <button data-dir="rechts" aria-label="nach rechts">▶</button>
-  <button class="spezial" id="btnSpezial">NOVA</button>
+ <div class="pads">
+ <div class="pad" id="pad1" data-spieler="0" role="group" aria-label="Spieler 1 Steuerung">
+  <button class="links" data-spieler="0" data-dir="links" aria-label="Spieler 1: nach links">◀</button>
+  <button class="feuer" id="btnFeuer" data-spieler="0">FEUER</button>
+  <button data-spieler="0" data-dir="rechts" aria-label="Spieler 1: nach rechts">▶</button>
+  <button class="spezial" id="btnSpezial" data-spieler="0">NOVA</button>
+ </div>
+
+ <div class="pad" id="pad2" data-spieler="1" role="group" aria-label="Spieler 2 Steuerung" hidden>
+  <button class="links" data-spieler="1" data-dir="links" aria-label="Spieler 2: nach links">◀</button>
+  <button class="feuer" id="btnFeuer2" data-spieler="1">FEUER</button>
+  <button data-spieler="1" data-dir="rechts" aria-label="Spieler 2: nach rechts">▶</button>
+  <button class="spezial" id="btnSpezial2" data-spieler="1">NOVA</button>
+ </div>
  </div>
 
  <div class="fuss">
@@ -304,7 +367,8 @@ html[data-stil="buben"] .statuszeile b{text-shadow:0 0 10px #ff4a1e66}
    <li><b>Extras:</b> Schild (kurz unverwundbar), Extraleben, Nova-Ladung und Punkte fallen als Kapseln aus zerstörten Gegnern, Bosse lassen immer eine fallen.</li>
    <li><b>Nova:</b> Räumt alle normalen Gegner auf dem Feld weg und nimmt dem Boss 15 Kraftpunkte. Höchstens drei Ladungen.</li>
    <li><b>Gegner:</b> Drohnen sind schnell und schwach, Jäger zielen, Schwärme kommen von der Seite, Tanks halten viel aus und streuen. Jeder Typ schießt anders.</li>
-   <li><b>Leben:</b> Drei Schiffe. Ein Treffer kostet eines, danach schützt kurz ein Ring.</li>
+   <li><b>Leben:</b> Drei Schiffe. Ein Treffer kostet eines, danach schützt kurz ein Ring. Zu zweit liegen alle Leben und Punkte gemeinsam auf einem Konto, beide Türme treffen dieselbe Flotte.</li>
+   <li><b>Zu zweit:</b> Zwei eigene Türme unten: Spieler 1 links mit A/D und W, Spieler 2 rechts mit Pfeiltasten und Leertaste. Am Handy hat jeder sein eigenes Bedienfeld; beide schießen unabhängig, Schutzbarrieren und Gegnerschüsse gelten für beide.</li>
    <li><b>Rekord:</b> Die höchste Punktzahl merkt sich der Browser.</li>
   </ol>
   <p class="klein mitte"><a href="../../spiele.html">Zurück zur Spieleübersicht</a></p>
@@ -397,7 +461,7 @@ function paletteLaden(){
   himmel1:tok("--iv-himmel-1"), himmel2:tok("--iv-himmel-2"), himmel3:tok("--iv-himmel-3"),
   nebel:tok("--iv-nebel"), klar:tok("--iv-klar"),
   sternHell:tok("--iv-stern-hell"), stern:tok("--iv-stern"), bunker:tok("--iv-bunker"),
-  ufo:tok("--iv-ufo"), kanone:tok("--iv-kanone"), kanoneSchein:tok("--iv-kanone-schein"),
+  ufo:tok("--iv-ufo"), kanone:tok("--iv-kanone"), kanone2:tok("--iv-kanone-2"), kanoneSchein:tok("--iv-kanone-schein"),
   schuss:tok("--iv-schuss"), schussSchein:tok("--iv-schuss-schein"), bombe:tok("--iv-bombe"),
   trenner:tok("--iv-trenner"), welle:tok("--iv-welle"), klein:tok("--iv-klein")
  };
@@ -418,11 +482,17 @@ let zustand="start";            /* start, laeuft, pause, ende */
 let punkte=0, level=1, leben=3;
 let inv=[], angreifer=[], bomben=[], schuesse=[], kapseln=[]; /* inv: {art,x,y,hp,lebt,phase} */
 let boss=null;
-let kanone={x:START_KANONE,y:SPIELER_Y};
+const TURM_START=[Math.round(W*0.25-SPIELER_B/2), Math.round(W*0.75-SPIELER_B/2)];
+function neuerTurm(spieler,x){ return {spieler:spieler,x:x,y:SPIELER_Y,feuerCd:0,ziehZiel:null}; }
+let modus="solo";
+let kanone=neuerTurm(0,START_KANONE);
+let kanone2=null;
+function turmListe(){ return (modus!=="solo"&&kanone2)?[kanone,kanone2]:[kanone]; }
+function turmFuer(spieler){ return spieler===1&&kanone2?kanone2:kanone; }
 let richtung=1, schrittZeit=0, schrittDauer=0.6, frame=0;
 let bombenZeit=0, spaeher=null, spaeherZeit=16, schutz=0, levelPause=0;
-let waffe="blaster", waffeRest=0, feuerCd=0, schild=0, nova=1;
-let laser=null, novaBlitz=0;
+let waffe="blaster", waffeRest=0, schild=0, nova=1;
+let laserStrahlen=[], novaBlitz=0;
 let sterne=[], nebel=[], objekte=[], teilchen=[], ringe=[], wackeln=0;
 let levelStart=0, letzteZeit=0, siege=0, angreiferZeit=2, sturzZeit=3.2;
 let letzterTrefferText="";
@@ -579,7 +649,7 @@ function bunkerSchaden(bx,by,radius){
 
 function levelBauen(){
  const lv=LEVEL[Math.min(level-1,LEVEL.length-1)];
- inv=[]; angreifer=[]; bomben=[]; schuesse=[]; kapseln=[]; laser=null; boss=null;
+ inv=[]; angreifer=[]; bomben=[]; schuesse=[]; kapseln=[]; laserStrahlen=[]; boss=null;
  richtung=1; schrittZeit=0; frame=0; bombenZeit=1.2; spaeher=null; spaeherZeit=14;
  if(lv.boss){ bossBauen(lv.boss); return; }
  const sp=Math.max(...lv.reihen.map(r=>r.form.length));
@@ -665,18 +735,26 @@ function spielAnzeigen(){
 
 function neuesSpiel(sofort){
  effektTimer.forEach(id=>clearTimeout(id)); effektTimer=[];
- punkte=0; level=1; leben=3; schild=0; nova=1; waffe="blaster"; waffeRest=0; feuerCd=0;
+ punkte=0; level=1; leben=3; schild=0; nova=1; waffe="blaster"; waffeRest=0;
  tick=0; endeGemeldet=false; letzteRichtung={x:0,y:0};
- kanone={x:START_KANONE,y:SPIELER_Y}; schutz=0; levelPause=0; teilchen=[]; ringe=[]; wackeln=0;
+ kanone=neuerTurm(0,modus==="solo"?START_KANONE:TURM_START[0]);
+ kanone2=modus==="solo"?null:neuerTurm(1,TURM_START[1]);
+ schutz=0; levelPause=0; teilchen=[]; ringe=[]; wackeln=0; laserStrahlen=[];
+ tasten.forEach(t=>{t.links=false;t.rechts=false;});
  bunker=bunkerBauen(); weltBauen(); levelBauen();
  levelStart=jetzt();
  zahlenZeigen();
  zustand="start";
  $("btnPause").textContent="Pause";
- $("hinweis").textContent="Pfeiltasten oder A/D steuern, Leertaste schießt, X ist die Nova.";
+ $("hinweis").textContent=pfeilHinweis();
  startAnzeigen();
  zeichne();
  if(sofort)starten();
+}
+function pfeilHinweis(){
+ if(modus==="zwei")return "Spieler 1: A/D + W · Spieler 2: Pfeiltasten + Leertaste · X ist die Nova.";
+ if(modus==="online")return "Eigener Turm: bewegen und schießen mit deinen Tasten; der Partnerkämpfer ist auf demselben Feld.";
+ return "Pfeiltasten oder A/D steuern, Leertaste schießt, X ist die Nova.";
 }
 
 function rekordLaden(){ try{ return Number(localStorage.getItem("invaders-rekord")||0); }catch(e){ return 0; } }
@@ -695,12 +773,13 @@ function zahlenZeigen(){
  $("extras").textContent=ex.length?ex.join(" · "):"–";
 }
 
-function kanoneBewegen(dx){
+function kanoneBewegen(dx,turm){
  if(zustand!=="laeuft"||levelPause>0)return false;
- const alt=kanone.x;
- kanone.x=clamp(kanone.x+dx,4,W-4-SPIELER_B);
- if(kanone.x!==alt&&dx)letzteRichtung={x:Math.sign(dx),y:0};
- return kanone.x!==alt;
+ const t=turm||kanone;
+ const alt=t.x;
+ t.x=clamp(t.x+dx,4,W-4-SPIELER_B);
+ if(t.x!==alt&&dx)letzteRichtung={x:Math.sign(dx),y:0};
+ return t.x!==alt;
 }
 
 function starten(){
@@ -710,7 +789,7 @@ function starten(){
  spielAnzeigen();
  letzteZeit=performance.now();
  $("btnPause").textContent="Pause";
- $("hinweis").textContent="Pfeiltasten oder A/D steuern, Leertaste schießt, X ist die Nova.";
+ $("hinweis").textContent=pfeilHinweis();
  const fokus=document.activeElement;
  if(fokus&&fokus.tagName==="BUTTON"&&fokus.blur)fokus.blur();
  Sound.bereit();
@@ -743,34 +822,37 @@ function explosion(x,y,farbe,gross){
 
 /* ---------------------------------------------------------------- Waffen */
 
-function schiessen(){
- if(zustand!=="laeuft"||feuerCd>0||levelPause>0)return;
+function schiessen(turm){
+ const t=turm||kanone;
+ if(zustand!=="laeuft"||t.feuerCd>0||levelPause>0)return false;
  const art=waffe;
- feuerCd=WAFFEN[art].cd;
- const mx=kanone.x+SPIELER_B/2;
+ t.feuerCd=WAFFEN[art].cd;
+ const mx=t.x+SPIELER_B/2;
  if(art==="streu"){
-  for(const vx of [-95,0,95])schuesse.push({x:mx-1.5,y:kanone.y-12,vx:vx,vy:-470,art:"plasma"});
+  for(const vx of [-95,0,95])schuesse.push({x:mx-1.5,y:t.y-12,vx:vx,vy:-470,art:"plasma"});
  }else if(art==="doppel"){
-  schuesse.push({x:mx-9,y:kanone.y-10,vx:0,vy:-500,art:"kugel"});
-  schuesse.push({x:mx+7,y:kanone.y-10,vx:0,vy:-500,art:"kugel"});
+  schuesse.push({x:mx-9,y:t.y-10,vx:0,vy:-500,art:"kugel"});
+  schuesse.push({x:mx+7,y:t.y-10,vx:0,vy:-500,art:"kugel"});
  }else if(art==="schnell"){
-  schuesse.push({x:mx-4,y:kanone.y-12,vx:0,vy:-560,art:"kugel"});
+  schuesse.push({x:mx-4,y:t.y-12,vx:0,vy:-560,art:"kugel"});
  }else if(art==="laser"){
-  laser={t:0.18,x:mx,getroffen:{}};
-  for(const i of inv)if(i.lebt)laserTreffer(i);
-  for(const a of angreifer.slice())laserTreffer(a);
+  const strahl={t:0.18,x:mx};
+  laserStrahlen.push(strahl);
+  for(const i of inv)if(i.lebt)laserTreffer(i,mx);
+  for(const a of angreifer.slice())laserTreffer(a,mx);
   if(boss)bossSchaden(3);
   Sound.schuss("laser");
-  return;
+  return true;
  }else{
-  schuesse.push({x:mx-1.5,y:kanone.y-13,vx:0,vy:-520,art:"kugel"});
+  schuesse.push({x:mx-1.5,y:t.y-13,vx:0,vy:-520,art:"kugel"});
  }
  Sound.schuss(art);
+ return true;
 }
 
-function laserTreffer(ziel){
+function laserTreffer(ziel,strahlX){
  const cx=ziel.x+(ziel.b||24)/2;
- if(laser&&Math.abs(cx-laser.x)>18)return;
+ if(typeof strahlX==="number"&&Math.abs(cx-strahlX)>18)return;
  funken(cx,ziel.y+8,"#ffffff",5);
  ziel.hp=(ziel.hp||1)-2;
  if(ziel.hp<=0)zerstoeren(ziel,false);
@@ -832,21 +914,33 @@ function bossTod(){
  Sound.explosion(true);
 }
 
-function spielerTreffer(){
- if(zustand!=="laeuft"||schutz>0||schild>0)return;
+function spielerTreffer(turm){
+ const t=turm||kanone;
+ if(zustand!=="laeuft"||schutz>0||schild>0||levelPause>0)return;
  leben--;
  wackeln=0.6;
- explosion(kanone.x+SPIELER_B/2,kanone.y+4,stil().farbe("schiff"),false);
+ explosion(t.x+SPIELER_B/2,t.y+4,stil().farbe("schiff"),false);
  schutz=1.8;
  bomben=[];
  zahlenZeigen();
  $("hinweis").textContent="Treffer – noch "+Math.max(0,leben)+" Schiff"+(leben===1?"":"e")+".";
- if(leben<=0)ende("GAME OVER","Level "+level+" · "+punkte+" Punkte");
+ if(leben<=0){
+  if(modus==="online"&&online.rolle==="host"){
+   online.verloren=true;
+   online.welleFertig=false;
+   online.verlustText="Keine Leben mehr – beide Türme sind gefallen.";
+   leben=0; zahlenZeigen();
+   onlineSyncSenden(true);
+  }else if(modus!=="online"){
+   ende("GAME OVER","Level "+level+" · "+punkte+" Punkte");
+  }
+ }
 }
 
 function ereignis(was,detail){
  try{ window.dispatchEvent(new CustomEvent("spaceinvaders:"+was,{detail:detail})); }catch(e){}
 }
+function apiEmit(was,detail){ ereignis(was,detail); }
 
 function ende(titel,text){
  if(zustand==="ende"&&endeGemeldet)return;
@@ -916,6 +1010,16 @@ function gegnerSchuss(x,y,art,vx,vy){
  bomben.push({x:x,y:y,vx:vx||0,vy:vy||150,art:art||"gerade"});
 }
 
+function naechsterTurm(x,y){
+ const liste=turmListe();
+ let best=liste[0], bd=Infinity;
+ for(const t of liste){
+  const d=Math.hypot(t.x+SPIELER_B/2-x,t.y-y);
+  if(d<bd){ bd=d; best=t; }
+ }
+ return best;
+}
+
 function bossUpdate(dt){
  if(!boss)return;
  boss.t+=dt; if(boss.zuck>0)boss.zuck-=dt;
@@ -934,7 +1038,8 @@ function bossUpdate(dt){
    gegnerSchuss(mx-30,my-10,"ziel",0,190);
   }else{
    for(let k=-4;k<=4;k++)gegnerSchuss(mx-6,my,"boss",k*40,180);
-   const dx=(kanone.x+SPIELER_B/2)-mx;
+   const zielT=naechsterTurm(mx,my);
+   const dx=(zielT.x+SPIELER_B/2)-mx;
    gegnerSchuss(mx-6,my,"ziel",clamp(dx*0.5,-120,120),215);
    gegnerSchuss(mx+22,my-6,"ziel",clamp(dx*0.5,-120,120),215);
   }
@@ -955,7 +1060,8 @@ function angreiferUpdate(dt){
   if(a.feuer<=0&&a.y<H-140){
    a.feuer=1.5+rnd()*1.4;
    if(a.art==="jaeger"){
-    const dx=(kanone.x+SPIELER_B/2)-a.x, dy=kanone.y-a.y;
+    const zielT=naechsterTurm(a.x,a.y);
+    const dx=(zielT.x+SPIELER_B/2)-a.x, dy=zielT.y-a.y;
     const l=Math.max(1,Math.hypot(dx,dy));
     gegnerSchuss(a.x+a.b/2,a.y+a.h,"ziel",dx/l*130,dy/l*130);
    }else{
@@ -991,19 +1097,22 @@ function update(dt){
  if(schutz>0)schutz=Math.max(0,schutz-dt);
  if(schild>0)schild=Math.max(0,schild-dt);
  if(waffeRest>0){ waffeRest=Math.max(0,waffeRest-dt); if(waffeRest<=0)waffe="blaster"; }
- if(feuerCd>0)feuerCd=Math.max(0,feuerCd-dt);
- if(laser){ laser.t-=dt; if(laser.t<=0)laser=null; }
+ laserStrahlen.forEach(l=>{ l.t-=dt; });
+ laserStrahlen=laserStrahlen.filter(l=>l.t>0);
 
- /* Kanone */
- let richtungX=0;
- if(tasten.links)richtungX-=1;
- if(tasten.rechts)richtungX+=1;
- if(ziehZiel!==null){
-  const ziel=clamp(ziehZiel-SPIELER_B/2,0,W-SPIELER_B);
-  const d=ziel-kanone.x;
-  if(Math.abs(d)>1.5)richtungX=Math.sign(d);
+ /* Beide Türme unabhängig: Bewegung und Feuertakt je Turm. */
+ for(const t of turmListe()){
+  if(t.feuerCd>0)t.feuerCd=Math.max(0,t.feuerCd-dt);
+  let richtungX=0;
+  if(tasten[t.spieler]&&tasten[t.spieler].links)richtungX-=1;
+  if(tasten[t.spieler]&&tasten[t.spieler].rechts)richtungX+=1;
+  if(t.ziehZiel!==null){
+   const ziel=clamp(t.ziehZiel-SPIELER_B/2,0,W-SPIELER_B);
+   const d=ziel-t.x;
+   if(Math.abs(d)>1.5)richtungX=Math.sign(d);
+  }
+  if(richtungX)kanoneBewegen(richtungX*240*dt,t);
  }
- if(richtungX)kanoneBewegen(richtungX*240*dt);
 
  /* Schüsse */
  schuesse.forEach(s=>{ s.x+=s.vx*dt; s.y+=s.vy*dt; });
@@ -1014,6 +1123,12 @@ function update(dt){
   const muster=LEVEL[Math.min(level-1,LEVEL.length-1)].muster;
   const lebende=inv.filter(i=>i.lebt);
   if(lebende.length===0&&angreifer.length===0&&!boss){
+   if(modus==="online"&&online.rolle==="host"){
+    online.welleFertig=true;
+    online.letzterSync=0;
+    onlineSyncSenden(true);
+    return;
+   }
    levelGeschafft();
    return;
   }
@@ -1040,7 +1155,14 @@ function update(dt){
      for(let y=BUNKER_Y;y<Math.min(BUNKER_Y+BUNKER_H,i.y+30);y+=BUNKER_Z)
       for(let x=i.x;x<i.x+24;x+=BUNKER_Z)bunkerSchaden(x,y,1);
     }});
-    if(lebende.some(i=>i.y+24>SPIELER_Y-6)){ ende("GAME OVER","Die Flotte ist unten angekommen. Level "+level); return; }
+    if(lebende.some(i=>i.y+24>SPIELER_Y-6)){
+     if(modus==="online"&&online.rolle==="host"){
+      leben=0; online.verloren=true; online.welleFertig=false;
+      online.verlustText="Die Flotte ist unten angekommen. Level "+level;
+      zahlenZeigen(); onlineSyncSenden(true); return;
+     }
+     ende("GAME OVER","Die Flotte ist unten angekommen. Level "+level); return;
+    }
    }
    /* Muster "sturz": alle paar Sekunden bricht einer aus */
    if(muster==="sturz"){
@@ -1048,7 +1170,7 @@ function update(dt){
     if(sturzZeit<=0){
      sturzZeit=3.2;
      const s=lebende[Math.floor(rnd()*lebende.length)];
-     if(s){ s.lebt=false; angreifer.push({art:"jaeger",x:s.x,y:s.y,vx:(kanone.x>s.x?1:-1)*40,vy:60,hp:2,b:26,h:24,phase:0,feuer:0.8,lebt:true}); }
+     if(s){ const zt=naechsterTurm(s.x,s.y); s.lebt=false; angreifer.push({art:"jaeger",x:s.x,y:s.y,vx:(zt.x>s.x?1:-1)*40,vy:60,hp:2,b:26,h:24,phase:0,feuer:0.8,lebt:true}); }
     }
    }
   }
@@ -1061,7 +1183,8 @@ function update(dt){
    if(T.schuss==="streu"){
     for(const vx of [-70,0,70])gegnerSchuss(i.x+12,i.y+20,"streu",vx,150);
    }else if(T.schuss==="ziel"){
-    const dx=(kanone.x+SPIELER_B/2)-(i.x+12), dy=kanone.y-i.y;
+    const zt=naechsterTurm(i.x+12,i.y+20);
+    const dx=(zt.x+SPIELER_B/2)-(i.x+12), dy=zt.y-i.y;
     const l=Math.max(1,Math.hypot(dx,dy));
     gegnerSchuss(i.x+12,i.y+20,"ziel",dx/l*150,dy/l*150);
    }else if(T.schuss==="schnell"){
@@ -1129,23 +1252,31 @@ function update(dt){
   if(weg)schuesse.splice(schuesse.indexOf(s),1);
  }
 
- /* Treffer: Bomben */
+ /* Treffer: Bomben – jede Bombe trifft den Turm, den sie berührt. */
  for(let bi=bomben.length-1;bi>=0;bi--){
   const b=bomben[bi];
   if(bunkerSchaden(b.x+2,b.y+4,1.5)){ bomben.splice(bi,1); continue; }
-  if(schild<=0&&schutz<=0&&b.x+3>kanone.x&&b.x<kanone.x+SPIELER_B&&b.y+8>kanone.y&&b.y<kanone.y+SPIELER_H){
-   spielerTreffer();
-   if(zustand!=="laeuft")return;
-   break;
+  if(schild<=0&&schutz<=0){
+   let getroffen=null;
+   for(const t of turmListe()){
+    if(b.x+3>t.x&&b.x<t.x+SPIELER_B&&b.y+8>t.y&&b.y<t.y+SPIELER_H){ getroffen=t; break; }
+   }
+   if(getroffen){
+    spielerTreffer(getroffen);
+    if(zustand!=="laeuft"||online.verloren)return;
+    break;
+   }
   }
  }
 
- /* Kapseln */
+ /* Kapseln: gemeinsame Beute, jeder Turm kann sie nehmen. */
  for(const k of kapseln){
   k.y+=k.vy*dt; k.t+=dt;
   if(k.y>H-24)continue;
-  if(k.x+16>kanone.x&&k.x<kanone.x+SPIELER_B&&k.y+16>kanone.y&&k.y<kanone.y+SPIELER_H){
-   kapselNehmen(k); k.genommen=true;
+  for(const t of turmListe()){
+   if(k.x+16>t.x&&k.x<t.x+SPIELER_B&&k.y+16>t.y&&k.y<t.y+SPIELER_H){
+    kapselNehmen(k); k.genommen=true; break;
+   }
   }
  }
  kapseln=kapseln.filter(k=>!k.genommen&&k.y<H+20);
@@ -1188,25 +1319,35 @@ function zeichne(){
 
  /* Schüsse */
  schuesse.forEach(s=>S.schuss(ctx,s.x,s.y,s.art,waffe));
- if(laser){
+ for(const l of laserStrahlen){
   ctx.save();
-  const a=Math.max(0,laser.t/0.18);
+  const a=Math.max(0,l.t/0.18);
   ctx.globalAlpha=a;
-  const g=ctx.createLinearGradient(0,laser?0:0,0,kanone.y);
+  const g=ctx.createLinearGradient(0,0,0,SPIELER_Y);
   g.addColorStop(0,S.laserFarbe); g.addColorStop(1,"rgba(255,255,255,0)");
   ctx.fillStyle=g;
-  ctx.fillRect(laser.x-3,0,6,kanone.y-6);
+  ctx.fillRect(l.x-3,0,6,SPIELER_Y-6);
   ctx.fillStyle="#ffffff";
-  ctx.fillRect(laser.x-1,0,2,kanone.y-6);
+  ctx.fillRect(l.x-1,0,2,SPIELER_Y-6);
   ctx.restore();
  }
  bomben.forEach(b=>S.bombe(ctx,b.x,b.y,b.art));
 
- /* Schiff */
- ctx.save();
- if(zustand==="ende"||(schutz>0&&Math.floor(schutz*10)%2===0))ctx.globalAlpha=0.4;
- S.schiff(ctx,kanone.x,kanone.y,schutz>0,schild>0,t);
- ctx.restore();
+ /* Schiffe: in Solo eines, zu zweit und online beide. */
+ for(const turm of turmListe()){
+  ctx.save();
+  if(zustand==="ende"||(schutz>0&&Math.floor(schutz*10)%2===0))ctx.globalAlpha=0.4;
+  S.schiff(ctx,turm.x,turm.y,schutz>0,schild>0,t);
+  ctx.restore();
+  if(modus!=="solo"){
+   ctx.save();
+   ctx.fillStyle=turm.spieler===0?F.kanone:F.kanone2;
+   ctx.fillRect(turm.x+3,turm.y+SPIELER_H+1,SPIELER_B-6,2.5);
+   ctx.font="bold 10px "+schrift(); ctx.textAlign="center";
+   ctx.fillText("P"+(turm.spieler+1),turm.x+SPIELER_B/2,turm.y-5);
+   ctx.restore();
+  }
+ }
 
  /* Partikel */
  if(teilchen.length){
@@ -1274,78 +1415,184 @@ function zeigeMeldung(titel,text,knopf){
 function schleife(zeitJetzt){
  const dt=Math.min(0.05,(zeitJetzt-letzteZeit)/1000||0.016);
  letzteZeit=zeitJetzt;
- update(dt);
+ if(modus==="online"&&online.aktiv)onlineTakt(dt);
+ else update(dt);
  zeichne();
  requestAnimationFrame(schleife);
 }
 
 /* ---------------------------------------------------------------- Eingabe */
 
-const tasten={links:false,rechts:false};
-let ziehZiel=null;
+const tasten=[{links:false,rechts:false},{links:false,rechts:false}];
+const zeiger=new Map();
 function istBedienziel(el){
  try{ return !!(el&&el.matches&&el.matches("button,select,input,textarea,a[href],[contenteditable]")); }
  catch(e){ return false; }
 }
-
+function padsAktualisieren(){
+ const p1=$("pad1"), p2=$("pad2");
+ if(!p1||!p2)return;
+ if(modus==="online"){
+  p1.hidden=online.rolle==="guest";
+  p2.hidden=online.rolle!=="guest";
+ }else if(modus==="zwei"){
+  p1.hidden=false; p2.hidden=false;
+ }else{
+  p1.hidden=false; p2.hidden=true;
+ }
+}
+function turmFeuern(spieler){
+ if(modus==="online"){
+  if(online.rolle==="guest"){
+   if(online.phase!=="spiel"||online.welleFertig||online.verloren||online.levelFertigBis>0||onlineJetzt()<online.startAt)return false;
+   online.feuerSeq=(online.feuerSeq||0)+1;
+   online.letzterSync=0; onlineSyncSenden(true);
+   return true;
+  }
+  if(online.rolle==="host"){
+   if(online.phase!=="spiel"||online.welleFertig||online.verloren||online.levelFertigBis>0||onlineJetzt()<online.startAt)return false;
+   return schiessen(kanone);
+  }
+  return false;
+ }
+ if(zustand==="start"){ starten(); return false; }
+ if(zustand==="ende"){ neuesSpiel(); return false; }
+ if(zustand!=="laeuft")return false;
+ return schiessen(turmFuer(spieler));
+}
+function turmNova(spieler){
+ if(modus==="online"){
+  if(online.rolle==="guest"){
+   if(online.phase!=="spiel"||online.welleFertig||online.verloren||online.levelFertigBis>0||onlineJetzt()<online.startAt)return false;
+   online.novaSeq=(online.novaSeq||0)+1;
+   online.letzterSync=0; onlineSyncSenden(true);
+   return true;
+  }
+  if(online.rolle==="host"){
+   if(online.phase!=="spiel"||online.welleFertig||online.verloren||online.levelFertigBis>0||onlineJetzt()<online.startAt)return false;
+   if(nova<=0)return false;
+   novaFeuer(); return true;
+  }
+  return false;
+ }
+ if(zustand==="start"){ starten(); return false; }
+ if(zustand!=="laeuft")return false;
+ if(nova<=0)return false;
+ novaFeuer(); return true;
+}
 window.addEventListener("keydown",e=>{
  const k=e.key;
  if((k===" "||k==="Enter")&&istBedienziel(e.target))return;
- if(k==="ArrowLeft"||k==="a"||k==="A"){ tasten.links=true; e.preventDefault(); }
- else if(k==="ArrowRight"||k==="d"||k==="D"){ tasten.rechts=true; e.preventDefault(); }
+ if(modus==="zwei"){
+  if(k==="a"||k==="A"){ tasten[0].links=true; e.preventDefault(); }
+  else if(k==="d"||k==="D"){ tasten[0].rechts=true; e.preventDefault(); }
+  else if(k==="w"||k==="W"){ e.preventDefault(); turmFeuern(0); }
+  else if(k==="ArrowLeft"){ tasten[1].links=true; e.preventDefault(); }
+  else if(k==="ArrowRight"){ tasten[1].rechts=true; e.preventDefault(); }
+  else if(k===" "||k==="ArrowUp"){ e.preventDefault(); turmFeuern(1); }
+  else if(k==="Enter"){ e.preventDefault(); }
+  else if(k==="x"||k==="X"){ e.preventDefault(); if(zustand==="laeuft")novaFeuer(); }
+  else if(k==="p"||k==="P")pauseUmschalten();
+  return;
+ }
+ if(modus==="online"){
+  const idx=eigenerSpieler();
+  if(k==="ArrowLeft"||k==="a"||k==="A"){ tasten[idx].links=true; e.preventDefault(); }
+  else if(k==="ArrowRight"||k==="d"||k==="D"){ tasten[idx].rechts=true; e.preventDefault(); }
+  else if(k===" "||k==="ArrowUp"||k==="w"||k==="W"){ e.preventDefault(); turmFeuern(idx); }
+  else if(k==="x"||k==="X"){ e.preventDefault(); turmNova(idx); }
+  else if(k==="p"||k==="P"||k==="Escape"){ e.preventDefault(); }
+  return;
+ }
+ if(k==="ArrowLeft"||k==="a"||k==="A"){ tasten[0].links=true; e.preventDefault(); }
+ else if(k==="ArrowRight"||k==="d"||k==="D"){ tasten[0].rechts=true; e.preventDefault(); }
  else if(k===" "||k==="ArrowUp"||k==="w"||k==="W"){
   e.preventDefault();
   if(zustand==="start")starten();
   else if(zustand==="ende")neuesSpiel();
-  else schiessen();
+  else if(zustand==="laeuft")schiessen(kanone);
  } else if(k==="Enter"&&zustand==="start"){ e.preventDefault(); starten(); }
- else if(k==="x"||k==="X"){ e.preventDefault(); novaFeuer(); }
+ else if(k==="x"||k==="X"){ e.preventDefault(); if(zustand==="laeuft")novaFeuer(); }
  else if(k==="p"||k==="P")pauseUmschalten();
 });
 window.addEventListener("keyup",e=>{
  const k=e.key;
- if(k==="ArrowLeft"||k==="a"||k==="A")tasten.links=false;
- if(k==="ArrowRight"||k==="d"||k==="D")tasten.rechts=false;
+ if(modus==="zwei"){
+  if(k==="a"||k==="A")tasten[0].links=false;
+  if(k==="d"||k==="D")tasten[0].rechts=false;
+  if(k==="ArrowLeft")tasten[1].links=false;
+  if(k==="ArrowRight")tasten[1].rechts=false;
+  return;
+ }
+ if(modus==="online"){
+  const idx=eigenerSpieler();
+  if(k==="ArrowLeft"||k==="a"||k==="A")tasten[idx].links=false;
+  if(k==="ArrowRight"||k==="d"||k==="D")tasten[idx].rechts=false;
+  return;
+ }
+ if(k==="ArrowLeft"||k==="a"||k==="A")tasten[0].links=false;
+ if(k==="ArrowRight"||k==="d"||k==="D")tasten[0].rechts=false;
 });
 
 canvas.addEventListener("pointerdown",e=>{
  canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId);
  const r=canvas.getBoundingClientRect();
  const x=(e.clientX-r.left)/r.width*W;
- if(zustand==="start"){ starten(); return; }
- if(zustand==="ende"){ neuesSpiel(); return; }
- ziehZiel=x;
+ if(modus!=="online"){
+  if(zustand==="start"){ starten(); return; }
+  if(zustand==="ende"){ neuesSpiel(); return; }
+ }
+ let idx=0;
+ if(modus==="zwei")idx=x<W/2?0:1;
+ else if(modus==="online")idx=eigenerSpieler();
+ zeiger.set(e.pointerId,idx);
+ const t=turmFuer(idx);
+ if(t)t.ziehZiel=x;
  e.preventDefault();
 });
 canvas.addEventListener("pointermove",e=>{
- if(ziehZiel===null)return;
+ const idx=zeiger.get(e.pointerId);
+ if(idx===undefined)return;
  const r=canvas.getBoundingClientRect();
- ziehZiel=(e.clientX-r.left)/r.width*W;
+ const x=(e.clientX-r.left)/r.width*W;
+ const t=turmFuer(idx);
+ if(t)t.ziehZiel=x;
+ if(modus==="online"&&online.rolle==="guest")online.letzterSync=0;
  e.preventDefault();
 });
-["pointerup","pointercancel","pointerleave"].forEach(art=>canvas.addEventListener(art,()=>{ ziehZiel=null; }));
+function zeigerLos(e){
+ const idx=zeiger.get(e.pointerId);
+ if(idx===undefined)return;
+ zeiger.delete(e.pointerId);
+ const t=turmFuer(idx);
+ if(t)t.ziehZiel=null;
+}
+["pointerup","pointercancel","pointerleave"].forEach(art=>canvas.addEventListener(art,zeigerLos));
 
 document.querySelectorAll(".pad button[data-dir]").forEach(knopf=>{
  const dir=knopf.dataset.dir;
- const an=()=>{ if(dir==="links")tasten.links=true; else tasten.rechts=true; };
- const aus=()=>{ if(dir==="links")tasten.links=false; else tasten.rechts=false; };
+ const sp=Number(knopf.dataset.spieler)===1?1:0;
+ const an=()=>{ if(dir==="links")tasten[sp].links=true; else tasten[sp].rechts=true; };
+ const aus=()=>{ if(dir==="links")tasten[sp].links=false; else tasten[sp].rechts=false; };
  knopf.addEventListener("pointerdown",e=>{ e.preventDefault(); an(); });
  ["pointerup","pointercancel","pointerleave"].forEach(art=>knopf.addEventListener(art,aus));
- knopf.addEventListener("click",()=>{ if(zustand==="start")starten(); });
+ knopf.addEventListener("click",()=>{ if(zustand==="start"&&modus!=="online")starten(); });
 });
-
-$("btnFeuer").addEventListener("click",()=>{
- if(zustand==="start"){ starten(); return; }
- if(zustand==="ende"){ neuesSpiel(); return; }
- schiessen();
+[["btnFeuer",0],["btnFeuer2",1]].forEach(([id,sp])=>{
+ const b=$(id); if(!b)return;
+ b.addEventListener("click",()=>turFeuerKlick(sp));
 });
-$("btnSpezial").addEventListener("click",()=>{
- if(zustand==="start"){ starten(); return; }
- novaFeuer();
+[["btnSpezial",0],["btnSpezial2",1]].forEach(([id,sp])=>{
+ const b=$(id); if(!b)return;
+ b.addEventListener("click",()=>{ turmNova(modus==="online"?eigenerSpieler():sp); });
 });
+function turFeuerKlick(sp){
+ if(modus==="online"){ turmFeuern(eigenerSpieler()); return; }
+ turmFeuern(sp);
+}
 
 function pausieren(){
- if(zustand!=="laeuft")return;
+ if(modus==="online"||zustand!=="laeuft")return;
  zustand="pause";
  $("btnPause").textContent="Weiter";
  $("hinweis").textContent="Pause – tippe auf Weiter.";
@@ -1360,17 +1607,34 @@ function weiter(){
  $("btnPause").textContent="Pause";
  letzteZeit=performance.now();
  $("meldung").hidden=true;
- $("hinweis").textContent="Pfeiltasten oder A/D steuern, Leertaste schießt, X ist die Nova.";
+ $("hinweis").textContent=pfeilHinweis();
  ereignis("weiter",{tick:tick});
 }
 
 function pauseUmschalten(){
+ if(modus==="online")return;
  if(zustand==="laeuft")pausieren();
  else if(zustand==="pause")weiter();
 }
 $("btnPause").onclick=pauseUmschalten;
-$("btnNeu").onclick=()=>neuesSpiel(true);
-$("btnStart").onclick=starten;
+$("btnNeu").onclick=()=>{ if(modus!=="online")neuesSpiel(true); };
+$("btnStart").onclick=()=>{
+ if(modus==="online")return;
+ modus="solo";
+ document.body.classList.remove("modus-zwei");
+ document.body.classList.remove("online");
+ padsAktualisieren();
+ neuesSpiel(true);
+};
+if($("btnStartZwei"))$("btnStartZwei").onclick=()=>{
+ if(modus==="online")return;
+ modus="zwei";
+ document.body.classList.add("modus-zwei");
+ document.body.classList.remove("online");
+ padsAktualisieren();
+ neuesSpiel();
+ starten();
+};
 document.querySelectorAll("[data-start-stil]").forEach(knopf=>{
  knopf.addEventListener("click",()=>{
   const s=knopf.dataset.startStil;
@@ -1380,7 +1644,7 @@ document.querySelectorAll("[data-start-stil]").forEach(knopf=>{
   stilArt=stilName(); paletteLaden(); startStilMarkieren(); startVorschauZeichnen(); zeichne();
  });
 });
-document.addEventListener("visibilitychange",()=>{ if(document.hidden&&zustand==="laeuft")pauseUmschalten(); });
+document.addEventListener("visibilitychange",()=>{ if(modus!=="online"&&document.hidden&&zustand==="laeuft")pauseUmschalten(); });
 
 $("btnTon").onclick=()=>{
  Sound.an=!Sound.an;
@@ -2070,6 +2334,377 @@ const jungs={
 
 const STILE={klassisch:klassisch,maedchen:maedchen,jungs:jungs};
 
+/* ---------------------------------------------------------------- Online (Connector) */
+
+/* Online-Koop über die Brücke im Connector-Rahmen. Der Server führt Tisch,
+   Level, gemeinsame Punkte, gemeinsame Leben und den Wellenstand. Das Gerät
+   des Gastgebers führt die gemeinsame Welle mit beiden Türmen und schickt
+   einen Stand (sync); das Gastgerät schickt seine Tasten und bekommt den
+   Stand. Beide Schüsse werden im selben Wellenstand verarbeitet. */
+
+function onlineLeer(){
+ return {aktiv:false, status:"", rolle:"", eigeneId:"", eigeneName:"", partnerId:"", partnerName:"",
+  clockOffset:0, phase:"", level:1, punkte:0, leben:3, startAt:0, levelFertigBis:0, rev:0,
+  partner:null, ich:null, seq:0, letzterSync:0, levelKey:"", welleFertig:false, verloren:false,
+  verlustText:"", gastLinks:false, gastRechts:false, gastFeuerSeq:0, gastNovaSeq:0,
+  feuerSeq:0, novaSeq:0, eigeneX:TURM_START[1], startVersucht:false};
+}
+let online=onlineLeer();
+
+function onlineJetzt(){ return Date.now()+(online.clockOffset||0); }
+function eigenerSpieler(){ return online.rolle==="guest"?1:0; }
+function onlineRunden(v){ return Math.round((Number(v)||0)*10)/10; }
+function onlineBannerZeigen(text){
+ const b=$("onlineBanner");
+ if(!b)return;
+ b.textContent=text||"";
+ b.hidden=!(text&&text.length);
+}
+function onlineKartenVerstecken(){
+ $("onlineLobby").hidden=true;
+ $("onlineWeg").hidden=true;
+ $("onlineErgebnis").hidden=true;
+ $("meldung").hidden=true;
+ $("onlineCountdown").hidden=true;
+ onlineBannerZeigen("");
+}
+function onlineSpielfeldZeigen(){
+ document.body.classList.remove("zeigt-start");
+ $("startbildschirm").hidden=true;
+ $("spielbereich").hidden=false;
+ $("meldung").hidden=true;
+ passeAn();
+}
+function onlinePadsAktualisieren(){ padsAktualisieren(); }
+function onlineLobbyAktualisieren(){
+ const host=online.rolle==="host";
+ const hostName=host?(online.eigeneName||"Spieler 1"):(online.partnerName||"Spieler 1");
+ const guestDa=host?!!online.partnerId:!!online.eigeneId;
+ const guestName=host?(online.partnerName||"Spieler 2"):(online.eigeneName||"Spieler 2");
+ $("lobbyPaare").textContent="Spieler 1: "+hostName+"  ·  Spieler 2: "+(guestDa?guestName:"wartet …");
+ $("lobbyStart").hidden=!(host&&guestDa);
+ $("lobbyStart").disabled=!!online.startVersucht;
+ $("lobbyStart").textContent=online.startVersucht?"STARTE …":"SPIEL STARTEN";
+ let text;
+ if(guestDa){
+  text=host?"Beide Türme sind bereit. Starte das Spiel – besiegt gemeinsam die Flotte!":"Warte auf den Start des Gastgebers …";
+ }else{
+  text=host?"Warte auf einen Mitspieler …":"Verbinde mit dem Tisch …";
+ }
+ $("lobbyText").textContent=text;
+}
+function onlineWegZeigen(text){
+ online.phase="weg";
+ zustand="ende";
+ onlineKartenVerstecken();
+ $("onlineWegText").textContent=text||"Die Partie ist im Raum nicht mehr erreichbar.";
+ $("onlineWeg").hidden=false;
+ onlinePadsAktualisieren();
+}
+function onlineBeenden(){
+ online=onlineLeer();
+ modus="solo";
+ document.body.classList.remove("online");
+ document.body.classList.remove("modus-zwei");
+ onlineKartenVerstecken();
+ $("onlineCountdown").hidden=true;
+ tasten.forEach(t=>{ t.links=false; t.rechts=false; });
+ padsAktualisieren();
+ zahlenZeigen();
+}
+function onlineStarten(o){
+ if(zustand==="laeuft"||zustand==="pause")return {ok:false,fehler:"spiel-laeuft"};
+ online=onlineLeer();
+ online.aktiv=true;
+ online.rolle=o&&(o.rolle==="host"||o.rolle==="guest")?o.rolle:"";
+ online.status="invited";
+ online.phase="lobby";
+ online.levelKey="lobby";
+ if(o&&typeof o.jetzt==="number"&&isFinite(o.jetzt)&&o.jetzt>0)online.clockOffset=o.jetzt-Date.now();
+ if(o&&o.eigeneId)online.eigeneId=o.eigeneId;
+ if(o&&o.eigeneName)online.eigeneName=o.eigeneName;
+ if(o&&o.partnerId)online.partnerId=o.partnerId;
+ if(o&&o.partnerName)online.partnerName=o.partnerName;
+ modus="online";
+ document.body.classList.add("online");
+ document.body.classList.remove("modus-zwei");
+ tasten.forEach(t=>{ t.links=false; t.rechts=false; });
+ level=1; punkte=0; leben=3; schild=0; nova=1; waffe="blaster"; waffeRest=0;
+ tick=0; endeGemeldet=false; schutz=0; levelPause=0; kapseln=[]; bomben=[]; schuesse=[]; laserStrahlen=[];
+ inv=[]; angreifer=[]; boss=null; spaeher=null; teilchen=[]; ringe=[]; wackeln=0; novaBlitz=0;
+ kanone=neuerTurm(0,TURM_START[0]); kanone2=neuerTurm(1,TURM_START[1]);
+ bunker=bunkerBauen(); weltBauen();
+ zustand="start";
+ onlineSpielfeldZeigen();
+ onlineKartenVerstecken();
+ onlinePadsAktualisieren();
+ $("onlineLobby").hidden=false;
+ onlineLobbyAktualisieren();
+ zahlenZeigen(); zeichne();
+ return {ok:true,gestartet:false,online:true,stil:apiStil()};
+}
+function onlineErgebnisZeigen(g){
+ online.phase="ergebnis";
+ zustand="ende";
+ onlineKartenVerstecken();
+ $("onlineCountdown").hidden=true;
+ $("ergebnisTitel").textContent=g.erfolg?"Gemeinsam geschafft!":"Partie beendet";
+ $("ergebnisText").textContent=g.text||"";
+ $("ergebnisWerte").textContent="Level "+online.level+" · "+punkte+" Punkte";
+ const host=online.rolle==="host";
+ $("ergebnisNochmal").hidden=!host;
+ $("ergebnisNochmal").disabled=!!online.startVersucht;
+ $("ergebnisNochmal").textContent=online.startVersucht?"STARTE …":"Neue Partie";
+ $("ergebnisGast").hidden=host;
+ $("onlineErgebnis").hidden=false;
+ onlinePadsAktualisieren();
+}
+function onlineStandBauen(){
+ const b=bunker.map(b=>({x:b.x,y:b.y,z:b.zellen.map(zeile=>zeile.join(""))}));
+ return {
+  level:level, punkte:punkte, leben:Math.max(0,leben), zustand:zustand,
+  tick:tick, frame:frame, richtung:richtung, levelPause:Math.round(levelPause*1000)/1000,
+  schutz:Math.round(schutz*100)/100, schild:Math.round(schild*100)/100,
+  waffe:waffe, waffeRest:Math.round(waffeRest*100)/100, nova:nova,
+  wackeln:Math.round(wackeln*100)/100, novaBlitz:Math.round(novaBlitz*100)/100,
+  turmX:[onlineRunden(kanone.x),onlineRunden((kanone2||kanone).x)],
+  inv:inv.filter(i=>i.lebt).map(i=>({a:i.art,x:onlineRunden(i.x),y:onlineRunden(i.y),h:i.hp,m:i.max,p:onlineRunden(i.phase||0)})),
+  boss:boss?{typ:boss.typ,x:onlineRunden(boss.x),y:onlineRunden(boss.y),hp:boss.hp,max:boss.max,phase:boss.phase}:null,
+  angreifer:angreifer.filter(a=>a.lebt).map(a=>({a:a.art,x:onlineRunden(a.x),y:onlineRunden(a.y),h:a.hp,b:a.b,hh:a.h,ph:onlineRunden(a.phase||0)})),
+  schuesse:schuesse.map(s=>({x:onlineRunden(s.x),y:onlineRunden(s.y),a:s.art})),
+  bomben:bomben.map(b=>({x:onlineRunden(b.x),y:onlineRunden(b.y),vx:b.vx||0,vy:b.vy,a:b.art})),
+  kapseln:kapseln.filter(k=>!k.genommen).map(k=>({x:onlineRunden(k.x),y:onlineRunden(k.y),a:k.art,t:onlineRunden(k.t||0)})),
+  spaeher:spaeher?{x:onlineRunden(spaeher.x),y:onlineRunden(spaeher.y),f:spaeher.frame}:null,
+  laser:laserStrahlen.map(l=>({x:onlineRunden(l.x),t:onlineRunden(l.t)})),
+  bunker:b,
+  teilchen:teilchen.slice(-60).map(p=>({x:onlineRunden(p.x),y:onlineRunden(p.y),l:onlineRunden(p.leben),f:p.farbe,g:p.groesse})),
+  ringe:ringe.map(r=>({x:onlineRunden(r.x),y:onlineRunden(r.y),r:onlineRunden(r.r),z:onlineRunden(r.ziel),t:onlineRunden(r.t),d:r.dauer,f:r.farbe}))
+ };
+}
+function onlineWellenstandAnwenden(s){
+ if(!s||typeof s!=="object")return;
+ level=Math.max(1,Number(s.level)||level);
+ punkte=Math.max(0,Number(s.punkte)||0);
+ leben=Math.max(0,Number(s.leben)||0);
+ zustand=typeof s.zustand==="string"?s.zustand:"laeuft";
+ tick=Math.max(0,Number(s.tick)||0);
+ frame=Number(s.frame)||0;
+ richtung=Number(s.richtung)||1;
+ levelPause=Math.max(0,Number(s.levelPause)||0);
+ schutz=Math.max(0,Number(s.schutz)||0);
+ schild=Math.max(0,Number(s.schild)||0);
+ waffe=typeof s.waffe==="string"&&WAFFEN[s.waffe]?s.waffe:"blaster";
+ waffeRest=Math.max(0,Number(s.waffeRest)||0);
+ nova=Math.max(0,Math.min(3,Number(s.nova)||0));
+ wackeln=Math.max(0,Number(s.wackeln)||0);
+ novaBlitz=Math.max(0,Number(s.novaBlitz)||0);
+ if(Array.isArray(s.turmX)){
+  if(kanone&&Number.isFinite(Number(s.turmX[0])))kanone.x=Number(s.turmX[0]);
+  if(kanone2&&Number.isFinite(Number(s.turmX[1])))kanone2.x=Number(s.turmX[1]);
+ }
+ online.eigeneX=(online.rolle==="guest"&&kanone2)?kanone2.x:kanone.x;
+ inv=(Array.isArray(s.inv)?s.inv:[]).map(i=>({art:i.a,x:Number(i.x)||0,y:Number(i.y)||0,hp:Math.max(1,Number(i.h)||1),max:Math.max(1,Number(i.m)||1),lebt:true,phase:Number(i.p)||0,zuck:0}));
+ boss=null;
+ if(s.boss&&typeof s.boss==="object"){
+  const B=BOSSE[s.boss.typ]||BOSSE.waechter;
+  boss={typ:s.boss.typ||"waechter",x:Number(s.boss.x)||W/2,y:Number(s.boss.y)||104,
+   hp:Math.max(0,Number(s.boss.hp)||0),max:Math.max(1,Number(s.boss.max)||B.hp),b:B.b,h:B.h,
+   phase:Math.max(1,Number(s.boss.phase)||1),t:0,dir:1,feuer:9,spawn:0,name:B.name,punkte:B.punkte,zuck:0};
+ }
+ angreifer=(Array.isArray(s.angreifer)?s.angreifer:[]).map(a=>({art:a.a,x:Number(a.x)||0,y:Number(a.y)||0,
+  hp:Math.max(1,Number(a.h)||1),b:Number(a.b)||24,h:Number(a.hh)||24,phase:Number(a.ph)||0,
+  vx:0,vy:0,feuer:99,ziel:0,lebt:true}));
+ schuesse=(Array.isArray(s.schuesse)?s.schuesse:[]).map(x=>({x:Number(x.x)||0,y:Number(x.y)||0,vx:0,vy:0,art:x.a}));
+ bomben=(Array.isArray(s.bomben)?s.bomben:[]).map(b=>({x:Number(b.x)||0,y:Number(b.y)||0,vx:Number(b.vx)||0,vy:Number(b.vy)||0,art:b.a}));
+ kapseln=(Array.isArray(s.kapseln)?s.kapseln:[]).map(k=>({x:Number(k.x)||0,y:Number(k.y)||0,vy:0,art:k.a,t:Number(k.t)||0}));
+ spaeher=s.spaeher&&typeof s.spaeher==="object"?{x:Number(s.spaeher.x)||0,y:Number(s.spaeher.y)||0,frame:Number(s.spaeher.f)||0,vx:0,t:0}:null;
+ laserStrahlen=(Array.isArray(s.laser)?s.laser:[]).map(l=>({x:Number(l.x)||0,t:Math.max(0,Number(l.t)||0)}));
+ if(Array.isArray(s.bunker)&&s.bunker.length){
+  bunker=s.bunker.map((b,i)=>{
+   const alt=bunker[i]||{x:0,y:BUNKER_Y};
+   const zellen=(Array.isArray(b.z)?b.z:[]).map(zeile=>String(zeile).split("").map(v=>v==="1"?1:0));
+   return {x:Number.isFinite(Number(b.x))?Number(b.x):alt.x,y:Number.isFinite(Number(b.y))?Number(b.y):alt.y,zellen:zellen};
+  });
+ }
+ teilchen=(Array.isArray(s.teilchen)?s.teilchen:[]).map(p=>({x:Number(p.x)||0,y:Number(p.y)||0,vx:0,vy:0,
+  leben:Number(p.l)||0,groesse:Number(p.g)||1,farbe:p.f||"#ffffff"}));
+ ringe=(Array.isArray(s.ringe)?s.ringe:[]).map(r=>({x:Number(r.x)||0,y:Number(r.y)||0,farbe:r.f||"#ffffff",
+  r:Number(r.r)||0,ziel:Number(r.z)||0,t:Number(r.t)||0,dauer:Number(r.d)||0.5}));
+}
+function onlineStand(daten){
+ if(!online.aktiv)return;
+ const g=daten&&daten.game;
+ if(!g)return;
+ const jetzt=Number(daten.jetzt);
+ if(Number.isFinite(jetzt)&&jetzt>0)online.clockOffset=jetzt-Date.now();
+ const du=daten.du;
+ if(du==="host"||du==="guest")online.rolle=du;
+ online.status=g.status||online.status;
+ const sitze=Array.isArray(g.spieler)?g.spieler:[];
+ const ich=sitze.find(x=>x&&x.rolle===online.rolle)||null;
+ const partner=sitze.find(x=>x&&x.rolle!==online.rolle)||null;
+ online.ich=ich;
+ if(ich){
+  if(ich.id)online.eigeneId=ich.id;
+  if(ich.name)online.eigeneName=ich.name;
+ }
+ if(partner){
+  online.partnerId=partner.id||online.partnerId;
+  online.partnerName=partner.name||online.partnerName||"Spieler";
+  online.partner=partner;
+ }else{
+  online.partnerId=""; online.partnerName=""; online.partner=null;
+ }
+ online.level=Math.max(1,Number(g.level)||1);
+ online.punkte=Math.max(0,Number(g.punkte)||0);
+ online.leben=Math.max(0,Number(g.leben)||0);
+ online.startAt=Number(g.startAt)||0;
+ online.levelFertigBis=Number(g.levelFertigBis)||0;
+ online.rev=Number(g.rev)||0;
+ modus="online";
+ document.body.classList.add("online");
+ document.body.classList.remove("modus-zwei");
+ onlinePadsAktualisieren();
+
+ if(g.status==="invited"){
+  online.phase="lobby";
+  online.levelKey="lobby";
+  online.startVersucht=false;
+  onlineSpielfeldZeigen();
+  onlineKartenVerstecken();
+  $("onlineLobby").hidden=false;
+  onlineLobbyAktualisieren();
+  zahlenZeigen(); zeichne();
+  return;
+ }
+ if(g.status==="ergebnis"){
+  level=online.level; punkte=online.punkte; leben=online.leben;
+  if(online.phase!=="ergebnis")online.startVersucht=false;
+  onlineErgebnisZeigen(g);
+  zahlenZeigen(); zeichne();
+  return;
+ }
+ if(g.status!=="spiel")return;
+ online.phase="spiel";
+ const levelKey=(g.id||"")+"|"+g.level+"|"+g.startAt;
+ const neu=online.levelKey!==levelKey;
+ if(neu){
+  online.levelKey=levelKey;
+  online.welleFertig=false; online.verloren=false; online.verlustText="";
+  online.seq=0; online.letzterSync=0; online.feuerSeq=0; online.novaSeq=0;
+  level=online.level; punkte=online.punkte; leben=online.leben;
+  tick=0; endeGemeldet=false; schutz=0; schild=0; waffe="blaster"; waffeRest=0; nova=1; levelPause=0;
+  wackeln=0; novaBlitz=0; teilchen=[]; ringe=[]; kapseln=[]; bomben=[]; schuesse=[]; laserStrahlen=[];
+  inv=[]; angreifer=[]; boss=null; spaeher=null;
+  tasten.forEach(t=>{ t.links=false; t.rechts=false; });
+  bunker=bunkerBauen();
+  levelBauen();
+  kanone=neuerTurm(0,TURM_START[0]); kanone2=neuerTurm(1,TURM_START[1]);
+  const gast=sitze.find(x=>x.rolle==="guest")||null;
+  online.gastLinks=!!(gast&&gast.links); online.gastRechts=!!(gast&&gast.rechts);
+  online.gastFeuerSeq=Number(gast&&gast.feuerSeq)||0; online.gastNovaSeq=Number(gast&&gast.novaSeq)||0;
+  online.eigeneX=online.rolle==="guest"?kanone2.x:kanone.x;
+  zustand="laeuft";
+  onlineSpielfeldZeigen();
+  onlineKartenVerstecken();
+  if(online.rolle==="guest"&&g.wellenstand)onlineWellenstandAnwenden(g.wellenstand);
+  $("onlineCountdown").hidden=false;
+ }else if(online.rolle==="host"){
+  if(partner){
+   online.gastLinks=!!partner.links; online.gastRechts=!!partner.rechts;
+   const fs=Number(partner.feuerSeq)||0;
+   if(fs>online.gastFeuerSeq){
+    online.gastFeuerSeq=fs;
+    if(!online.welleFertig&&!online.verloren&&online.levelFertigBis<=0&&onlineJetzt()>=online.startAt)schiessen(kanone2);
+   }
+   const ns=Number(partner.novaSeq)||0;
+   if(ns>online.gastNovaSeq){
+    online.gastNovaSeq=ns;
+    if(!online.welleFertig&&!online.verloren&&online.levelFertigBis<=0&&onlineJetzt()>=online.startAt&&nova>0)novaFeuer();
+   }
+  }
+ }else{
+  level=online.level; punkte=online.punkte; leben=online.leben;
+  if(g.wellenstand)onlineWellenstandAnwenden(g.wellenstand);
+ }
+ const rest=online.startAt-onlineJetzt();
+ if(rest>0){
+  $("onlineCountdown").hidden=false;
+  const zahl=String(Math.max(1,Math.ceil(rest/1000)));
+  if($("onlineCountdownZahl").textContent!==zahl)$("onlineCountdownZahl").textContent=zahl;
+ }else{
+  $("onlineCountdown").hidden=true;
+ }
+ onlineBannerZeigen(online.levelFertigBis>0?("Level "+level+" geschafft – die Welle ist besiegt!"):"");
+ zahlenZeigen();
+ zeichne();
+}
+function onlineSyncSenden(sofort){
+ if(!online.aktiv||online.phase!=="spiel"||online.status!=="spiel")return;
+ const jetzt=onlineJetzt();
+ if(!sofort&&jetzt-(online.letzterSync||0)<70)return;
+ online.letzterSync=jetzt;
+ online.seq=(online.seq||0)+1;
+ if(online.rolle==="host"){
+  apiEmit("onlineSync",{level:level,punkte:punkte,leben:Math.max(0,leben),seq:online.seq,
+   x:onlineRunden(kanone.x),gastX:onlineRunden((kanone2||kanone).x),
+   wellenstand:onlineStandBauen(),welleFertig:!!online.welleFertig,verlust:online.verlustText||""});
+ }else{
+  let links=!!tasten[1].links, rechts=!!tasten[1].rechts;
+  if(kanone2&&kanone2.ziehZiel!==null){
+   const ziel=clamp(kanone2.ziehZiel-SPIELER_B/2,0,W-SPIELER_B);
+   const d=ziel-(online.eigeneX??kanone2.x);
+   if(Math.abs(d)>1.5){ links=d<0; rechts=d>0; }
+  }
+  apiEmit("onlineSync",{level:online.level,seq:online.seq,links:links,rechts:rechts,
+   feuerSeq:online.feuerSeq||0,novaSeq:online.novaSeq||0});
+ }
+}
+function onlineTakt(dt){
+ if(!online.aktiv||online.phase!=="spiel")return;
+ const jetzt=onlineJetzt();
+ if(jetzt<online.startAt){
+  $("onlineCountdown").hidden=false;
+  const zahl=String(Math.max(1,Math.ceil((online.startAt-jetzt)/1000)));
+  if($("onlineCountdownZahl").textContent!==zahl)$("onlineCountdownZahl").textContent=zahl;
+  if(online.rolle==="host")onlineSyncSenden(false);
+  return;
+ }
+ $("onlineCountdown").hidden=true;
+ if(online.welleFertig||online.levelFertigBis>0||online.verloren){
+  if(online.rolle==="host")onlineSyncSenden(false);
+  return;
+ }
+ if(online.rolle==="host"){
+  if(kanone2){ kanone2.links=!!online.gastLinks; kanone2.rechts=!!online.gastRechts; tasten[1].links=kanone2.links; tasten[1].rechts=kanone2.rechts; }
+  if(zustand==="laeuft")update(dt);
+  onlineSyncSenden(false);
+ }else{
+  weltUpdate(dt);
+  onlineSyncSenden(false);
+ }
+}
+function onlineStartAnfragen(){
+ if(!online.aktiv||online.startVersucht)return;
+ online.startVersucht=true;
+ onlineLobbyAktualisieren();
+ apiEmit("onlineStarten",{});
+}
+function onlineNochmalAnfragen(){
+ if(!online.aktiv||online.startVersucht)return;
+ online.startVersucht=true;
+ const b=$("ergebnisNochmal");
+ if(b){ b.disabled=true; b.textContent="STARTE …"; }
+ apiEmit("onlineNochmal",{});
+}
+function onlineVerlassenAnfragen(){ apiEmit("onlineVerlassen",{}); }
+if($("lobbyStart"))$("lobbyStart").addEventListener("click",onlineStartAnfragen);
+if($("lobbyVerlassen"))$("lobbyVerlassen").addEventListener("click",onlineVerlassenAnfragen);
+if($("onlineWegSolo"))$("onlineWegSolo").addEventListener("click",()=>{ if(online.aktiv)onlineBeenden(); modus="solo"; neuesSpiel(); });
+if($("onlineWegChat"))$("onlineWegChat").addEventListener("click",onlineVerlassenAnfragen);
+if($("ergebnisNochmal"))$("ergebnisNochmal").addEventListener("click",onlineNochmalAnfragen);
+if($("ergebnisChat"))$("ergebnisChat").addEventListener("click",onlineVerlassenAnfragen);
+
 /* ---------------------------------------------------------------- Schnittstelle 2.0 */
 
 const API_VERSION="2.0.0";
@@ -2102,12 +2737,13 @@ function apiStilSetzen(wert){
 }
 
 function apiEinstellungen(){
- return {level:level,levelAnzahl:LEV_ANZ,stufen:[],stil:apiStil(),stile:API_STILE.slice()};
+ return {level:level,levelAnzahl:LEV_ANZ,stufen:[],stil:apiStil(),stile:API_STILE.slice(),zwei:true,online:true};
 }
 
 function apiZustand(){
  const extras=inv.filter(i=>i.lebt).map(i=>({x:i.x,y:i.y,type:i.art}));
  if(boss)extras.push({x:boss.x,y:boss.y,type:boss.typ});
+ const tuerme=turmListe().map(t=>({spieler:t.spieler,x:onlineRunden(t.x),y:t.y}));
  return {
   laeuft:zustand==="laeuft",
   pausiert:zustand==="pause",
@@ -2117,8 +2753,8 @@ function apiZustand(){
   levelAnzahl:LEV_ANZ,
   punkte:punkte,
   extras:extras,
-  startbildschirm:zustand==="start",
-  beendet:zustand==="ende",
+  startbildschirm:zustand==="start"&&modus!=="online",
+  beendet:zustand==="ende"||(online.aktiv&&online.phase==="weg"),
   leben:Math.max(0,leben),
   waffe:WAFFEN[waffe].name,
   waffeRest:Math.max(0,Math.round(waffeRest*10)/10),
@@ -2128,8 +2764,13 @@ function apiZustand(){
   boss:boss?boss.name:null,
   schuesse:schuesse.length,
   bomben:bomben.length,
-  modus:"solo",
-  online:false,
+  modus:modus,
+  turm:tuerme[0]||null,
+  turm2:tuerme[1]||null,
+  turrets:tuerme,
+  online:online.aktiv?{aktiv:true,rolle:online.rolle,status:online.status,phase:online.phase,
+   du:eigenerSpieler(),partner:online.partnerName,level:online.level,leben:online.leben,
+   levelFertig:!!(online.levelFertigBis>0),startAt:online.startAt,serverJetzt:onlineJetzt()}:null,
   stil:apiStil(),
   stilWahl:stilWahl,
   name:"Space Invaders"
@@ -2142,7 +2783,7 @@ function apiStart(konfig){
  if(typeof konfig!=="object"||Array.isArray(konfig))return {ok:false,fehler:"konfiguration-muss-objekt-sein"};
  const felder=Object.keys(konfig);
  for(const feld of felder){
-  if(feld!=="level"&&feld!=="stil")return {ok:false,fehler:"unbekanntes-feld",feld:feld};
+  if(feld!=="level"&&feld!=="stil"&&feld!=="zwei"&&feld!=="online")return {ok:false,fehler:"unbekanntes-feld",feld:feld};
  }
  let levelWunsch=null;
  if(Object.prototype.hasOwnProperty.call(konfig,"level")){
@@ -2156,26 +2797,43 @@ function apiStart(konfig){
   stilWunsch=apiStilWert(konfig.stil);
   if(!stilWunsch)return {ok:false,fehler:"unbekannter-stil"};
  }
- if(levelWunsch===null&&stilWunsch!==null){
+ if(Object.prototype.hasOwnProperty.call(konfig,"zwei")&&typeof konfig.zwei!=="boolean")return {ok:false,fehler:"zwei-muss-boolesch-sein",feld:"zwei"};
+ if(Object.prototype.hasOwnProperty.call(konfig,"online")){
+  if(konfig.online!==null&&(typeof konfig.online!=="object"||Array.isArray(konfig.online)))return {ok:false,fehler:"online-muss-objekt-sein",feld:"online"};
+  if(stilWunsch!==null)apiStilSetzen(stilWunsch);
+  return onlineStarten(konfig.online||{});
+ }
+ if(levelWunsch===null&&stilWunsch!==null&&!Object.prototype.hasOwnProperty.call(konfig,"zwei")){
   const s=apiStilSetzen(stilWunsch);
-  return {ok:true,stil:s,level:level,levelAnzahl:LEV_ANZ};
+  return {ok:true,gestartet:false,stil:s,level:level,levelAnzahl:LEV_ANZ};
  }
  if(zustand!=="start"&&zustand!=="ende")return {ok:false,fehler:"spiel-laeuft"};
  if(stilWunsch!==null)apiStilSetzen(stilWunsch);
+ const willZwei=konfig.zwei===true;
+ modus=willZwei?"zwei":"solo";
+ document.body.classList.toggle("modus-zwei",modus==="zwei");
+ document.body.classList.remove("online");
+ padsAktualisieren();
  neuesSpiel();
  if(levelWunsch!==null){level=levelWunsch;levelBauen();zahlenZeigen();}
  starten();
- return {ok:true,level:level,levelAnzahl:LEV_ANZ,stil:apiStil()};
+ return {ok:true,level:level,levelAnzahl:LEV_ANZ,stil:apiStil(),modus:modus};
 }
 
 function apiStartbildschirm(){
  if(!bereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(online.aktiv)onlineBeenden();
+ modus="solo";
+ document.body.classList.remove("modus-zwei");
+ document.body.classList.remove("online");
+ padsAktualisieren();
  neuesSpiel();
  return {ok:true};
 }
 
 function apiPause(){
  if(!bereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(modus==="online")return {ok:false,fehler:"online-keine-pause"};
  if(zustand==="start"||zustand==="ende")return {ok:false,fehler:"spiel-laeuft-nicht"};
  if(zustand==="laeuft")pausieren();
  return {ok:true,pausiert:zustand==="pause"};
@@ -2183,6 +2841,7 @@ function apiPause(){
 
 function apiResume(){
  if(!bereit)return {ok:false,fehler:"spiel-nicht-bereit"};
+ if(modus==="online")return {ok:false,fehler:"online-keine-pause"};
  if(zustand==="start"||zustand==="ende")return {ok:false,fehler:"spiel-laeuft-nicht"};
  if(zustand==="pause")weiter();
  return {ok:true,pausiert:zustand==="pause"};
@@ -2193,39 +2852,56 @@ function apiAktion(name,daten){
  if(typeof name!=="string")return {ok:false,fehler:"unbekannte-aktion"};
  if(daten!==undefined&&daten!==null&&(typeof daten!=="object"||Array.isArray(daten)))return {ok:false,fehler:"daten-muessen-objekt-sein"};
  daten=daten||{};
+ if(name==="onlineStand"){ onlineStand(daten); return {ok:true}; }
+ if(name==="onlineWeg"){ if(online.aktiv)onlineWegZeigen(daten.text||""); return {ok:true}; }
+ if(name==="zwei"){
+  if(zustand==="laeuft"||zustand==="pause")return {ok:false,fehler:"aktion-nicht-erlaubt"};
+  if(modus==="online")return {ok:false,fehler:"online-laeuft"};
+  return apiStart({zwei:true});
+ }
  if(name==="start"){
   if(zustand!=="start")return {ok:false,fehler:"aktion-nicht-erlaubt"};
   starten(); return {ok:true};
  }
  if(name==="pause"){
+  if(modus==="online")return {ok:false,fehler:"online-keine-pause"};
   if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
   pausieren(); return {ok:true};
  }
  if(name==="weiter"){
+  if(modus==="online")return {ok:false,fehler:"online-keine-pause"};
   if(zustand!=="pause")return {ok:false,fehler:"aktion-nicht-erlaubt"};
   weiter(); return {ok:true};
  }
  if(name==="neu"){
+  if(modus==="online")return {ok:false,fehler:"online-laeuft"};
   neuesSpiel(true); return {ok:true};
  }
  if(name==="startseite"){
+  if(online.aktiv)onlineBeenden();
+  modus="solo"; document.body.classList.remove("modus-zwei"); document.body.classList.remove("online"); padsAktualisieren();
   neuesSpiel(); return {ok:true};
  }
  if(name==="richtung"){
   const x=Object.prototype.hasOwnProperty.call(daten,"x")?daten.x:0;
   const y=Object.prototype.hasOwnProperty.call(daten,"y")?daten.y:0;
+  const sp=daten.spieler===1?1:0;
   const achsen=(x===0?0:1)+(y===0?0:1);
   if(achsen!==1||!Number.isInteger(x)||!Number.isInteger(y)||Math.abs(x)>1||Math.abs(y)>1)return {ok:false,fehler:"aktion-nicht-erlaubt"};
   if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
-  return {ok:true,schritt:kanoneBewegen(x*12)};
+  const idx=modus==="online"?eigenerSpieler():sp;
+  return {ok:true,schritt:kanoneBewegen(x*12,turmFuer(idx))};
  }
  if(name==="feuer"){
   if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
-  schiessen(); return {ok:true};
+  const sp=daten.spieler===1?1:0;
+  return {ok:true,geschossen:!!turmFeuern(modus==="online"?eigenerSpieler():sp)};
  }
  if(name==="nova"){
   if(zustand!=="laeuft")return {ok:false,fehler:"aktion-nicht-erlaubt"};
-  novaFeuer(); return {ok:true,nova:nova};
+  const sp=daten.spieler===1?1:0;
+  const ok=turmNova(modus==="online"?eigenerSpieler():sp);
+  return {ok:true,nova:nova,ausgeloest:!!ok};
  }
  if(name==="stil"){
   if(typeof daten.stil!=="string")return {ok:false,fehler:"aktion-nicht-erlaubt"};

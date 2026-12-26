@@ -209,6 +209,14 @@ func (r *Room) partien() []partie {
 				return "", ""
 			},
 			func() { r.KopfOderZahl = nil }),
+		duell("Wer ist es?",
+			func() (string, string) {
+				if g := r.WerIstEs; g != nil && len(g.Spieler) == 2 {
+					return g.Spieler[0].ID, g.Spieler[1].ID
+				}
+				return "", ""
+			},
+			func() { r.WerIstEs = nil }),
 		duell("SOS",
 			func() (string, string) {
 				if g := r.SOS; g != nil && len(g.Spieler) == 2 {
@@ -741,6 +749,54 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.FlappyBird = nil }),
+		ohneSitz("Airhockey",
+			func() []string {
+				if g := r.AirHockey; g != nil {
+					return ahIDs(g)
+				}
+				return nil
+			},
+			func() { r.AirHockey = nil }),
+		ohneSitz("Frogger",
+			func() []string {
+				if g := r.Frogger; g != nil {
+					return g.Spieler()
+				}
+				return nil
+			},
+			func() { r.Frogger = nil }),
+		ohneSitz("Pac-Man",
+			func() []string {
+				if g := r.Pacman; g != nil {
+					return g.Spieler()
+				}
+				return nil
+			},
+			func() { r.Pacman = nil }),
+		ohneSitz("Space Invaders",
+			func() []string {
+				if g := r.Invaders; g != nil {
+					return g.Spieler()
+				}
+				return nil
+			},
+			func() { r.Invaders = nil }),
+		ohneSitz("Voigt Zone",
+			func() []string {
+				if g := r.Voigt; g != nil {
+					return g.Spieler()
+				}
+				return nil
+			},
+			func() { r.Voigt = nil }),
+		ohneSitz("Gecko Shooter",
+			func() []string {
+				if g := r.GeckoShooter; g != nil {
+					return g.Spieler()
+				}
+				return nil
+			},
+			func() { r.GeckoShooter = nil }),
 		ohneSitz("Gecko Wars",
 			func() []string {
 				if g := r.GeckoWars; g != nil {
@@ -1169,6 +1225,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
+	if g := r.WerIstEs; g != nil && len(g.Spieler) == wieMaxSpieler {
+		if s := zwei("weristes", g.Status, g.Spieler[0].ID, g.Spieler[1].ID); s != "" {
+			return s
+		}
+	}
 	if g := r.SOS; g != nil && len(g.Spieler) == 2 {
 		if s := zwei("sos", g.Status, g.Spieler[0].ID, g.Spieler[1].ID); s != "" {
 			return s
@@ -1492,6 +1553,55 @@ func (r *Room) aktivesSpiel(id string) string {
 			}
 		}
 	}
+	if g := r.AirHockey; g != nil && (g.Status == "spiel" || g.Status == "ende") {
+		for _, p := range ahIDs(g) {
+			if p == id {
+				return "airhockey"
+			}
+		}
+	}
+	if g := r.Frogger; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
+		for _, p := range g.Spieler() {
+			if p == id {
+				return "frogger"
+			}
+		}
+	}
+	if g := r.Pacman; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
+		for _, p := range g.Spieler() {
+			if p == id {
+				return "pacman"
+			}
+		}
+	}
+	if g := r.Invaders; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
+		for _, p := range g.Spieler() {
+			if p == id {
+				return "invaders"
+			}
+		}
+	}
+	if g := r.Voigt; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
+		for _, p := range g.Spieler() {
+			if p == id {
+				return "voigtzone"
+			}
+		}
+	}
+	if g := r.GeckoShooter; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
+		for _, p := range g.Spieler() {
+			if p == id {
+				return "geckoshooter"
+			}
+		}
+	}
+	if g := r.GeckoShooter; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
+		for _, p := range g.Spieler() {
+			if p == id {
+				return "geckoshooter"
+			}
+		}
+	}
 	if g := r.GeckoWars; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
 		for _, p := range g.Spieler() {
 			if p == id {
@@ -1600,6 +1710,9 @@ func (r *Room) playerInGame(id string) bool {
 		return true
 	}
 	if g := r.KopfOderZahl; g != nil && g.kdzSitz(id) >= 0 {
+		return true
+	}
+	if g := r.WerIstEs; g != nil && g.wieSitz(id) >= 0 {
 		return true
 	}
 	if g := r.SOS; g != nil && g.sosSitz(id) >= 0 {
@@ -1752,6 +1865,42 @@ func (r *Room) playerInGame(id string) bool {
 		},
 		func() []string {
 			if g := r.FlappyBird; g != nil {
+				return g.Spieler()
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.AirHockey; g != nil {
+				return ahIDs(g)
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.Frogger; g != nil {
+				return g.Spieler()
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.Pacman; g != nil {
+				return g.Spieler()
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.Invaders; g != nil {
+				return g.Spieler()
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.Voigt; g != nil {
+				return g.Spieler()
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.GeckoShooter; g != nil {
 				return g.Spieler()
 			}
 			return nil

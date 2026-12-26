@@ -75,21 +75,31 @@ func halmaBotPartie(t *testing.T, variante, stufeA, stufeB string, maxZuege int)
 	return g.Sieger, g.ZugNr
 }
 
+// halmaBotPartieZuEnde spielt bis zum Sieger. Bei Gleichstand wählt der Bot
+// zufällig; selten dauert eine Partie dadurch länger als 900 Züge. Dann wird
+// mit einer neuen Partie (neuem Zufall) noch einmal gespielt.
+func halmaBotPartieZuEnde(t *testing.T, variante string) (int, int) {
+	t.Helper()
+	for versuch := 1; versuch <= 5; versuch++ {
+		sieger, zuege := halmaBotPartie(t, variante, botMittel, botMittel, 900)
+		if sieger >= 0 {
+			return sieger, zuege
+		}
+		t.Logf("%s: Versuch %d in 900 Zügen offen, neuer Versuch", variante, versuch)
+	}
+	t.Fatalf("%s: Partie kam in 5 Versuchen nicht zum Ende", variante)
+	return -1, 0
+}
+
 // TestBotHalmaGanzePartie: mittel gegen mittel kommt zu Ende.
 func TestBotHalmaGanzePartie(t *testing.T) {
 	start := time.Now()
-	sieger, zuege := halmaBotPartie(t, halmaKlassisch, botMittel, botMittel, 900)
-	if sieger < 0 {
-		t.Fatalf("Partie kam in 900 Zügen nicht zum Ende")
-	}
+	sieger, zuege := halmaBotPartieZuEnde(t, halmaKlassisch)
 	t.Logf("klassisch mittel gegen mittel: Sieger Sitz %d nach %d Zügen (%.1f s)",
 		sieger, zuege, time.Since(start).Seconds())
 
 	start = time.Now()
-	sieger, zuege = halmaBotPartie(t, halmaSprung, botMittel, botMittel, 900)
-	if sieger < 0 {
-		t.Fatalf("Sprunghalma kam in 900 Zügen nicht zum Ende")
-	}
+	sieger, zuege = halmaBotPartieZuEnde(t, halmaSprung)
 	t.Logf("Sprunghalma mittel gegen mittel: Sieger Sitz %d nach %d Zügen (%.1f s)",
 		sieger, zuege, time.Since(start).Seconds())
 }

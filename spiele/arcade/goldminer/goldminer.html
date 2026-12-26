@@ -153,6 +153,8 @@ body:not(.zeigt-start) #startBildschirm{display:none}
   border:1px solid var(--line);border-radius:9px;background:var(--buehne)}
 html[data-stil="maedchen"] .start-szene{border-color:#ffffffaa}
 .kopf-titel{display:flex;align-items:center}
+/* Der Titel steht auf dem Startbildschirm einmal (großes h1). In der Spielansicht übernimmt ihn die Kopfzeile. */
+body.zeigt-start .kopf-titel{display:none}
 .kopf-ende{display:flex;align-items:center;gap:6px}
 button.aktion.klein{padding:6px 10px;font-size:12px}
 .knopf-reihe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}

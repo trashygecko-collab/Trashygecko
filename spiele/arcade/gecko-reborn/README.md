@@ -126,6 +126,46 @@ Identität und Transport.
   Stamm im Weg (Seite wird gemerkt, damit nichts pendelt). Klemmt die Figur
   trotzdem, gibt sie das Ziel nach 1,1 s auf.
 
+## Drei überarbeitete Gebiete (2.4.0)
+
+Flüsterwald, Glutschlucht und Wurzelthron wurden neu aufgebaut. Die drei
+späteren Gebiete (Kristallhöhlen, Ruinen, Sturmklippen) bleiben inhaltlich
+unverändert.
+
+| Gebiet | Fläche | Weg neu | Weg alt | Faktor | Abschnitte |
+| --- | --- | --- | --- | --- | --- |
+| Flüsterwald | 3450 × 1950 | 9173 px | 4151 px | 2,21× | 6 |
+| Glutschlucht | 3500 × 1950 | 10381 px | 5132 px | 2,02× | 6 |
+| Wurzelthron | 3450 × 1950 | 9490 px | 2763 px | 3,43× | 6 |
+
+- **Abwechslungsreiche Wege:** Jedes Gebiet hat sechs benannte Abschnitte
+  (Flüsterwald: Waldsaum, Blütenlichtung, Dornensteig, Moormarsch, uralter Hain,
+  Wurzelkammer; Glutschlucht: Ascherand, Glutkehle, Obsidianstufen, Felsennadel,
+  Lavafurt, Feuerschlund; Wurzelthron: Dunkelwurzel, Flechtwerk, Pilzgrund,
+  Dornengang, uralter Hof, Thronvorplatz). Die Wege pendeln zwischen Engstellen
+  und offenen Kampfbereichen; Laternenpfosten, Feuerschalen und Wurzelpforten
+  markieren die Übergänge. Der Abschnittsname steht im HUD, ein Hinweis
+  erscheint beim Wechsel.
+- **Gegner:** 48 / 52 / 48 Gegner in Gruppen von 1–2 Tieren, dazu 3–4
+  Seitentrupps abseits des Weges und ein Elite-Trupp vor dem Tor. Jeder Gegner
+  gehört zu einem Abschnitt und wird an einem freien Platz mit Abstand zum Weg
+  gesetzt (Host und Gast berechnen dieselbe Welt aus dem Seed).
+- **Schießmops (Sporenwächter, Sporenpilz, Nebelgeist):** Sichtweite 300–315 px,
+  tatsächliche Schussweite 245–250 px (Geist 225 px), Mindestabstand 80–95 px.
+  Vor jedem Schuss stehen sie 0,44–0,46 s still und zeigen einen Zielring mit
+  gestrichelter Ziellinie. Geschossen wird nur bei freier Sicht (Gelände, Bäume,
+  Fels), in Reichweite und wenn Schütze **und** Ziel im sichtbaren Bild sind.
+  Projektile leben 1,55–1,85 s (rund 270–280 px). Golem-Brocken und Boss-Angriffe
+  prüfen Bildschirmsichtbarkeit und Sichtlinie ebenfalls.
+- **Grafik:** Neue, aus der Weltbeschreibung erzeugte Hintergründe für die drei
+  Gebiete: Flüsterwald mit Mooslichtungen, zwei Teichen, Blumen, Farnen, Pilzen,
+  Wurzelarena und Lager; Glutschlucht mit Basaltstufen, acht Glutlachen,
+  Obsidiansäulen, Feuerschalen und Arenen-Plattform; Wurzelthron mit
+  Wurzeladern, Leuchtpilzen, Steinsäulen, Wurzelthron und Pilzlaternen. Figuren
+  und Bosse erhalten eine dunkle Kontur mit hellem Lichtsaum. Projektile haben
+  Schweif, Leuchthof und eigene Formen je Art; dazu kommen Ambiente je Gebiet
+  (Glühwürmchen, Glutfunken, Sporen), Vorwarnungen und Bildschirm-Culling.
+
 ## Sechs Gebiete (2.3.0)
 
 Die drei alten Gebiete sind unverändert. Dahinter liegen drei neue, jedes mit
@@ -182,7 +222,7 @@ einen goldenen Ring am Boden. Die Wächter selbst skalieren mit
   0 = zusätzlich weniger Partikel und kleinere Innenauflösung). Auf schwachen
   Geräten sinkt sie nach etwa einer Sekunde Dauerlast, auf schnellen steigt sie
   wieder. Ein einzelner Ausreißer schaltet nichts herunter.
-- Beide Spieler laden dieselbe Skriptfassung (`js/spiel.js?v=2.3.0`). Eine im
+- Beide Spieler laden dieselbe Skriptfassung (`js/spiel.js?v=2.4.0`). Eine im
   Browser zwischengespeicherte alte Fassung wird dadurch nicht mehr verwendet.
 
 ## Messungen 4. Dezember 2026 (2.2.0)

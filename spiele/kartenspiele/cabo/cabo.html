@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b241d">
 <link rel="icon" href="data:,">
+<script src="../../stil.js"></script>
 <title>Cabo – das Kartenspiel</title>
 <style>
 :root{
@@ -309,6 +310,180 @@ button.karte:active:not(.leer){transform:translateY(1px)}
   #gegner[data-anzahl="1"] .gegner{max-width:490px}
   #gegner[data-anzahl="2"] .gegner{max-width:460px}
 }
+/* ---------------------------------------------------------- Grafikstil
+   Zentral aus ../../stil.js (html[data-stil], localStorage "tg-stil").
+   Klassisch bleibt das Grün-Gold-Original. Mädchen ist Rosé/Pflaume mit
+   dunkler Schrift auf hellen Flächen, Buben sind Stahlblau/Schwarz mit
+   Neon-Limette, Cyan und Rot. Reine Farbvarianten – Karten, Regeln und
+   Abläufe sind in jedem Stil gleich. */
+#start .tg-start-stil{margin:2px 0 0;padding:0;border:0;border-radius:0;background:none;gap:4px}
+#start .tg-start-stil__titel{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--leise);opacity:1}
+#start .tg-start-stil__knoepfe{gap:6px}
+#start .tg-start-stil__knoepfe button{min-height:38px;padding:4px 4px;font-size:13px;font-weight:650;
+  border-color:var(--linie);background:#0b281f;color:var(--leise)}
+#start .tg-start-stil__knoepfe button:hover{background:#143b2e;border-color:var(--gold)}
+#start .tg-start-stil__knoepfe button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#start .tg-start-stil__knoepfe button[aria-pressed="true"]{border-color:#f2d982;font-weight:800;
+  background:linear-gradient(180deg,#ffeaa8,#e0b443);color:#2a1c03}
+@media (min-height:701px){#start .tg-start-stil{margin-top:8px}}
+@media (max-height:700px){
+  #start .blattKarte{padding:12px}
+  #start .unter{margin:2px 0 6px}
+  #start .feld{margin:5px 0 2px}
+  #start .wahl button{min-height:38px}
+  #start .blattKnoepfe{margin-top:8px}
+}
+
+/* --- Mädchen: Rosé und Pflaume, dunkle Schrift auf hellen Flächen -------- */
+html[data-stil="maedchen"]{
+  --bg:#f7d9e7; --bg2:#ffeaf3; --filz:#ffd6e6; --linie:#e88ab2;
+  --text:#3a0f24; --leise:#6d2b47; --gold:#8f2450; --gold2:#a11e57;
+  --karte:#fff8fb; --karte2:#ffe9f2; --tinte:#3a0f24;
+  --rot:#c72f68; --gruen:#1f8f6a; --blau:#2b6fa0; --violett:#7a3d9e; --orange:#b0286a;
+}
+html[data-stil="maedchen"] body{background:radial-gradient(120% 80% at 50% 0%, #ffe3ef 0%, #f7cfe1 55%, #f0b3cf 100%)}
+html[data-stil="maedchen"] button:focus-visible{outline:2px solid #8f2450}
+html[data-stil="maedchen"] .regelnBtn{background:#fff6fa;border-color:#ef7aa8;color:#3a0f24}
+html[data-stil="maedchen"] .regelnBtn:hover{background:#ffe3ef;border-color:#b0286a}
+html[data-stil="maedchen"] #rundNr{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
+html[data-stil="maedchen"] .gegner{background:rgba(255,246,250,.6);border-color:#ef7aa866}
+html[data-stil="maedchen"] .gegner.dran{border-color:#b0286a;background:linear-gradient(180deg,#ffd0e4,#ffb8d4);
+  box-shadow:0 0 0 1px #b0286a33, 0 4px 14px #8f245026}
+html[data-stil="maedchen"] .gegner.cabo{border-color:#c72f68}
+html[data-stil="maedchen"] .badge{background:#b0286a;color:#fff6fa}
+html[data-stil="maedchen"] .badge.cabo{background:#c72f68;color:#fff6fa}
+html[data-stil="maedchen"] .karte{border-color:#ef8ab5;background:linear-gradient(155deg,#fffdfe 0%,#fff0f6 55%,#ffdcea 100%);
+  box-shadow:0 4px 0 #e08ab4, 0 7px 14px rgba(143,36,80,.25)}
+html[data-stil="maedchen"] .karteNr{color:#b06a8a}
+html[data-stil="maedchen"] .karteAktionText{color:#6d2b47}
+html[data-stil="maedchen"] .karte.verdeckt{border-color:#ffd0e4;color:#fff6fa;
+  background:linear-gradient(145deg,#ff9cc4 0%,#e0559a 55%,#a12c66 100%);
+  box-shadow:0 4px 0 #8f2450, 0 7px 14px rgba(143,36,80,.3)}
+html[data-stil="maedchen"] .karte.verdeckt .karteNr{color:#ffe3ef}
+html[data-stil="maedchen"] .karteRueck{color:#fff6fa}
+html[data-stil="maedchen"] .karteRueck::before{color:#ffd0e4}
+html[data-stil="maedchen"] .karteMarke{background:rgba(58,15,36,.9);border-color:#ef7aa8;color:#ffe9f2}
+html[data-stil="maedchen"] .karte.verdeckt.bekannt::after{background:#fff6fa}
+html[data-stil="maedchen"] .karte.leer{border-color:#e07aa5;color:#9a5a78}
+html[data-stil="maedchen"] .karte.leer .karteNr{color:#b98aa2}
+html[data-stil="maedchen"] .karteLeerText{color:#9a5a78}
+html[data-stil="maedchen"] .karte.waehlbar{outline-color:#8f2450;
+  box-shadow:0 4px 0 #e08ab4, 0 0 0 5px rgba(176,40,106,.18), 0 7px 14px rgba(143,36,80,.25)}
+html[data-stil="maedchen"] .karte.verdeckt.waehlbar{box-shadow:0 4px 0 #8f2450, 0 0 0 5px rgba(176,40,106,.2), 0 7px 14px rgba(143,36,80,.3)}
+html[data-stil="maedchen"] .karte.gewaehlt{outline-color:#8f2450;
+  box-shadow:0 8px 0 #e08ab4, 0 0 0 6px rgba(176,40,106,.24), 0 12px 18px rgba(143,36,80,.3)}
+html[data-stil="maedchen"] .karte.verdeckt.gewaehlt{box-shadow:0 8px 0 #8f2450, 0 0 0 6px rgba(176,40,106,.26), 0 12px 18px rgba(143,36,80,.32)}
+html[data-stil="maedchen"] #tisch{border-color:rgba(176,40,106,.28);
+  background:radial-gradient(ellipse at 50% 42%, #ffe3ef, #f7bfd8 72%);
+  box-shadow:inset 0 0 0 1px #ffffff66, inset 0 8px 24px rgba(143,36,80,.12)}
+html[data-stil="maedchen"] #stapelBild{border-color:#ffd0e4;color:#fff6fa;
+  background:linear-gradient(145deg,#ff9cc4 0%,#e0559a 55%,#a12c66 100%);
+  box-shadow:0 4px 0 #8f2450, 0 6px 12px rgba(143,36,80,.25)}
+html[data-stil="maedchen"] #stapelBild.leer{border:1.5px dashed #e07aa5;color:#9a5a78}
+html[data-stil="maedchen"] .stapelZahl{background:#fff6fa;border-color:#ef7aa8;color:#3a0f24}
+html[data-stil="maedchen"] #ich{background:linear-gradient(180deg, rgba(255,246,250,.8), rgba(255,227,239,.7));
+  border-color:rgba(176,40,106,.3)}
+html[data-stil="maedchen"] .knopf{background:linear-gradient(180deg,#ffd9e8,#f29cc0);border-color:#ef7aa8;color:#3a0f24;
+  box-shadow:0 2px 0 #b85a8a}
+html[data-stil="maedchen"] .knopf.gold{background:linear-gradient(180deg,#ffd0e4 0%,#f28bb4 55%,#c72f68 100%);
+  color:#fff6fa;border-color:#ffd0e4;box-shadow:inset 0 1px 0 #ffffffcc, 0 2px 0 #8f2450}
+html[data-stil="maedchen"] .knopf.aktion{background:linear-gradient(180deg,#ffd9e8,#e86aa5);border-color:#ef7aa8;color:#3a0f24}
+html[data-stil="maedchen"] .knopf.cabo{background:linear-gradient(180deg,#d4548f,#a12c66 60%,#7a1c4a);
+  color:#fff6fa;border-color:#ffd0e4;box-shadow:inset 0 1px 0 #ffd0e488, 0 2px 0 #5c1236}
+html[data-stil="maedchen"] .knopf.leise{background:#fff6fa;border-color:#ef7aa8;color:#6d2b47}
+html[data-stil="maedchen"] .blatt{background:rgba(255,246,250,.86)}
+html[data-stil="maedchen"] .blattKarte{background:linear-gradient(180deg,#fff6fa,#ffe3ef);border-color:#ef7aa8;
+  box-shadow:0 22px 60px rgba(143,36,80,.28)}
+html[data-stil="maedchen"] .blattKarte p,
+html[data-stil="maedchen"] .blattKarte li{color:#4a1a30}
+html[data-stil="maedchen"] #hilfeBlatt .blattKnoepfe{background:linear-gradient(180deg, rgba(255,246,250,0), #ffe3ef 38%)}
+html[data-stil="maedchen"] #ergebnisTabelle th,
+html[data-stil="maedchen"] #ergebnisTabelle td{border-bottom-color:#f2b6cf}
+html[data-stil="maedchen"] .kleineKarte{border-color:#ef8ab5}
+html[data-stil="maedchen"] .leerKarte{border-color:#e07aa5;color:#9a5a78}
+html[data-stil="maedchen"] .legendeChip{background:#fff6fa;border-color:#ef7aa880}
+html[data-stil="maedchen"] .eingabe{background:#ffffff;border-color:#ef7aa8;color:#3a0f24}
+html[data-stil="maedchen"] .wahl button{background:#fff6fa;border-color:#ef7aa8;color:#6d2b47}
+html[data-stil="maedchen"] .wahl button.an{background:linear-gradient(180deg,#ffd0e4,#f28bb4);color:#3a0f24;border-color:#c72f68}
+html[data-stil="maedchen"] #start .tg-start-stil__knoepfe button{background:#fff6fa;border-color:#ef7aa8;color:#6d2b47}
+html[data-stil="maedchen"] #start .tg-start-stil__knoepfe button:hover{background:#ffe3ef;border-color:#b0286a}
+html[data-stil="maedchen"] #start .tg-start-stil__knoepfe button[aria-pressed="true"]{border-color:#c72f68;
+  background:linear-gradient(180deg,#ffd0e4,#f28bb4);color:#3a0f24}
+
+/* --- Buben: Stahlblau und Schwarz mit Neon-Limette, Cyan und Rot -------- */
+html[data-stil="buben"]{
+  --bg:#04070b; --bg2:#0c1219; --filz:#0e1620; --linie:#2b3540;
+  --text:#e6e9ec; --leise:#adb4bc; --gold:#c8ff3d; --gold2:#c8ff3d;
+  --karte:#eef3f8; --karte2:#d7e1ec; --tinte:#0b1218;
+  --rot:#e0242f; --gruen:#1fc7a0; --blau:#4de0ff; --violett:#9a6bff; --orange:#ff8a3d;
+}
+html[data-stil="buben"] body{background:radial-gradient(120% 80% at 50% 0%, #16273b 0%, #0a1119 50%, var(--bg) 100%)}
+html[data-stil="buben"] button:focus-visible{outline:2px solid #4de0ff}
+html[data-stil="buben"] .regelnBtn{background:#1b1e23;border-color:#e0242f99;color:#e6e9ec}
+html[data-stil="buben"] .regelnBtn:hover{background:#23262c;border-color:#ff5560}
+html[data-stil="buben"] #rundNr{background:#151b22;border-color:#e0242f99;color:#c8ff3d}
+html[data-stil="buben"] .gegner{background:rgba(10,14,20,.55);border-color:rgba(255,255,255,.08)}
+html[data-stil="buben"] .gegner.dran{border-color:#c8ff3d;background:linear-gradient(180deg, rgba(26,44,64,.92), rgba(12,20,30,.85));
+  box-shadow:0 0 0 1px rgba(200,255,61,.25), 0 4px 14px rgba(0,0,0,.45)}
+html[data-stil="buben"] .gegner.cabo{border-color:#ff5560}
+html[data-stil="buben"] .badge{background:#c8ff3d;color:#0a0d10}
+html[data-stil="buben"] .badge.cabo{background:#e0242f;color:#ffffff}
+html[data-stil="buben"] .karte{border-color:#9fb2c4;background:linear-gradient(155deg,#f6fafd 0%,#e6eef6 55%,#cfdbe8 100%);
+  box-shadow:0 4px 0 #6b7f93, 0 7px 14px rgba(0,0,0,.45)}
+html[data-stil="buben"] .karteNr{color:#5f748a}
+html[data-stil="buben"] .karteAktionText{color:#33475b}
+html[data-stil="buben"] .karte.verdeckt{border-color:#3d6fa8;color:#d8f3ff;
+  background:linear-gradient(145deg,#1d3c66 0%,#122845 55%,#08152a 100%);
+  box-shadow:0 4px 0 #040a14, 0 7px 14px rgba(0,0,0,.5)}
+html[data-stil="buben"] .karte.verdeckt .karteNr{color:#9fd8ff}
+html[data-stil="buben"] .karteRueck{color:#c8ff3d}
+html[data-stil="buben"] .karteRueck::before{color:#4de0ff}
+html[data-stil="buben"] .karteMarke{background:rgba(4,8,14,.92);border-color:#4de0ff88;color:#c8ff3d}
+html[data-stil="buben"] .karte.leer{border-color:#3d5876;color:#7a90a6}
+html[data-stil="buben"] .karte.leer .karteNr{color:#6b8199}
+html[data-stil="buben"] .karteLeerText{color:#7a90a6}
+html[data-stil="buben"] .karte.waehlbar{outline-color:#c8ff3d;
+  box-shadow:0 4px 0 #6b7f93, 0 0 0 5px rgba(200,255,61,.2), 0 7px 14px rgba(0,0,0,.45)}
+html[data-stil="buben"] .karte.verdeckt.waehlbar{box-shadow:0 4px 0 #040a14, 0 0 0 5px rgba(77,224,255,.25), 0 7px 14px rgba(0,0,0,.5)}
+html[data-stil="buben"] .karte.gewaehlt{outline-color:#c8ff3d;
+  box-shadow:0 8px 0 #6b7f93, 0 0 0 6px rgba(200,255,61,.26), 0 12px 18px rgba(0,0,0,.5)}
+html[data-stil="buben"] .karte.verdeckt.gewaehlt{box-shadow:0 8px 0 #040a14, 0 0 0 6px rgba(77,224,255,.28), 0 12px 18px rgba(0,0,0,.55)}
+html[data-stil="buben"] #tisch{border-color:rgba(224,36,47,.35);
+  background:radial-gradient(ellipse at 50% 42%, rgba(22,44,72,.85), rgba(5,10,18,.9) 72%);
+  box-shadow:inset 0 0 0 1px rgba(77,224,255,.06), inset 0 8px 24px rgba(0,0,0,.5)}
+html[data-stil="buben"] #stapelBild{border-color:#3d6fa8;color:#c8ff3d;
+  background:linear-gradient(145deg,#1d3c66 0%,#122845 55%,#08152a 100%);
+  box-shadow:0 4px 0 #040a14, 0 6px 12px rgba(0,0,0,.5)}
+html[data-stil="buben"] #stapelBild.leer{border:1.5px dashed #3d5876;color:#7a90a6}
+html[data-stil="buben"] .stapelZahl{background:#0a1018;border-color:#e0242f99;color:#e6e9ec}
+html[data-stil="buben"] #ich{background:linear-gradient(180deg, rgba(16,26,38,.85), rgba(7,11,17,.7));
+  border-color:rgba(224,36,47,.35)}
+html[data-stil="buben"] .knopf{background:linear-gradient(180deg,#22303f,#101822);border-color:#e0242f99;color:#e6e9ec;
+  box-shadow:0 2px 0 #02050a}
+html[data-stil="buben"] .knopf.gold{background:linear-gradient(180deg,#e4ff8a 0%,#c8ff3d 55%,#8fd400 100%);
+  color:#0a0d10;border-color:#e4ff8a;box-shadow:inset 0 1px 0 #f6ffd0, 0 2px 0 #4c7a00}
+html[data-stil="buben"] .knopf.aktion{background:linear-gradient(180deg,#5fe6ff,#1b8fb3);border-color:#8fecff;color:#04141a}
+html[data-stil="buben"] .knopf.cabo{background:linear-gradient(180deg,#ff6a72,#e0242f 60%,#8f1018);
+  color:#ffffff;border-color:#ff8a90;box-shadow:inset 0 1px 0 #ffb0b488, 0 2px 0 #5c0a10}
+html[data-stil="buben"] .knopf.leise{background:#151b22;border-color:#2b3540;color:#adb4bc}
+html[data-stil="buben"] .blatt{background:rgba(2,5,9,.88)}
+html[data-stil="buben"] .blattKarte{background:linear-gradient(180deg,#151b23,#090d13);border-color:#e0242f88;
+  box-shadow:0 22px 60px rgba(0,0,0,.7)}
+html[data-stil="buben"] .blattKarte p,
+html[data-stil="buben"] .blattKarte li{color:#d5dbe2}
+html[data-stil="buben"] #hilfeBlatt .blattKnoepfe{background:linear-gradient(180deg, rgba(9,13,19,0), #090d13 38%)}
+html[data-stil="buben"] #ergebnisTabelle th,
+html[data-stil="buben"] #ergebnisTabelle td{border-bottom-color:#232c37}
+html[data-stil="buben"] .kleineKarte{border-color:#9fb2c4}
+html[data-stil="buben"] .leerKarte{border-color:#3d5876;color:#6b8199}
+html[data-stil="buben"] .legendeChip{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
+html[data-stil="buben"] .eingabe{background:#0b1119;border-color:#e0242f88;color:#e6e9ec}
+html[data-stil="buben"] .wahl button{background:#151b22;border-color:#2b3540;color:#adb4bc}
+html[data-stil="buben"] .wahl button.an{background:linear-gradient(180deg,#e4ff8a,#c8ff3d);color:#0a0d10;border-color:#e4ff8a}
+html[data-stil="buben"] #start .tg-start-stil__knoepfe button{background:#151b22;border-color:#2b3540;color:#adb4bc}
+html[data-stil="buben"] #start .tg-start-stil__knoepfe button:hover{background:#23262c;border-color:#e0242f}
+html[data-stil="buben"] #start .tg-start-stil__knoepfe button[aria-pressed="true"]{border-color:#e4ff8a;
+  background:linear-gradient(180deg,#e4ff8a,#c8ff3d);color:#0a0d10}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
 </head>
@@ -406,6 +581,7 @@ button.karte:active:not(.leer){transform:translateY(1px)}
     <p class="unter" id="onlineStatus" aria-live="polite"></p>
     <div class="blattKnoepfe" id="onlineKnoepfe" hidden></div>
   </div>
+  <div data-tg-start-stil></div>
   <div class="blattKnoepfe">
     <button class="knopf gold" id="los">Spiel starten</button>
     <button class="knopf leise" id="startHilfe">Regeln ansehen</button>

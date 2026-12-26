@@ -25,6 +25,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offse
 .kopf h1{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
  font-size:clamp(15px,2.6vw,23px);font-weight:800;letter-spacing:.08em;color:var(--gold2)}
 .kopf-rechts{display:flex;align-items:center;gap:6px;flex:none}
+/* Titel nur einmal: Der Startbildschirm trägt die Überschrift #startTitel,
+   in der Spielansicht übernimmt der Kopftitel. */
+body.zeigt-start .kopf h1{visibility:hidden}
 .variante-chip{font-size:11px;line-height:1.1;font-weight:700;letter-spacing:.04em;white-space:nowrap;
  padding:5px 9px;border-radius:999px;border:1px solid var(--linie);background:var(--panel2);color:var(--gold2);max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .knopf{border:1px solid var(--knopf-rand);background:var(--knopf-bg);color:var(--knopf-ink);
@@ -1126,6 +1129,7 @@ function zeichneAlles() {
  var start = !!S.startbildschirm;
  el.start.hidden = !start;
  el.spiel.hidden = start;
+ document.body.classList.toggle("zeigt-start", start);
  if (el.btnZumStart) el.btnZumStart.hidden = start || S.online;
  if (el.kopfVariante) el.kopfVariante.textContent = S.varianteName;
  var vk = el.variantenKnoepfe.querySelectorAll("[data-variante]");

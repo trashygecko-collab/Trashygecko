@@ -348,8 +348,7 @@ html:fullscreen body{padding:18px 1px}
    Klickfläche. Die Regel steht bewusst hier: Die allgemeinen Knopfregeln aus
    design.css würden sonst wieder Pink als Fläche setzen. */
 html[data-stil="maedchen"] body.connector-seite .msg .chat-name-btn,
-html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn,
-html[data-stil="maedchen"] body.connector-seite #chat .willkommen .chat-name-btn{
+html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn{
  background:none;border:0;padding:0;color:#5f123f}
 html[data-stil="maedchen"] body.connector-seite .msg .chat-name-btn:hover,
 html[data-stil="maedchen"] body.connector-seite .msg .chat-name-btn:focus-visible,
@@ -369,9 +368,6 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
 .tone-rename-aktionen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .tone-rename-aktionen button{min-height:44px}
 .tone-fehler{margin:6px 0 0;font-size:13px;color:var(--c-fehler)}
-/* Begrüßung für Neue: eigener kleiner Kasten mit genau einem Knopf. */
-#chat .willkommen{border:1px solid var(--c-rahmen-40);border-radius:9px;padding:10px 12px;margin:8px 0;background:var(--c-flaeche-3)}
-#chat .willkommen b{color:var(--c-akzent)}
 .mute-popover{margin-top:4px;padding:6px;background:var(--c-flaeche-3);border:1px solid var(--c-akzent);border-radius:6px;display:flex;align-items:center;gap:6px;font-size:13px;flex-wrap:wrap}
 .mute-popover button{padding:4px 8px;font-size:12px;border-radius:4px}
 .mute-list-tag{color:var(--c-fluester);font-size:12px;margin-top:4px}
@@ -1482,8 +1478,17 @@ zeigeVollbild();
 
 function setRoomStatus(text){
  const el=document.getElementById("roomstatus");
+ const spalte=document.getElementById("rechteSpalte");
+ // Am Handy steht die Statuszeile über dem Spiel. Ändert sie ihre Höhe,
+ // während eine Partie offen ist, bleibt die Spalte an derselben Stelle:
+ // Der Ausgleich holt den Höhenunterschied über die Scrollposition zurück.
+ const vorher=handySpielOffen()&&spalte?spalte.getBoundingClientRect().top:null;
  el.textContent=text||"";
  el.hidden=!text;
+ if(vorher!==null&&spalte){
+  const nachher=spalte.getBoundingClientRect().top;
+  if(Math.abs(nachher-vorher)>0.5)window.scrollBy(0,nachher-vorher);
+ }
 }
 
 // Ohne eigenen Namen vergibt der Server "Namenloser"; weitere Namenlose
@@ -1749,10 +1754,62 @@ async function joinSingleRoom(){
 
 // Nach dem Betreten bei der Spielauswahl landen – auf dem Handy wirkt das wie
 // "ich bin jetzt drin". Der Chat steht ganz unten unter allen Spielen.
+let scrollSpieleTimer=0;
+
+// Handy und Tablet: Die Spielspalte steht unter Chat und Auswahl. Unterhalb
+// dieser Breite scrollt die Seite, darüber steht das Spiel fest neben dem Chat.
+function handyLayout(){
+ return !!(window.matchMedia&&window.matchMedia("(max-width:1023px)").matches);
+}
+function handySpielOffen(){
+ return handyLayout()&&document.body.classList.contains("spiel-offen");
+}
+
+// Nach dem Öffnen oder Wechseln eines Spiels springt das Handy einmalig zum
+// Spielfeld. Gewartet wird auf zwei Bilder: Erst wird die Klasse "spiel-offen"
+// gesetzt und das Layout berechnet, dann folgt die Messung. Ein neuer Aufruf
+// bricht den alten Auftrag ab, damit nie zwei Sprünge gleichzeitig laufen.
+let spielSprungAuftrag=0, spielSprungRahmen=0, spielSprungUhr=0;
+function spielInsBildScrollen(){
+ if(!handyLayout())return;
+ const auftrag=++spielSprungAuftrag;
+ if(spielSprungRahmen)cancelAnimationFrame(spielSprungRahmen);
+ if(spielSprungUhr)clearTimeout(spielSprungUhr);
+ spielSprungRahmen=0; spielSprungUhr=0;
+ if(scrollSpieleTimer){clearTimeout(scrollSpieleTimer);scrollSpieleTimer=0;}
+ let erledigt=false;
+ const springen=()=>{
+  if(erledigt||auftrag!==spielSprungAuftrag)return;
+  erledigt=true;
+  if(spielSprungRahmen)cancelAnimationFrame(spielSprungRahmen);
+  if(spielSprungUhr)clearTimeout(spielSprungUhr);
+  spielSprungRahmen=0; spielSprungUhr=0;
+  if(!document.body.classList.contains("spiel-offen"))return;
+  const spalte=document.getElementById("rechteSpalte");
+  const fenster=document.getElementById("spielFenster");
+  if(!spalte||!fenster)return;
+  const r=fenster.getBoundingClientRect();
+  // Erst scrollen, wenn das Spielelement wirklich eingeblendet ist.
+  if(r.width<=0||r.height<=0)return;
+  // Die Spalte ist genau eine Bildschirmhöhe hoch. Ganz oben ausgerichtet
+  // stehen Kopfzeile, Spielfeld und Bedienung vollständig im Bild.
+  const ziel=Math.round(window.scrollY+spalte.getBoundingClientRect().top);
+  if(Math.abs(window.scrollY-ziel)>1)window.scrollTo(window.scrollX,Math.max(0,ziel));
+ };
+ spielSprungRahmen=requestAnimationFrame(()=>{
+  spielSprungRahmen=requestAnimationFrame(springen);
+ });
+ // Sicherheitsnetz, falls Animationsbilder im Hintergrund gedrosselt sind.
+ spielSprungUhr=setTimeout(springen,220);
+}
+
 function scrollZuDenSpielen(){
  const box=document.getElementById("modusbox");
- if(!box||box.hidden)return;
- setTimeout(()=>{
+ if(!box||box.hidden||handySpielOffen())return;
+ if(scrollSpieleTimer)clearTimeout(scrollSpieleTimer);
+ scrollSpieleTimer=setTimeout(()=>{
+  scrollSpieleTimer=0;
+  if(handySpielOffen())return;
   // Der Kopf der Spiele-Spalte klebt am oberen Rand; ohne Abstand verschwinden
   // die Reiter "Einzelspieler/Multiplayer" halb darunter.
   const kopf=document.getElementById("rechtsKopf");
@@ -2940,10 +2997,16 @@ let currentPokerGame=null;
 let currentSiebzehnGame=null;
 let currentSchiffeGame=null;
 let currentPongGame=null;
+let currentAirHockeyGame=null;
 let currentGeckoVolleyGame=null;
 let currentGeckoRebornGame=null;
 let currentGeckoRunnerGame=null;
 let currentFlappyBirdGame=null;
+let currentFroggerGame=null;
+let currentPacmanGame=null;
+let currentInvadersGame=null;
+let currentVoigtGame=null;
+let currentGeckoShooterGame=null;
 let currentGeckoWarsGame=null;
 let currentC64Game=null;
 let currentTronGame=null;
@@ -2973,6 +3036,7 @@ let currentSechsundsechzigGame=null;
 let currentGalgenGame=null;
 let currentSSPGame=null;
 let currentKopfOderZahlGame=null;
+let currentWerIstEsGame=null;
 let currentSOSGame=null;
 let currentBingoGame=null;
 let currentWortsucheGame=null;
@@ -3058,7 +3122,12 @@ function meldung(text){
  const el=document.getElementById("roomstatus");
  if(!el) return;
  const r=el.getBoundingClientRect();
- if(r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({block:"nearest"});
+ // Am Handy nicht aus dem geöffneten Spiel zurück in den Chat springen: Die
+ // Statuszeile liegt über dem Spiel und eine Meldung würde den Blick dorthin ziehen.
+ if(r.top < 0 || r.bottom > innerHeight){
+  if(handySpielOffen())return;
+  el.scrollIntoView({block:"nearest"});
+ }
 }
 
 // Die regelmäßigen Spielzeilen („Pong läuft …“, „2 von 2 Plätzen belegt“)
@@ -3206,10 +3275,10 @@ const SPIEL_ABFRAGEN={
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(),
- schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, flappybird:refreshFlappyBird, geckowars:refreshGeckoWars, c64:refreshC64, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, airhockey:refreshAirHockey, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, flappybird:refreshFlappyBird, frogger:refreshFrogger, pacman:refreshPacman, invaders:refreshInvaders, voigtzone:refreshVoigtZone, geckoshooter:refreshGeckoShooter, geckowars:refreshGeckoWars, c64:refreshC64, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), canasta:()=>BRUECKE_CANASTA.refresh(), bridge:()=>BRUECKE_BRIDGE.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), binokel:()=>BRUECKE_BINOKEL.refresh(), cabo:()=>BRUECKE_CABO.refresh(), gaigel:()=>BRUECKE_GAIGEL.refresh(), skat:()=>BRUECKE_SKAT.refresh(), schafkopf:()=>BRUECKE_SCHAFKOPF.refresh(), doppelkopf:()=>BRUECKE_DOPPELKOPF.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
- einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(), sos:()=>BRUECKE_SOS.refresh(),
+ einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(), weristes:()=>BRUECKE_WERISTES.refresh(), sos:()=>BRUECKE_SOS.refresh(),
  bingo:()=>BRUECKE_BINGO.refresh(), wortsuche:refreshWortsuche, domino:()=>BRUECKE_DOMINO.refresh(),
  schlangen:refreshSchlangen, pig:()=>BRUECKE_PIG.refresh(), ferkelspiel:()=>BRUECKE_FERKEL.refresh(), zehntausend:()=>BRUECKE_ZEHNTAUSEND.refresh(), gaensespiel:()=>BRUECKE_GAENSE.refresh(),
  doodlejump:()=>BRUECKE_DOODLE.refresh(), risiko:refreshRisiko,
@@ -3280,6 +3349,7 @@ function gameStateFor(gameId){
  if(gameId==="siebzehn")return currentSiebzehnGame;
  if(gameId==="schiffe")return currentSchiffeGame;
  if(gameId==="pong")return currentPongGame;
+ if(gameId==="airhockey")return currentAirHockeyGame;
  if(gameId==="geckovolley")return currentGeckoVolleyGame;
  if(gameId==="geckowars")return currentGeckoWarsGame;
  if(gameId==="c64")return currentC64Game;
@@ -3310,6 +3380,7 @@ function gameStateFor(gameId){
  if(gameId==="galgen")return currentGalgenGame;
  if(gameId==="ssp")return currentSSPGame;
  if(gameId==="kopfoderzahl")return currentKopfOderZahlGame;
+ if(gameId==="weristes")return currentWerIstEsGame;
  if(gameId==="sos")return currentSOSGame;
  if(gameId==="bingo")return currentBingoGame;
  if(gameId==="wortsuche")return currentWortsucheGame;
@@ -3761,6 +3832,47 @@ async function refreshGeckoRunner(players){
  }
 }
 
+// Airhockey: Der Server führt Tisch, Puck, Schläger und Punktestand; die
+// Brücke im Spielrahmen schickt die Schlägerpositionen und holt den Stand.
+async function refreshAirHockey(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/airhockey?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentAirHockeyGame=game;
+ if(!game)return;
+ const namen=(game.spieler||[]).map(p=>p.name).join(" und ");
+ const meiner=(game.spieler||[]).some(p=>p.id===sessionID);
+ if(game.status==="invited"){
+  tttStatus("Airhockey: "+(namen||"Tisch")+(game.spieler&&game.spieler.length>1?" – Tisch bereit.":" – sucht noch einen Mitspieler."),"airhockey");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("airhockey"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("airhockey","join")){
+     openGame(gamePath("airhockey"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  const stand=(game.punkte||[0,0]).join(" : ");
+  tttStatus("Airhockey läuft – "+namen+" spielen bis "+(game.ziel||7)+" Tore ("+stand+").","airhockey");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("airhockey"),null,"online"));
+  return;
+ }
+ if(game.status==="ende"){
+  const stand=(game.punkte||[0,0]).join(" : ");
+  tttStatus("Airhockey beendet – "+(game.meldung||((game.sieger||"Niemand")+" gewinnt "+stand+".")),"airhockey");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("airhockey"),null,"online"));
+ }
+}
+
 // Flappy Bird: Zwei flattern auf derselben Rohrstrecke. Der Server führt Tisch,
 // Startzeit, Flugstand und Ergebnis; die Brücke im Spielrahmen schickt den
 // Flugstand (sync) und holt den Stand.
@@ -3802,6 +3914,206 @@ async function refreshFlappyBird(players){
  }
 }
 
+// Frogger: Koop zu zweit auf einem Feld. Der Server führt Tisch, Level,
+// Leben, Punkte und beide Froschstände; die Brücke im Spielrahmen schickt
+// den eigenen Froschstand (sync) und holt den Stand.
+async function refreshFrogger(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/frogger?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentFroggerGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Frogger: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."),"frogger");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("frogger"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("frogger","join")){
+     openGame(gamePath("frogger"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Frogger läuft – "+namen+" bringen ihre Frösche gemeinsam nach Hause.","frogger");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("frogger"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  tttStatus("Frogger beendet – "+(game.text||"Partie vorbei."),"frogger");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("frogger"),null,"online"));
+ }
+}
+
+// Pac-Man: Koop zu zweit auf einem Labyrinth. Der Server führt Tisch, Level,
+// gemeinsame Punkte, Pillen, Kraftpillen-Zeit und die Leben beider Spieler;
+// die Brücke im Spielrahmen schickt den eigenen Pac-Man-Stand (sync) und holt
+// den Stand.
+async function refreshPacman(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/pacman?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentPacmanGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Pac-Man: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."),"pacman");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("pacman"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("pacman","join")){
+     openGame(gamePath("pacman"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Pac-Man läuft – "+namen+" fressen gemeinsam alle Punkte.","pacman");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("pacman"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  tttStatus("Pac-Man beendet – "+(game.text||"Partie vorbei."),"pacman");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("pacman"),null,"online"));
+ }
+}
+
+// Space Invaders: Koop zu zweit auf einem Feld. Der Server führt Tisch, Level,
+// gemeinsame Punkte und Leben; die Brücke im Spielrahmen schickt den Stand des
+// Gastgebers (sync) und holt den gemeinsamen Stand.
+async function refreshInvaders(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/invaders?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentInvadersGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Space Invaders: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."),"invaders");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("invaders"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("invaders","join")){
+     openGame(gamePath("invaders"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Space Invaders läuft – "+namen+" verteidigen gemeinsam die Erde.","invaders");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("invaders"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  tttStatus("Space Invaders beendet – "+(game.text||"Partie vorbei."),"invaders");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("invaders"),null,"online"));
+ }
+}
+
+// Voigt Zone: Koop zu zweit auf einem Feld. Der Server führt Tisch, Level,
+// gemeinsame Fläche und Leben; die Brücke im Spielrahmen schickt den Stand des
+// Gastgebers (sync) und holt den gemeinsamen Stand.
+async function refreshVoigtZone(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/voigtzone?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentVoigtGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Voigt Zone: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."),"voigtzone");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("voigtzone"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("voigtzone","join")){
+     openGame(gamePath("voigtzone"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Voigt Zone läuft – "+namen+" grenzen gemeinsam Flächen ab.","voigtzone");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("voigtzone"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  tttStatus("Voigt Zone beendet – "+(game.text||"Partie vorbei."),"voigtzone");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("voigtzone"),null,"online"));
+ }
+}
+
+// Gecko Shooter: Online-Koop zu zweit auf einem Feld. Der Server führt Tisch,
+// Teamwertung, Spielerstände und Gast-Schüsse; die Brücke im Spielrahmen
+// schickt Snapshot und Schüsse und holt den gemeinsamen Stand.
+async function refreshGeckoShooter(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/geckoshooter?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentGeckoShooterGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Gecko Shooter: "+namen+(game.guestName?" – Tisch bereit.":" – sucht noch einen Mitspieler."),"geckoshooter");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("geckoshooter"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("geckoshooter","join")){
+     openGame(gamePath("geckoshooter"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Gecko Shooter läuft – "+namen+" jagen gemeinsam auf einem Feld.","geckoshooter");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("geckoshooter"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  tttStatus("Gecko Shooter beendet – "+(game.text||"Partie vorbei."),"geckoshooter");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("geckoshooter"),null,"online"));
+ }
+}
 // Pong: Ball und Schläger führt der Server, damit beide denselben Ball sehen.
 async function refreshPong(players){
  let game=null;
@@ -5651,6 +5963,7 @@ const BRUECKE_KOPFODERZAHL = TGBruecke.anmelden({
  takt: { spiel: 1000 },
  aktionen: {
   modus: { aktion: "modus", daten: d => ({ modus: String(d.modus || "") }) },
+  zuordnung: { aktion: "zuordnung", daten: d => ({ kopfId: String(d.kopfId || "") }) },
   werfen: "werfen",
   orakel: { aktion: "orakel", daten: d => ({ frage: String(d.frage || "") }) },
   neu: "neu"
@@ -5672,7 +5985,12 @@ const BRUECKE_KOPFODERZAHL = TGBruecke.anmelden({
    const modusName = game.modus === "kopf" ? "Kopf oder Zahl" : (game.modus === "hoch" ? "Hoch oder Tief" : (game.modus === "orakel" ? "Orakel" : ""));
    if (!modusName) return "Kopf oder Zahl – " + s.map(p => p.name).join(" und ") + " wählen einen Modus.";
    if (game.phase === "bereit") {
-    if (game.modus === "kopf") return "Kopf oder Zahl – die Münze wird geworfen.";
+    if (game.modus === "kopf") {
+    const kopf = s.find(p => p && p.id === game.kopfId);
+    const zahl = s.find(p => p && p.id === game.zahlId);
+    if (kopf && zahl) return "Kopf oder Zahl – " + kopf.name + " ist Kopf, " + zahl.name + " ist Zahl. Die Münze wird geworfen.";
+    return "Kopf oder Zahl – die Münze wird geworfen.";
+   }
     if (game.modus === "hoch") return "Hoch oder Tief – der Würfel wird geworfen.";
     return "Orakel – eine Frage wird gestellt.";
    }
@@ -5686,6 +6004,53 @@ const BRUECKE_KOPFODERZAHL = TGBruecke.anmelden({
  },
  lobbyStatus: (game, ich, liste) => "Kopf oder Zahl: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 2 Plätzen belegt.",
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("kopfoderzahl", ich)
+});
+
+/* Wer ist es? über die generische Brücke: Stand über aktion("stand"),
+   Absichten als weristes:frage, :antwort, :tipp und :neu. Der Server führt
+   Runde, Fragerecht, Verlauf und die beiden geheimen Figuren; jede Sicht
+   enthält vor dem Ende nur die eigene Figur. Genau zwei menschliche Sitze. */
+const BRUECKE_WERISTES = TGBruecke.anmelden({
+ id: "weristes", api: "/api/weristes", spielName: "WerIstEs", praefix: "weristes", statusId: "weristes",
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
+ takt: { spiel: 1000 },
+ aktionen: {
+  frage: { aktion: "frage", daten: d => ({ frage: String(d.frage || "") }) },
+  antwort: { aktion: "antwort", daten: d => ({ antwort: String(d.antwort || "") }) },
+  tipp: { aktion: "tipp", daten: d => ({ figur: String(d.figur || ""), bestaetigt: d.bestaetigt === true }) },
+  neu: "neu"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ stand: game => { currentWerIstEsGame = game; return game; },
+ ohneStand: () => {
+  let offen = false;
+  try { const spiel = apiImRahmen(); if (spiel && spiel.name === "WerIstEs") { offen = true; spiel.api.aktion("stand", null); } } catch (e) { /* egal */ }
+  if (offen) { try { spielSchliessen(); } catch (e) { /* egal */ } }
+  return {
+   text: "Wer ist es?: noch kein Tisch im Raum – genau 2 Spieler.",
+   knoepfe: [{ text: "Tisch eröffnen", ausfuehren: () => BRUECKE_WERISTES.senden("create", spielEinstellungen("weristes")) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const s = (Array.isArray(game.spieler) && game.spieler.length) ? game.spieler : liste;
+  const zug = s.find(p => p && p.id === game.amZug);
+  if (game.status === "finished") return "Wer ist es? – " + (game.note || "Runde beendet.");
+  if (game.status === "active") {
+   if (game.phase === "antwort") {
+    const f = game.offeneFrage;
+    const von = f && f.vonName ? f.vonName : (zug ? zug.name : "Jemand");
+    return "Wer ist es? – Runde " + (game.runde || 1) + ": " + von + " fragt" + (f && f.text ? " „" + f.text + "“" : "") + ". " + (ich && game.amZug === ich.id ? "Warte auf Antwort." : "Du antwortest.");
+   }
+   return "Wer ist es? – Runde " + (game.runde || 1) + ": " + (zug ? zug.name : "Jemand") + " ist am Zug.";
+  }
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  return [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("weristes"), null, "online") }];
+ },
+ lobbyStatus: (game, ich, liste) => "Wer ist es?: " + liste.map(p => p.name).join(", ") + " – " + liste.length + " von 2 Plätzen belegt.",
+ lobbyKnoepfe: (game, ich) => lobbyKnoepfe("weristes", ich)
 });
 
 /* SOS über die generische Brücke: Stand über aktion("stand"), Absichten als
@@ -8896,7 +9261,7 @@ function istChatbeitrag(m){
  if(m.system||m.gone||m.gameInvite)return false;
  if(m.toId&&m.toId!==sessionID)return false;   // Flüstern an jemand anderen
  const t=String(m.text||"").trim().toLowerCase();
- return t!=="betritt den raum."&&t!=="verlässt den raum."&&t!=="ist da!";
+ return t!=="verlässt den raum.";
 }
 function chatKennung(m){
  return [m.msgId||"",m.senderId||"",m.time||"",m.text||"",m.bild||"",m.toId||""].join("|");
@@ -9205,16 +9570,9 @@ async function refresh(daten){
     }
    }else{
     const nameWrapper=document.createElement("span");
-    // Die Begrüßung des Raums sieht nur der Neue, sie ist aber keine
-    // Flüsterzeile: sie steht als normale Meldung da.
-    if(m.name==="Der Raum" && m.whisper){
-     d.classList.add("willkommen");
-     const hallo=document.createElement("b");
-     hallo.textContent="Der Raum: ";
-     nameWrapper.appendChild(hallo);
     // Ein Klick auf einen fremden Namen öffnet lieb / witzig / böse –
     // nicht bei "verlässt den Raum.", weil dort niemand mehr antwortet.
-    }else if(m.senderId && m.senderId!==sessionID && !m.whisper && !m.gone){
+    if(m.senderId && m.senderId!==sessionID && !m.whisper && !m.gone){
      const nameBtn=document.createElement("button");
      nameBtn.type="button";
      nameBtn.className="chat-name-btn"+(isRoomOwner?" admin":"");
@@ -9255,7 +9613,7 @@ async function refresh(daten){
      }
      nameWrapper.appendChild(b);
     }
-    if(m.whisper && m.name!=="Der Raum"){
+    if(m.whisper){
      d.style.color="var(--c-fluester)";
     }
     const t=document.createElement("span");
@@ -9313,7 +9671,7 @@ async function refresh(daten){
   // holt ihn ins Bild, sobald er nicht ohnehin zu sehen ist. Beim ersten
   // Zeichnen nach dem Beitritt bleibt die Ansicht, wo sie ist.
   // Benachrichtigung und Sprung nur bei echten Beiträgen anderer Spieler:
-  // Systemzeilen („X betritt den Raum“, „X verliert die Verbindung“) und die
+  // Systemzeilen („X verlässt den Raum“, „X verliert die Verbindung“) und die
   // eigenen Zeilen lösen nichts aus.
   const beitraege=msgs.filter(istChatbeitrag);
   const neuester=beitraege.length?beitraege[beitraege.length-1]:null;
@@ -10393,6 +10751,8 @@ async function spielOeffnen(name,url,info){
  // Am Handy meldet sich die zentrale Bedienung an: Knopf, Zähler und
  // der Sprung zum Spielfenster stecken in /spiele/mobil.js.
  if(window.TGMobil)TGMobil.spielGeoeffnet(url);
+ // Am Handy steht das Spielfeld unter Chat und Auswahl: einmal dorthin springen.
+ spielInsBildScrollen();
  spielMerken(name,info);
 }
 
@@ -11756,5 +12116,11 @@ zentraleAufbau();
 <script src="/spiele/gecko-reborn-bruecke.js?v=2.2.0"></script>
 <script src="/spiele/gecko-runner-bruecke.js?v=1.1.0"></script>
 <script src="/spiele/flappybird-bruecke.js"></script>
+<script src="/spiele/airhockey-bruecke.js"></script>
+<script src="/spiele/frogger-bruecke.js"></script>
+<script src="/spiele/pacman-bruecke.js"></script>
+<script src="/spiele/invaders-bruecke.js"></script>
+<script src="/spiele/voigtzone-bruecke.js"></script>
+<script src="/spiele/geckoshooter-bruecke.js"></script>
 </body>
 </html>

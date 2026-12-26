@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100" viewBox="0 0 160 100">
+  <defs>
+    <linearGradient id="boden" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0c47b"/><stop offset="1" stop-color="#b87638"/></linearGradient>
+  </defs>
+  <g transform="rotate(-6 80 58)">
+    <ellipse cx="80" cy="82" rx="57" ry="11" fill="#e9eef2" stroke="#8d9aa5" stroke-width="3"/>
+    <path d="M25 56h110v20c0 6-24 11-55 11s-55-5-55-11V56z" fill="url(#boden)" stroke="#6e431c" stroke-width="3"/>
+    <path d="M25 50c0-8 24-14 55-14s55 6 55 14v12c0 7-24 12-55 12s-55-5-55-12V50z" fill="#fffaf1" stroke="#b9a58a" stroke-width="3"/>
+    <path d="M31 50c14 8 28 4 40-1 13 7 32 8 58-2v8c0 5-23 10-49 10s-49-5-49-10v-5z" fill="#ffd7e8"/>
+    <path d="M41 37c6-10 17-14 25-7 6-10 19-11 26-2 11-8 24-3 29 8-21 7-58 8-80 1z" fill="#ffffff" stroke="#c9b7c4" stroke-width="2.5"/>
+    <circle cx="84" cy="26" r="9" fill="#e8344e" stroke="#8f1728" stroke-width="2.5"/>
+    <path d="M86 18c3-6 8-8 12-7" fill="none" stroke="#3f8a3f" stroke-width="3" stroke-linecap="round"/>
+    <path d="M128 24l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#fff3b0" opacity=".9"/>
+  </g>
+</svg>

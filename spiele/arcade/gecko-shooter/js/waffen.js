@@ -1,45 +1,46 @@
-/* GECKO SHOOTER – Waffen. Jede Waffe ist ein eigener Datensatz; die
-   Spielmechanik liest ausschließlich diese Werte. Neue Waffen brauchen nur
-   einen Eintrag und ein Bild. */
+/* GECKO SHOOTER – Waffen. Die Pistole ist die zuverlässige Hauptwaffe.
+   Die drei weiteren Plätze sind alberne Gag-Waffen: unbegrenzt, ohne
+   Nachladen, ohne echten Schaden. Sie machen Radau, Drehwurm und Sahne –
+   aber die Jagd gewinnt man mit der Pistole. */
 (function () {
   "use strict";
   var i = window.GeckoShooter.__intern;
   i.waffen = {
     pistole: {
-      id: "pistole", name: "Pistole", kurz: "Allrounder",
+      id: "pistole", name: "Pistole", kurz: "Hauptwaffe · präzise",
       bild: "assets/waffen/pistole.svg",
-      sound: "pistole",
-      schaden: 1, feuerrate: 250, magazin: 12, nachladezeit: 1.1,
-      streuung: 0, schuesse: 1, automatisch: false, reserveFaktor: 4,
-      farbe: "#f0c96b",
-      beschreibung: "Präzise und immer dabei. Ein Schuss, ein Treffer."
+      sound: "pistole", modus: "praezision",
+      schaden: 1, feuerrate: 260, magazin: 12, nachladezeit: 0.95,
+      streuung: 0, schuesse: 1, automatisch: false, reserveFaktor: 3,
+      farbe: "#f0c96b", gag: false, unendlich: false,
+      beschreibung: "Ein Klick, ein präziser Schuss mitten ins Fadenkreuz. Schnell nachgeladen, das Herzstück jeder Jagd."
     },
     schrot: {
-      id: "schrot", name: "Doppelläufige", kurz: "Flächenwirkung",
-      bild: "assets/waffen/schrotflinte.svg",
-      sound: "schrot",
-      schaden: 2.5, feuerrate: 900, magazin: 2, nachladezeit: 1.9,
-      streuung: 82, schuesse: 5, automatisch: false, reserveFaktor: 5,
-      farbe: "#e0a15a",
-      beschreibung: "Zwei Läufe, fünf Körner. Räumt ganze Gruppen ab."
+      id: "schrot", name: "Quietschente", kurz: "Wurfente · Spaß",
+      bild: "assets/waffen/quietschente.svg",
+      sound: "quietsche", modus: "gag",
+      schaden: 0, feuerrate: 430, magazin: 1, nachladezeit: 0.2,
+      streuung: 0, schuesse: 1, automatisch: false, reserveFaktor: 0,
+      farbe: "#ffd84a", gag: true, unendlich: true, gagArt: "ente",
+      beschreibung: "Eine gelbe Quietschente segelt in hohem Bogen durchs Bild. Quiekt beim Treffer, ärgert jedes Ziel – und richtet sonst nichts aus."
     },
     schnell: {
-      id: "schnell", name: "Schnellfeuer", kurz: "Dauerfeuer",
-      bild: "assets/waffen/schnellfeuer.svg",
-      sound: "schnell",
-      schaden: 1, feuerrate: 95, magazin: 30, nachladezeit: 1.6,
-      streuung: 14, schuesse: 1, automatisch: true, reserveFaktor: 3,
-      farbe: "#7ed7c8",
-      beschreibung: "Solange der Finger hält, fliegt Blei. Magazin im Blick behalten."
+      id: "schnell", name: "Konfettikanone", kurz: "Konfetti · Spaß",
+      bild: "assets/waffen/konfettikanone.svg",
+      sound: "konfetti", modus: "gag",
+      schaden: 0, feuerrate: 620, magazin: 1, nachladezeit: 0.2,
+      streuung: 0, schuesse: 1, automatisch: false, reserveFaktor: 0,
+      farbe: "#ff8fb8", gag: true, unendlich: true, gagArt: "konfetti",
+      beschreibung: "Plopp – und der ganze Bildschirm feiert. Eine Wolke Konfetti wirbelt um das Ziel, ohne ihm ein Federchen zu krümmen."
     },
     bonus: {
-      id: "bonus", name: "Glitzerstrahl", kurz: "Bonuswaffe",
-      bild: "assets/waffen/bonuswaffe.svg",
-      sound: "bonus",
-      schaden: 3, feuerrate: 480, magazin: 6, nachladezeit: 2.2,
-      streuung: 22, schuesse: 1, automatisch: false, reserveFaktor: 3,
-      kette: 180, farbe: "#d6a6ff",
-      beschreibung: "Ein Strahl, der Nachbarn mitnimmt. Selten, aber verheerend."
+      id: "bonus", name: "Sahnetorte", kurz: "Tortenwurf · Spaß",
+      bild: "assets/waffen/sahnetorte.svg",
+      sound: "torte", modus: "gag",
+      schaden: 0, feuerrate: 760, magazin: 1, nachladezeit: 0.2,
+      streuung: 0, schuesse: 1, automatisch: false, reserveFaktor: 0,
+      farbe: "#ffd7e8", gag: true, unendlich: true, gagArt: "torte",
+      beschreibung: "Eine Torte mit extra viel Sahne fliegt im Bogen ins Ziel. Spielt keine Rolle, wer sie abbekommt – es klebt, es tropft, es ist herrlich albern."
     }
   };
 })();

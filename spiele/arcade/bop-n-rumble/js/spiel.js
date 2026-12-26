@@ -90,6 +90,37 @@
     try { return localStorage.getItem(SPEICHER_TON) !== "0"; } catch (e) { return true; }
   }
 
+  /* ------------------------------------------------------------ Grafikstil
+     Die Wahl trifft der Spieler auf der Startseite über die zentrale
+     Auswahl aus ../../stil.js (html[data-stil], localStorage "tg-stil").
+     Der Connector kann sie über start({ stil }) vorgeben. */
+  var STIL_LISTE = ["klassisch", "maedchen", "buben"];
+  var STIL_SEITENFARBE = { klassisch: "#071113", maedchen: "#eb7bc0", buben: "#04070b" };
+
+  function stilAktuell() {
+    var s = document.documentElement.dataset.stil;
+    return s === "maedchen" || s === "buben" ? s : "klassisch";
+  }
+
+  /* Übernimmt den Stil aus html[data-stil] in Zeichnung und Tabfarbe. */
+  function stilUebernehmen() {
+    var wert = stilAktuell();
+    if (GR.stilSetzen) GR.stilSetzen(wert);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", STIL_SEITENFARBE[wert] || STIL_SEITENFARBE.klassisch);
+    return wert;
+  }
+
+  /* Setzt den Stil direkt, ohne die persönliche Wahl zu speichern. */
+  function stilSetzen(wert) {
+    if (typeof wert !== "string") return null;
+    if (wert === "normal") wert = "klassisch";
+    if (STIL_LISTE.indexOf(wert) < 0) return null;
+    document.documentElement.dataset.stil = wert;
+    document.documentElement.style.colorScheme = wert === "buben" ? "dark" : "light";
+    return stilUebernehmen();
+  }
+
   function alleTastenLos() {
     Tasten.links = Tasten.rechts = Tasten.ducken = Tasten.hoch = false;
   }
@@ -525,6 +556,7 @@
     nr = parseInt(nr, 10) || 1;
     if (nr < 1 || nr > ANZAHL) return false;
     Ton.sicherStart();
+    stilUebernehmen();
     S.levelNr = nr;
     S.auswahl = nr;
     S.punkte = 0;
@@ -2849,14 +2881,22 @@
     if (S.phase !== "start") return { ok: false, fehler: "spiel-laeuft" };
     if (o !== undefined && (o === null || typeof o !== "object")) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
     o = o || {};
+    if (Object.prototype.hasOwnProperty.call(o, "stil")) {
+      var stilWert = stilSetzen(o.stil);
+      if (!stilWert) return { ok: false, fehler: "unbekannter-stil", feld: "stil" };
+      /* Reine Stilvorgabe (z. B. vom Connector): nur das Aussehen wechseln. */
+      if (o.level === undefined && Object.keys(o).every(function (k) { return k === "stil" || k === "online"; })) {
+        return { ok: true, version: VERSION, gestartet: false, stil: stilWert, nurAnsicht: true };
+      }
+    }
     var nr = o.level === undefined ? S.auswahl : parseInt(o.level, 10);
     if (!(nr >= 1 && nr <= ANZAHL)) return { ok: false, fehler: "level-muss-1-bis-" + ANZAHL + "-sein" };
     if (o.ton !== undefined) Ton.setzeAn(!!o.ton);
     startePartie(nr);
     return {
-      ok: true, version: VERSION, level: S.levelNr,
+      ok: true, version: VERSION, gestartet: true, level: S.levelNr,
       name: LEVEL.stufe(S.levelNr).name, spezial: LEVEL.stufe(S.levelNr).spezial.name,
-      levelAnzahl: ANZAHL
+      levelAnzahl: ANZAHL, stil: stilAktuell()
     };
   }
 
@@ -2909,6 +2949,7 @@
       spielerBanner: S.spielerBanner ? S.spielerBanner.name : null,
       spezialBereit: !S.spieler || S.spieler.spezialCd <= 0,
       trefferArt: S.spieler ? S.spieler.trefferArt : "normal",
+      stil: stilAktuell(),
       naechster: nah,
       gegnerListe: gegnerListe
     };
@@ -2921,6 +2962,10 @@
     }
     daten = daten || {};
     if (name === "start") return apiStart(daten);
+    if (name === "stil") {
+      var stilWunsch = stilSetzen(daten.stil);
+      return stilWunsch ? { ok: true, stil: stilWunsch, nurAnsicht: true } : { ok: false, fehler: "unbekannter-stil", feld: "stil" };
+    }
     if (name === "pause") return { ok: pause() };
     if (name === "weiter") return { ok: weiter() };
     if (name === "neu") {
@@ -2989,6 +3034,9 @@
     einstellungen: function () {
       return {
         version: VERSION,
+        stile: STIL_LISTE.slice(),
+        stil: stilAktuell(),
+        stilWahl: true,
         level: LEVEL.STUFEN.map(function (st) {
           return { nr: st.nr, name: st.name, ort: st.ort, schwierigkeit: schwierigkeit(st.nr), zeit: st.zeit, spezial: st.spezial.name };
         }),
@@ -3015,6 +3063,8 @@
     baueBuehnenWahl();
     zeigeRekorde();
     bindeEingaben();
+    stilUebernehmen();
+    if (window.TGStil && TGStil.beiWechsel) TGStil.beiWechsel(function () { stilUebernehmen(); });
     requestAnimationFrame(schleife);
     feuere("bopnrumble:bereit", { version: VERSION });
   }

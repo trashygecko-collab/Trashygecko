@@ -65,6 +65,7 @@ var lobbyNeuListe = []string{
 	"labyrinth", "mastermind", "memory", "risiko", "tetris", "einsxeins",
 	"pig", "ferkelspiel", "doodlejump", "bingo", "domino", "schlangen",
 	"gaensespiel", "pong", "geckovolley", "geckoreborn", "geckorunner",
+	"flappybird", "frogger", "pacman", "invaders", "voigtzone", "geckoshooter",
 	"bubble", "galgen", "wortsuche", "tron", "bomberman", "snake",
 	"schiffe", "siebzehn", "quizshow",
 }
@@ -76,7 +77,7 @@ var lobbyWuerfelIDs = []string{
 
 // lobbyZusatzListe sind die später ergänzten Spiele hinter der bisherigen
 // Zuordnung: Gecko Wars und C64.
-var lobbyZusatzListe = []string{"geckowars", "c64"}
+var lobbyZusatzListe = []string{"geckowars", "c64", "airhockey", "weristes"}
 
 // lobbyAusgeschlossen sind bewusst nicht in der Raumliste.
 var lobbyAusgeschlossen = []string{"malen"}
@@ -87,7 +88,7 @@ func lobbyTestStatus(id string) string {
 		return "runde"
 	case "sechsundsechzig", "pig", "ferkelspiel", "doodlejump", "bingo",
 		"domino", "schlangen", "gaensespiel", "pong", "geckovolley",
-		"geckoreborn", "geckorunner", "bubble", "galgen", "wortsuche":
+		"geckoreborn", "geckorunner", "flappybird", "frogger", "pacman", "invaders", "voigtzone", "geckoshooter", "airhockey", "bubble", "galgen", "wortsuche":
 		return "spiel"
 	case "schiffe":
 		return "setzen"
@@ -150,8 +151,8 @@ func TestLobbySpieleAusRegister(t *testing.T) {
 	if len(lobbyAltListe) != 41 {
 		t.Fatalf("alte Lobbyliste hat %d Spiele, erwartet 41", len(lobbyAltListe))
 	}
-	if len(lobbyNeuListe) != 40 {
-		t.Fatalf("neue Lobbyliste hat %d Spiele, erwartet 40", len(lobbyNeuListe))
+	if len(lobbyNeuListe) != 46 {
+		t.Fatalf("neue Lobbyliste hat %d Spiele, erwartet 46", len(lobbyNeuListe))
 	}
 	gesucht := len(lobbyAltListe) + len(lobbyNeuListe) + len(lobbyZusatzListe)
 	if len(lobbySpiele) != gesucht {
@@ -476,6 +477,10 @@ func TestLobbySpieleAusRegister(t *testing.T) {
 		{"c64", "spiel", true},
 		{"c64", "ende", false},
 		{"c64", "active", false},
+		// Wer ist es?: eingeladen und laufend sichtbar, beendet nicht.
+		{"weristes", "invited", true},
+		{"weristes", "active", true},
+		{"weristes", "finished", false},
 		// Malen bleibt ausgeschlossen.
 		{"malen", "active", false},
 	} {

@@ -89,6 +89,8 @@ button:disabled{cursor:default;opacity:.45}
   font-size:13px;letter-spacing:2.5px;font-weight:700;color:var(--gold);
   white-space:nowrap;
 }
+/* Auf dem Startbildschirm steht der Titel einmal auf der Startkarte; in der Spielansicht in der Kopfleiste. */
+body:has(#start.offen) .leiste .marke{display:none}
 .zug{
   display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;
   padding:5px 10px;border:1px solid var(--linie);border-radius:8px;
@@ -2699,7 +2701,7 @@ window.MenschAergereDichNicht = Object.freeze({
 </script>
 <!-- Der Online-Weg braucht den Spielnamensraum: erst laden, wenn das Spiel
      seine Schnittstelle bereitgestellt hat. Ohne ?room=…&id=… in der Adresse
-     tut die Datei nichts. -->
+     tut die Datei nichts. Der Stand kommt über /api/maensync. -->
 <script src="menschaerger-fern.js"></script>
 </body>
 </html>

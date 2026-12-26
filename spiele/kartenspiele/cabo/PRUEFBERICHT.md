@@ -298,3 +298,34 @@ kopiert und anschließend mit `cmp -s` byteweise verglichen. Ergebnis: **alle
 acht Dateien sind identisch.** Andere Spiele, die Startseite und der Connector
 wurden nicht verändert. Es gab keinen Commit, keinen Push und keine
 Veröffentlichung.
+
+## 10. Nachtrag 25.12.2026: Grafikstil (Klassisch · Mädchen · Buben)
+
+Ergänzt wurde die zentrale Stilauswahl aus `../../stil.js` auf dem Startblatt
+(`<div data-tg-start-stil></div>`, `Klassisch · Mädchen · Buben`, Speicher
+`tg-stil`, `html[data-stil]`). Klassisch ist unverändert; Mädchen
+(Rosé/Pflaume, helle Flächen, dunkle Schrift) und Buben (Stahlblau/Schwarz,
+Neon-Limette, Cyan, Rot) sind reine Farbvarianten in `cabo.html` über
+`html[data-stil]`. `spiel.js` führt `theme-color`, `color-scheme` und die
+Schnittstelle (`stile`, `stil`, `stilWahl`, `aktion("stil")`, `start({stil})`,
+Fehler `unbekannter-stil`) und meldet sich bei `TGStil.beiWechsel` an. Das
+Startblatt bleibt auf allen geprüften Größen ohne eigenes Scrollen (kompakte
+Stilzeile, auf Höhen ≤ 700 px engere Abstände).
+
+Geprüft: `node --check spiel.js` OK; `node pruefen.js` → `GRÜN: 210
+Prüfungen bestanden, 0 fehlgeschlagen.`; `ui-pruefen.js` → `GRÜN: 487
+Bedien-/Darstellungsprüfungen bestanden, 0 fehlgeschlagen` (vorher und nachher
+gleich). Playwright-Skript `arbeit/temp/2026-12-25-spiel-untersuchung/
+agent-cabo-test.mjs`: 33 Prüfungen bestanden (1280×800 und 390×844, Touch): drei
+Knöpfe, Klick setzt `html[data-stil]`, `tg-stil` und `aria-pressed`, Reload
+behält die Wahl, Start der Partie übernimmt den Stil (`zustand().stil`,
+`einstellungen().stil`), Start- und Spielfarben je Stil verschieden (`#tisch`,
+`#stapelBild`, `#ich`, `.karte.verdeckt`, `.knopf`, `.regelnBtn`), kein
+Querscrollen, keine JS-/Konsolenfehler; Startblatt-Maße auf 390×844, 1280×800,
+360×640, 320×568 und 430×932 (solo und online) in Ordnung (z. B. 320×568 solo:
+Blatt 32–536, `scrollHeight` = `clientHeight` = 502). Bilder unter
+`arbeit/temp/2026-12-25-spiel-untersuchung/`: `cabo-pc-start-*.png`,
+`cabo-handy-start-maedchen.png`, `cabo-pc-spiel-*.png`,
+`cabo-handy-spiel-buben.png`, `cabo-handy-regeln-*.png`. Nicht geprüft: echtes
+Smartphone, ein zweiter Browser, eine Online-Partie (unverändert, kein
+Connector).

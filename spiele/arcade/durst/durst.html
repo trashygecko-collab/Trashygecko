@@ -19,6 +19,7 @@ canvas{display:block;width:100%;height:auto;background:#0a211b;image-rendering:p
 button,select{background:#0f2b23;color:var(--text);border:1px solid #a9c3b6;border-radius:6px;padding:9px 13px;font:bold 14px Consolas,monospace}
 button{cursor:pointer}button:hover{background:#12332a;border-color:var(--pink)}
 #levelSelect{max-width:160px}
+html.tg-im-rahmen #fullBtn{display:none!important}
 #boardWrap{position:relative}
 
 #mobilePad{
@@ -177,6 +178,14 @@ button{cursor:pointer}button:hover{background:#12332a;border-color:var(--pink)}
 
 }
 
+/* Im kurzen Querformat bleibt das Feld proportional zwischen den Touch-Tasten. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:620px){
+ body{height:auto;overflow-y:auto}
+ #cabinet{height:auto;min-height:100dvh}
+ #boardWrap{flex:0 0 auto;min-height:0}
+ #game{width:min(calc(100% - 330px),calc((100dvh - 155px) * 5 / 3));height:auto;max-height:none;object-fit:contain}
+}
+
 /* SPIEL-DIALOG – MITTIG ÜBER DEM GESAMTEN SPIEL */
 #overlay{
  display:none;
@@ -283,8 +292,6 @@ html[data-stil="maedchen"] #status{color:#5b0f2e}
 
  <div id="mobileActions">
  <select id="mobileLevelSelect"></select>
-
- <button id="mobileFull">VOLLBILD</button>
 
  <button id="mobilePause">PAUSE</button>
 
@@ -1375,7 +1382,15 @@ $('pauseBtn').onclick=()=>{
  togglePause();
 };
 
-// Desktop: Vollbild
+// Vollbild: ein Knopf (#fullBtn), Zustand an Beschriftung und aria-pressed
+function vollbildStand(){
+ const an=!!document.fullscreenElement;
+ const b=$('fullBtn');
+ b.textContent=an?'VOLLBILD AUS':'VOLLBILD';
+ b.setAttribute('aria-pressed',an?'true':'false');
+ b.title=an?'Vollbild beenden (Escape)':'Vollbild einschalten';
+}
+document.addEventListener('fullscreenchange',vollbildStand);
 $('fullBtn').onclick=async()=>{
  try{
   if(!document.fullscreenElement){
@@ -1386,12 +1401,9 @@ $('fullBtn').onclick=async()=>{
  }catch(e){
   $('status').textContent='Vollbild wird von diesem Browser nicht unterstützt.';
  }
+ vollbildStand();
 };
-
-// Mobile: Vollbild
-$('mobileFull').onclick=()=>{
- $('fullBtn').click();
-};
+vollbildStand();
 
 // Aufgeben (Desktop)
 $('giveupBtn').onclick=()=>{

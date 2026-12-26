@@ -210,8 +210,8 @@ func TestRegisterEinlesenAktuellPasstZumVertrag(t *testing.T) {
 	if err != nil {
 		t.Fatalf("aktuelle Spieleliste ungültig: %v", err)
 	}
-	if len(r.Spiele) != 84 || len(r.Kategorien) != 4 {
-		t.Fatalf("%d Spiele, %d Kategorien (erwartet 84/4)", len(r.Spiele), len(r.Kategorien))
+	if len(r.Spiele) != 92 || len(r.Kategorien) != 4 {
+		t.Fatalf("%d Spiele, %d Kategorien (erwartet 92/4)", len(r.Spiele), len(r.Kategorien))
 	}
 	liste, err := vertraege()
 	if err != nil {
@@ -298,7 +298,7 @@ func TestAPIBeideAusGleicherRegisterinstanz(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Register nicht ladbar: %v", err)
 	}
-	if daten.Objekt == "" || len(daten.Inhalt.Spiele) != 84 || len(daten.Vertraege) != 84 {
+	if daten.Objekt == "" || len(daten.Inhalt.Spiele) != 92 || len(daten.Vertraege) != 92 {
 		t.Fatalf("Registerinstanz unvollständig: Objekt %d B, %d Spiele, %d Verträge",
 			len(daten.Objekt), len(daten.Inhalt.Spiele), len(daten.Vertraege))
 	}
@@ -350,8 +350,8 @@ func TestVertragHandlerAntworten(t *testing.T) {
 	if err := json.Unmarshal(rek.Body.Bytes(), &alle); err != nil {
 		t.Fatalf("Vertragsliste kein JSON: %v", err)
 	}
-	if alle.Anzahl != 84 || len(alle.Vertraege) != 84 {
-		t.Fatalf("Vertragsliste: anzahl %d, %d Einträge (erwartet 84)", alle.Anzahl, len(alle.Vertraege))
+	if alle.Anzahl != 92 || len(alle.Vertraege) != 92 {
+		t.Fatalf("Vertragsliste: anzahl %d, %d Einträge (erwartet 92)", alle.Anzahl, len(alle.Vertraege))
 	}
 
 	rek = httptest.NewRecorder()

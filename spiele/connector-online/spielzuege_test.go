@@ -42,8 +42,8 @@ type mpKandidat struct {
 // Takt selbst ist flüchtig. Für sie gilt: der Zug muss angenommen werden und
 // beide müssen danach dasselbe sehen.
 var mpLaufend = map[string]bool{
-	"pong": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true, "snake": true, "bomberman": true,
-	"bubble": true, "tetris": true, "einsxeins": true, "c64": true, "flappybird": true,
+	"pong": true, "airhockey": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true, "snake": true, "bomberman": true,
+	"bubble": true, "tetris": true, "einsxeins": true, "c64": true, "flappybird": true, "frogger": true, "pacman": true, "invaders": true, "voigtzone": true, "geckoshooter": true,
 }
 
 // mpStarten startet die Partie. Alle Anwesenden sind dabei.
@@ -775,6 +775,41 @@ func mpZugKandidaten(t *testing.T, s RegisterSpiel, stand map[string]any, id str
 		return []mpKandidat{k("sync", map[string]any{
 			"y": 300, "vy": -2, "drall": 0.1, "fluegel": 0.5, "punkte": 1, "lebt": true, "zeit": 1.2, "seq": 1,
 		})}
+	case "airhockey":
+		// Jeder Spieler schickt die Zielposition seines Schlägers.
+		return []mpKandidat{k("schlaeger", map[string]any{"x": 300, "y": 240})}
+	case "frogger":
+		// Jeder Spieler meldet den Stand seines Frosches; der Server nimmt ihn an.
+		return []mpKandidat{k("sync", map[string]any{
+			"x": 176, "y": 368, "huepfend": false, "zuHause": false, "bucht": -1, "zeit": 34.0, "tode": 0, "seq": 1, "level": 1,
+		})}
+	case "pacman":
+		// Jeder Spieler meldet den Stand seines Pac-Man; der Server nimmt ihn an.
+		return []mpKandidat{k("sync", map[string]any{
+			"x": 150, "y": 390, "richtung": "rechts", "leben": 3, "aus": false, "seq": 1, "level": 1, "events": []any{},
+		})}
+	case "invaders":
+		// Der Gastgeber meldet den gemeinsamen Wellenstand; der Server nimmt ihn an.
+		return []mpKandidat{k("sync", map[string]any{
+			"level": 1, "seq": 1, "x": 150, "gastX": 313, "punkte": 0, "leben": 3,
+			"links": false, "rechts": false, "feuerSeq": 0, "novaSeq": 0,
+		})}
+	case "voigtzone":
+		// Der Gastgeber meldet das gemeinsame Raster; der Server nimmt es an.
+		return []mpKandidat{k("sync", map[string]any{
+			"level": 1, "seq": 1, "punkte": 0, "leben": 3, "levelFertig": false,
+			"stand": map[string]any{"v": 1, "level": 1, "zustand": "playing", "prozent": 0, "raster": "0a",
+				"spieler": []any{}, "gegner": []any{}},
+		})}
+	case "geckoshooter":
+		// Der Gastgeber meldet Teamwertung, Spielerstände und Snapshot; der Server nimmt es an.
+		return []mpKandidat{k("sync", map[string]any{
+			"seq": 1, "punkte": 10, "punkteHost": 10, "punkteGast": 0, "trefferHost": 1, "trefferGast": 0,
+			"stand": map[string]any{"v": 1, "welt": "normal", "modus": "zeit60", "punkte": 10, "treffer": 1,
+				"spieler": []any{map[string]any{"name": "Anna", "punkte": 10, "treffer": 1, "x": 100, "y": 100},
+					map[string]any{"name": "Ben", "punkte": 0, "treffer": 0, "x": 200, "y": 100}},
+				"ziele": []any{}},
+		})}
 	case "tron", "snake":
 		// Eine Richtung, in die die Figur noch nicht läuft. Welche wirkt,
 		// entscheidet der Stand – der Test nimmt die erste sichtbare Änderung.
@@ -804,6 +839,8 @@ func mpZugKandidaten(t *testing.T, s RegisterSpiel, stand map[string]any, id str
 		return []mpKandidat{k("waehlen", map[string]any{"wahl": "schere"})}
 	case "kopfoderzahl":
 		return []mpKandidat{k("modus", map[string]any{"modus": "kopf"})}
+	case "weristes":
+		return []mpKandidat{k("frage", map[string]any{"frage": "Hat deine Person eine Brille?"})}
 	case "sos":
 		return []mpKandidat{k("setzen", map[string]any{"feld": 0, "buchstabe": "S"})}
 	case "quizshow":
@@ -1133,6 +1170,12 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 		// Die eigene Wahl ist bis zur Aufdeckung privat; Ergebnis und
 		// Gewählt-Kennzeichen sehen beide gleich.
 		delete(kopie, "deineWahl")
+	case "weristes":
+		// Die eigene geheime Figur und der eigene Sitz sind persönlich; die
+		// gegnerische Figur erscheint vor dem Ende gar nicht in der Sicht.
+		delete(kopie, "geheim")
+		delete(kopie, "gegnerGeheim")
+		delete(kopie, "sitz")
 	}
 	_ = id
 	for _, liste := range []string{"players", "spieler", "seats"} {

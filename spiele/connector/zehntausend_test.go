@@ -331,27 +331,37 @@ func TestZehnTausendHTTP(t *testing.T) {
 		t.Fatalf("roll des falschen Spielers: %d", c)
 	}
 
-	// Anna würfelt, bis ein Wurf mit Punkten steht (Fehlwürfe wechseln sonst).
+	// Anna würfelt, bis ein Wurf mit Punkten steht. Ein Fehlwurf würde sonst
+	// zu Ben wechseln; statt dessen beginnt der nächste Versuch mit einer
+	// frischen Runde im selben Raum (die vorige wird dabei verworfen).
+	neuStarten := func() {
+		mu.Lock()
+		if rooms[code] != nil {
+			rooms[code].ZehnTausend = nil
+		}
+		mu.Unlock()
+		if c, _ := ztRuf(t, code, "create", "a", nil); c != 200 {
+			t.Fatalf("create (neuer Versuch): %d", c)
+		}
+		if c, _ := ztRuf(t, code, "join", "b", nil); c != 200 {
+			t.Fatalf("join (neuer Versuch): %d", c)
+		}
+		if c, _ := ztRuf(t, code, "start", "a", nil); c != 200 {
+			t.Fatalf("start (neuer Versuch): %d", c)
+		}
+	}
 	var zug map[string]any
 	gelungen := false
 	for versuch := 0; versuch < 200 && !gelungen; versuch++ {
-		stand := ztStand(t, code, "a")
-		spiel := stand["game"].(map[string]any)
-		if spiel["current"].(float64) != 0 || spiel["wuerfe"].(float64) != 0 {
-			// Nach einem Fehlwurf ist Ben dran – dann für ihn würfeln und
-			// wieder zurückwechseln lassen ist zu umständlich: neu starten.
-			if spiel["status"] == "finished" {
-				break
-			}
-			ztRuf(t, code, "roll", ztWer(t, spiel), nil)
-			continue
+		if versuch > 0 {
+			neuStarten()
 		}
 		c, antwort := ztRuf(t, code, "roll", "a", nil)
 		if c != 200 {
 			t.Fatalf("roll: %d", c)
 		}
 		zug = antwort
-		spiel = zug["game"].(map[string]any)
+		spiel := zug["game"].(map[string]any)
 		if spiel["current"].(float64) == 0 && spiel["wuerfe"].(float64) == 1 {
 			gelungen = true
 		}

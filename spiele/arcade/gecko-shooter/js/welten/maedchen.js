@@ -24,6 +24,19 @@
     karte: "assets/maedchen/hintergruende/wolkenland.svg",
     held: "assets/maedchen/figuren/baer-1.svg",
     deckung: 0.78,
+    versteckFarben: {
+      buschDunkel: "#c95f9e", buschMid: "#f08fc2", buschHell: "#ffd1e8", bluete: "#fff0a8",
+      steinDunkel: "#8a6ba8", steinMid: "#b99bd6", steinHell: "#ecd7ff",
+      holzDunkel: "#8a5f9c", holzMid: "#c48bd8", holzHell: "#ffd9f2", stroh: "#ffe3a8",
+      extra: "#ffb4d6"
+    },
+    verstecke: [
+      { art: "busch", x: 0.11, breite: 1.04 },
+      { art: "stein", x: 0.31, breite: 0.86 },
+      { art: "kiste", x: 0.50, breite: 1.0 },
+      { art: "stamm", x: 0.70, breite: 1.08 },
+      { art: "busch", x: 0.89, breite: 1.0 }
+    ],
     umgebung: {
       bild: "assets/effekte/sparkle.svg",
       anzahl: 12,
@@ -34,6 +47,14 @@
     musik: "assets/sounds/musik-maedchen.wav",
     effektTreffer: "assets/maedchen/animationen/treffer.svg",
     bonusText: "Regenbogenwesen!",
+    flugFiguren: {
+      normal: ["baer", "wolke", "herz", "hase"],
+      sturz: ["stern", "hase"],
+      zickzack: ["stern"],
+      schwarm: ["stern", "herz"],
+      schnell: ["stern"],
+      nah: ["baer", "wolke"]
+    },
     figuren: {
       baer: {
         name: "Plüschbär", dateien: ["assets/maedchen/figuren/baer-1.svg", "assets/maedchen/figuren/baer-2.svg"],
@@ -77,8 +98,8 @@
       },
       boss: {
         name: "Traumkönigin", dateien: ["assets/maedchen/figuren/boss-1.svg", "assets/maedchen/figuren/boss-2.svg"],
-        breite: 214, hoehe: 184, punkte: 300, tempo: 32, bewegung: "fliegen", wellen: true,
-        gewicht: 0, hp: 5, boss: true, treffer: { x: 0.12, y: 0.08, w: 0.76, h: 0.84 }
+        breite: 272, hoehe: 238, punkte: 650, tempo: 40, bewegung: "fliegen", wellen: true,
+        gewicht: 0, hp: 18, boss: true, treffer: { x: 0.11, y: 0.08, w: 0.78, h: 0.85 }
       }
     }
   };

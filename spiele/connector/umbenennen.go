@@ -388,6 +388,54 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 			g.GuestName = neu
 		}
 	}
+	if g := r.AirHockey; g != nil {
+		for i := range g.Spieler {
+			if g.Spieler[i].ID == id {
+				g.Spieler[i].Name = neu
+				g.Rev++
+			}
+		}
+	}
+	if g := r.Frogger; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+		}
+	}
+	if g := r.Pacman; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+		}
+	}
+	if g := r.Invaders; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+		}
+	}
+	if g := r.Voigt; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+		}
+	}
+	if g := r.GeckoShooter; g != nil {
+		if g.HostID == id {
+			g.HostName = neu
+		}
+		if g.GuestID == id {
+			g.GuestName = neu
+		}
+	}
 	if g := r.GeckoWars; g != nil {
 		if g.HostID == id {
 			g.HostName = neu
@@ -407,6 +455,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	}
 	if g := r.KopfOderZahl; g != nil {
 		benenne(g.Spieler, id, neu, func(p *KopfOderZahlSpieler) string { return p.ID }, func(p *KopfOderZahlSpieler) *string { return &p.Name })
+	}
+	if g := r.WerIstEs; g != nil {
+		benenne(g.Spieler, id, neu, func(p *WerIstEsSpieler) string { return p.ID }, func(p *WerIstEsSpieler) *string { return &p.Name })
 	}
 	if g := r.SOS; g != nil {
 		benenne(g.Spieler, id, neu, func(p *SOSSpieler) string { return p.ID }, func(p *SOSSpieler) *string { return &p.Name })

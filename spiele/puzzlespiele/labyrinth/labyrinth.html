@@ -80,6 +80,9 @@ body{margin:0;padding:5px 5px 6px;display:flex;flex-direction:column;
 .titelleiste{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;
  padding:6px 10px;background:linear-gradient(var(--kopf),var(--kopf-2));border-bottom:1px solid var(--rand-2)}
 .titelleiste .titel{color:var(--hell);font-size:13.5px;letter-spacing:.06em}
+/* Titel nur einmal: Auf dem Startbildschirm steht „LABYRINTH PLUS!“ als großes h1;
+   der kleine Kopftitel erscheint erst in der Spielansicht. */
+body.zeigt-start .titelleiste .titel{visibility:hidden}
 .titelleiste .kreuz{color:var(--gold);border:1px solid var(--rand-1);border-radius:4px;
  width:22px;height:20px;line-height:17px;text-align:center;font-size:12px;background:var(--leiste)}
 
@@ -201,7 +204,7 @@ body.zeigt-start .fuss,body.zeigt-start #regeln{display:none}
  .starthinweis{font-size:12px}
 }
 @media(orientation:landscape) and (max-height:560px){
- .startbildschirm{padding:6px 12px 7px;gap:5px;overflow:hidden}
+ .startbildschirm{padding:6px 12px 7px;gap:5px;overflow:auto}
  .startkopf h1{font-size:24px}.startmarke{margin-bottom:1px}.startunter{font-size:11px;margin-top:2px}
  .startraster{grid-template-columns:minmax(0,1fr);gap:8px}
  .startvorschau{display:none}.starttext{display:none}
