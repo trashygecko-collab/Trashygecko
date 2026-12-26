@@ -325,6 +325,22 @@
       ergebnisGezeigt = "";
       if (!el.dialog.hidden) el.dialog.hidden = true;
     }
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
+  }
+
+  // Klang-Schlüssel: ändert sich nur mit einem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel(s) {
+    if (!s || s.status === "invited") return "";
+    const spieler = Array.isArray(s.spieler) ? s.spieler : [];
+    const tisch = Array.isArray(s.tisch) ? s.tisch : [];
+    return [s.phase || "", s.runde || 0, s.zug, s.startspieler,
+      spieler.map(function (p) { return p.handAnzahl; }).join(","),
+      s.stockAnzahl || 0, s.ablageAnzahl || 0, s.ablageOben ? s.ablageOben.id : "-",
+      tisch.map(function (m) {
+        return (m.karten || []).map(function (k) { return k.id || ""; }).join("+");
+      }).join(";"),
+      s.ausgelegt ? 1 : 0,
+      s.gezogen ? (s.gezogen.karteId || s.gezogen.quelle || "x") : "-"].join("|");
   }
 
   function zeichneGegner(s, ich) {

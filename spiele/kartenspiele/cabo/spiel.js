@@ -420,6 +420,20 @@
       el.meine.appendChild(k);
     }
     leiste(s);
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
+  }
+
+  // Klang-Schlüssel: ändert sich nur mit einem echten Zug, nicht mit Auswahl oder Anzeige.
+  // Die Anschau-Phase (Startkarten ansehen) zählt nicht als Zug.
+  function zugSchluessel(s) {
+    if (!s || s.status === "invited" || s.phase === "anschauen") return "";
+    const spieler = Array.isArray(s.spieler) ? s.spieler : [];
+    return [s.phase || "", s.runde || 0, s.zug, s.start,
+      spieler.map(function (p) { return p.anzahl + "/" + p.caboRufe; }).join(","),
+      s.stapel || 0, s.ablageAnzahl || 0,
+      s.ablageOben === null || s.ablageOben === undefined ? "-" : s.ablageOben,
+      s.caboVon, s.rest || 0, s.gezogen ? (s.gezogen.quelle || "x") : "-",
+      s.note || ""].join("|");
   }
 
   // ------------------------------------------------------------ Leiste

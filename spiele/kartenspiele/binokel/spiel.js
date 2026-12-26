@@ -801,6 +801,25 @@
     zeichneHand(s, ich);
     zeichneAktionen(s, ich);
     zeichneDialog(s);
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
+  }
+
+  // Klang-Schlüssel: ändert sich nur mit einem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel(s) {
+    if (!s || s.status === "invited") return "";
+    const spieler = Array.isArray(s.spieler) ? s.spieler : [];
+    const stich = Array.isArray(s.stich) ? s.stich : [];
+    const reiz = s.reiz
+      ? [s.reiz.hoechstes, s.reiz.bieter, s.reiz.amZug,
+          (s.reiz.aktive || []).join("."),
+          (s.reiz.gebote || []).map(function (b) { return b.sitz + ":" + b.wert; }).join(".")].join("/")
+      : "-";
+    return [s.phase || "", s.runde || 0, s.zug, s.geber, s.vorhand,
+      spieler.map(function (p) { return p.handAnzahl; }).join(","),
+      stich.map(function (x) { return x.sitz + ":" + (x.karte && x.karte.id || ""); }).join(","),
+      s.stichNr || 0, s.reizer === undefined ? "-" : s.reizer, s.trumpf || "",
+      s.dabbAnzahl || 0, s.gedruecktAnzahl || 0, reiz,
+      (s.meldungen || []).length, (s.stand || []).join(","), (s.verlauf || []).length].join("|");
   }
 
   /* ---------------------------------------------------------- API */

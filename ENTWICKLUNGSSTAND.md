@@ -10721,3 +10721,13 @@ keine Veröffentlichung.
 ### Responsive Spielansichten
 
 102 Katalogspiele in acht Viewports geprüft. Gezielte Anpassungen an Spielfeldproportionen, Vorschauflächen und scrollbaren Startansichten vorgenommen. Einzelheiten und Grenzen stehen in SPIELE-VIEWPORT-BERICHT-2026-12-23.md. Keine Änderungen an der GitHub-Spiegelung.
+
+## Kartensound in den zehn stillen Kartenspielen (26.12.2026)
+
+**Änderung.** Cabo, Rommé, Canasta, Bridge, Watten, Binokel, Gaigel, Schafkopf, Doppelkopf und Skat laden jetzt im Kopf `sound.js` und `kartensound.js` (wie die neun Kartenspiele mit Kartenklang) und rufen am Ende ihres zentralen Zeichenwegs `zeichne()` genau einmal `Kartensound.zug(zugSchluessel(s))` auf. Der Schlüssel wird aus dem Stand gebaut, den `zeichne()` lokal wie online aus derselben Sicht liest (Runde, Phase, wer dran ist, Handgrößen, Karten auf Tisch/Ablage/Stich sowie spieltypische Angaben wie Reizung, Gebote, Vorbehalt, Ansagen oder Meldungen). Auswahl, Entwurf und reine Anzeige ändern den Schlüssel nicht; der erste Aufruf setzt die Grundlinie ohne Ton. Bei Cabo zählt die Anschau-Phase der Startkarten nicht als Zug. Die Cache-Version von `spiel.js` steigt in den neun Seiten mit Versionsangabe um je eine Stufe (Cabo ohne). Keine neue Sounddatei, `kartensound.js`, `sound.js` und `sounds/karte.wav` sind unverändert, keine Regel geändert.
+
+**Geprüft.** `node --check` für alle zehn `spiel.js` grün. `node pruefen.js` in jedem Spiel grün: Cabo 210, Rommé 30, Canasta 28, Bridge 1264, Watten 217, Binokel 151, Gaigel 12633, Schafkopf 24, Doppelkopf 25, Skat 30 Prüfungen. Playwright/Chromium 1280 × 800 gegen einen lokalen Server: **84 Prüfungen grün, 0 rot**, 0 Seiten-/Konsolenfehler, 0 fehlende Dateien. In jedem Spiel: Start 0 Töne; ein echter Zug (Ziehen/Abwerfen, Passen, Bieten, Trumpf-Ansage, Karte spielen, Gesund sagen, Weiter sagen) ergibt genau 1 Wiedergabe von `sounds/karte.wav`; erneutes `neuZeichnen()` beim selben Stand bleibt still; Bot-Züge erzeugen Kartentöne. Cabo über die Oberfläche: Anschauen 0 Töne, Karte ziehen und Abwerfen je 1 Ton, Moduswahl/Abbrechen 0 Töne, `TGSound.stumm(true)` blockt den Ton, danach klingt es wieder.
+
+**Offen.** Kein Online-Spiel mit zwei Clients und kein echtes Anhören (headless gezählt wurde die Wiedergabe von `karte.wav`).
+
+**Spiegel und Veröffentlichung.** Alle geänderten Dateien und diese Doku bytegleich nach `Documents/GitHub/Homepage` kopiert, in beiden Ablagen auf demselben Commit und auf `origin/main` gepusht; GitHub Pages und Render veröffentlichen aus `main`. Sicherung vor dem Umbau in `arbeit/temp/2026-12-26-kartensound-still/sicherung` (20 Dateien).

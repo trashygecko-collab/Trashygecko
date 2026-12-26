@@ -410,6 +410,24 @@
       ergebnisGezeigt = "";
       if (!el.dialog.hidden) el.dialog.hidden = true;
     }
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
+  }
+
+  // Klang-Schlüssel: ändert sich nur mit einem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel(s) {
+    if (!s || s.status === "invited") return "";
+    const spieler = Array.isArray(s.spieler) ? s.spieler : [];
+    const tisch = Array.isArray(s.tisch) ? s.tisch : [];
+    const rot3 = Array.isArray(s.rot3) ? s.rot3 : [];
+    return [s.phase || "", s.runde || 0, s.zug, s.startspieler,
+      spieler.map(function (p) { return p.handAnzahl; }).join(","),
+      s.stockAnzahl || 0, s.ablageAnzahl || 0, s.ablageOben ? s.ablageOben.id : "-",
+      tisch.map(function (m) {
+        return (m.karten || []).map(function (k) { return k.id || ""; }).join("+");
+      }).join(";"),
+      (s.offen || []).map(function (x) { return x ? 1 : 0; }).join(""),
+      rot3.map(function (a) { return (a || []).map(function (k) { return k.id || ""; }).join("+"); }).join(";"),
+      (s.teamPunkte || []).join(","), s.teamOffen ? 1 : 0].join("|");
   }
 
   function zeichneGegner(s, ich) {

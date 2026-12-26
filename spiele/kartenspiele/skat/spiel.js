@@ -405,6 +405,24 @@
     zeichneHand(s, ich);
     zeichneAktionen(s, ich);
     maybeZeigeErgebnis(s);
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
+  }
+
+  // Klang-Schlüssel: ändert sich nur mit einem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel(s) {
+    if (!s || s.status === "invited") return "";
+    const spieler = Array.isArray(s.spieler) ? s.spieler : [];
+    const stich = Array.isArray(s.stich) ? s.stich : [];
+    const reiz = s.reiz
+      ? [s.reiz.hoechstes, s.reiz.bieter, s.reiz.amZug, s.reiz.zug, s.reiz.naechster,
+          (s.reiz.log || []).length].join("/")
+      : "-";
+    return [s.phase || "", s.runde || 0, s.zug, s.geber,
+      spieler.map(function (p) { return p.handAnzahl; }).join(","),
+      stich.map(function (x) { return x.sitz + ":" + (x.karte && x.karte.id || ""); }).join(","),
+      s.stichNr || 0, (s.gespielt || []).length, s.spielart || "",
+      s.alleinspieler === undefined ? "-" : s.alleinspieler,
+      reiz, s.skatAnzahl || 0, s.eingepasst ? 1 : 0].join("|");
   }
 
   function rollenText(s, i) {

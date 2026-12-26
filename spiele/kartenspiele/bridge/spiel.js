@@ -396,6 +396,25 @@
       ergebnisGezeigt = "";
       if (!el.dialog.hidden) el.dialog.hidden = true;
     }
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
+  }
+
+  // Klang-Schlüssel: ändert sich nur mit einem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel(s) {
+    if (!s || s.status === "invited") return "";
+    const spieler = Array.isArray(s.spieler) ? s.spieler : [];
+    const stich = Array.isArray(s.stich) ? s.stich : [];
+    const auktion = s.auktion
+      ? [s.auktion.zug, s.auktion.index, s.auktion.passe,
+          (s.auktion.gebote || []).length, (s.auktion.log || []).length].join("/")
+      : "-";
+    return [s.phase || "", s.runde || 0, s.zug, s.spielSitz, s.geber,
+      spieler.map(function (p) { return p.handAnzahl; }).join(","),
+      stich.map(function (x) { return x.sitz + ":" + (x.karte && x.karte.id || ""); }).join(","),
+      s.stichNr || 0, (s.gespielt || []).length,
+      s.kontraktKurz || "", s.declarer === undefined ? "-" : s.declarer,
+      s.dummy === undefined ? "-" : s.dummy, s.dummyOffen ? 1 : 0, auktion,
+      s.rubber && Array.isArray(s.rubber.spiele) ? s.rubber.spiele.join(",") : ""].join("|");
   }
 
   function zeichneRubber(s, ich) {

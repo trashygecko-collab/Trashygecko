@@ -371,6 +371,25 @@
     zeichneHand(s, ich);
     zeichneAktionen(s, ich);
     maybeZeigeErgebnis(s);
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
+  }
+
+  // Klang-Schlüssel: ändert sich nur mit einem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel(s) {
+    if (!s || s.status === "invited") return "";
+    const spieler = Array.isArray(s.spieler) ? s.spieler : [];
+    const stich = Array.isArray(s.stich) ? s.stich : [];
+    const vorbehalt = s.vorbehalt
+      ? [s.vorbehalt.zug, s.vorbehalt.index,
+          (s.vorbehalt.entscheidungen || []).length, (s.vorbehalt.log || []).length].join("/")
+      : "-";
+    return [s.phase || "", s.runde || 0, s.zug, s.geber, s.vorhand,
+      spieler.map(function (p) { return p.handAnzahl; }).join(","),
+      stich.map(function (x) { return x.sitz + ":" + (x.karte && x.karte.id || ""); }).join(","),
+      s.stichNr || 0, (s.gespielt || []).length, s.spielart || "",
+      s.soloist === undefined || s.soloist === null ? "-" : s.soloist,
+      (s.ansagen || []).length, (s.absagen || []).length, (s.meldungen || []).length,
+      vorbehalt].join("|");
   }
 
   function rollenBadge(s, i, ich) {

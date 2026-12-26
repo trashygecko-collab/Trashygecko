@@ -395,6 +395,22 @@
       ergebnisGezeigt = "";
       if (!el.dialog.hidden) el.dialog.hidden = true;
     }
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(s));
+  }
+
+  // Klang-Schlüssel: ändert sich nur mit einem echten Zug, nicht mit Auswahl oder Anzeige.
+  function zugSchluessel(s) {
+    if (!s || s.status === "invited") return "";
+    const spieler = Array.isArray(s.spieler) ? s.spieler : [];
+    const stich = Array.isArray(s.stich) ? s.stich : [];
+    const wette = s.wette ? [s.wette.vonSitz, s.wette.alt, s.wette.neu].join("/") : "-";
+    return [s.phase || "", s.runde || 0, s.zug, s.geber, s.vorhand,
+      spieler.map(function (p) { return p.handAnzahl; }).join(","),
+      stich.map(function (x) { return x.sitz + ":" + (x.karte && x.karte.id || ""); }).join(","),
+      s.stichNr || 0, (s.gespielt || []).length, s.ansageSchritt || "",
+      s.schlag || "", s.trumpf || "", s.einsatz || 0, wette,
+      (s.stand || []).join(","),
+      s.ergebnis ? (s.ergebnis.beendet ? "ende" : "hand") : "-"].join("|");
   }
 
   function zeichneStand(s, ich) {
