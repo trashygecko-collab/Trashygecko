@@ -328,9 +328,30 @@ html[data-stil="buben"] .start input{background:#0a0d10;border-color:#6dff4a66;c
 
 </div>
 
+<script src="../../sound.js"></script>
 <script src="../../netz.js"></script>
 <script>
 "use strict";
+
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 
 const SIZE = 5;
 const START = 60;
@@ -537,6 +558,7 @@ function handlePoint(index) {
 
   if(selected===null) {
     selected=index;
+    Klang.spiele("bejeweled-select", 60);
     statusEl.textContent="Wähle jetzt den zweiten Punkt.";
     drawBoard();
     return;
@@ -544,6 +566,7 @@ function handlePoint(index) {
 
   if(selected===index) {
     selected=null;
+    Klang.spiele("bejeweled-select", 60);
     statusEl.textContent=playerName(turn)+" ist am Zug.";
     drawBoard();
     updateInfo();
@@ -551,6 +574,7 @@ function handlePoint(index) {
   }
 
   if(!setzeLinie(selected,index)) {
+    Klang.spiele("denk-falsch", 150);
     statusEl.textContent="Diese Linie ist nicht erlaubt!";
   }
 }
@@ -577,6 +601,7 @@ function setzeLinie(a,b) {
 
   if(possible.length===0) {
     gameOver=true;
+    Klang.spiele("arcade-sieg", 250);
     spielEnde={
       gewinner:1-turn,
       verlierer:turn,
@@ -592,6 +617,7 @@ function setzeLinie(a,b) {
   } else {
     statusEl.textContent=playerName(turn)+" ist am Zug.";
     infoEl.textContent=possible.length+" mögliche Züge";
+    Klang.spiele("denk-schieben", 70);
   }
 
   drawBoard();
@@ -610,6 +636,7 @@ function undo() {
   tick++;
 
   statusEl.textContent=playerName(turn)+" ist am Zug.";
+  Klang.spiele("bejeweled-swap", 100);
   drawBoard();
   updateInfo();
   return true;
@@ -626,6 +653,7 @@ function restart() {
   tick=0;
 
   statusEl.textContent=playerName(0)+" beginnt!";
+  Klang.spiele("minensuche-neustart", 200);
   drawBoard();
   updateInfo();
 }
@@ -839,6 +867,7 @@ let onlineBusy = false;
 let onlineGame = null;
 let onlineNames = [];
 let onlineSignature = "";
+let onlineKlangKey = "";
 
 function applyOnlineState(game) {
   if (!game) return;
@@ -857,6 +886,7 @@ function applyOnlineState(game) {
   const signature = lines.length + "|" + turn;
   if(signature !== onlineSignature) selected = null;
   onlineSignature = signature;
+  if (!gameOver) onlineKlangKey = "";
 
   history = [];
 
@@ -864,6 +894,15 @@ function applyOnlineState(game) {
 
   if (gameOver) {
     const sieger = game.winner === "red" ? 0 : 1;
+    const kKey = lines.length + "|" + String(game.winner || "") + "|" + turn;
+    if (kKey !== onlineKlangKey) {
+      onlineKlangKey = kKey;
+      let eigenerName = "";
+      if (typeof G !== "undefined" && G && G.you >= 0 && G.seats && G.seats[G.you]) eigenerName = G.seats[G.you].name || "";
+      const siegerNameK = sieger === 0 ? game.redName : game.blueName;
+      if (eigenerName && game.redName !== game.blueName) Klang.spiele(eigenerName === siegerNameK ? "arcade-sieg" : "arcade-niederlage", 250);
+      else Klang.spiele("arcade-ereignis", 250);
+    }
     statusEl.textContent = "🏆 " + playerName(sieger) + " GEWINNT!";
     infoEl.textContent = playerName(1 - sieger) + " hat keinen gültigen Zug mehr!";
     return;
@@ -924,6 +963,8 @@ async function holdAction(action, payload) {
       body: JSON.stringify({id: PLAYER_ID, ...payload})
     });
     applyOnlineState(data.game);
+    if (action === "line" && data.game && data.game.status !== "finished") Klang.spiele("denk-schieben", 80);
+    else if (action === "reset" && data.game) Klang.spiele("minensuche-neustart", 200);
   } catch (e) {
     statusEl.textContent = e.message;
   } finally {
@@ -936,6 +977,7 @@ function handlePointOnline(index) {
 
   if (selected === null) {
     selected = index;
+    Klang.spiele("bejeweled-select", 60);
     statusEl.textContent = "Wähle jetzt den zweiten Punkt.";
     drawBoard();
     return;
@@ -943,6 +985,7 @@ function handlePointOnline(index) {
 
   if (selected === index) {
     selected = null;
+    Klang.spiele("bejeweled-select", 60);
     statusEl.textContent = playerName(turn) + " ist am Zug.";
     drawBoard();
     updateInfo();
@@ -950,6 +993,7 @@ function handlePointOnline(index) {
   }
 
   if (!canDraw(selected, index)) {
+    Klang.spiele("denk-falsch", 150);
     statusEl.textContent = "Diese Linie ist nicht erlaubt!";
     return;
   }

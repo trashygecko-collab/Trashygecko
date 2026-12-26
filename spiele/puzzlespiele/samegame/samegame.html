@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0b241d">
 <link rel="icon" href="data:,">
 <title>SameGame</title>
+<script src="../../sound.js"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -450,6 +451,27 @@ body[data-stil="buben"] .spieler-karte .pname small{color:#adb4bc}
 <script>
 (() => {
 "use strict";
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel still. */
+var Klang = (function () {
+ const geste = { wert: false }, letzte = {};
+ try {
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+   window.addEventListener(ev, function () { geste.wert = true; }, { capture: true, once: true, passive: true });
+  });
+ } catch (e) {}
+ function spiele(name, abstand) {
+  try {
+   if (!geste.wert || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+   if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+   const jetzt = Date.now();
+   if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+   letzte[name] = jetzt;
+   return TGSound.spielen(name) !== false;
+  } catch (e) { return false; }
+ }
+ return { spiele: spiele };
+})();
 const $=id=>document.getElementById(id);
 const brett=$("brett");
 
@@ -1038,6 +1060,7 @@ function neuesSpiel(naechste){
   ?"Spieler 1 beginnt. Nach jedem Zug ist der andere dran."
   :"Große Gruppen bringen viel: Punkte = (Steine − 2)².";
  $("startFehler").textContent="";
+ Klang.spiele("minensuche-neustart", 200);
  return {ok:true};
 }
 
@@ -1090,11 +1113,13 @@ function zugAusfuehren(z,s){
  const gruppe=gruppeBei(z,s);
  if(gruppe.length===0)return {ok:false,fehler:"feld-leer"};
  if(gruppe.length===1){
+  Klang.spiele("denk-falsch", 90);
   const ein=brett.children[z*spalten+s];
   if(ein){ ein.classList.remove("wackeln"); void ein.offsetWidth; ein.classList.add("wackeln"); }
   $("hinweis").textContent="Mindestens zwei gleiche Steine – allein passiert nichts.";
   return {ok:false,fehler:"gruppe-zu-klein"};
  }
+ Klang.spiele(gruppe.length>=6?"denk-kombi":"bejeweled-match", 80);
  const pidx=modus==="lokal"?aktueller:0;
  if(modus==="solo")verlauf.push({feld:feld.map(r=>r.slice()),punkte:spieler[0].punkte,zuege:zuege});
  const gewinn=(gruppe.length-2)*(gruppe.length-2);
@@ -1145,6 +1170,7 @@ function pruefeEnde(moverIdx,rest,gewinn){
    text="Keine zwei gleichen Steine mehr nebeneinander. "+rest+(rest===1?" Stein bleibt":" Steine bleiben")
        +" übrig – "+punkt+" Punkte in "+zuege+" Zügen.";
   }
+  Klang.spiele(rest===0?"arcade-sieg":"arcade-niederlage", 300);
   speichereRekord(punkt);
   zeigeRekord();
   $("btnPause").disabled=true;
@@ -1158,6 +1184,7 @@ function pruefeEnde(moverIdx,rest,gewinn){
  if(modus==="lokal"){
   const p1=spieler[0].punkte,p2=spieler[1].punkte;
   if(p1>p2)sieger=0; else if(p2>p1)sieger=1; else sieger="remis";
+  Klang.spiele(sieger==="remis"?"arcade-ereignis":"arcade-sieg", 300);
   const prefix=rest===0?"Brett leer! 1000 Punkte extra. ":"";
   let titel,text;
   if(sieger==="remis"){ titel="UNENTSCHIEDEN"; text=prefix+"Unentschieden – beide "+p1+" Punkte."; }

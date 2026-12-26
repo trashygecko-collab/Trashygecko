@@ -3,6 +3,7 @@
 <head>
 <script src="../../token.js"></script>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../wuerfel-common.js"></script>
 <script src="domino-regeln.js"></script>
 <script src="domino-layout.js"></script>
@@ -453,6 +454,25 @@ html[data-stil="buben"] .start-badge{background:#c8ff3d;color:#0b241d}
 <script>
 (() => {
 "use strict";
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 /* Domino für zwei: lokal gegen den Computer (drei Stufen), zu zweit an einem
    Gerät oder online über den Connector. Die Regeln stehen in domino-regeln.js,
    das Kettenlayout in domino-layout.js. */
@@ -625,6 +645,7 @@ function lokalStarten(modus, stufe) {
   melde("");
   const startName = lokalNamen()[sp.startSitz] || "Spieler";
   sp.note = "Runde " + runde + " – " + startName + " beginnt mit " + (sp.startStein ? steinText(sp.startStein) : "dem höchsten Stein") + ".";
+  Klang.spiele("minensuche-neustart", 200);
   zeichne();
   if (modus === "computer") computerZug();
 }
@@ -646,6 +667,9 @@ function endePruefen() {
   }
   if (lokal.ergebnisRunde !== lokal.runde) {
     lokal.ergebnisRunde = lokal.runde;
+    if (sp.gewinner < 0) Klang.spiele("arcade-ereignis", 250);
+    else if (lokal.modus === "computer") Klang.spiele(sp.gewinner === 0 ? "arcade-sieg" : "arcade-niederlage", 250);
+    else Klang.spiele("arcade-sieg", 250);
     apiEndeMelden();
     if (window.TGErgebnis) {
       if (sp.gewinner < 0) TGErgebnis.lob();
@@ -661,12 +685,13 @@ function lokalSpielen(stein, seite) {
   const sp = lokal.sp, sitz = sp.zug;
   if (lokal.modus === "zweit" && !lokal.handOffen) return;
   const fehler = legenRegel(sp, sitz, stein, seite);
-  if (fehler) { melde(fehler); return; }
+  if (fehler) { Klang.spiele("denk-falsch", 150); melde(fehler); return; }
   wahl = null;
   melde("");
   apiTick++;
   if (lokal.modus === "zweit" && sp.status === "spiel" && sp.zug !== sitz) lokal.handOffen = false;
   endePruefen();
+  if (sp.status !== "ende") Klang.spiele("denk-einrasten", 70);
   zeichne();
   if (lokal.modus === "computer") computerZug();
 }
@@ -677,11 +702,12 @@ function lokalZiehen() {
   if (lokal.modus === "computer" && sitz !== 0) return;
   if (lokal.modus === "zweit" && !lokal.handOffen) return;
   const fehler = ziehenRegel(sp, sitz);
-  if (fehler) { melde(fehler); return; }
+  if (fehler) { Klang.spiele("denk-falsch", 150); melde(fehler); return; }
   wahl = null;
   melde("");
   apiTick++;
   endePruefen();
+  if (sp.status !== "ende") Klang.spiele("denk-aufdecken", 80);
   zeichne();
   if (lokal.modus === "computer") computerZug();
 }
@@ -692,12 +718,13 @@ function lokalPassen() {
   if (lokal.modus === "computer" && sitz !== 0) return;
   if (lokal.modus === "zweit" && !lokal.handOffen) return;
   const fehler = passenRegel(sp, sitz);
-  if (fehler) { melde(fehler); return; }
+  if (fehler) { Klang.spiele("denk-falsch", 150); melde(fehler); return; }
   wahl = null;
   melde("");
   apiTick++;
   if (lokal.modus === "zweit" && sp.status === "spiel" && sp.zug !== sitz) lokal.handOffen = false;
   endePruefen();
+  if (sp.status !== "ende") Klang.spiele("arcade-ereignis", 200);
   zeichne();
   if (lokal.modus === "computer" && sp.status === "spiel") computerZug();
 }
@@ -803,6 +830,7 @@ function computerZug() {
       if (fehler) { melde(fehler); return; }
       apiTick++;
       endePruefen();
+      if (sp.status !== "ende") Klang.spiele("denk-aufdecken", 80);
       zeichne();
       computerZug();
     }, 330);
@@ -814,6 +842,7 @@ function computerZug() {
     const fehler = passenRegel(sp, 1);
     if (fehler) { melde(fehler); return; }
     apiTick++;
+    if (sp.status !== "ende") Klang.spiele("arcade-ereignis", 200);
     endePruefen();
     zeichne();
   }, 330);
@@ -855,6 +884,12 @@ async function schicke(aktion, koerper) {
     wahl = null;
     melde("");
     zeichne();
+    if (onlineGame) {
+      if (aktion === "legen" && onlineGame.status !== "ende") Klang.spiele("denk-einrasten", 80);
+      else if (aktion === "ziehen") Klang.spiele("denk-aufdecken", 80);
+      else if (aktion === "passen" && onlineGame.status !== "ende") Klang.spiele("arcade-ereignis", 200);
+      else if (aktion === "naechste") Klang.spiele("minensuche-neustart", 200);
+    }
     return true;
   } catch (e) {
     melde(e.message);
@@ -1204,6 +1239,9 @@ function zeichneOnline() {
 
   if (g.status === "ende" && onlineErgebnisRunde !== g.runde) {
     onlineErgebnisRunde = g.runde;
+    const kGewinner = g.gewinner >= 0 ? g.spieler[g.gewinner] : null;
+    if (!kGewinner) Klang.spiele("arcade-ereignis", 250);
+    else Klang.spiele(kGewinner.id === MYID ? "arcade-sieg" : "arcade-niederlage", 250);
     if (window.TGErgebnis) {
       const gewinner = g.gewinner >= 0 ? g.spieler[g.gewinner] : null;
       if (!gewinner) TGErgebnis.lob();
@@ -1250,6 +1288,7 @@ elHand.addEventListener("click", (e) => {
   const [a, b] = d.dataset.stein.split("-").map(Number);
   const stein = [a, b];
   if (d.classList.contains("gesperrt")) {
+    Klang.spiele("denk-falsch", 150);
     if (ONLINE) {
       const g = onlineGame;
       const dran = g && g.status === "spiel" ? g.spieler[g.zug] : null;
@@ -1264,9 +1303,10 @@ elHand.addEventListener("click", (e) => {
     return;
   }
   const moeglich = ONLINE ? onlineSeiten(stein) : seiten(lokal.sp, stein);
-  if (!moeglich.length) { melde("Dieser Stein passt an keine Seite."); return; }
+  if (!moeglich.length) { Klang.spiele("denk-falsch", 150); melde("Dieser Stein passt an keine Seite."); return; }
   if (moeglich.length > 1) {
     wahl = gleich(wahl || [-1, -1], stein) ? null : stein;
+    Klang.spiele("bejeweled-select", 60);
     melde(wahl ? "Beide Enden passen – links oder rechts wählen." : "");
     zeichne();
     return;

@@ -455,8 +455,28 @@ html[data-stil="maedchen"] .players strong{color:#b0286a}
 
 </main>
 
+<script src="../../sound.js"></script>
 <script src="../../netz.js"></script>
 <script>
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 const svg = document.getElementById("board");
 
 const points = [
@@ -639,6 +659,7 @@ function showWinner(loser,winner){
 function beende(dreieck){
   winningEdges=dreieck;
   gameOver=true;
+  Klang.spiele("arcade-sieg", 250);
   const verlierer=current;
   const gewinner=verlierer==="red" ? "blue" : "red";
   sieger=SPIELER_IDS[gewinner];
@@ -671,6 +692,7 @@ function lokalLinie(index){
     return true;
   }
 
+  Klang.spiele("denk-einrasten", 70);
   current=current==="red" ? "blue" : "red";
 
   drawBoard();
@@ -680,7 +702,8 @@ function lokalLinie(index){
 }
 
 function selectEdge(index){
-  if(amStart || pausiert || gameOver || edges[index].color) return;
+  if(amStart || pausiert || gameOver) return;
+  if(edges[index].color){ Klang.spiele("denk-falsch", 150); return; }
   if(ONLINE){ selectEdgeOnline(index); return; }
   lokalLinie(index);
 }
@@ -703,6 +726,7 @@ function neueRunde(naechsteRunde){
 function lokalNeu(){
   if(amStart||pausiert)return;
   neueRunde(1);
+  Klang.spiele("minensuche-neustart", 200);
 }
 
 document.getElementById("restart").addEventListener("click",()=>{
@@ -766,6 +790,7 @@ const api = Object.freeze({
     if(!amStart)return abweisung("spiel-laeuft");
     amStart=false;
     neueRunde(1);
+    Klang.spiele("minensuche-neustart", 200);
     spielZeigen();
     return {ok:true,spielerzahl:2,runde:1,stil:stil||aktStil()};
   },
@@ -860,12 +885,14 @@ const api = Object.freeze({
       if(gameOver)return abweisung("aktion-nicht-erlaubt");
       if(pausiert)return abweisung("aktion-nicht-erlaubt");
       neueRunde(1);
+      Klang.spiele("minensuche-neustart", 200);
       return {ok:true,neu:true,runde:1,tick:0};
     }
     if(name==="weiter"){
       if(amStart)return abweisung("spiel-laeuft-nicht");
       if(!gameOver)return abweisung("aktion-nicht-erlaubt");
       neueRunde(runde+1);
+      Klang.spiele("minensuche-neustart", 200);
       return {ok:true,weiter:true,runde:runde,tick:0};
     }
     return abweisung("unbekannte-aktion");
@@ -912,6 +939,7 @@ async function onlineAction(action,payload={}){
   if(!r.ok)throw new Error((await r.text()).trim()||"Aktion fehlgeschlagen.");
   return (await r.json()).game;
 }
+let onlineKlangKey = "";
 function applyOnlineState(game){
   onlineGame=game||null;
   const waiting=!game||(game.status!=="active"&&game.status!=="finished");
@@ -941,8 +969,15 @@ function applyOnlineState(game){
   updateCounter();
 
   if(gameOver){
+    var kKey=moveCount+":"+String(game.winner||"")+":"+String(game.loser||"");
+    if(kKey!==onlineKlangKey){
+      onlineKlangKey=kKey;
+      var meineO=onlineGame&&onlineGame.redId===onlineID?"red":(onlineGame&&onlineGame.blueId===onlineID?"blue":"");
+      Klang.spiele(meineO ? (game.winner===meineO?"arcade-sieg":"arcade-niederlage") : "arcade-ereignis", 250);
+    }
     showWinner(game.loser,game.winner);
   }else{
+    onlineKlangKey="";
     updateDisplay();
   }
   if(game.note)document.getElementById("info").textContent=game.note;
@@ -950,13 +985,17 @@ function applyOnlineState(game){
 async function selectEdgeOnline(index){
   if(onlineBusy||gameOver)return;
   if(!myTurnOnline()){
+    Klang.spiele("denk-falsch", 150);
     document.getElementById("info").textContent="Du bist nicht am Zug.";
     return;
   }
   onlineBusy=true;
   try{
     const game=await onlineAction("line",{index});
-    if(game)applyOnlineState(game);
+    if(game){
+      applyOnlineState(game);
+      if(game.status!=="finished") Klang.spiele("denk-einrasten", 80);
+    }
   }catch(e){
     document.getElementById("info").textContent=e.message;
   }finally{
@@ -972,7 +1011,10 @@ async function restartOnline(){
   onlineBusy=true;
   try{
     const game=await onlineAction("reset");
-    if(game)applyOnlineState(game);
+    if(game){
+      applyOnlineState(game);
+      if(game.status==="active") Klang.spiele("minensuche-neustart", 200);
+    }
   }catch(e){
     document.getElementById("info").textContent=e.message;
   }finally{

@@ -1,4 +1,24 @@
 
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
+
 /*
  * TRASHYGECKO MAHJONG
  * Hauptsteuerung mit Zeit, Punkten und Spielstand
@@ -331,6 +351,7 @@ function startGame() {
         setMessage(rundeStartHinweis(currentLevel) || lobText(true));
 
         startGameTimer();
+        Klang.spiele("minensuche-neustart", 200);
 
     } catch (error) {
         gameRunning = false;
@@ -352,7 +373,7 @@ function handleTileClick(tileId) {
         item => item.id === tileId && !item.removed
     );
 
-    if (!tile || !isTileFree(tile, currentBoard)) return;
+    if (!tile || !isTileFree(tile, currentBoard)) { Klang.spiele("denk-falsch", 150); return; }
 
     // Jeder angenommene Tipp ist ein Zug.
     zuege++;
@@ -360,6 +381,7 @@ function handleTileClick(tileId) {
     if (selectedTile === null) {
         selectedTile = tileId;
         hinweisTiles = [];
+        Klang.spiele("bejeweled-select", 60);
 
         aktualisiereBrett();
 
@@ -371,6 +393,7 @@ function handleTileClick(tileId) {
     if (selectedTile === tileId) {
         selectedTile = null;
         hinweisTiles = [];
+        Klang.spiele("bejeweled-swap", 70);
 
         aktualisiereBrett();
         setMessage(pechText(), true);
@@ -406,6 +429,7 @@ function handleTileClick(tileId) {
         if (foundPairs === 72) {
             finishGame();
         } else {
+            Klang.spiele("bejeweled-match", 90);
             setMessage(lobText(true), false, "+100 Punkte");
             pruefeFestgefahren();
         }
@@ -425,6 +449,7 @@ function handleTileClick(tileId) {
 
     updateStats();
 
+    Klang.spiele("denk-falsch", 150);
     blinkeFalscheSteine([firstTile.id, tile.id]);
 
     if (abzugMoeglich) {
@@ -587,11 +612,13 @@ function mischeMotive() {
     if (!gameRunning || spielModus !== "schwer" || pausiert) return false;
 
     if (!verteileMotiveNeu()) {
+        Klang.spiele("denk-falsch", 150);
         setMessage("Die Motive liessen sich nicht neu mischen.");
 
         return false;
     }
 
+    Klang.spiele("bejeweled-swap", 100);
     zuege++;
     updateStats();
     aktualisiereMixKnopf();
@@ -610,6 +637,7 @@ function showHint() {
 
     // Ein Tipp kostet 200 Punkte - darunter gibt es keinen mehr.
     if (score < TIPP_KOSTEN) {
+        Klang.spiele("denk-falsch", 150);
         setMessage(`Für einen Tipp brauchst du mindestens ${TIPP_KOSTEN} Punkte.`);
 
         return;
@@ -633,6 +661,7 @@ function showHint() {
                 // Ein Tipp kostet 200 Punkte - der Spruch kommt wie beim
                 // Fehlgriff in Rot, nur milder.
                 score = Math.max(0, score - TIPP_KOSTEN);
+                Klang.spiele("denk-aufdecken", 100);
 
                 updateStats();
                 blinkePunkte();
@@ -643,6 +672,7 @@ function showHint() {
         }
     }
 
+    Klang.spiele("denk-falsch", 150);
     setMessage("Momentan ist kein passendes Paar frei.");
 }
 
@@ -652,6 +682,7 @@ function showHint() {
 
 function finishGame() {
     gameRunning = false;
+    Klang.spiele("arcade-sieg", 250);
 
     stopGameTimer();
 

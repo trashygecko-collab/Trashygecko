@@ -260,9 +260,30 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
   </div>
 </div>
 
+<script src="../../sound.js"></script>
 <script src="go-regeln.js"></script>
 <script>
 "use strict";
+
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 
 const VERSION="2.0.0";
 const N=GoRegeln.N, PAD=30, STEP=60, KOMI=GoRegeln.KOMI;
@@ -410,7 +431,7 @@ function beginn(modus,stufe,stil){
   setStatus("Schwarz beginnt.");
   setInfo(modus==="bot"?"Du spielst Schwarz. Setze den ersten Stein.":"Schwarz setzt den ersten Stein.");
   render();
-  if(modus!=="online")melde("go:neu",{modus:Z.modus,stufe:Z.stufe});
+  if(modus!=="online"){Klang.spiele("minensuche-neustart", 200);melde("go:neu",{modus:Z.modus,stufe:Z.stufe});}
 }
 
 function stufentext(s){return s==="leicht"?"Leicht":s==="schwer"?"Schwer":"Normal";}
@@ -421,6 +442,7 @@ function feldWaehlen(r,c){
   if(Z.online){
     if(!Z.laeuft)return {ok:false,fehler:"wartet"};
     Z.gesendet=true;
+    Klang.spiele(Z.brett[r]&&Z.brett[r][c] ? "denk-falsch" : "denk-einrasten", 80);
     melde("go:zug",{r,c});
     setStatus("Zug gesendet …");
     return {ok:true,gesendet:true};
@@ -434,6 +456,7 @@ function zugMachen(r,c,mensch){
   const farbe=Z.amZug;
   const v=versuch(Z.brett,Z.positionen,r,c,farbe);
   if(!v.ok){
+    if(mensch)Klang.spiele("denk-falsch", 150);
     setStatus("Dieser Zug ist nicht erlaubt!");
     setInfo("Suizid, besetzte Kreuzung oder Ko – wähle eine andere.");
     return {ok:false,fehler:"nicht-erlaubt"};
@@ -447,6 +470,7 @@ function zugMachen(r,c,mensch){
   Z.letzter={r,c}; Z.paesse=0;
   Z.positionen.push(schluessel(Z.brett));
   Z.amZug=anderer(farbe); Z.tick++;
+  Klang.spiele(v.gefangen>0 ? "arcade-treffer" : "denk-einrasten", 70);
   render();
   if(v.gefangen>0){
     setStatus(wort(farbe)+" schlägt "+v.gefangen+" Stein"+(v.gefangen===1?"":"e")+"!");
@@ -465,6 +489,7 @@ function passZug(mensch){
   if(Z.online){
     if(!Z.laeuft)return {ok:false,fehler:"wartet"};
     Z.gesendet=true;
+    Klang.spiele("arcade-ereignis", 200);
     melde("go:pass",{});
     setStatus("Pass gesendet …");
     return {ok:true,gesendet:true};
@@ -478,6 +503,7 @@ function passZug(mensch){
   });
   Z.paesse++; Z.letzter=null; Z.amZug=anderer(farbe); Z.tick++;
   if(Z.paesse>=2){endeLokal();return {ok:true,beendet:true};}
+  Klang.spiele("arcade-ereignis", 200);
   setStatus(wort(farbe)+" passt. "+wort(Z.amZug)+" ist am Zug.");
   setInfo("Ein weiterer Pass beendet die Partie.");
   render();
@@ -500,6 +526,8 @@ function endeLokal(){
 }
 
 function zeigeEnde(p){
+  if(Z.modus==="bot")Klang.spiele(Z.sieger==="B"?"arcade-sieg":"arcade-niederlage", 250);
+  else Klang.spiele("arcade-sieg", 250);
   const siegerName=p.sieger==="B"?Z.nameB:Z.nameW;
   $("endeTitel").textContent=siegerName+" gewinnt";
   $("endeText").innerHTML=
@@ -551,6 +579,7 @@ function zurueck(){
   clearTimeout(Z.botTimer);Z.botTimer=0;
   setStatus(wort(Z.amZug)+" ist am Zug.");
   setInfo("Zug zurückgenommen.");
+  Klang.spiele("bejeweled-swap", 100);
   render(); botPlanen();
   return {ok:true};
 }
@@ -670,6 +699,8 @@ function onlineStand(game,hinweis){
       if(!Z.punkte.weissGesamt&&game.scoreWhite===undefined){
         const p=punkte(Z.brett);Z.punkte=p;
       }
+      var meineFarbeOnline=Z.onlineId&&game.redId===Z.onlineId?"B":(Z.onlineId&&game.blueId===Z.onlineId?"W":"");
+      Klang.spiele(meineFarbeOnline ? (Z.sieger===meineFarbeOnline?"arcade-sieg":"arcade-niederlage") : "arcade-ereignis", 250);
       zeigeEndeOnline();
       setStatus("Partie beendet – "+(Z.sieger==="B"?Z.nameB:Z.nameW)+" gewinnt!");
       setInfo(Z.hinweis||"Zwei Pässe beenden die Partie.");

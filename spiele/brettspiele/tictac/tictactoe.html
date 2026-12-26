@@ -570,10 +570,30 @@ html[data-stil="buben"] .wahl[aria-pressed="true"] .wahl-text{color:#ffb9be}
 
 </div>
 
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <script src="../../zurueck.js" data-ziel=".kopf-ende"></script>
 <script src="tictac-regeln.js"></script>
 <script>
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 /* ===========================================================================
    TIC TAC TOE – Spielmechanik und Schnittstelle 2.0.0
    ---------------------------------------------------------------------------
@@ -1312,6 +1332,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     blattSchliessen();
     zeigeBildschirm("spiel");
     zeichne();
+    Klang.spiele("minensuche-neustart", 200);
   }
 
   function starteOnline(mark, gegner, marke) {
@@ -1370,6 +1391,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
          Spielstand erzeugen. */
       S.gesendet = feld;
       S.hinweis = "Zug wird gesendet …";
+      Klang.spiele("denk-einrasten", 80);
       zeichne();
       ereignis("tictactoe:zug", { feld: feld });
       return { ok: true, feld: feld, gesendet: true };
@@ -1377,6 +1399,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
 
     var zug = TicTacRegeln.zug(S.brett, S.amZug, feld);
     if (!zug.ok) {
+      Klang.spiele("denk-falsch", 150);
       if (zug.fehler === "belegt") S.hinweis = "Dieses Feld ist schon belegt.";
       zeichneStatus();
       return { ok: false, fehler: "aktion-nicht-erlaubt" };
@@ -1393,6 +1416,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
       beende("draw");
       return { ok: true, feld: feld };
     }
+    Klang.spiele("denk-einrasten", 70);
     S.amZug = zug.naechste;
     zeichne();
     if (S.amZug === BOT_MARK) botZugPlanen();
@@ -1422,6 +1446,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
       else if (S.modus === "bot") grund = S.sieger === "X" ? "gewonnen" : "verloren";
       else grund = "gewonnen";
     }
+    Klang.spiele(grund === "unentschieden" ? "arcade-ereignis" : grund === "gewonnen" ? "arcade-sieg" : "arcade-niederlage", 250);
     ereignis("tictactoe:ende", {
       grund: grund,
       sieger: S.sieger,
@@ -1459,6 +1484,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     blattSchliessen();
     zeigeBildschirm("spiel");
     zeichne();
+    Klang.spiele("minensuche-neustart", 200);
     return { ok: true };
   }
 

@@ -330,6 +330,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
   </section>
 </div>
 
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <script src="mastermind-regeln.js"></script>
 <script>
@@ -464,6 +465,28 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
   };
   var botTimer = null;
   var gemeldeteStellung = "";
+
+  /* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+     Stummschaltung oder erste Bedienung bleibt das Spiel lautlos. */
+  var Klang = (function () {
+    var geste = false, letzte = {};
+    try {
+      ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+        window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+      });
+    } catch (e) {}
+    function spiele(name, abstand) {
+      try {
+        if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+        if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+        var jetzt = Date.now();
+        if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+        letzte[name] = jetzt;
+        return TGSound.spielen(name) !== false;
+      } catch (e) { return false; }
+    }
+    return { spiele: spiele };
+  })();
 
   /* ---------------------------------------------------------------- Helfer */
   function istObjekt(w) { return w !== null && typeof w === "object" && !Array.isArray(w); }
@@ -612,6 +635,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
         : "Vier Farben in zehn Versuchen. Farben dürfen sich wiederholen.";
     blattZu();
     zeigeStart(false);
+    Klang.spiele("minensuche-neustart", 200);
     zeichne();
     return { ok: true, gestartet: true, stil: S.stil, modus: S.modus, stufe: S.stufe };
   }
@@ -785,6 +809,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
         b.setAttribute("aria-pressed", index === S.farbwahl ? "true" : "false");
         b.addEventListener("click", function () {
           S.farbwahl = index;
+          Klang.spiele("bejeweled-select", 70);
           paletteZeichnen();
           zeichne();
         });
@@ -831,13 +856,17 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
   /* ---------------------------------------------------------------- Züge */
   function platzTippen(pos, farbe) {
     if (!seiteDran(farbe)) return;
-    if (S.auswahl[pos] === S.farbwahl) S.auswahl[pos] = null;
+    var setzt = S.auswahl[pos] !== S.farbwahl;
+    if (!setzt) S.auswahl[pos] = null;
     else S.auswahl[pos] = S.farbwahl;
+    Klang.spiele(setzt ? "denk-einrasten" : "bejeweled-swap", 55);
     zeichne();
   }
   function leeren() {
     if (!istDran()) return;
+    var hatte = S.auswahl.some(function (v) { return v !== null; });
     S.auswahl = [null, null, null, null];
+    if (hatte) Klang.spiele("bejeweled-swap", 90);
     zeichne();
   }
 
@@ -845,6 +874,7 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
     if (!istDran()) return { ok: false, fehler: "nicht-am-zug" };
     if (S.auswahl.some(function (v) { return v === null; })) {
       S.hinweis = "Die Reihe ist noch nicht voll – alle vier Plätze füllen.";
+      Klang.spiele("denk-falsch", 150);
       zeigeStatus();
       return { ok: false, fehler: "reihe-unvollstaendig" };
     }
@@ -866,6 +896,11 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
     seite.rows.push({ rate: rate.slice(), schwarz: info.schwarz, weiss: info.weiss });
     S.auswahl = [null, null, null, null];
     S.hinweis = rateHinweis(info, farbe);
+    if (!info.geknackt) {
+      if (info.schwarz > 0) Klang.spiele("denk-richtig", 90);
+      else if (info.weiss > 0) Klang.spiele("arcade-punkt", 90);
+      else Klang.spiele("denk-falsch", 120);
+    }
     if (info.geknackt) {
       S.status = "finished";
       S.winner = farbe;
@@ -919,6 +954,9 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
   function spielEnde(grund) {
     if (S.endeGemeldet) return;
     S.endeGemeldet = true;
+    if (S.winner === "draw") Klang.spiele("arcade-punkt", 300);
+    else if (S.modus === "lokal") Klang.spiele("arcade-sieg", 300);
+    else Klang.spiele(S.winner === "red" ? "arcade-sieg" : "arcade-niederlage", 300);
     if (!S.online) {
       if (S.modus === "bot") {
         if (S.winner === "red") { S.bilanz.sieg++; if (S.stufe) bestMerken(S.seiten.red.rows.length); }
@@ -1237,12 +1275,19 @@ html[data-stil="buben"] .blatt__code i{border-radius:4px;transform:rotate(45deg)
     if (/^[1-7]$/.test(e.key) && Number(e.key) <= S.farben) {
       e.preventDefault();
       S.farbwahl = Number(e.key) - 1;
+      Klang.spiele("bejeweled-select", 70);
       paletteZeichnen();
       zeichne();
       return;
     }
     if (e.key === "Enter") { e.preventDefault(); pruefen(); return; }
-    if (e.key === "Backspace") { e.preventDefault(); S.auswahl = [null, null, null, null]; zeichne(); return; }
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      if (S.auswahl.some(function (v) { return v !== null; })) Klang.spiele("bejeweled-swap", 90);
+      S.auswahl = [null, null, null, null];
+      zeichne();
+      return;
+    }
     if (e.key === "p" || e.key === "P") { if (S.online) return; e.preventDefault(); if (S.pausiert) weiter(); else pause(); return; }
     if (e.key === "Escape" && S.pausiert) { e.preventDefault(); weiter(); }
   });

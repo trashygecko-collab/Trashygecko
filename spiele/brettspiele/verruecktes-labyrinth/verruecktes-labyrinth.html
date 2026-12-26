@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <meta name="theme-color" content="#0d241d">
 <title>Das verrückte Labyrinth – TrashyGecko</title>
 <link rel="stylesheet" href="../../schrift.css">
@@ -387,6 +388,26 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
 <script>
 (function () {
   "use strict";
+
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
@@ -1354,6 +1375,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     S.letzter = { achse: achse, index: index, seite: seite };
     S.phase = "ziehen";
     S.zuege++;
+    Klang.spiele("denk-schieben", 80);
     animiereSchieben(alt, altFig, achse, index, seite, neu);
     return true;
   }
@@ -1456,6 +1478,9 @@ function tgBotNamenZiehen(anzahl, belegt) {
     var f = S.figuren[S.amZug];
     var pfad = pfadZu(ziel);
     if (!pfad || !pfad.length) return false;
+    var findetGleich = f.erledigt < f.auf.length && S.feld[ziel] && S.feld[ziel].g === f.auf[f.erledigt];
+    var heimSieg = f.erledigt >= f.auf.length && ziel === f.heim;
+    if (!findetGleich && !heimSieg) Klang.spiele("arcade-bewegen", 80);
     animiereZug(f, pfad, function () {
       f.i = ziel;
       turnAbschluss(f);
@@ -2413,6 +2438,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   }
 
   function fundEffekt(ziel, figur, fertig) {
+    if (!(figur.erledigt === figur.auf.length && figur.i === figur.heim)) Klang.spiele("denk-richtig", 150);
     var t = themaDaten();
     starteAnimation("fund", 720, {
       ziel: ziel,
@@ -2519,6 +2545,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     if (!dran || dran.ki) return;
     var achse = b.dataset.achse, index = parseInt(b.dataset.index, 10), seite = b.dataset.seite;
     if (!schiebeErlaubt(achse, index, seite)) {
+      Klang.spiele("denk-falsch", 150);
       meldung("Diese Reihe wurde gerade von der Gegenseite geschoben – der Rückwärtseinschub ist verboten.", true);
       return;
     }
@@ -2538,6 +2565,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     var dran = S.figuren[S.amZug];
     if (!dran || dran.ki) return;
     S.drehung = (S.drehung + 1) % 4;
+    Klang.spiele("bejeweled-swap", 90);
     zeichneFrei();
   }
 
@@ -2930,6 +2958,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
      ===================================================================== */
   function gewonnen(f) {
     if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
+    Klang.spiele("arcade-sieg", 250);
     S.vorbei = true;
     S.phase = "vorbei";
     S.laeuft = false;
@@ -3013,6 +3042,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     bauePfeile();
     passeAn();
     zeichneAlles();
+    Klang.spiele("minensuche-neustart", 200);
     meldung(zugText());
     if (S.figuren[S.amZug] && S.figuren[S.amZug].ki) planeKi();
   }
@@ -3075,8 +3105,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
       var zeile = Math.floor((e.clientY - r.top) / zelle);
       if (c < 0 || zeile < 0 || c >= S.groesse || zeile >= S.groesse) return;
       var feldIndex = idx(zeile, c);
-      if (feldIndex === dran.i) { meldung("Hier steht deine Figur schon."); return; }
-      if (!zugAusfuehren(feldIndex)) meldung("Dorthin führt kein offener Gang – erst schieben oder anders schieben.", true);
+      if (feldIndex === dran.i) { Klang.spiele("denk-falsch", 150); meldung("Hier steht deine Figur schon."); return; }
+      if (!zugAusfuehren(feldIndex)) { Klang.spiele("denk-falsch", 150); meldung("Dorthin führt kein offener Gang – erst schieben oder anders schieben.", true); }
     });
 
     var vb = el("btnVollbild");

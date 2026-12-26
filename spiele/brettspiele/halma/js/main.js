@@ -9,6 +9,26 @@
 (function () {
   "use strict";
 
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
+
   var $ = function (id) { return document.getElementById(id); };
   var PARAMS = new URLSearchParams(location.search);
   var ONLINE = PARAMS.get("modus") === "online" && PARAMS.has("room") && PARAMS.has("id");
@@ -247,6 +267,7 @@
     zugStandZuruecksetzen();
     S.zugNr = 1;
     spielZeigen();
+    Klang.spiele("minensuche-neustart", 200);
     zeichne();
     naechsterZugFallsComputer();
   }
@@ -268,6 +289,7 @@
     S.raetselZuege = 0;
     S.zugLimit = a.maxZuege;
     spielZeigen();
+    Klang.spiele("minensuche-neustart", 200);
     $("tippKnopf").hidden = false;
     $("loesungKnopf").hidden = false;
     zeichne();
@@ -695,15 +717,17 @@
     if (S.auswahl >= 0) {
       var ziel = S.ziele.filter(function (z) { return z.feld === i; })[0];
       if (ziel) { macheZug(S.auswahl, i); return; }
-      if (S.belegung[i] >= 0) { lern(HB.Lernen.fehlerText("besetzt", S.variante)); return; }
+      if (S.belegung[i] >= 0) { Klang.spiele("denk-falsch", 150); lern(HB.Lernen.fehlerText("besetzt", S.variante)); return; }
       var erlaubt = HB.Regeln.zuegeVon(S.brett, S.belegung, S.variante, S.auswahl);
       var doppelt = erlaubt.length === 0 && S.brett.sprung && S.brett.sprung[S.auswahl].some(function (p) {
         return S.belegung[p[0]] >= 0 && S.belegung[p[1]] >= 0;
       });
+      Klang.spiele("denk-falsch", 150);
       lern(HB.Lernen.fehlerText(doppelt ? "doppelt" : "zuweit", S.variante), 4200);
       return;
     }
     if (S.belegung[i] >= 0) {
+      Klang.spiele("denk-falsch", 150);
       lern(HB.Lernen.fehlerText("fremd", S.variante));
       return;
     }
@@ -714,6 +738,7 @@
     S.auswahl = i;
     S.ziele = HB.Regeln.zuegeVon(S.brett, S.belegung, S.variante, i)
       .map(function (z) { return { feld: z.nach, art: z.art }; });
+    Klang.spiele("bejeweled-select", 60);
     zeichne();
     if (S.lernen) lern(HB.Lernen.auswahlText(S.brett, S.belegung, S.variante, i, S.plaetze[S.current]), 5200);
     if (!S.ziele.length) {
@@ -735,6 +760,10 @@
     S.ziele = [];
     S.zugNr++;
     if (S.modus === "raetsel") S.raetselZuege++;
+
+    var raetselEnde = S.modus === "raetsel" && (HB.Raetsel.erfuellt(S.raetsel, S.brett, S.belegung) || S.raetselZuege >= S.zugLimit);
+    var wirdSieg = S.modus !== "raetsel" && istFertig(S.current);
+    if (!raetselEnde && !wirdSieg) Klang.spiele("denk-einrasten", 70);
 
     var text = nameVon(S.current) + ": " + HB.Lernen.zugText(S.brett, zug) ;
     if (S.modus === "raetsel") text = "Zug " + S.raetselZuege + ": " + HB.Lernen.zugText(S.brett, zug);
@@ -766,6 +795,7 @@
 
   function sieg(platz) {
     S.sieger = platz;
+    Klang.spiele(S.spieler[platz] && S.spieler[platz].art === "computer" ? "arcade-niederlage" : "arcade-sieg", 250);
     apiEnde(S.spieler[platz] && S.spieler[platz].art === "computer" ? "verloren" : "gewonnen");
     /* Ergebnis-Spruch aus den zentralen Connector-Listen. Am selben Gerät
        gewinnt ein Mensch; nur ein Computer-Sieg ist Pech. */
@@ -818,6 +848,7 @@
     if (HB.Raetsel.erfuellt(a, S.brett, S.belegung)) {
       S.sieger = 0;
       apiEnde("gewonnen");
+      Klang.spiele("arcade-sieg", 250);
       bestwertSetzen(a.id, S.raetselZuege);
       var best = bestwert(a.id);
       var lob = S.raetselZuege <= (a.min || a.maxZuege) ? "Genau die Mindestzahl!" : "Geschafft!";
@@ -833,6 +864,7 @@
     if (S.raetselZuege >= S.zugLimit) {
       S.sieger = 0;
       apiEnde("verloren");
+      Klang.spiele("arcade-niederlage", 250);
       dialog("Zuglimit erreicht",
         "<p>Die Aufgabe war in " + (S.zugLimit === 1 ? "einem Zug" : S.zugLimit + " Zügen") + " nicht geschafft. " +
         "Versuch es noch einmal – oder schau dir den Tipp an.</p>",
@@ -947,7 +979,10 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.assign({ id: S.ich }, zusatz || {}))
       });
-      if (d.game) uebernehmen(d.game);
+      if (d.game) {
+        uebernehmen(d.game);
+        if (name === "reset" && d.game.status === "active") Klang.spiele("minensuche-neustart", 200);
+      }
       return d;
     } catch (e) {
       if (!still) meldung(onlineFehlerText(e), 5000);
@@ -1054,6 +1089,10 @@
         else if (game.sieger === eigener) TGErgebnis.gewonnen();
         else TGErgebnis.verloren();
       }
+      var eigenerKlang = serverPlatz();
+      if (game.sieger < 0 || eigenerKlang < 0) Klang.spiele("arcade-ereignis", 250);
+      else if (game.sieger === eigenerKlang) Klang.spiele("arcade-sieg", 250);
+      else Klang.spiele("arcade-niederlage", 250);
       dialog("Partie beendet",
         "<p>" + (game.sieger >= 0 ? "<b>" + nameVon(game.sieger) + "</b> hat gewonnen." : "Kein Sieger.") + "</p>",
         [["Nochmal", function () { dialogZu(); S.endeGezeigt = false; aktion("reset"); }],
@@ -1065,7 +1104,7 @@
     var platz = serverPlatz();
     if (platz < 0) { meldung("Du bist noch nicht am Tisch – bitte über den Raum beitreten.", 4000); return; }
     if (S.game && S.game.status !== "active") { meldung("Die Partie läuft noch nicht.", 3000); return; }
-    if (S.current !== platz) { meldung("Jetzt ist " + nameVon(S.current) + " am Zug.", 3000); return; }
+    if (S.current !== platz) { Klang.spiele("denk-falsch", 150); meldung("Jetzt ist " + nameVon(S.current) + " am Zug.", 3000); return; }
     if (S.belegung[i] === S.plaetze[platz]) {
       waehle(i);   // dieselbe Auswahl wie lokal (erlaubte Felder, Lernhinweis)
       return;
@@ -1074,8 +1113,8 @@
       onlineZug(S.auswahl, i);
       return;
     }
-    if (S.belegung[i] >= 0) { meldung(HB.Lernen.fehlerText("besetzt", S.variante)); return; }
-    if (S.auswahl >= 0) { lern(HB.Lernen.fehlerText("zuweit", S.variante), 4200); return; }
+    if (S.belegung[i] >= 0) { Klang.spiele("denk-falsch", 150); meldung(HB.Lernen.fehlerText("besetzt", S.variante)); return; }
+    if (S.auswahl >= 0) { Klang.spiele("denk-falsch", 150); lern(HB.Lernen.fehlerText("zuweit", S.variante), 4200); return; }
     meldung("Wähle zuerst eine eigene Figur – die erlaubten Felder leuchten dann.", 3600);
   }
 
@@ -1085,7 +1124,7 @@
     aktion("zug", { von: von, nach: nach }).then(function (d) {
       if (d && d.game) {
         var letzter = d.game.letzter;
-        if (letzter) huepfAnimation(letzter.nach);
+        if (letzter) { huepfAnimation(letzter.nach); Klang.spiele("denk-einrasten", 80); }
       }
     });
   }

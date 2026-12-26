@@ -15,6 +15,26 @@
 (function () {
   "use strict";
 
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
+
   const VERSION = "2.0.0";
   const R = BingoRegeln;
   const FELDER = R.FELDER, MAXZAHL = R.MAXZAHL, ZIEHEN_MS = R.ZIEHEN_MS;
@@ -105,6 +125,7 @@
     beitrittVersucht = false; startbildschirm = false; endGemeldet = "";
     tick = 0; letzteKugelZahl = 0; zahlenSignatur = null; kartenSignatur = ""; kartenDom = [];
     modusWunsch = m; zielWunsch = zielId;
+    Klang.spiele("minensuche-neustart", 200);
     render();
     try { window.scrollTo(0, 0); } catch (e) { /* egal */ }
     return ok({ modus: m, ziel: zielId, karten: FELDER, zahlen: MAXZAHL, takt: ZIEHEN_MS, stil: stil });
@@ -123,6 +144,7 @@
     lokal.sieger = ""; lokal.siegerName = "";
     lokal.note = "Neue Karten – die nächste Zahl kommt in 5 Sekunden.";
     endGemeldet = ""; letzteKugelZahl = 0; zahlenSignatur = null; kartenSignatur = ""; kartenDom = [];
+    Klang.spiele("minensuche-neustart", 200);
     render();
     try { window.scrollTo(0, 0); } catch (e) { /* egal */ }
     return true;
@@ -130,6 +152,8 @@
   function meldeEnde(schluessel, grund, punkte, sieger, name) {
     if (endGemeldet === schluessel) return;
     endGemeldet = schluessel;
+    if (!sieger) Klang.spiele(lokal && lokal.modus === "solo" && !online ? "arcade-niederlage" : "arcade-ereignis", 250);
+    else Klang.spiele(grund === "gewonnen" || grund === "sieger" ? "arcade-sieg" : "arcade-niederlage", 250);
     emit("ende", {
       grund: grund, punkte: punkte, level: 1, levelAnzahl: 1, tick: tick,
       sieger: sieger || "", name: name || ""
@@ -167,6 +191,7 @@
       lokal.naechsteZeit = Date.now() + ZIEHEN_MS;
       lokal.note = "Alle 75 Zahlen sind gezogen – letzte Chance zum Markieren.";
     }
+    Klang.spiele("arcade-punkt", 120);
     return true;
   }
   function lokalMarkieren(spielerIndex, zahl) {
@@ -174,13 +199,15 @@
     const s = lokal.spieler[spielerIndex];
     if (!s) return false;
     const r = R.markieren(s.karte, s.marken, zahl, lokal.gezogen);
-    if (r.fehler) return false;
+    if (r.fehler) { Klang.spiele("denk-falsch", 150); return false; }
     s.anzahl = R.anzahl(s.marken);
     s.linien = R.linien(s.marken);
     tick++;
+    let beendet = false;
     if (r.marke) {
       const ziel = lokal.modus === "zwei" ? "eins" : lokal.ziel;
       if (R.zielErreicht(s.marken, ziel)) {
+        beendet = true;
         if (lokal.modus === "zwei") {
           lokalEnde(spielerIndex, s.name + " gewinnt mit einer vollen Reihe!");
         } else {
@@ -191,6 +218,7 @@
         }
       }
     }
+    if (!beendet) Klang.spiele(r.marke ? "denk-einrasten" : "bejeweled-swap", 70);
     render();
     return true;
   }
@@ -854,7 +882,10 @@
       const zahl = Number(b.dataset.zahl);
       if (!Number.isInteger(zahl)) return;
       if (online) {
+        const warMarkiert = b.classList.contains("markiert");
+        const istGezogen = onlineGame && Array.isArray(onlineGame.gezogen) && onlineGame.gezogen.indexOf(zahl) >= 0;
         aktion("markieren", { zahl: zahl });
+        Klang.spiele(!istGezogen ? "denk-falsch" : warMarkiert ? "bejeweled-swap" : "denk-einrasten", 70);
         return;
       }
       lokalMarkieren(Number(b.dataset.index), zahl);
@@ -903,7 +934,7 @@
     });
     el.btnNochmal.addEventListener("click", () => {
       if (online) {
-        if (onlineGame && onlineGame.status === "ende") aktion("naechste");
+        if (onlineGame && onlineGame.status === "ende") { Klang.spiele("minensuche-neustart", 150); aktion("naechste"); }
       } else if (lokal) {
         lokalNeueRunde();
       }

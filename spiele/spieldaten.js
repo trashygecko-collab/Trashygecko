@@ -103,6 +103,7 @@ window.TGSpieldaten = (function () {
 
     /* --- Denkspiele ---------------------------------------------------- */
     ["1×1-Training", "raetsel/1x1/1x1.html", "denk", "solo", "einmaleins rechnen mathe"],
+    ["3D-Würfel-Mahjong", "puzzlespiele/wuerfel-mahjong/wuerfel-mahjong.html", "denk", "solo", "wuerfel tiere paare 3d mahjong"],
     ["Bejeweled", "puzzlespiele/bejeweled/bejeweled.html", "denk", "solo highscore", "juwelen match 3 online duell zwei spieler"],
     ["Galgenmännchen", "raetsel/galgen/galgen.html", "denk", "solo", "hangman galgen"],
     ["Lights Out", "puzzlespiele/lightsout/lightsout.html", "denk", "solo highscore", "lichter"],
@@ -222,6 +223,7 @@ window.TGSpieldaten = (function () {
     "brettspiele/viergewinnt/viergewinnt.html": "Steine fallen lassen und vier in eine Reihe bringen.",
 
     "raetsel/1x1/1x1.html": "Einmaleins üben – gegen die Zeit oder andere.",
+    "puzzlespiele/wuerfel-mahjong/wuerfel-mahjong.html": "Tierpaare auf einem drehbaren 3D-Würfel finden.",
     "puzzlespiele/bejeweled/bejeweled.html": "Juwelen tauschen, Kombos und Spezialsteine – solo oder im Online-Duell.",
     "raetsel/galgen/galgen.html": "Buchstaben raten, bevor das Männchen fertig ist.",
     "puzzlespiele/lightsout/lightsout.html": "Lichter ausschalten – jeder Klick kippt die Nachbarn.",

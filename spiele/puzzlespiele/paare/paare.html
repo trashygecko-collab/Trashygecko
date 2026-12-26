@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#184536">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <title>Paare finden – TrashyGecko</title>
 <style>
 :root {
@@ -348,6 +349,28 @@ html[data-stil="buben"] .result-text{color:#adb4bc}
 <script>
 "use strict";
 
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel still. */
+var Klang = (function () {
+  var geste = false, letzte = {};
+  try {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+    });
+  } catch (e) {}
+  function spiele(name, abstand) {
+    try {
+      if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+      if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+      var jetzt = Date.now();
+      if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+      letzte[name] = jetzt;
+      return TGSound.spielen(name) !== false;
+    } catch (e) { return false; }
+  }
+  return { spiele: spiele };
+})();
+
 const API = "/api";
 const TOTAL_CELLS = 25;
 
@@ -640,6 +663,7 @@ function renderBoard(wrong=[]){
 function chooseTile(index){
   if(!playing||amStart||pausiert||locked||myDone!==null||matched[index]||selected.includes(index))return;
   selected.push(index);
+  if(selected.length===1)Klang.spiele("denk-aufdecken", 55);
   renderBoard();
   if(selected.length===2)checkPair();
 }
@@ -658,6 +682,7 @@ function checkPair(){
   if(boardValues[a]===boardValues[b]){
     matched[a]=matched[b]=true;
     found++;
+    if(found<pairCount)Klang.spiele("bejeweled-match", 80);
     selected=[];
     // Gemeinsame Lob-Sprüche (ohne Mahjong-Anspielungen).
     $("feedback").textContent = typeof lobSpruch==="function"
@@ -669,6 +694,7 @@ function checkPair(){
     if(found===pairCount)finishRound();
   }else{
     mistakes++;
+    Klang.spiele("denk-falsch", 80);
     locked=true;
     $("feedback").textContent="Das sind zwei verschiedene Zeichen.";
     $("feedback").className="feedback bad";
@@ -686,6 +712,7 @@ function updateStats(){
 }
 async function finishRound(){
   const zeit=elapsed();
+  Klang.spiele("arcade-sieg", 300);
   playing=false;
   locked=true;
   if(timerInterval){clearInterval(timerInterval);timerInterval=null}
@@ -917,6 +944,7 @@ function rundeStarten(settings,naechsteRunde){
   const art=ART_TITEL[settings.art]?settings.art:"numbers";
   const paare=Number.isInteger(settings.paare)&&settings.paare>=PAARE_MIN&&settings.paare<=PAARE_MAX?settings.paare:8;
   runde=naechsteRunde?runde+1:1;
+  Klang.spiele("minensuche-neustart", 200);
   amStart=false;
   pausiert=false;
   pausenBeginn=0;

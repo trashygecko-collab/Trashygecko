@@ -7,6 +7,7 @@
 <title>Memory</title>
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <style>
 :root,html[data-stil="normal"]{
  --bg:#0a211b;--bg2:#123329;--flaeche:#0f2b23;--flaeche2:#123b2e;
@@ -343,6 +344,27 @@ html[data-stil="buben"] .blatt h2{color:#f0f2f4}
 <script>
 (() => {
 "use strict";
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel still. */
+var Klang = (function () {
+ var geste = false, letzte = {};
+ try {
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+   window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+  });
+ } catch (e) {}
+ function spiele(name, abstand) {
+  try {
+   if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+   if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+   var jetzt = Date.now();
+   if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+   letzte[name] = jetzt;
+   return TGSound.spielen(name) !== false;
+  } catch (e) { return false; }
+ }
+ return { spiele: spiele };
+})();
 var VERSION = "2.0.0";
 var STILE = ["normal", "maedchen", "buben"];
 var STUFEN = ["leicht", "mittel", "schwer"];
@@ -635,6 +657,7 @@ function neuesBrett() {
 function startePartie() {
  clearAlleTimer();
  blattZu();
+ Klang.spiele("minensuche-neustart", 200);
  namenSetzen();
  neuesBrett();
  S.laeuft = true;
@@ -821,6 +844,7 @@ function flipLokal(i) {
  var k = S.karten[i];
  if (!k || k.auf || k.gefunden || S.gesperrt) return;
  var jetzt = performance.now();
+ Klang.spiele("denk-aufdecken", 55);
  k.auf = true;
  k.aufSeit = jetzt;
  S.offen.push(i);
@@ -845,6 +869,7 @@ function flipLokal(i) {
  S.sichtBis = Math.max(seitA, jetzt) + SICHT_MIN;
  var aus = MemoryRegeln.auswerten(S.karten[a].wert, S.karten[b].wert, farbe);
  if (aus.treffer) {
+  Klang.spiele("bejeweled-match", 80);
   S.karten[a].besitzer = aus.sitz;
   S.karten[b].besitzer = aus.sitz;
   S.karten[a].gefunden = S.karten[b].gefunden = true;
@@ -863,6 +888,7 @@ function flipLokal(i) {
   return;
  }
  S.gesperrt = true;
+ Klang.spiele("denk-falsch", 80);
  S.turn = MemoryRegeln.andere(farbe);
  S.hinweis = "Kein Paar – " + (S.turn === "red" ? S.namen.red : S.namen.blue) + " ist dran.";
  S.karten[a].el.classList.add("falsch");
@@ -904,6 +930,9 @@ function beendeSpiel() {
  if (S.timer) { clearInterval(S.timer); S.timer = null; }
  S.gesamt = S.gesamt;
  var w = MemoryRegeln.sieger(S.punkte);
+ if (w === "draw") Klang.spiele("arcade-ereignis", 300);
+ else if (S.modus === "lokal" || w === "red") Klang.spiele("arcade-sieg", 300);
+ else Klang.spiele("arcade-niederlage", 300);
  S.winner = w;
  S.hinweis = w === "draw" ? "Alle Paare gefunden – unentschieden." : (w === "red" ? S.namen.red : S.namen.blue) + " gewinnt.";
  if (S.modus === "bot" && !S.online) {

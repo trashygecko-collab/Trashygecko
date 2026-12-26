@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de" data-stil="klassisch">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a211b">
+<title>3D-Würfel-Mahjong – TrashyGecko</title>
+<link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="wuerfel-mahjong.css">
+<script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
+</head>
+<body>
+<div id="app">
+  <header class="kopf">
+    <a class="zurueck" href="../../spiele.html" aria-label="Zur Spielhalle">‹ Spiele</a>
+    <h1>3D-Würfel-Mahjong</h1>
+    <button type="button" class="knopf" id="btnNeu" hidden>Neue Runde</button>
+  </header>
+
+  <main class="buehne" id="buehne">
+    <canvas id="canvas" tabindex="0" aria-label="Drehbarer 3D-Würfel aus kleinen Tiersteinen"></canvas>
+
+    <p class="fehler banner" id="fehlerBanner" role="alert" hidden></p>
+
+    <div class="anzeige" id="anzeige" hidden aria-live="polite">
+      <div class="chip"><span class="chip-label">Paare</span><strong id="paare">0 / 13</strong></div>
+      <div class="chip"><span class="chip-label">Steine</span><strong id="steine">26</strong></div>
+      <div class="chip chip-stufe" id="stufeChip">3×3×3</div>
+    </div>
+
+    <div class="dreh-pad" id="drehPad" role="group" aria-label="Würfel drehen" hidden>
+      <button type="button" class="p-oben" data-dir="up" aria-label="Würfel nach oben drehen" title="Nach oben drehen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"></path></svg>
+      </button>
+      <button type="button" class="p-links" data-dir="left" aria-label="Würfel nach links drehen" title="Nach links drehen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
+      <button type="button" class="p-reset" data-dir="reset" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"></path><path d="M4 4.5v4h4"></path></svg>
+      </button>
+      <button type="button" class="p-rechts" data-dir="right" aria-label="Würfel nach rechts drehen" title="Nach rechts drehen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+      <button type="button" class="p-unten" data-dir="down" aria-label="Würfel nach unten drehen" title="Nach unten drehen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"></path></svg>
+      </button>
+    </div>
+
+    <section class="start" id="start" aria-labelledby="startTitel">
+      <div class="start-karte">
+        <h2 id="startTitel">Tierpaare im Würfel finden</h2>
+        <p class="start-text">Drehe den großen Würfel und finde zwei gleiche Tiere. Ein Treffer lässt beide Steine verschwinden.</p>
+
+        <div id="stilWahl" data-tg-start-stil></div>
+
+        <div class="feld">
+          <span class="feld-titel" id="stufenTitel">Würfelgröße</span>
+          <div class="stufen" id="stufen" role="group" aria-labelledby="stufenTitel">
+            <button type="button" data-stufe="leicht" aria-pressed="true"><b>Leicht</b><span>3×3×3 · 26 Steine</span></button>
+            <button type="button" data-stufe="mittel" aria-pressed="false"><b>Mittel</b><span>4×4×4 · 56 Steine</span></button>
+            <button type="button" data-stufe="schwer" aria-pressed="false"><b>Schwer</b><span>5×5×5 · 98 Steine</span></button>
+          </div>
+        </div>
+
+        <button type="button" class="knopf haupt start-knopf" id="btnStart" disabled>Motive werden geladen …</button>
+        <p class="fehler" id="ladefehler" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section class="gewonnen" id="gewonnen" role="dialog" aria-modal="true" aria-labelledby="gewonnenTitel" hidden>
+      <div class="gewonnen-karte">
+        <span class="gewonnen-symbol" aria-hidden="true">★</span>
+        <h2 id="gewonnenTitel">Alle Paare gefunden!</h2>
+        <p id="gewonnenText">Geschafft – der Würfel ist leer.</p>
+        <div class="gewonnen-knoepfe">
+          <button type="button" class="knopf haupt" id="btnWinNeu">Neue Runde</button>
+          <button type="button" class="knopf" id="btnWinStufe">Andere Größe</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="wuerfel-mahjong.js"></script>
+</body>
+</html>

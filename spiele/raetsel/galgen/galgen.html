@@ -226,6 +226,7 @@ html[data-stil="maedchen"] #btnStart{color:#fff6fa}
   .zeichnung{flex:0 0 clamp(90px,22vh,170px);min-height:0}
 }
 </style>
+<script src="../../sound.js"></script>
 <script src="../../stil.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -419,6 +420,27 @@ const WORTE = [
 ];
 
 const $ = (id) => document.getElementById(id);
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel lautlos. */
+var Klang = (function () {
+  var geste = false, letzte = {};
+  try {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+    });
+  } catch (e) {}
+  function spiele(name, abstand) {
+    try {
+      if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+      if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+      var jetzt = Date.now();
+      if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+      letzte[name] = jetzt;
+      return TGSound.spielen(name) !== false;
+    } catch (e) { return false; }
+  }
+  return { spiele: spiele };
+})();
 const elWort = $("wort"), elTastatur = $("tastatur"), elSpieler = $("spieler"),
       elLog = $("log"), elNotiz = $("notiz"), elHerzen = $("herzen"),
       elHinweis = $("hinweis"), elLage = $("lage"), elZug = $("zugText"),
@@ -489,6 +511,10 @@ function localRaten(b) {
     if (lokal.fehler >= lokal.maxFehler) lokal.verloren = true;
   }
   if (lokal.letzte.length > 8) lokal.letzte = lokal.letzte.slice(-8);
+  if (lokal.geloest) Klang.spiele("arcade-sieg", 200);
+  else if (lokal.verloren) Klang.spiele("arcade-niederlage", 200);
+  else if (n > 0) Klang.spiele("denk-richtig", 70);
+  else Klang.spiele("denk-falsch", 90);
   zeichne();
   if (lokal.geloest) {
     if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
@@ -846,6 +872,7 @@ function rundeStarten(variante, naechsteRunde) {
   $("startFehler").textContent = "";
   document.getElementById("startbildschirm").hidden = true;
   document.getElementById("spielFeld").hidden = false;
+  Klang.spiele("minensuche-neustart", 200);
   zeichne();
 }
 

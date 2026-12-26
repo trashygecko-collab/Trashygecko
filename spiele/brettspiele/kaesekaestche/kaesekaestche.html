@@ -359,9 +359,29 @@ html[data-stil="maedchen"] #message{color:#5b0f2e}
 
 </div>
 
+<script src="../../sound.js"></script>
 <script src="../../netz.js"></script>
 <script src="kaesekaestche-regeln.js"></script>
 <script>
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 const COLS = 5;
 const ROWS = 6;
 
@@ -432,6 +452,7 @@ function newGame() {
   document.getElementById("resetBtn").textContent =
     "↻ NEUES SPIEL";
 
+  Klang.spiele("minensuche-neustart", 200);
   updateDisplay();
   drawBoard();
 }
@@ -510,7 +531,8 @@ function drawBoard() {
 function chooseEdge(type,r,c) {
   if (gameOver || paused || amStart) return;
   if (ONLINE) { chooseEdgeOnline(type,r,c); return; }
-  setzeLinie(type,r,c);
+  const fehler = setzeLinie(type,r,c);
+  if (fehler) Klang.spiele("denk-falsch", 150);
 }
 
 /* Setzt eine Linie; gibt null bei Erfolg zurück, sonst einen Fehlercode. */
@@ -553,6 +575,10 @@ function setzeLinie(type,r,c) {
 
   if (KaeseRegeln.brettVoll(boxes, ROWS, COLS)) {
     finishGame();
+  } else if (completed > 0) {
+    Klang.spiele(completed > 1 ? "denk-kombi" : "arcade-reihe", 90);
+  } else {
+    Klang.spiele("denk-einrasten", 70);
   }
   return null;
 }
@@ -613,6 +639,10 @@ function finishGame() {
     "↻ NOCHMAL SPIELEN";
 
   if (!spielEnde) {
+    if (!ONLINE) {
+      if (sieger === null) Klang.spiele("arcade-ereignis", 250);
+      else Klang.spiele("arcade-sieg", 250);
+    }
     spielEnde = {
       kaestchen: [redScore, blueScore],
       sieger: sieger,
@@ -681,6 +711,7 @@ function syncBoard(){
   });
   updateBoxes();
 }
+let onlineKlangKey = "";
 function applyOnlineState(game){
   onlineGame=game||null;
   if(game){
@@ -724,7 +755,15 @@ function applyOnlineState(game){
 
   if(gameOver){
     finishGame();
+    const kKey=(redScore||0)+":"+(blueScore||0)+":"+moves;
+    if(kKey!==onlineKlangKey){
+      onlineKlangKey=kKey;
+      const eigK=onlineGame&&onlineGame.redId===onlineID?0:(onlineGame&&onlineGame.blueId===onlineID?1:-1);
+      if(redScore===blueScore||eigK<0) Klang.spiele("arcade-ereignis", 250);
+      else Klang.spiele((redScore>blueScore?0:1)===eigK?"arcade-sieg":"arcade-niederlage", 250);
+    }
   }else{
+    onlineKlangKey="";
     updateDisplay();
   }
   document.getElementById("message").textContent=game.note||(myTurnOnline()
@@ -735,13 +774,21 @@ async function chooseEdgeOnline(type,r,c){
   if(onlineBusy||gameOver)return;
   if(!KaeseRegeln.linieFrei(horizontal, vertical, type, r, c))return;
   if(!myTurnOnline()){
+    Klang.spiele("denk-falsch", 150);
     document.getElementById("message").textContent="Du bist nicht am Zug.";
     return;
   }
   onlineBusy=true;
+  const vorPunkte=(redScore||0)+(blueScore||0);
   try{
     const game=await onlineAction("line",{dir:type,row:r,col:c});
-    if(game)applyOnlineState(game);
+    if(game){
+      applyOnlineState(game);
+      if(game.status!=="finished"){
+        const nachP=(Number(game.redScore)||0)+(Number(game.blueScore)||0);
+        Klang.spiele(nachP>vorPunkte?"arcade-reihe":"denk-einrasten", 80);
+      }
+    }
   }catch(e){
     document.getElementById("message").textContent=e.message;
   }finally{
@@ -757,7 +804,10 @@ async function resetOnline(){
   onlineBusy=true;
   try{
     const game=await onlineAction("reset");
-    if(game)applyOnlineState(game);
+    if(game){
+      applyOnlineState(game);
+      Klang.spiele("minensuche-neustart", 200);
+    }
   }catch(e){
     document.getElementById("message").textContent=e.message;
   }finally{

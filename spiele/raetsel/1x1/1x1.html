@@ -903,6 +903,7 @@ html[data-stil="normal"] .submit:active, html:not([data-stil]) body:not([data-st
 }
 </style>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -1280,6 +1281,29 @@ let endeSichtbar = false;
 let weiterTimer = null;
 let weiterFaellig = false;
 let pauseRueckmeldung = "";
+let klangSerie = 0;
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel lautlos. */
+var Klang = (function () {
+  var geste = false, letzte = {};
+  try {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+    });
+  } catch (e) {}
+  function spiele(name, abstand) {
+    try {
+      if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+      if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+      var jetzt = Date.now();
+      if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+      letzte[name] = jetzt;
+      return TGSound.spielen(name) !== false;
+    } catch (e) { return false; }
+  }
+  return { spiele: spiele };
+})();
 
 function randomNumber(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -2057,6 +2081,8 @@ function checkAnswer() {
 
     if (richtig) {
 
+        klangSerie++;
+        Klang.spiele(klangSerie % 5 === 0 ? "denk-kombi" : "denk-richtig", 90);
         score++;
 
         display.className = "display correct";
@@ -2068,6 +2094,8 @@ function checkAnswer() {
 
     } else {
 
+        klangSerie = 0;
+        Klang.spiele("denk-falsch", 110);
         display.className = "display wrong";
         feedback.className = "feedback bad";
 
@@ -2186,6 +2214,8 @@ function finishGame() {
         fragen: totalQuestions,
         richtig: score
     });
+
+    if (!ONLINE) Klang.spiele(score === totalQuestions ? "arcade-sieg" : "arcade-level", 300);
 }
 
 // NOCH EINE RUNDE / STUFE ÄNDERN
@@ -2301,6 +2331,7 @@ function startbildschirmZeigen() {
         answer = "";
         questionNumber = 0;
         score = 0;
+        klangSerie = 0;
         weiterFaellig = false;
 
         if (weiterTimer) {
@@ -2323,6 +2354,7 @@ function rundeVorbereiten() {
     endeSichtbar = false;
     questionNumber = 0;
     score = 0;
+    klangSerie = 0;
     answer = "";
     answered = false;
     merkenPhase = false;
@@ -2335,6 +2367,7 @@ function rundeVorbereiten() {
 
     document.body.classList.remove("pausiert");
     document.getElementById("score").textContent = "0";
+    if (!ONLINE) Klang.spiele("minensuche-neustart", 250);
     bildschirm("gameScreen");
 }
 

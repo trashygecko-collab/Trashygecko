@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b241d">
 <title>Lights Out</title>
+<script src="../../sound.js"></script>
 <script src="../../stil.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -324,6 +325,27 @@ const $=id=>document.getElementById(id);
 const N=5, FELDER=N*N;
 const brett=$("brett");
 
+// Klänge über die gemeinsame Soundsteuerung (sound.js).
+var Klang = (function () {
+  var geste = false, letzte = {};
+  try {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+    });
+  } catch (e) {}
+  function spiele(name, abstand) {
+    try {
+      if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+      if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+      var jetzt = Date.now();
+      if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+      letzte[name] = jetzt;
+      return TGSound.spielen(name) !== false;
+    } catch (e) { return false; }
+  }
+  return { spiele: spiele };
+})();
+
 const STUFEN={leicht:4,mittel:6,schwer:9};
 const STUFEN_TITEL={leicht:"Leicht",mittel:"Mittel",schwer:"Schwer"};
 const STIL_NAMEN=["klassisch","maedchen","buben"];
@@ -531,6 +553,7 @@ function rundeStarten(naechste){
  rekordZeigen();
  zeitZeigen();
  uhrStarten();
+ Klang.spiele("minensuche-neustart", 200);
 }
 
 function spielZeigen(){
@@ -572,11 +595,13 @@ function druecken(i){
  tippFeld=-1;
  zeichnen();
  if(lichter.every(l=>!l))gewonnen();
+ else Klang.spiele("denk-einrasten", 55);
 }
 
 function gewonnen(){
  if(fertig)return;
  fertig=true;
+ Klang.spiele("arcade-sieg", 300);
  uhrStoppen();
  endeZeit=Math.round(laufZeit()+strafe*1000);
  const s=Math.floor(endeZeit/1000);
@@ -610,6 +635,7 @@ function hinweisGeben(){
  $("hinweis").textContent="Noch "+kandidaten.length+(kandidaten.length===1?" Zug":" Züge")+
   " bis alles aus ist – das markierte Feld drücken (+15 s).";
  zeichnen();
+ Klang.spiele("arcade-ereignis", 120);
  return {ok:true,markiert:kandidaten.slice(),feld:tippFeld,zuegeBisAus:kandidaten.length,
   zeit:Math.round(gesamtMs()),sekunden:sekundenJetzt(),strafe:strafe};
 }

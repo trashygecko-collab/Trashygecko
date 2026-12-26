@@ -51,6 +51,28 @@
   let endGemeldet = false;
   let letzteSpielId = "";
 
+  /* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+     Stummschaltung oder erste Bedienung bleibt das Spiel still. */
+  var Klang = (function () {
+    var geste = false, letzte = {};
+    try {
+      ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+        window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+      });
+    } catch (e) {}
+    function spiele(name, abstand) {
+      try {
+        if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+        if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+        var jetzt = Date.now();
+        if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+        letzte[name] = jetzt;
+        return TGSound.spielen(name) !== false;
+      } catch (e) { return false; }
+    }
+    return { spiele: spiele };
+  })();
+
   const $ = (id) => document.getElementById(id);
   let matches, remainingDisplay, statusDisplay, questionDisplay;
   let redPlayer, bluePlayer, legendRed, legendBlue, takeButtons;
@@ -254,6 +276,7 @@
     startbildschirm = false;
     laeuft = true;
     beendet = false;
+    Klang.spiele("minensuche-neustart", 180);
     setzeStil(stil, false);
     render();
   }
@@ -351,6 +374,7 @@
     const n = Number(anzahl);
     if (!Number.isInteger(n)) return fehler("anzahl-muss-ganzzahl-sein");
     if (!StreichholzRegeln.erlaubt(n, remaining, maxNehmen)) {
+      Klang.spiele("denk-falsch", 150);
       const f = fehler("anzahl-nicht-erlaubt");
       f.grund = "Es können nur 1 bis " + maxNehmen + " Hölzer genommen werden.";
       return f;
@@ -371,6 +395,7 @@
     tick += 1;
 
     if (zug.beendet) {
+      Klang.spiele("arcade-sieg", 200);
       winner = zug.sieger;
       loser = zug.verlierer;
       beendet = true;
@@ -380,6 +405,7 @@
       endStand();
       return ok({ aktion: "nehmen", anzahl: n, beendet: true });
     }
+    Klang.spiele("arcade-sammeln", 90);
     current = zug.naechste;
     drawMatches();
     render();
@@ -397,6 +423,7 @@
     laeuft = true;
     beendet = false;
     namen = { red: "KUPFER", blue: "GOLD" };
+    Klang.spiele("minensuche-neustart", 180);
     drawMatches();
     render();
     return ok({ aktion: "neu" });
@@ -405,6 +432,7 @@
   function standUebernehmen(daten) {
     if (!onlineModus) return fehler("aktion-nicht-erlaubt");
     const d = daten || {};
+    const vorherTick = tick, vorherBeendet = beendet, vorherRemaining = remaining, vorherSpielId = letzteSpielId;
     onlineHinweis = typeof d.hinweis === "string" ? d.hinweis : "";
     const g = d.spiel || null;
     if (!g) {
@@ -447,6 +475,13 @@
     if (beendet) pausiert = false;
     drawMatches();
     render();
+    if (beendet && !vorherBeendet) {
+      Klang.spiele("arcade-sieg", 200);
+    } else if (!beendet && tick > vorherTick && remaining < vorherRemaining) {
+      Klang.spiele("arcade-sammeln", 90);
+    } else if (!beendet && ((spielId && spielId !== vorherSpielId) || (vorherTick > 0 && tick === 0))) {
+      Klang.spiele("minensuche-neustart", 180);
+    }
     if (beendet && !endGemeldet) {
       endGemeldet = true;
       endStand();

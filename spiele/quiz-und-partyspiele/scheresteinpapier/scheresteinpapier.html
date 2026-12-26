@@ -7,6 +7,7 @@
 <title>Schere, Stein, Papier</title>
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -586,6 +587,45 @@ var S = {
 
 var el = {};
 var botTimer = 0, naechsteTimer = 0, pendingTimer = 0;
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel still. */
+var Klang = (function () {
+ var geste = false, letzte = {}, letzterOnlineKlang = "";
+ try {
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+   window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+  });
+ } catch (e) {}
+ function spiele(name, abstand) {
+  try {
+   if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+   if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+   var jetzt = Date.now();
+   if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+   letzte[name] = jetzt;
+   return TGSound.spielen(name) !== false;
+  } catch (e) { return false; }
+ }
+ function onlineKlangPruefen() {
+  try {
+   if (S.online !== true || S.startbildschirm || S.status === "invited") return;
+   var key = "", sound = "";
+   if (S.status === "finished") {
+    key = "ende:" + S.runde + ":" + S.siegerId + ":" + (S.spieler[0] ? S.spieler[0].punkte : 0) + ":" + (S.spieler[1] ? S.spieler[1].punkte : 0);
+    sound = (S.ichId && S.siegerId === S.ichId) ? "arcade-sieg" : "arcade-niederlage";
+   } else if (S.status === "active" && S.phase === "aufgedeckt" && S.ergebnis) {
+    key = "runde:" + S.runde + ":" + S.ergebnis.wahlA + ":" + S.ergebnis.wahlB;
+    var eigener = S.ichSitz === 0 ? "a" : "b";
+    sound = S.ergebnis.sieger === "unentschieden" ? "arcade-bewegen" : (S.ergebnis.sieger === eigener ? "denk-richtig" : "denk-falsch");
+   }
+   if (!key || key === letzterOnlineKlang) return;
+   letzterOnlineKlang = key;
+   Klang.spiele(sound, 180);
+  } catch (e) {}
+ }
+ return { spiele: spiele, onlinePruefen: onlineKlangPruefen };
+})();
 var onlineRahmen = /[?&]modus=online(?:&|$)/.test(window.location.search);
 
 function $(id) { return document.getElementById(id); }
@@ -707,6 +747,7 @@ function starteBotPartie() {
  S.ichId = "mensch"; S.ichName = "Du"; S.ichSitz = 0; S.hostId = "mensch";
  S.status = "active"; S.phase = "waehlen"; S.runde = 1;
  S.ergebnis = null; S.siegerId = ""; S.note = "Runde 1 – wählt geheim.";
+  Klang.spiele("minensuche-neustart", 180);
  S.spieler = [
   { id: "mensch", name: "Du", punkte: 0, gewaehlt: false },
   { id: "bot", name: "Bot", punkte: 0, gewaehlt: false }
@@ -726,6 +767,7 @@ function neueBotRunde() {
  S.phase = "waehlen"; S.ergebnis = null; S.meineWahl = ""; S.deineWahl = ""; S.pendingWahl = "";
  S.spieler.forEach(function (p) { p.gewaehlt = false; });
  S.note = "Runde " + S.runde + " – wählt geheim.";
+ Klang.spiele("minensuche-neustart", 180);
  botVorbereiten();
  zeichneAlles();
 }
@@ -735,6 +777,7 @@ function waehleLokal(wahl) {
  if (S.status !== "active" || S.phase !== "waehlen") return false;
  if (WAHLEN.indexOf(wahl) < 0) return false;
  if (S.spieler[0].gewaehlt) return false;
+ Klang.spiele("bejeweled-select", 120);
  S.meineWahl = wahl; S.deineWahl = wahl; S.spieler[0].gewaehlt = true;
  S.note = "Deine Wahl steht. Der Bot wählt …";
  zeichneAlles();
@@ -765,6 +808,11 @@ function loeseRundeAufLokal() {
  else if (sieger === "b") S.spieler[1].punkte++;
  S.phase = "aufgedeckt";
  S.ergebnis = { runde: S.runde, wahlA: wA, wahlB: wB, sieger: sieger, text: text };
+ if (S.spieler[0].punkte >= S.ziel) Klang.spiele("arcade-sieg", 200);
+ else if (S.spieler[1].punkte >= S.ziel) Klang.spiele("arcade-niederlage", 200);
+ else if (sieger === "a") Klang.spiele("denk-richtig", 150);
+ else if (sieger === "b") Klang.spiele("denk-falsch", 150);
+ else Klang.spiele("arcade-bewegen", 150);
  S.botHistorie.push({ runde: S.runde, mensch: wA, bot: wB, sieger: sieger });
  S.spieler[0].gewaehlt = true; S.spieler[1].gewaehlt = true;
  if (S.spieler[0].punkte >= S.ziel || S.spieler[1].punkte >= S.ziel) {
@@ -794,6 +842,7 @@ function waehle(wahl) {
  if (S.online) {
   var meiner = meinSpieler();
   if (meiner.gewaehlt || S.pendingWahl) return false;
+  Klang.spiele("bejeweled-select", 120);
   S.pendingWahl = wahl;
   zeichneAlles();
   ereignis("ssp:waehlen", { wahl: wahl });
@@ -916,6 +965,7 @@ function standUebernehmen(game) {
    text: String(e.text || "")
   };
  }
+ Klang.onlinePruefen();
  S.deineWahl = (S.status === "active" || S.status === "finished") ? String(g.deineWahl || "") : "";
  var meiner = S.spieler[S.ichSitz];
  if (S.status === "active") {

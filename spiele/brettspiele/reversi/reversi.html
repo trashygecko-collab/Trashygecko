@@ -253,9 +253,30 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
   </div>
 </div>
 
+<script src="../../sound.js"></script>
 <script src="reversi-regeln.js"></script>
 <script>
 "use strict";
+
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
@@ -380,7 +401,7 @@ function beginn(modus,stufe,stil){
   startBild.hidden=true;spielBild.hidden=false;$("endeBlatt").hidden=true;
   setStatus("Schwarz beginnt.");setInfo("Setze auf ein markiertes Feld und drehe Steine um.");
   render();
-  if(modus!=="online")melde("reversi:neu",{modus:Z.modus,stufe:Z.stufe});
+  if(modus!=="online"){Klang.spiele("minensuche-neustart", 200);melde("reversi:neu",{modus:Z.modus,stufe:Z.stufe});}
 }
 function stufentext(s){return s==="leicht"?"Leicht":s==="schwer"?"Schwer":"Normal";}
 
@@ -388,9 +409,10 @@ function feldWaehlen(r,c){
   if(Z.startbildschirm)return {ok:false,fehler:"startbildschirm"};
   if(Z.beendet)return {ok:false,fehler:"beendet"};
   if(Z.online){
-    if(!Z.laeuft||Z.ich!==Z.amZug)return {ok:false,fehler:"nicht-am-zug"};
-    if(!flipsFor(Z.brett,r,c,Z.amZug).length)return {ok:false,fehler:"nicht-erlaubt"};
-    Z.gesendet=true;melde("reversi:zug",{r,c});setStatus("Zug gesendet …");return {ok:true,gesendet:true};
+    if(!Z.laeuft||Z.ich!==Z.amZug){Klang.spiele("denk-falsch", 150);return {ok:false,fehler:"nicht-am-zug"};}
+    var flipsOnline=flipsFor(Z.brett,r,c,Z.amZug);
+    if(!flipsOnline.length){Klang.spiele("denk-falsch", 150);return {ok:false,fehler:"nicht-erlaubt"};}
+    Z.gesendet=true;Klang.spiele(flipsOnline.length>=3?"denk-kombi":"denk-aufdecken", 80);melde("reversi:zug",{r,c});setStatus("Zug gesendet …");return {ok:true,gesendet:true};
   }
   if(Z.modus==="bot"&&Z.amZug!=="B")return {ok:false,fehler:"nicht-am-zug"};
   if(Z.pausiert||Z.aussetzen)return {ok:false,fehler:"gesperrt"};
@@ -400,6 +422,7 @@ function feldWaehlen(r,c){
 function zugMachen(r,c){
   const flips=flipsFor(Z.brett,r,c,Z.amZug);
   if(!flips.length){
+    Klang.spiele("denk-falsch", 150);
     setStatus("Dort ist kein gültiger Zug möglich.");setInfo("Wähle ein markiertes Feld.");return {ok:false,fehler:"nicht-erlaubt"};
   }
   const farbe=Z.amZug;
@@ -407,6 +430,8 @@ function zugMachen(r,c){
   Z.brett[r][c]=farbe;
   for(const [rr,cc] of flips)Z.brett[rr][cc]=farbe;
   Z.letzter={r,c};Z.flips=flips.length;Z.amZug=anderer(farbe);Z.tick++;
+  var endetGleich=!zuege(Z.brett,Z.amZug).length&&!zuege(Z.brett,anderer(Z.amZug)).length;
+  if(!endetGleich)Klang.spiele(flips.length>=3?"denk-kombi":"denk-aufdecken", 70);
   render();
   setStatus(wort(farbe)+" dreht "+flips.length+" Stein"+(flips.length===1?"":"e")+".");
   setInfo(wort(Z.amZug)+" ist dran.");
@@ -424,6 +449,7 @@ function nachZug(){
   }
   if(!zuege(Z.brett,anderer(Z.amZug)).length){endeLokal();return;}
   Z.aussetzen=true;
+  Klang.spiele("arcade-ereignis", 200);
   setStatus(wort(Z.amZug)+" kann nicht setzen und muss aussetzen.");
   setInfo("Gleich ist "+wort(anderer(Z.amZug))+" wieder dran.");
   render();
@@ -440,11 +466,12 @@ function passen(){
   if(Z.startbildschirm||Z.beendet)return {ok:false,fehler:"beendet"};
   if(Z.online){
     if(!Z.laeuft)return {ok:false,fehler:"wartet"};
-    Z.gesendet=true;melde("reversi:pass",{});setStatus("Aussetzen gesendet …");return {ok:true,gesendet:true};
+    Z.gesendet=true;Klang.spiele("arcade-ereignis", 200);melde("reversi:pass",{});setStatus("Aussetzen gesendet …");return {ok:true,gesendet:true};
   }
   if(zuege(Z.brett,Z.amZug).length)return {ok:false,fehler:"zug-moeglich"};
   if(!zuege(Z.brett,anderer(Z.amZug)).length){endeLokal();return {ok:true,beendet:true};}
   Z.amZug=anderer(Z.amZug);Z.tick++;
+  Klang.spiele("arcade-ereignis", 200);
   setStatus(wort(Z.amZug)+" ist am Zug.");setInfo("Der andere musste aussetzen.");
   render();melde("reversi:pass",{farbe:anderer(Z.amZug)});botPlanen();
   return {ok:true};
@@ -461,6 +488,9 @@ function endeLokal(){
   zeigeEnde(s);render();melde("reversi:ende",{sieger:Z.sieger,anzahl:s});
 }
 function zeigeEnde(s){
+  if(Z.sieger==="draw")Klang.spiele("arcade-ereignis", 250);
+  else if(Z.modus==="bot")Klang.spiele(Z.sieger==="B"?"arcade-sieg":"arcade-niederlage", 250);
+  else Klang.spiele("arcade-sieg", 250);
   $("endeTitel").textContent=Z.sieger==="draw"?"Unentschieden":(Z.sieger==="B"?Z.nameB:Z.nameW)+" gewinnt";
   $("endeText").innerHTML=
     '<div class="punkte"><span>Schwarz '+Z.nameB+'</span><b>'+s.B+'</b>'+
@@ -470,6 +500,9 @@ function zeigeEnde(s){
 }
 function zeigeEndeOnline(){
   const s=anzahl(Z.brett);
+  if(Z.sieger==="draw")Klang.spiele("arcade-ereignis", 250);
+  else if(Z.ich)Klang.spiele(Z.sieger===Z.ich?"arcade-sieg":"arcade-niederlage", 250);
+  else Klang.spiele("arcade-ereignis", 250);
   $("endeTitel").textContent=Z.sieger==="draw"?"Unentschieden":(Z.sieger==="B"?Z.nameB:Z.nameW)+" gewinnt";
   $("endeText").innerHTML=
     '<div class="punkte"><span>Schwarz</span><b>'+s.B+'</b><span>Weiß</span><b>'+s.W+'</b></div>'+
@@ -493,6 +526,7 @@ function zurueck(){
   }
   clearTimeout(Z.botTimer);clearTimeout(Z.aussetzTimer);Z.botTimer=0;Z.aussetzTimer=0;Z.aussetzen=false;
   $("endeBlatt").hidden=true;setStatus(wort(Z.amZug)+" ist am Zug.");setInfo("Zug zurückgenommen.");
+  Klang.spiele("bejeweled-swap", 100);
   render();botPlanen();return {ok:true};
 }
 

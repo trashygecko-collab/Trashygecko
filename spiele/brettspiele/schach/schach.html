@@ -269,9 +269,30 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
   </div>
 </div>
 
+<script src="../../sound.js"></script>
 <script src="schach-regeln.js"></script>
 <script>
 "use strict";
+
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
@@ -460,8 +481,10 @@ function handleSquare(r,c){
   if(p&&p.color===state.turn){
     selected={r,c};
     legalForSelected=legalMoves(state,r,c);
+    Klang.spiele("bejeweled-select", 60);
     setMessage(farbName(state.turn)+" ist am Zug – "+names[p.type]+" ausgewählt.");
   }else{
+    if(selected)Klang.spiele("denk-falsch", 150);
     selected=null;legalForSelected=[];
     setMessage(farbName(state.turn)+" ist am Zug.");
   }
@@ -504,6 +527,7 @@ function makeMove(move,promotionChoice){
     Z.gesendet=true;
     setMessage("Zug gesendet …");
     render();
+    Klang.spiele(state.board[move.to.r]&&state.board[move.to.r][move.to.c] ? "arcade-treffer" : "denk-einrasten", 80);
     ereignis("schach:zug",{from:{...move.from},to:{...move.to},promotion:promotionChoice,brett:state.board});
     return;
   }
@@ -521,6 +545,10 @@ function makeMove(move,promotionChoice){
   lastMove={from:{...move.from},to:{...move.to}};
   selected=null;legalForSelected=[];
   pruefeEnde(piece.color);
+  if(!gameOver){
+    if(inCheck(state,state.turn))Klang.spiele("arcade-ereignis", 200);
+    else Klang.spiele(capturedPiece ? "arcade-treffer" : "denk-einrasten", 70);
+  }
   render();
   if(!gameOver&&Z.modus==="bot"&&state.turn==="b")botPruefen();
 }
@@ -547,6 +575,14 @@ function pruefeEnde(byColor){
 }
 
 function zeigeEnde(text){
+  if(!Z.online){
+    if(text.indexOf("Patt")>=0)Klang.spiele("arcade-ereignis", 250);
+    else{
+      var siegerW=text.indexOf("Schwarz")>=0&&text.indexOf("Weiß")<0 ? "b" : "w";
+      if(Z.modus==="bot")Klang.spiele(siegerW==="w"?"arcade-sieg":"arcade-niederlage", 250);
+      else Klang.spiele("arcade-sieg", 250);
+    }
+  }
   $("endeText").textContent=text;
   $("endeBlatt").classList.add("show");
   Z.endeGemeldet=true;
@@ -565,6 +601,7 @@ function undoMove(){
   $("promotion").classList.remove("show");
   setMessage(farbName(state.turn)+" ist am Zug.");
   blattZu("endeBlatt");
+  Klang.spiele("bejeweled-swap", 100);
   render();
 }
 
@@ -578,7 +615,7 @@ function restartGame(starten){
   $("promotion").classList.remove("show");
   blattZu("endeBlatt");
   setMessage("Weiß beginnt – wähle eine Figur.");
-  if(Z.laeuft){spielfeldZeigen();}
+  if(Z.laeuft){spielfeldZeigen();Klang.spiele("minensuche-neustart", 200);}
   render();
   if(Z.modus==="bot"&&Z.laeuft&&state.turn==="b")botPruefen();
 }
@@ -716,6 +753,8 @@ function onlineStand(daten){
   if(!gameOver){blattZu("endeBlatt");Z.endeGemeldet=false;}
   if(gameOver&&!Z.endeGemeldet){
     ereignis("schach:ende",{grund:g.winner?"schachmatt":"remis",sieger:g.winner||"",tick:history.length});
+    if(g.winner&&meineFarbe())Klang.spiele(g.winner===meineFarbe()?"arcade-sieg":"arcade-niederlage", 250);
+    else Klang.spiele("arcade-ereignis", 250);
     zeigeEnde(g.note||"Die Partie ist beendet.");
   }
   render();

@@ -207,6 +207,7 @@ body[data-stil="buben"] .start-wahl.aktiv {
   color: #ffffff;
 }
 </style>
+<script src="../../sound.js"></script>
 <script src="../../stil.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -352,6 +353,27 @@ const melde = (text) => { $("hinweis").textContent = text || ""; };
 const elGitter = $("gitter"), elWorte = $("worte"), elSpieler = $("spieler"),
       elLog = $("log"), elNotiz = $("notiz"), elLage = $("lage"), elZeit = $("zeitText"),
       elRunde = $("rundenTitel"), elEnde = $("ende");
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel lautlos. */
+var Klang = (function () {
+  var geste = false, letzte = {};
+  try {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+    });
+  } catch (e) {}
+  function spiele(name, abstand) {
+    try {
+      if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+      if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+      var jetzt = Date.now();
+      if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+      letzte[name] = jetzt;
+      return TGSound.spielen(name) !== false;
+    } catch (e) { return false; }
+  }
+  return { spiele: spiele };
+})();
 
 const mische = (liste) => {
   const a = liste.slice();
@@ -425,6 +447,7 @@ function lokaleRunde(weiter) {
   pausenBeginn = 0;
   pauseGesamt = 0;
   document.body.classList.remove("pausiert");
+  Klang.spiele("minensuche-neustart", 200);
   melde("");
 }
 
@@ -440,6 +463,7 @@ function lokalRest() {
     lokal.note = "Die Zeit ist um – " + lokal.funde.length + " von " + lokal.worte.length + " Wörtern gefunden.";
     if (gemeldetSolo !== "s" + lokal.runde) {
       gemeldetSolo = "s" + lokal.runde;
+      Klang.spiele("arcade-niederlage", 300);
       ergebnisMelden("verloren");
     }
     return 0;
@@ -482,6 +506,7 @@ function lokalFinden(von, bis) {
   if (!linie) {
     lokal.fehlversuch++;
     melde("Wörter liegen nur waagerecht, senkrecht oder schräg.");
+    Klang.spiele("denk-falsch", 140);
     return { ok: false, grund: "keine-linie", meldung: "keine gerade Linie" };
   }
   const wort = lokal.worte.includes(linie.text) ? linie.text
@@ -489,11 +514,13 @@ function lokalFinden(von, bis) {
   if (!wort) {
     lokal.fehlversuch++;
     melde("Diese Buchstabenfolge steht nicht auf der Liste.");
+    Klang.spiele("denk-falsch", 140);
     return { ok: false, grund: "kein-wort", text: linie.text, meldung: "kein Suchwort" };
   }
   if (lokal.funde.some((f) => f.wort === wort)) {
     lokal.fehlversuch++;
     melde("Das Wort wurde schon gefunden.");
+    Klang.spiele("denk-falsch", 140);
     return { ok: false, grund: "schon-gefunden", wort };
   }
   const punkte = wort.length * FAKTOR;
@@ -509,7 +536,10 @@ function lokalFinden(von, bis) {
     lokal.sieger = lokal.id;
     lokal.note = "Alle Wörter gefunden – " + lokal.punkte + " Punkte.";
     gemeldetSolo = "s" + lokal.runde;
+    Klang.spiele("arcade-sieg", 300);
     ergebnisMelden("gewonnen");
+  } else {
+    Klang.spiele("denk-richtig", 80);
   }
   return { ok: true, wort, punkte, zellen };
 }
@@ -776,11 +806,13 @@ function zelleWaehlen(z, s) {
   if ((!ONLINE && amStart) || pausiert || !laeuft) return { art: "gesperrt" };
   if (!wahl) {
     wahl = { z, s };
+    Klang.spiele("bejeweled-select", 70);
     zeichne();
     return { art: "gewaehlt" };
   }
   if (wahl.z === z && wahl.s === s) {
     wahl = null;
+    Klang.spiele("arcade-bewegen", 90);
     zeichne();
     return { art: "abgewaehlt" };
   }

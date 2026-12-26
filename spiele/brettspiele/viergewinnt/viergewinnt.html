@@ -325,6 +325,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
   </section>
 </div>
 
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <script src="viergewinnt-regeln.js"></script>
 <script>
@@ -349,6 +350,26 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
    =========================================================================== */
 (function () {
   "use strict";
+
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
@@ -711,6 +732,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     blattZu();
     zeigeStart(false);
     zeichne();
+    Klang.spiele("minensuche-neustart", 200);
     return { ok: true, gestartet: true, stil: S.stil, modus: S.modus, stufe: S.stufe };
   }
 
@@ -751,7 +773,10 @@ function tgBotNamenZiehen(anzahl, belegt) {
   /* ---------------------------------------------------------------- Züge */
   function zugMachen(spalte) {
     spalte = Number(spalte);
-    if (!VierRegeln.zugMoeglich(S.board, spalte)) return { ok: false, fehler: "spalte-voll" };
+    if (!VierRegeln.zugMoeglich(S.board, spalte)) {
+      if (!S.startbildschirm && S.status === "active" && !S.pausiert) Klang.spiele("denk-falsch", 150);
+      return { ok: false, fehler: "spalte-voll" };
+    }
     if (S.startbildschirm || S.pausiert) return { ok: false, fehler: "spiel-nicht-aktiv" };
     if (S.status !== "active") return { ok: false, fehler: "spiel-nicht-aktiv" };
     if (S.online) {
@@ -759,6 +784,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
       if (S.gesendet) return { ok: false, fehler: "zug-laeuft" };
       S.gesendet = true;
       S.hinweis = "Zug wird gesendet …";
+      Klang.spiele("denk-einrasten", 80);
       zeigeStatus();
       ereignis("viergewinnt:zug", { spalte: spalte });
       return { ok: true, gesendet: true, spalte: spalte };
@@ -793,6 +819,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
       spielEnde();
       return { ok: true, sieger: "draw" };
     }
+    Klang.spiele("denk-einrasten", 70);
     S.amZug = andere(farbe);
     zeichne();
     if (S.modus === "bot" && S.amZug === "blue") {
@@ -807,6 +834,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     S.endeGemeldet = true;
     var grund = S.sieger === "draw" ? "remis" : (S.modus === "bot" ? (S.sieger === "red" ? "gewonnen" : "verloren") : "gewonnen");
     if (S.online) grund = S.sieger === "draw" ? "remis" : (S.sieger === S.mark ? "gewonnen" : "verloren");
+    Klang.spiele(grund === "remis" ? "arcade-ereignis" : grund === "gewonnen" ? "arcade-sieg" : "arcade-niederlage", 250);
     if (!S.online && S.modus === "bot") {
       if (S.sieger === "red") S.bilanz.sieg++;
       else if (S.sieger === "blue") S.bilanz.niederlage++;
@@ -1063,7 +1091,9 @@ function tgBotNamenZiehen(anzahl, belegt) {
         gemeldeteStellung = stellung;
         if (!S.endeGemeldet) {
           S.endeGemeldet = true;
-          ereignis("viergewinnt:ende", { grund: S.sieger === "draw" ? "remis" : (S.sieger === S.mark ? "gewonnen" : "verloren"), sieger: S.sieger, zuege: S.zuege });
+          var grundO = S.sieger === "draw" ? "remis" : (S.sieger === S.mark ? "gewonnen" : "verloren");
+          Klang.spiele(grundO === "remis" ? "arcade-ereignis" : grundO === "gewonnen" ? "arcade-sieg" : "arcade-niederlage", 250);
+          ereignis("viergewinnt:ende", { grund: grundO, sieger: S.sieger, zuege: S.zuege });
         }
         setTimeout(function () { if (S.status === "finished") zeigeBlatt(); }, 520);
       }

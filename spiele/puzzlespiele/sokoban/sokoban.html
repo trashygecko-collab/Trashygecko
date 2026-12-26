@@ -231,6 +231,7 @@ html[data-stil="buben"] .statuszeile b,body[data-stil="buben"] .statuszeile b,ht
 html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-stil="buben"] a,body[data-stil="buben"] a,html[data-stil="buben"] .kreuz,body[data-stil="buben"] .kreuz{color:#ff7b84}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
+<script src="../../sound.js"></script>
 <script src="../../stil.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -373,6 +374,27 @@ html[data-stil="buben"] #regeln b,body[data-stil="buben"] #regeln b,html[data-st
 const canvas=document.getElementById("feld");
 const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
+
+// Klänge über die gemeinsame Soundsteuerung (sound.js).
+var Klang = (function () {
+  var geste = false, letzte = {};
+  try {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+    });
+  } catch (e) {}
+  function spiele(name, abstand) {
+    try {
+      if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+      if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+      var jetzt = Date.now();
+      if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+      letzte[name] = jetzt;
+      return TGSound.spielen(name) !== false;
+    } catch (e) { return false; }
+  }
+  return { spiele: spiele };
+})();
 
 // level.js liefert 100 Level; die alten zehn bleiben als Notnagel stehen.
 const LEVEL_ALT=[
@@ -1130,6 +1152,7 @@ function levelLaden(nummer){
  $("hinweis").textContent="Wischen oder Pfeile: Der Arbeiter geht einen Schritt.";
  zeichne();
  startWerte();
+ Klang.spiele("minensuche-neustart",200);
  return true;
 }
 
@@ -1188,6 +1211,15 @@ function bewegen(dx,dy){
  zahlenZeigen();
  zeichne();
  pruefen();
+ if(!geloest){
+  if(k>=0){
+   const kiste=kisten[k];
+   const aufZiel=ziele.some(z=>z.x===kiste.x&&z.y===kiste.y);
+   Klang.spiele(aufZiel?"denk-einrasten":"denk-schieben",55);
+  }else{
+   Klang.spiele("arcade-bewegen",45);
+  }
+ }
  return true;
 }
 
@@ -1201,6 +1233,7 @@ function zurueck(){
  $("btnZurueck").disabled=!verlauf.length;
  zahlenZeigen();
  zeichne();
+ Klang.spiele("bejeweled-swap",80);
  return true;
 }
 
@@ -1217,6 +1250,7 @@ function pruefen(){
  geschafftMerken(levelNr);
  levelAnzeige();
  const letztes=levelNr>=LEVEL.length-1;
+ Klang.spiele(letztes?"arcade-sieg":"arcade-level",300);
  emit("ende",{grund:"gewonnen",punkte:0,level:levelNr+1,levelAnzahl:LEVEL.length,
   tick:zuege,zuege:zuege,schieben:schieben,bestwert:bestwertLaden(levelNr),
   neuerBestwert:neuerBestwert,letztesLevel:letztes});

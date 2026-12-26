@@ -420,9 +420,29 @@ html[data-stil="normal"] .primary:active, html:not([data-stil]) body:not([data-s
 
 </div>
 
+<script src="../../sound.js"></script>
 <script src="../../netz.js"></script>
 <script src="kalaha-regeln.js"></script>
 <script>
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 const RED=0;
 const BLUE=1;
 
@@ -449,6 +469,7 @@ if(ONLINE&&!onlineID){
 if(ONLINE&&!onlineID)onlineID="tg-"+Math.random().toString(36).slice(2)+Date.now();
 let onlineGame=null;
 let onlineBusy=false;
+let onlineEndeAktiv=false;
 
 function newGame(){
   if(ONLINE){ resetOnline(); return; }
@@ -473,6 +494,7 @@ function newGame(){
   document.getElementById('message').textContent=
     'Ein neues Spiel beginnt! '+namen[0]+' macht den ersten Zug.';
 
+  Klang.spiele("minensuche-neustart", 200);
   render();
 }
 
@@ -607,16 +629,18 @@ function meldeErgebnis(r){
 async function play(index){
   if(busy || finished || paused || amStart) return;
   if(ONLINE){ playOnline(index); return; }
-  if(!isOwnPit(index,current) || pits[index]===0) return;
+  if(!isOwnPit(index,current) || pits[index]===0){ Klang.spiele("denk-falsch", 150); return; }
 
   const vorher=pits.slice();
   const r=saeen(index);
 
   if(!r.ok){
+    Klang.spiele("denk-falsch", 150);
     document.getElementById('message').textContent='Dieser Zug ist nicht möglich.';
     return;
   }
 
+  if(!r.ende) Klang.spiele(r.gefangen>0||r.bonus ? "denk-richtig" : "denk-einrasten", 80);
   busy=true;
 
   const zw=vorher.slice();
@@ -666,6 +690,8 @@ function finishGame(){
     namen[0]+': '+red+' Steine · '+namen[1]+': '+blue+' Steine';
 
   if(!spielEnde){
+    if(sieger===null) Klang.spiele("arcade-ereignis", 250);
+    else Klang.spiele("arcade-sieg", 250);
     spielEnde={
       grund:sieger===null?'unentschieden':'gewonnen',
       punkte:[red,blue],
@@ -724,6 +750,7 @@ function applyOnlineState(game){
     current=RED;
     busy=false;
     finished=false;
+    onlineEndeAktiv=false;
     amStart=false;
     render();
     document.getElementById("status").className="status";
@@ -742,20 +769,41 @@ function applyOnlineState(game){
   amStart=false;
   busy=false;
   render();
+  if(finished){
+    if(!onlineEndeAktiv){
+      onlineEndeAktiv=true;
+      const eigF=onlineGame&&onlineGame.redId===onlineID?0:(onlineGame&&onlineGame.blueId===onlineID?1:-1);
+      let siegerF=null;
+      if(pits[6]>pits[13]) siegerF=0; else if(pits[13]>pits[6]) siegerF=1;
+      if(siegerF===null||eigF<0) Klang.spiele("arcade-ereignis", 250);
+      else Klang.spiele(siegerF===eigF?"arcade-sieg":"arcade-niederlage", 250);
+    }
+  }else{
+    onlineEndeAktiv=false;
+  }
   document.getElementById("message").textContent=game.note||(finished?""
     :(myTurnOnline()?"Du bist dran – wähle eine Mulde.":"Der andere Spieler ist dran …"));
 }
 async function playOnline(index){
   if(onlineBusy||finished)return;
   if(!myTurnOnline()){
+    Klang.spiele("denk-falsch", 150);
     document.getElementById("message").textContent="Du bist nicht am Zug.";
     return;
   }
   onlineBusy=true;
   busy=true;
+  const eigO=onlineGame&&onlineGame.redId===onlineID?0:1;
+  const vorStore=onlineGame&&onlineGame.pits?(onlineGame.pits[eigO===0?6:13]||0):0;
   try{
     const game=await onlineAction("sow",{index});
-    if(game)applyOnlineState(game);
+    if(game){
+      applyOnlineState(game);
+      if(game.status!=="finished"){
+        const nachStore=game.pits?(game.pits[eigO===0?6:13]||0):0;
+        Klang.spiele(nachStore>vorStore?"denk-richtig":"denk-einrasten", 80);
+      }
+    }
   }catch(e){
     document.getElementById("message").textContent=e.message;
   }finally{
@@ -772,7 +820,10 @@ async function resetOnline(){
   onlineBusy=true;
   try{
     const game=await onlineAction("reset");
-    if(game)applyOnlineState(game);
+    if(game){
+      applyOnlineState(game);
+      if(game.status==="active") Klang.spiele("minensuche-neustart", 200);
+    }
   }catch(e){
     document.getElementById("message").textContent=e.message;
   }finally{

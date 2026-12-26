@@ -217,6 +217,7 @@ html[data-stil="buben"]{
 </style>
 
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
@@ -348,6 +349,28 @@ html[data-stil="buben"]{
 const $=id=>document.getElementById(id);
 const brett=$("brett");
 const pad=$("pad");
+
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel lautlos. */
+var Klang = (function () {
+ var geste = false, letzte = {};
+ try {
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+   window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+  });
+ } catch (e) {}
+ function spiele(name, abstand) {
+  try {
+   if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+   if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+   var jetzt = Date.now();
+   if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+   letzte[name] = jetzt;
+   return TGSound.spielen(name) !== false;
+  } catch (e) { return false; }
+ }
+ return { spiele: spiele };
+})();
 
 const STUFEN={
  leicht:{geben:44,label:"Leicht"},
@@ -681,6 +704,7 @@ function neuesSpiel(){
  bestzeitZeigen();
  stufeAnzeigen();
  timerStarten();
+ Klang.spiele("minensuche-neustart", 350);
  return {ok:true,stufe:stufe,stufeLabel:info.label,angegeben:info.geben,freie:freiZaehlen()};
 }
 
@@ -715,7 +739,9 @@ function waehlen(i){
  if(amStart)return abweisung("spiel-laeuft-nicht");
  if(pausiert||geloest)return abweisung("aktion-nicht-erlaubt");
  if(!Number.isInteger(i)||i<0||i>80)return abweisung("feld-nicht-erlaubt");
+ const wechsel=gewaehlt!==i;
  gewaehlt=i;
+ if(wechsel)Klang.spiele("bejeweled-select", 70);
  zeichneAlles();
  return {ok:true,feld:i};
 }
@@ -749,13 +775,15 @@ function zahlEintragen(i,zahl){
   letzterHinweis=-1;
   zeichneAlles();
   statusZeigen();
+  Klang.spiele("bejeweled-select", 70);
   return {ok:true,feld:i,zahl:zahl,notiz:notizen[i].has(zahl)};
  }
  werte[i]=zahl;
  notizen[i].clear();
  letzterHinweis=-1;
  zuege++;
- if(zahl!==loesung[i]){
+ const falsch=zahl!==loesung[i];
+ if(falsch){
   fehler++;
   $("hinweis").textContent="Diese Zahl stimmt hier nicht – rot markiert.";
  }else{
@@ -763,7 +791,8 @@ function zahlEintragen(i,zahl){
  }
  zeichneAlles();
  statusZeigen();
- pruefeFertig();
+ const fertig=pruefeFertig();
+ if(!fertig)Klang.spiele(falsch?"denk-falsch":"denk-einrasten", falsch?120:70);
  return {ok:true,feld:i,zahl:zahl,fehler:fehler};
 }
 
@@ -795,6 +824,7 @@ function zahlLoeschen(i=gewaehlt){
  letzterHinweis=-1;
  zeichneAlles();
  statusZeigen();
+ Klang.spiele("arcade-bewegen", 70);
  return {ok:true,feld:i,geloescht:true};
 }
 
@@ -804,6 +834,7 @@ function notizenUmschalten(an){
  notizModus=typeof an==="boolean"?an:!notizModus;
  $("btnNotizen").classList.toggle("aktiv",notizModus);
  $("hinweis").textContent=notizModus?"Notizen an – Zahlen werden nur klein vermerkt.":"Notizen aus.";
+ Klang.spiele("bejeweled-select", 70);
  return {ok:true,notizen:notizModus};
 }
 
@@ -834,7 +865,8 @@ function hinweisGeben(){
  zeichneAlles();
  statusZeigen();
  $("hinweis").textContent="Hinweis gesetzt (+30 Sekunden).";
- pruefeFertig();
+ const fertig=pruefeFertig();
+ if(!fertig)Klang.spiele("arcade-ereignis", 120);
  return {ok:true,feld:ziel,zahl:loesung[ziel],zeit:sekunden};
 }
 
@@ -844,6 +876,7 @@ function pruefeFertig(){
  const voll=werte.every((w,i)=>w===loesung[i]);
  if(!voll)return false;
  geloest=true;
+ Klang.spiele("arcade-sieg", 300);
  timerStoppen();
  const best=bestzeitLaden();
  let neuBestzeit=false;

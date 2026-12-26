@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0b131b">
 <title>Solitär (Brettspiel)</title>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -420,6 +421,28 @@ html[data-stil="buben"] #btnNeu{background:#c2182e;color:#fff6f7}
 const $=id=>document.getElementById(id);
 const brett=$("brett");
 
+// Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+// Stummschaltung oder erste Bedienung bleibt das Spiel lautlos.
+var Klang = (function () {
+ var geste = false, letzte = {};
+ try {
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+   window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+  });
+ } catch (e) {}
+ function spiele(name, abstand) {
+  try {
+   if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+   if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+   var jetzt = Date.now();
+   if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+   letzte[name] = jetzt;
+   return TGSound.spielen(name) !== false;
+  } catch (e) { return false; }
+ }
+ return { spiele: spiele };
+})();
+
 // Klassisches Brett (33 Löcher): 7×7-Raster, die Ecken fehlen.
 const GUELTIG=[
  [0,0,1,1,1,0,0],
@@ -603,10 +626,14 @@ function klick(i){
    $("hinweis").textContent="Dieser Stein kann nicht springen – über ihm ist kein Stein oder dahinter kein Loch.";
    gewaehlt=-1;
    male();
+   Klang.spiele("denk-falsch", 150);
    return;
   }
   gewaehlt=(gewaehlt===i)?-1:i;
-  if(gewaehlt>=0)$("hinweis").textContent="Jetzt ein leuchtendes Loch antippen.";
+  if(gewaehlt>=0){
+   $("hinweis").textContent="Jetzt ein leuchtendes Loch antippen.";
+   Klang.spiele("bejeweled-select", 70);
+  }
   male();
   return;
  }
@@ -628,6 +655,7 @@ function springe(von,ziel){
  male();
  $("hinweis").textContent="Stein übersprungen – "+steine()+(steine()===1?" Stein bleibt.":" Steine bleiben.");
  pruefeEnde();
+ if(!vorbei)Klang.spiele("stein", 80);
  return true;
 }
 
@@ -657,6 +685,7 @@ function pruefeEnde(){
  if(rest===1){
   vorbei=true;
   speichereRekord(1);
+  Klang.spiele("arcade-sieg", 300);
   const mitteFrei=feld[MITTE]===1;
   zeigeEnde("GESCHAFFT",
    "Ein einzelner Stein ist übrig – in "+zuege+" Zügen."+
@@ -667,6 +696,7 @@ function pruefeEnde(){
  if(!zuegeMoeglich()){
   vorbei=true;
   speichereRekord(rest);
+  Klang.spiele("arcade-niederlage", 300);
   zeigeEnde("KEINE ZÜGE MEHR",
    rest+" Steine sind übrig, kein Sprung geht mehr. In "+zuege+" Zügen so weit gekommen.",
    "verloren",rest);
@@ -683,6 +713,7 @@ function zuruecknehmen(){
   $("btnPause").textContent="Pause";
   $("btnPause").classList.remove("aktiv");
   male();
+ Klang.spiele("bejeweled-swap", 90);
  $("hinweis").textContent="Zug zurückgenommen.";
  return true;
 }
@@ -770,6 +801,7 @@ function zeigeStart(){
 function neuesSpiel(){
  feldZuruecksetzen();
  zeigeSpiel();
+ Klang.spiele("minensuche-neustart", 250);
 }
 
 // ------------------------------------------------------------------ 2.0-API

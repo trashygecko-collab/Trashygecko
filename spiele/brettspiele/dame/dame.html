@@ -534,12 +534,33 @@ html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shad
   </div>
 </div>
 
+<script src="../../sound.js"></script>
 <script src="../../regeln.js"></script>
 <script src="../../zurueck.js"></script>
 <script src="dame-regeln.js"></script>
 <script>
 (function () {
 "use strict";
+
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
 
 /* ============================================================
    Schnittstelle, Zustand, kleine Helfer
@@ -856,6 +877,7 @@ function neuePartie() {
   hinweisSetzen("", "");
   zeichne();
   passeBrett();
+  if (!Z.online) Klang.spiele("minensuche-neustart", 200);
   if (Z.online) hinweisStandard();
   botPruefen();
 }
@@ -871,16 +893,19 @@ function waehle(i) {
     var treffer = null;
     for (var z = 0; z < Z.ziele.length; z++) if (Z.ziele[z].i === i) treffer = Z.ziele[z];
     if (treffer) menschSchritt(Z.kette, treffer.i, treffer.schlag);
+    else Klang.spiele("denk-falsch", 150);
     return;
   }
 
   var p = Z.brett[i];
   if (p && p.c === Z.amZug) {
     if (!DameRegeln.waehlbar(Z.brett, i)) {
+      Klang.spiele("denk-falsch", 150);
       hinweisSetzen("Schlagzwang – dieser Stein kann nicht schlagen.", "schlecht");
       return;
     }
     Z.auswahl = i; Z.ziele = zielListe();
+    Klang.spiele("bejeweled-select", 60);
     hinweisStandard();
     zeichne();
     return;
@@ -891,6 +916,7 @@ function waehle(i) {
     if (ziel) { menschSchritt(Z.auswahl, ziel.i, ziel.schlag); return; }
     Z.auswahl = null; Z.ziele = [];
     if (p && p.c === Z.amZug) { waehle(i); return; }
+    Klang.spiele("denk-falsch", 150);
     hinweisStandard();
     zeichne();
   }
@@ -908,6 +934,9 @@ function menschSchritt(von, nach, schlag) {
   if (schlag !== null && schlag !== undefined) Z.ruhe = 0; else Z.ruhe++;
 
   var weiter = !erg.dame && DameRegeln.springeVon(Z.brett, nach).length;
+  if (erg.dame) Klang.spiele("denk-richtig", 90);
+  else if (schlag !== null && schlag !== undefined) Klang.spiele("arcade-treffer", 70);
+  else Klang.spiele("denk-einrasten", 70);
   if (weiter) {
     Z.kette = nach;
     Z.auswahl = nach;
@@ -973,6 +1002,13 @@ function beenden(sieger) {
 }
 
 function zeigeEnde(sieger) {
+  if (!sieger) Klang.spiele("arcade-ereignis", 250);
+  else if (Z.online) {
+    var kMe = ichFarbe();
+    Klang.spiele(kMe ? (sieger === kMe ? "arcade-sieg" : "arcade-niederlage") : "arcade-ereignis", 250);
+  }
+  else if (Z.modus === "bot") Klang.spiele(sieger === "red" ? "arcade-sieg" : "arcade-niederlage", 250);
+  else Klang.spiele("arcade-sieg", 250);
   var titel, text;
   if (!sieger) {
     titel = "Unentschieden";

@@ -402,9 +402,30 @@ html[data-stil="klassisch"] .buchstabe-knopf::after{content:"✦";position:absol
  </section>
 </div>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <script>
 'use strict';
+var Klang = (function () {
+  var bereit = false, letzte = {};
+  function oeffnen() { bereit = true; }
+  if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+  }
+  return {
+    spiele: function (name, abstand) {
+      if (!bereit) return false;
+      if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+      var jetzt = Date.now(), ms = abstand || 60;
+      if (letzte[name] && jetzt - letzte[name] < ms) return false;
+      letzte[name] = jetzt;
+      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+    }
+  };
+})();
+var endeKlangKey = '';
 /* SOS – zwei Spieler, Online über Connector oder gegen Bot. Stile aus ../../stil.js. */
 var VERSION = '1.0';
 var GROESSEN = [5, 6, 8];
@@ -782,6 +803,7 @@ function neuesLokalesSpiel(groesse, stufe) {
  S.gesendet = false;
  S.ichSitz = 0;
  zeichneAlles();
+ Klang.spiele('minensuche-neustart', 200);
  return { ok: true, groesse: n, stufe: st };
 }
 
@@ -828,6 +850,9 @@ function lokalerZug(feldIdx, buchstabe, spieler) {
   return true;
  }
  zeichneAlles();
+ if (anzahl > 1) Klang.spiele('denk-kombi', 80);
+ else if (anzahl > 0) Klang.spiele('arcade-reihe', 80);
+ else Klang.spiele('denk-einrasten', 80);
  if (S.amZug === 1) botZugPlanen(extra);
  return true;
 }
@@ -836,6 +861,7 @@ function buchstabeWaehlen(b) {
  var ch = String(b || '').toUpperCase();
  if (ch !== 'S' && ch !== 'O') return false;
  S.auswahl = ch;
+ Klang.spiele('bejeweled-select', 60);
  zeichneAlles();
  return true;
 }
@@ -1086,6 +1112,7 @@ function starteOnlineRunde(groesse) {
  if (!S.online || onlineWartend() || S.phase !== 'menue' || S.gesendet) return { ok: false, fehler: 'nicht-moeglich' };
  var n = gueltigeGroesse(groesse) || gueltigeGroesse(S.groesseWahl) || S.groesse || 6;
  S.groesseWahl = n;
+ Klang.spiele('minensuche-neustart', 150);
  sendeAktion('sos:starten', { groesse: n });
  return { ok: true, online: true, groesse: n };
 }
@@ -1094,6 +1121,7 @@ function onlineNeu(groesse) {
  if (!S.online || onlineWartend() || S.gesendet) return { ok: false, fehler: 'nicht-moeglich' };
  if (S.phase !== 'spiel' && S.phase !== 'ende') return { ok: false, fehler: 'nicht-moeglich' };
  var n = gueltigeGroesse(groesse) || S.groesse || 6;
+ Klang.spiele('minensuche-neustart', 150);
  sendeAktion('sos:neu', { groesse: n });
  return { ok: true, online: true, groesse: n };
 }
@@ -1102,9 +1130,15 @@ function menschZug(feldIdx) {
  if (!darfMenschSetzen()) return false;
  var idx = Number(feldIdx);
  var n = S.groesse;
- if (!(idx >= 0 && idx < n * n) || S.feld[idx] !== '') return false;
+ if (!(idx >= 0 && idx < n * n) || S.feld[idx] !== '') { Klang.spiele('denk-falsch', 150); return false; }
  var ch = S.auswahl === 'O' ? 'O' : 'S';
  if (S.online) {
+  var linienO = linienNachZug(S.feld, n, idx, ch).length;
+  if (freieFelder() !== 1) {
+   if (linienO > 1) Klang.spiele('denk-kombi', 80);
+   else if (linienO > 0) Klang.spiele('arcade-reihe', 80);
+   else Klang.spiele('denk-einrasten', 80);
+  }
   sendeAktion('sos:setzen', { feld: idx, buchstabe: ch });
   return true;
  }
@@ -1432,6 +1466,13 @@ function zeichneEnde() {
  var sichtbar = S.phase === 'ende' && !onlineWartend() && !zeigeStart();
  el.endeWrap.hidden = !sichtbar;
  if (!sichtbar) return;
+ var endeKey = S.runde + ':' + S.sieger + ':' + S.punkte[0] + ':' + S.punkte[1];
+ if (endeKey !== endeKlangKey) {
+  endeKlangKey = endeKey;
+  if (S.sieger === 2) Klang.spiele('arcade-ereignis', 250);
+  else if (S.online) Klang.spiele(S.sieger === eigenerSitz() ? 'arcade-sieg' : 'arcade-niederlage', 250);
+  else Klang.spiele(S.sieger === 0 ? 'arcade-sieg' : 'arcade-niederlage', 250);
+ }
  var s = S.sieger;
  var titel;
  if (s === 2) titel = 'Unentschieden';

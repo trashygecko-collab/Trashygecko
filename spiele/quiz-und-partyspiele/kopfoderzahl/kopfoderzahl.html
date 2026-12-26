@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <title>Kopf oder Zahl – Münze, Hoch oder Tief &amp; Orakel</title>
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
 <style>
 /* =========================================================================
    Kopf oder Zahl – drei Modi, drei Ansichten (klassisch / Mädchen / Buben).
@@ -753,6 +754,28 @@ var S = {
 var el = {};
 var onlineRahmen = /[?&]modus=online(?:&|$)/.test(window.location.search);
 
+/* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
+   Stummschaltung oder erste Bedienung bleibt das Spiel still. */
+var Klang = (function () {
+ var geste = false, letzte = {};
+ try {
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+   window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
+  });
+ } catch (e) {}
+ function spiele(name, abstand) {
+  try {
+   if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
+   if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+   var jetzt = Date.now();
+   if (letzte[name] && jetzt - letzte[name] < (abstand || 60)) return false;
+   letzte[name] = jetzt;
+   return TGSound.spielen(name) !== false;
+  } catch (e) { return false; }
+ }
+ return { spiele: spiele };
+})();
+
 function $(id) { return document.getElementById(id); }
 function istObjekt(w) { return w !== null && typeof w === "object" && !Array.isArray(w); }
 function ereignis(name, detail) {
@@ -926,6 +949,7 @@ function waehleSeite(seite) {
  if (seite !== "kopf" && seite !== "zahl") return false;
  clearAlleTimer();
  S.wahl = seite;
+ Klang.spiele("arcade-wurf", 150);
  var wert = zufallBit() === 1 ? "zahl" : "kopf";
  var label = TEXT_KOPF[wert];
  S.ergebnis = {
@@ -954,6 +978,7 @@ function waehleKategorie(kat) {
  if (kat !== "hoch" && kat !== "tief") return false;
  clearAlleTimer();
  S.wahl = kat;
+ Klang.spiele("arcade-wurf", 150);
  var zahl = zufallWuerfel();
  var kategorie = zahl >= 4 ? "hoch" : "tief";
  S.ergebnis = {
@@ -988,6 +1013,10 @@ function starteAnimation() {
   if (S.phase !== "ergebnis") return;
   S.anzeige = "ergebnis";
   zeichneAlles();
+  if (!S.online && S.ergebnis) {
+   if (S.modus === "orakel") Klang.spiele("arcade-ereignis", 200);
+   else Klang.spiele(S.ergebnis.richtig ? "denk-richtig" : "denk-falsch", 150);
+  }
   ereignis("kopfoderzahl:ergebnis", { modus: S.modus, runde: S.runde });
  }, dauer);
 }
@@ -996,6 +1025,7 @@ function werfenAktion() {
  if (S.phase !== "bereit" || (S.modus !== "kopf" && S.modus !== "hoch")) return false;
  if (S.online) {
   if (S.status !== "active" || onlineWartend()) return false;
+  Klang.spiele("arcade-wurf", 150);
   ereignis("kopfoderzahl:werfen", {});
   return true;
  }
@@ -1045,6 +1075,7 @@ function nochmal() {
  S.animKey = "";
  S.rohResultKey = "";
  zeichneAlles();
+ Klang.spiele("minensuche-neustart", 180);
  return { ok: true, runde: S.runde };
 }
 
@@ -1626,7 +1657,7 @@ function bindeEvents() {
  el.modiGrid.addEventListener("click", function (ev) {
   var b = ev.target && ev.target.closest ? ev.target.closest("[data-modus]") : null;
   if (!b) return;
-  waehleModus(b.dataset.modus);
+  if (waehleModus(b.dataset.modus)) Klang.spiele("bejeweled-select", 120);
  });
  el.btnMenue.addEventListener("click", function () { zumStart(); });
  el.kopfWahl.addEventListener("click", function (ev) {

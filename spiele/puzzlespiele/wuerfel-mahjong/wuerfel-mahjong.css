@@ -1,0 +1,205 @@
+/* 3D-Würfel-Mahjong – eigenständige Gestaltung für Klassisch, Mädchen und Buben */
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font:15px/1.4 var(--tg-schrift,Atkinson Hyperlegible,system-ui,sans-serif);
+  background:var(--bg);color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
+
+/* ------------------------------------------------------------ Stile */
+html[data-stil="klassisch"]{
+  --bg:#0a211b;--bg2:#123329;--kopf-bg:rgba(10,33,27,.9);--flaeche:#0f2b23;--flaeche2:#123b2e;
+  --linie:rgba(217,188,124,.35);--ink:#efe6d2;--muted:#a9c3b6;--titel:#f1dca8;
+  --akzent:#e8cd8e;--akzent-ink:#2b1d07;--orange:#e0a95c;
+  --knopf-bg:linear-gradient(#1b5745,#103b2e);--knopf-ink:#f1dca8;--knopf-rand:rgba(217,188,124,.48);
+  --pad-bg:linear-gradient(#1a5040,#0e3328);--chip-bg:rgba(10,33,27,.78);
+  --radius:14px;--overlay-bg:rgba(5,20,16,.5);
+  --buehne-bg:
+    repeating-linear-gradient(45deg,rgba(232,205,142,.035) 0 1px,transparent 1px 30px),
+    repeating-linear-gradient(-45deg,rgba(232,205,142,.03) 0 1px,transparent 1px 30px),
+    radial-gradient(circle at 16% 14%,rgba(232,205,142,.14),transparent 34%),
+    radial-gradient(circle at 86% 88%,rgba(232,205,142,.09),transparent 38%),
+    radial-gradient(circle at 50% 44%,#184a3c 0%,#0d2b22 48%,#071812 100%);
+}
+html[data-stil="maedchen"]{
+  --bg:#fff7fb;--bg2:#fbe7f1;--kopf-bg:rgba(255,248,252,.9);--flaeche:rgba(255,252,254,.94);--flaeche2:#fff0f7;
+  --linie:#efb5d2;--ink:#4b1836;--muted:#86516f;--titel:#98285b;
+  --akzent:#c83a75;--akzent-ink:#ffffff;--orange:#e979a8;
+  --knopf-bg:linear-gradient(#fff,#ffe7f3);--knopf-ink:#a8326e;--knopf-rand:#f0a9d3;
+  --pad-bg:rgba(255,250,253,.92);--chip-bg:rgba(255,250,253,.88);
+  --radius:20px;--overlay-bg:rgba(255,241,247,.58);
+  --buehne-bg:
+    radial-gradient(circle at 12% 18%,rgba(255,255,255,.85) 0 5px,transparent 6px),
+    radial-gradient(circle at 88% 24%,rgba(247,160,200,.3) 0 7px,transparent 8px),
+    radial-gradient(circle at 22% 82%,rgba(247,160,200,.28) 0 9px,transparent 10px),
+    radial-gradient(circle at 78% 76%,rgba(255,255,255,.9) 0 4px,transparent 5px),
+    radial-gradient(circle at 50% 38%,#fffdfe 0%,#ffedf6 42%,#f8d8e7 100%);
+}
+html[data-stil="buben"]{
+  --bg:#05070a;--bg2:#0c1015;--kopf-bg:rgba(8,11,15,.94);--flaeche:#11161c;--flaeche2:#181e26;
+  --linie:#303945;--ink:#e8edf0;--muted:#9aa4ae;--titel:#ffffff;
+  --akzent:#e32636;--akzent-ink:#ffffff;--orange:#ff4b55;
+  --knopf-bg:linear-gradient(#232b35,#11161c);--knopf-ink:#eef2f5;--knopf-rand:#3e4753;
+  --pad-bg:rgba(14,18,24,.88);--chip-bg:rgba(14,18,24,.84);
+  --radius:7px;--overlay-bg:rgba(3,5,8,.58);
+  --buehne-bg:
+    repeating-linear-gradient(135deg,rgba(255,255,255,.028) 0 2px,transparent 2px 18px),
+    linear-gradient(90deg,rgba(227,38,54,.08) 1px,transparent 1px) 0 0/54px 54px,
+    linear-gradient(rgba(227,38,54,.07) 1px,transparent 1px) 0 0/54px 54px,
+    radial-gradient(circle at 50% 42%,#1d2631 0%,#0c1117 54%,#05070a 100%);
+}
+
+/* ------------------------------------------------------------ Gerüst */
+#app{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.kopf{
+  position:relative;z-index:7;display:flex;align-items:center;gap:8px;
+  padding:9px clamp(10px,2.6vw,22px);padding-top:calc(9px + env(safe-area-inset-top));
+  border-bottom:1px solid var(--linie);background:var(--kopf-bg);backdrop-filter:blur(9px);
+}
+.zurueck{
+  flex:none;display:inline-flex;align-items:center;padding:7px 11px;border-radius:999px;
+  border:1px solid var(--knopf-rand);background:var(--knopf-bg);color:var(--knopf-ink);
+  text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;line-height:1.1;
+}
+html[data-stil="buben"] .zurueck{border-radius:7px}
+.kopf h1{
+  margin:0;font-size:clamp(16px,3.3vw,23px);line-height:1.1;letter-spacing:.02em;
+  color:var(--titel);min-width:0;flex:1 1 auto;
+}
+#btnNeu{flex:none;margin-left:auto;padding:8px 13px;font-size:13.5px}
+.knopf{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid var(--knopf-rand);background:var(--knopf-bg);color:var(--knopf-ink);
+  border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer;white-space:nowrap;
+  transition:transform .12s ease,filter .12s ease;
+}
+html[data-stil="buben"] .knopf{border-radius:7px;letter-spacing:.03em}
+.knopf:hover:not(:disabled){filter:brightness(1.1)}
+.knopf:active:not(:disabled){transform:scale(.97)}
+.knopf:disabled{opacity:.55;cursor:default}
+.knopf.haupt{background:var(--akzent);color:var(--akzent-ink);border-color:transparent;font-weight:800}
+
+.buehne{
+  position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:var(--buehne-bg);
+  transition:background .3s ease;
+}
+#canvas{
+  position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;
+  touch-action:none;cursor:grab;outline-offset:-4px;
+}
+#canvas:active{cursor:grabbing}
+
+/* ------------------------------------------------------------ Anzeige */
+.anzeige{
+  position:absolute;z-index:3;top:clamp(9px,2.2vw,16px);left:clamp(9px,2.2vw,18px);
+  display:flex;flex-wrap:wrap;align-items:stretch;gap:7px;pointer-events:none;
+  max-width:calc(100% - 2 * clamp(9px,2.2vw,18px));
+}
+.chip{
+  display:inline-flex;align-items:baseline;gap:7px;padding:7px 11px;
+  border:1px solid var(--linie);border-radius:var(--radius);background:var(--chip-bg);
+  color:var(--muted);font-size:12.5px;letter-spacing:.02em;backdrop-filter:blur(7px);
+  box-shadow:0 4px 14px rgba(0,0,0,.14);
+}
+.chip strong{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.chip-stufe{align-items:center;font-weight:700;color:var(--akzent)}
+html[data-stil="buben"] .chip{text-transform:uppercase;letter-spacing:.05em}
+
+/* ------------------------------------------------------------ Drehknöpfe */
+.dreh-pad{
+  --pad:clamp(44px,11vw,54px);
+  position:absolute;z-index:4;right:clamp(10px,2.2vw,22px);
+  bottom:calc(clamp(10px,2.2vw,18px) + env(safe-area-inset-bottom));
+  display:grid;grid-template-columns:repeat(3,var(--pad));grid-template-rows:repeat(3,var(--pad));
+  gap:5px;touch-action:manipulation;
+}
+.dreh-pad button{
+  display:grid;place-items:center;width:var(--pad);height:var(--pad);padding:0;
+  border:1px solid var(--knopf-rand);border-radius:50%;background:var(--pad-bg);color:var(--ink);
+  cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);backdrop-filter:blur(8px);
+  transition:transform .1s ease,filter .12s ease;
+}
+html[data-stil="buben"] .dreh-pad button{border-radius:10px}
+.dreh-pad button:hover{filter:brightness(1.12)}
+.dreh-pad button:active{transform:scale(.93)}
+.dreh-pad svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.dreh-pad .p-reset{color:var(--akzent)}
+.dreh-pad .p-oben{grid-area:1/2}
+.dreh-pad .p-links{grid-area:2/1}
+.dreh-pad .p-reset{grid-area:2/2}
+.dreh-pad .p-rechts{grid-area:2/3}
+.dreh-pad .p-unten{grid-area:3/2}
+
+/* ------------------------------------------------------------ Start / Sieg */
+.start,.gewonnen{
+  position:absolute;inset:0;z-index:6;display:grid;place-items:center;overflow:auto;
+  padding:16px 14px calc(16px + env(safe-area-inset-bottom));
+}
+.start{background:var(--overlay-bg);backdrop-filter:blur(3px)}
+.start-karte,.gewonnen-karte{
+  width:min(470px,100%);display:grid;gap:14px;padding:clamp(17px,3.2vw,26px);
+  background:var(--flaeche);border:1px solid var(--linie);
+  border-radius:calc(var(--radius) + 6px);box-shadow:0 18px 55px rgba(0,0,0,.36);
+  color:var(--ink);
+}
+html[data-stil="buben"] .start-karte,html[data-stil="buben"] .gewonnen-karte{border-radius:10px}
+.start-karte h2,.gewonnen-karte h2{
+  margin:0;text-align:center;font-size:clamp(22px,5.2vw,31px);line-height:1.12;
+  color:var(--titel);letter-spacing:.01em;text-wrap:balance;
+}
+.start-text,.gewonnen-karte p{margin:0;text-align:center;line-height:1.5;color:var(--ink);opacity:.9;text-wrap:pretty}
+#stilWahl{margin:0;max-width:100%}
+.feld{display:grid;gap:7px}
+.feld-titel,.start .tg-start-stil__titel{
+  font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+}
+.stufen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.stufen button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:52px;padding:8px 5px;border-radius:11px;cursor:pointer;
+  border:1px solid var(--knopf-rand);background:transparent;color:var(--ink);
+  font:inherit;line-height:1.2;text-align:center;
+}
+html[data-stil="buben"] .stufen button{border-radius:6px}
+.stufen button b{font-size:14px}
+.stufen button span{font-size:11px;color:var(--muted);white-space:nowrap}
+.stufen button:hover{border-color:var(--akzent)}
+.stufen button[aria-pressed="true"]{
+  border-color:var(--akzent);background:var(--akzent);color:var(--akzent-ink);font-weight:700;
+  box-shadow:0 4px 14px rgba(0,0,0,.16);
+}
+.stufen button[aria-pressed="true"] span{color:var(--akzent-ink);opacity:.86}
+.start-knopf{width:100%;padding:13px 18px;font-size:16px;letter-spacing:.03em}
+.fehler{margin:0;padding:9px 11px;border-radius:10px;background:rgba(180,40,50,.16);border:1px solid rgba(220,80,90,.55);color:var(--ink);font-size:13.5px;text-align:center}
+.fehler.banner{position:absolute;z-index:5;top:60px;left:50%;transform:translateX(-50%);width:min(430px,calc(100% - 28px))}
+.gewonnen{background:var(--overlay-bg);backdrop-filter:blur(4px)}
+.gewonnen-karte{justify-items:center}
+.gewonnen-symbol{
+  display:grid;place-items:center;width:54px;height:54px;border-radius:50%;
+  background:var(--akzent);color:var(--akzent-ink);font-size:27px;line-height:1;
+  box-shadow:0 6px 18px rgba(0,0,0,.22);
+}
+.gewonnen-knoepfe{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:100%}
+.gewonnen-knoepfe .knopf{flex:1 1 160px;padding:11px 16px}
+
+@media (max-width:560px){
+  .kopf h1{font-size:clamp(15px,4.3vw,20px)}
+  .zurueck{padding:7px 9px}
+  #btnNeu{padding:7px 11px;font-size:12.5px}
+  .chip{padding:6px 9px;font-size:12px}
+  .chip strong{font-size:14px}
+  .stufen button span{font-size:10px}
+}
+@media (max-height:540px){
+  .start,.gewonnen{padding-top:8px;padding-bottom:8px}
+  .start-karte,.gewonnen-karte{gap:9px;padding:13px 16px}
+  .start-karte h2,.gewonnen-karte h2{font-size:21px}
+  .start-text{font-size:13.5px;line-height:1.35}
+  .stufen button{min-height:44px;padding:5px}
+  .start-knopf{padding:10px 14px}
+  .gewonnen-symbol{width:42px;height:42px;font-size:21px}
+}
