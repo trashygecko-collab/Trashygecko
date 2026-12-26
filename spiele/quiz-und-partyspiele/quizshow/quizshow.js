@@ -6,6 +6,24 @@
 (function () {
   "use strict";
 
+  var Klang = (function () {
+    var bereit = false, letzte = {};
+    function oeffnen() { bereit = true; }
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+    });
+    return {
+      spiele: function (name, abstand) {
+        if (!bereit) return false;
+        if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+        var jetzt = Date.now(), ms = abstand || 60;
+        if (letzte[name] && jetzt - letzte[name] < ms) return false;
+        letzte[name] = jetzt;
+        try { TGSound.spielen(name); return true; } catch (e) { return false; }
+      }
+    };
+  })();
+
   const KATALOG = window.SCHERZSHOW_FRAGEN || { kategorien: [], fragen: [] };
   const KATS = {};
   KATALOG.kategorien.forEach(k => { KATS[k.id] = k.name; });
@@ -79,6 +97,7 @@
   let autoTimer = null;
   let letzterHost = "";
   let endeGemeldet = false;
+  let onlineEndeKlang = "";
   let bereit = false;
   let resolveReady;
   const readyPromise = new Promise(r => { resolveReady = r; });
@@ -358,7 +377,8 @@
     $("pauseKnopf").hidden = false;
     elPause.hidden = true;
     elRegeln.hidden = true;
-    startFrage();
+    Klang.spiele("minensuche-neustart", 200);
+    startFrage(false);
     return {
       ok: true, modus: Z.modus, stufe: Z.stufe, boten: Z.boten,
       runden: Z.runden, kategorie: Z.kategorie, stil: Z.stil,
@@ -438,11 +458,11 @@
     $("chipZeit").textContent = Z.status === "spiel" || Z.status === "aufloesung"
       ? Math.ceil(Z.restMs / 1000) + " s" : "—";
   }
-  function startFrage() {
+  function startFrage(mitKlang) {
     const f = Z.vorrat.shift();
     if (!f) { endeSpiel(); return; }
     const optionen = antwortenFuer(f);
-    if (!optionen) { startFrage(); return; }
+    if (!optionen) { startFrage(mitKlang); return; }
     Z.runde++;
     Z.tick++;
     Z.frage = {
@@ -466,6 +486,7 @@
     planBots();
     tickStarten();
     zeichneSpiel();
+    if (mitKlang !== false && !Z.online) Klang.spiele("denk-aufdecken", 100);
   }
   function planBots() {
     Z.botPlan = [];
@@ -507,6 +528,7 @@
       Z.antwortGesendet = true;
       Z.restMs = Math.max(0, Z.restBis - Date.now());
       zeichneSpiel();
+      Klang.spiele("bejeweled-select", 80);
       sende("antwort", { wahl });
       return { ok: true, wahl, gesendet: true };
     }
@@ -517,6 +539,7 @@
     Z.tick++;
     zeichneSpiel();
     if (alleGeantwortet()) auswerten();
+    else Klang.spiele("bejeweled-select", 80);
     return { ok: true, wahl };
   }
   function auswerten() {
@@ -552,6 +575,11 @@
     stoppeAlles();
     tickStarten();
     zeichneSpiel();
+    if (!Z.online) {
+      const hatAntwort = !!(ich && ich.antwort !== null && ich.antwort !== undefined);
+      if (!hatAntwort) Klang.spiele("arcade-ereignis", 200);
+      else Klang.spiele(ich.antwort === richtig ? "denk-richtig" : "denk-falsch", 120);
+    }
     autoTimer = setTimeout(() => weiter(), PAUSE_ZEIT + 120);
   }
   function punkteText() {
@@ -583,6 +611,10 @@
     Z.sieger = Z.spieler.filter(p => p.punkte === best).map(p => p.id);
     const ich = Z.spieler.find(p => p.id === "du");
     Z.punkte = ich ? ich.punkte : 0;
+    if (!Z.online) {
+      const unentschieden = Z.sieger.length !== 1;
+      Klang.spiele(unentschieden ? "arcade-ereignis" : Z.sieger[0] === "du" ? "arcade-sieg" : "arcade-niederlage", 200);
+    }
     if (!endeGemeldet) {
       endeGemeldet = true;
       const grund = !Z.sieger.length || (Z.sieger.indexOf("du") < 0 && Z.sieger.length > 1)
@@ -592,7 +624,7 @@
     zeichneSpiel();
   }
   function neuePartie() {
-    if (Z.online) { sende("neu", {}); return { ok: true, gesendet: true }; }
+    if (Z.online) { Klang.spiele("minensuche-neustart", 200); sende("neu", {}); return { ok: true, gesendet: true }; }
     Z.laeuft = false;
     return start();
   }
@@ -620,6 +652,7 @@
       Z.frage = null;
       Z.loesung = null;
       Z.restMs = 0; Z.restBis = 0;
+      onlineEndeKlang = "";
       stoppeAlles();
       elStart.hidden = false;
       elSpiel.hidden = true;
@@ -642,6 +675,7 @@
       Z.laeuft = false;
       Z.status = g.status;
       Z.onlineGame = g;
+      onlineEndeKlang = "";
       elStart.hidden = false;
       elSpiel.hidden = true;
       elPause.hidden = true;
@@ -657,6 +691,7 @@
     elPause.hidden = true;
     $("pauseKnopf").hidden = true;
     Z.status = g.status || "warten";
+    if (Z.status !== "ende") onlineEndeKlang = "";
     Z.laeuft = Z.status !== "warten";
     Z.modus = g.modus || Z.modus;
     Z.runden = Number(g.runden) || 0;
@@ -687,6 +722,12 @@
     else if (Z.status === "ende") {
       Z.laeuft = false;
       Z.beendet = true;
+      const endeKey = [Z.runde, Z.runden, Z.sieger.slice().sort().join(","), Z.spieler.map(p => p.id + ":" + p.punkte).join(",")].join("|");
+      if (endeKey !== onlineEndeKlang) {
+        onlineEndeKlang = endeKey;
+        const unentschieden = Z.sieger.length !== 1;
+        Klang.spiele(unentschieden ? "arcade-ereignis" : Z.sieger[0] === Z.onlineIch ? "arcade-sieg" : "arcade-niederlage", 200);
+      }
       if (!endeGemeldet) {
         endeGemeldet = true;
         const ich = Z.spieler.find(p => p.id === Z.onlineIch);
@@ -871,7 +912,7 @@
     p.appendChild(liste);
     const box = document.createElement("div"); box.className = "knoepfe"; box.style.marginTop = "12px";
     if (Z.online) {
-      if (Z.onlineGame && Z.onlineGame.hostId === ichId()) box.appendChild(knopf("Neue Show", "haupt", () => sende("neu", {})));
+      if (Z.onlineGame && Z.onlineGame.hostId === ichId()) box.appendChild(knopf("Neue Show", "haupt", () => { Klang.spiele("minensuche-neustart", 200); sende("neu", {}); }));
     } else {
       box.appendChild(knopf("Noch eine Show", "haupt", neuePartie));
       box.appendChild(knopf("Zum Start", "", zeigeStartSeite));

@@ -39,6 +39,24 @@
 (function () {
 "use strict";
 
+var Klang = (function () {
+ var bereit = false, letzte = {};
+ function oeffnen() { bereit = true; }
+ ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+  document.addEventListener(ev, oeffnen, { capture: true, once: true, passive: true });
+ });
+ return {
+  spiele: function (name, abstand) {
+   if (!bereit) return false;
+   if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
+   var jetzt = Date.now(), ms = abstand || 60;
+   if (letzte[name] && jetzt - letzte[name] < ms) return false;
+   letzte[name] = jetzt;
+   try { TGSound.spielen(name); return true; } catch (e) { return false; }
+  }
+ };
+})();
+
 var VERSION = "2.0.0";
 
 var FIGUREN_PAKET = Object.freeze({
@@ -525,6 +543,7 @@ function waehleGeheim(id) {
  S.auswahlWahl = S.auswahlWahl === id ? "" : id;
  S.auswahlFehler = "";
  zeichneAlles();
+ if (S.auswahlWahl) Klang.spiele("bejeweled-select", 80);
  return true;
 }
 function zufallGeheim() {
@@ -533,17 +552,20 @@ function zufallGeheim() {
  S.auswahlWahl = zufallsFigur(ausser);
  S.auswahlFehler = "";
  zeichneAlles();
+ if (S.auswahlWahl) Klang.spiele("bejeweled-select", 80);
  return S.auswahlWahl;
 }
 function auswahlBestaetigen() {
  if (S.ansicht !== "auswahl" || S.online) return { ok: false, fehler: "aktion-nicht-erlaubt" };
  if (!FIGUR_NACH[S.auswahlWahl]) { S.auswahlFehler = "Bitte zuerst eine Figur wählen."; zeichneAlles(); return { ok: false, fehler: "aktion-nicht-erlaubt" }; }
  if (S.modus === "bot") {
+  Klang.spiele("bejeweled-select", 80);
   starteBotRunde(S.auswahlWahl);
   return { ok: true };
  }
  if (S.modus === "lokal") {
   if (S.auswahlSitz === 0) {
+   Klang.spiele("bejeweled-select", 80);
    S.geheim[0] = S.auswahlWahl;
    S.auswahlWahl = ""; S.auswahlFehler = "";
    var n1 = spielerName(1);
@@ -561,6 +583,7 @@ function auswahlBestaetigen() {
    return { ok: false, fehler: "aktion-nicht-erlaubt" };
   }
   var g0 = S.geheim[0], g1 = S.auswahlWahl;
+  Klang.spiele("bejeweled-select", 80);
   starteLokalRunde(g0, g1);
   zeigeUebergabe("Runde beginnt", spielerName(0) + " beginnt", "Beide Figuren sind gewählt. Gib das Gerät an " + spielerName(0) + ". Dort erscheint gleich das Brett.", spielerName(0) + " ist dran", function () {
    S.aktiverSitz = S.amZug;
@@ -602,6 +625,7 @@ function frageStellen(text) {
 
  if (S.online) {
   if (S.sendGesperrt) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  Klang.spiele("denk-schieben", 80);
   S.frageEntwurf = "";
   if (el.frageFeld) el.frageFeld.value = "";
   S.tippModus = false; S.tippWahl = "";
@@ -611,6 +635,7 @@ function frageStellen(text) {
   return { ok: true, online: true };
  }
 
+ Klang.spiele("denk-schieben", 80);
  S.frageEntwurf = "";
  if (el.frageFeld) el.frageFeld.value = "";
  S.tippModus = false; S.tippWahl = "";
@@ -641,6 +666,7 @@ function antwortGeben(antwort) {
  if (!darfAntworten(sitz)) return { ok: false, fehler: "aktion-nicht-erlaubt" };
  if (S.online) {
   if (S.sendGesperrt) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  Klang.spiele("denk-aufdecken", 80);
   sendeSperreSetzen("antwort");
   ereignis("weristes:antwort", { antwort: antwort });
   zeichneAlles();
@@ -648,10 +674,12 @@ function antwortGeben(antwort) {
  }
  if (S.modus === "bot") {
   if (!S.offeneFrage || S.offeneFrage.vonSitz !== 1) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  Klang.spiele("denk-aufdecken", 80);
   beendeFrage(1, antwort, S.bot.letztePredicate);
   return { ok: true };
  }
  if (!S.offeneFrage) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+ Klang.spiele("denk-aufdecken", 80);
  beendeFrage(S.offeneFrage.vonSitz, antwort, null);
  return { ok: true };
 }
@@ -795,6 +823,10 @@ function beendeRunde(siegerSitz, grund, tippSitz) {
  S.tippModus = false; S.tippWahl = ""; S.dialog = "";
  S.bot.denkt = false;
  S.endGemeldet = true;
+ var ergebnisTon = (S.siegerSitz === 0 || S.siegerSitz === 1)
+  ? (S.siegerSitz === ansichtSitz() ? "arcade-sieg" : "arcade-niederlage")
+  : "arcade-ereignis";
+ Klang.spiele(ergebnisTon, 200);
  zeichneAlles();
  zeigeEndeEvent();
 }
@@ -952,6 +984,9 @@ function standUebernehmen(game) {
   S.tick = Math.max(S.tick, verlauf.length);
   if (!S.endGemeldet) {
    S.endGemeldet = true;
+   var ergebnisOnline = S.siegerSitz === ichSitz ? "arcade-sieg"
+    : (S.siegerSitz === 0 || S.siegerSitz === 1) ? "arcade-niederlage" : "arcade-ereignis";
+   Klang.spiele(ergebnisOnline, 200);
    zeichneAlles();
    ereignis("weristes:ende", { grund: S.siegerSitz === ichSitz ? "gewonnen" : "verloren", punkte: 0, level: 1, tick: S.tick });
    return { ok: true };
@@ -1491,12 +1526,14 @@ function neueRundeAktion() {
  if (S.online) {
   if (S.status !== "finished") return { ok: false, fehler: "aktion-nicht-erlaubt" };
   if (S.sendGesperrt) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  Klang.spiele("minensuche-neustart", 200);
   sendeSperreSetzen("neu");
   ereignis("weristes:neu", {});
   zeichneAlles();
   return { ok: true, online: true };
  }
  if (!endeAktiv()) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+ Klang.spiele("minensuche-neustart", 200);
  var modus = S.modus === "lokal" ? "lokal" : "bot";
  starteAuswahl(modus);
  return { ok: true };
