@@ -19,15 +19,14 @@ den Online-Koop zu zweit kommt der Trashy-Gecko-Connector dazu
   die Bildschirmmitte und ohne Nachlaufen. Der Zielpunkt wird nur so weit
   begrenzt, dass die Waffe am unteren Rand nicht kopfüber kippt.
 - **Vollbild:** Knopf im Kopf; nutzt `spiel-start.js` (`TGSpiel`), wenn die
-  Seite in der Sammlung läuft.
+  Seite in der Sammlung läuft. Im Connector-Rahmen steht oben bereits ein
+  Vollbild-Knopf; der eigene Kopf-Knopf ist dort ausgeblendet.
 
-## Zu zweit (lokal und online)
+## Zu zweit (online)
 
-- **Lokal:** „Zu zweit spielen“ auf dem Startbildschirm. P1 zielt und schießt
-  mit Maus oder Finger, P2 mit den Pfeiltasten und `Enter`/`Leertaste` oder
-  einem zweiten Finger auf Touch-Geräten. P2 wechselt seine Waffe lokal mit
-  `Q`/`E`. Jeder Spieler hat ein eigenes Fadenkreuz, eigene Waffen-,
-  Munitions-, Combo- und Multiplikatorwerte.
+- **Startseite:** Auf der Startseite gibt es keine lokale Auswahl „Zu zweit
+  spielen“ mehr. Der lokale Koop bleibt nur als API (`start({ zwei: true })`)
+  erhalten; online wird zu zweit über den Connector gespielt.
 - **Online:** Beide Geräte spielen über den Connector auf demselben Feld.
   Der Gastgeber führt Feld, Ziele und Effekte und schickt den Stand; der Gast
   schickt seine Zielposition und seine Schüsse. Der Server führt Tisch,
@@ -76,7 +75,10 @@ normale Ziele noch den Boss. Der Waffenwechsel bleibt bei 160 ms und bricht
 ein laufendes Nachladen ab; HUD, Dock und Nachladen-Knopf zeigen bei
 Gag-Waffen `∞` und „Spaßwaffe“. Die Pistole wird weiterhin automatisch
 nachgeladen, sobald das Magazin leer ist; `R` oder der Nachladen-Knopf lädt
-vorher nach.
+vorher nach. Im Online-Spiel führt der Gastgeber auch die Munition des Gasts;
+Nachladen per Knopf oder `R` beim Gast schickt den Wunsch im bestehenden Sync
+an den Gastgeber, der den Vorgang ausführt und den Fortschritt zurückspiegelt.
+HUD und Nachlade-Knopf zeigen dem Gast seinen eigenen Stand.
 
 ## Welten und Figuren
 
@@ -250,9 +252,11 @@ GeckoShooter.aktion(name, daten)
 `start()` antwortet mit den tatsächlich übernommenen Werten inklusive
 `level`/`levelAnzahl` und `zwei`; im Solo-Modus bleiben `spieler`/`team`
 leer bzw. auf dem Einzelwert. `online` startet die Online-Lobby (Host/Gast)
-und wird von der Connector-Brücke gesetzt; `start({ stil: "buben" })` setzt nur die Welt und bleibt
-auf dem Startbildschirm. Kommt der Stil von außen, ist die lokale Weltkarte
-verborgen, auch nach `startbildschirm()`.
+und wird von der Connector-Brücke gesetzt; `start({ stil: "buben" })` setzt
+nur die Welt und bleibt auf dem Startbildschirm. Eine Vorgabe von außen ist
+nur der Anfangswert: Die drei Stil-Karten (Klassisch, Mädchen, Buben) bleiben
+auf der Startseite sichtbar und bedienbar; ein Klick setzt Welt, Darstellung
+und `TGStil` auch im Connector-Rahmen.
 
 ### Aktionen
 

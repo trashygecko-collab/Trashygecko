@@ -1,6 +1,6 @@
 /* ==========================================================================
    TrashyGecko – Arcade Flipper · Darstellung, Steuerung, Sound
-   Zeichnet den Tisch (Hauptfeld + Oberdeck), bedient Flipper und Stift.
+   Zeichnet den durchgehenden Tisch (oberer Bereich + Hauptfeld), bedient Flipper und Stift.
    ========================================================================== */
 "use strict";
 (function () {
@@ -568,28 +568,48 @@
 
   /* ==================================================================== Zeichnen */
 
+  /* Umriss der durchgehenden Spielfläche: oben breit, über die schrägen
+     Seitenwände zum schmaleren Hauptfeld. d = Abstand nach innen. */
+  function feldFlaeche(d) {
+    var F = FL.FELD;
+    var xlO = F.xLinksOben + d, xrO = F.xRechtsOben - d;
+    var xlH = F.xLinksHals + d, xrH = F.xRechtsHals - d;
+    var yO = F.yOben + d, yS = F.ySchulter + d * 0.5, yH = F.yHals;
+    var yB = F.yUnten - d;
+    var eL = F.xEckeL + d * 0.35, eR = F.xEckeR - d * 0.35;
+    ctx.beginPath();
+    ctx.moveTo(xlH, yB);
+    ctx.lineTo(xlH, yH);
+    ctx.lineTo(xlO, yS);
+    ctx.lineTo(eL, yO);
+    ctx.lineTo(eR, yO);
+    ctx.lineTo(xrO, yS);
+    ctx.lineTo(xrH, yH);
+    ctx.lineTo(xrH, yB);
+    ctx.closePath();
+  }
+
   function zeichneGrund() {
     var g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, TF.grund1);
     g.addColorStop(1, TF.grund2);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
-    /* Lichtstrahlen, dezent */
+    /* Lichtstrahlen, dezent – über den ganzen Tisch */
     ctx.save();
     ctx.globalAlpha = 0.05;
     ctx.strokeStyle = TF.licht;
     ctx.lineWidth = 1;
     for (var i = -6; i < 18; i++) {
-      ctx.beginPath(); ctx.moveTo(i * 44, 336); ctx.lineTo(i * 44 + 200, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(i * 44, 48); ctx.lineTo(i * 44 + 260, H); ctx.stroke();
     }
     ctx.restore();
-    /* Spielfeldfläche mit Rand und Schrauben */
-    ctx.strokeStyle = mitAlpha(TF.wand, 0.32);
-    ctx.lineWidth = 2;
-    rundeFlaeche(38, 336, 326, 436, 20); ctx.stroke();
-    ctx.strokeStyle = F.zierrand; ctx.lineWidth = 1;
-    rundeFlaeche(44, 342, 314, 424, 16); ctx.stroke();
-    [[47, 350], [355, 350], [47, 560], [355, 560], [47, 760], [355, 760]].forEach(function (p) {
+    /* Eine Spielfeldfläche für den ganzen Tisch: oben der breitere Bereich,
+       unten das schmalere Hauptfeld – ohne Deckrand und ohne zweite Fläche. */
+    feldFlaeche(0); ctx.strokeStyle = mitAlpha(TF.wand, 0.32); ctx.lineWidth = 2; ctx.stroke();
+    feldFlaeche(6); ctx.strokeStyle = F.zierrand; ctx.lineWidth = 1; ctx.stroke();
+    [[54, 64], [386, 64], [44, 148], [392, 148], [43, 280], [366, 280],
+     [47, 350], [355, 350], [47, 560], [355, 560], [47, 760], [355, 760]].forEach(function (p) {
       schraube(p[0], p[1], 3.2, 1.5, 1);
     });
     /* Lichteinsätze: Bereiche, die im Betrieb leuchten */
@@ -599,18 +619,23 @@
     rg.addColorStop(0, TF.licht); rg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = rg;
     ctx.fillRect(30, 356, 344, 200);
+    var og = ctx.createRadialGradient(215, 176, 10, 215, 176, 180);
+    og.addColorStop(0, TF.licht); og.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = og;
+    ctx.fillRect(18, 48, 402, 274);
     ctx.restore();
     /* Bahnmarkierungen links und rechts */
     ctx.save();
     ctx.strokeStyle = mitAlpha(TF.licht, 0.16);
     ctx.lineWidth = 8; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(66, 300); ctx.lineTo(56, 460); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(352, 300); ctx.lineTo(362, 460); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(66, 336); ctx.lineTo(56, 460); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(352, 336); ctx.lineTo(362, 460); ctx.stroke();
     ctx.restore();
     /* Zonenmarkierungen */
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.font = "bold 7px Arial";
     ctx.fillStyle = mitAlpha(F.text, 0.3);
+    ctx.fillText("OBERDECK", 215, 68);
     ctx.fillText("MITTELFELD", 202, 470);
     ctx.fillText("UNTERES FELD", 202, 645);
   }
@@ -633,76 +658,22 @@
     ctx.restore();
   }
 
-  /* Umriss der Deckplatte (abgeschrägte obere Ecken). */
-  function deckFlaeche(d) {
-    var x1 = DECK.x1 - d, y1 = DECK.y1 + d * 0.4, x2 = DECK.x2 + d, y2 = DECK.y2 + d;
-    var ex = DECK.ecke.x, ey = DECK.ecke.y;
-    ctx.beginPath();
-    ctx.moveTo(x1, y2);
-    ctx.lineTo(x1, y1 + ey);
-    ctx.lineTo(x1 + ex, y1);
-    ctx.lineTo(x2 - ex, y1);
-    ctx.lineTo(x2, y1 + ey);
-    ctx.lineTo(x2, y2);
-    ctx.closePath();
-  }
-
   function zeichneDeck() {
     var d = sp.tisch.deck;
     var kugelOben = false;
-    sp.kugeln.forEach(function (k) { if (k.ebene === "deck" && k.zustand !== "weg") kugelOben = true; });
-    /* Schattenwurf: das Deck liegt sichtbar über dem Hauptfeld */
+    sp.kugeln.forEach(function (k) { if (k.zustand !== "weg" && k.y < DECK.y2) kugelOben = true; });
+    /* Lichtinseln direkt auf der durchgehenden Spielfläche – keine Platte,
+       kein Schattenwurf, keine Trennkante über dem Hauptfeld. */
     ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.65)";
-    ctx.shadowBlur = 22; ctx.shadowOffsetY = 10;
-    ctx.fillStyle = "rgba(0,0,0,0.9)";
-    deckFlaeche(-3); ctx.fill();
-    ctx.restore();
-    /* Deckplatte */
-    var g = ctx.createLinearGradient(0, DECK.y1, 0, DECK.y2);
-    g.addColorStop(0, mitAlpha(TF.licht, 0.2));
-    g.addColorStop(0.45, mitAlpha(TF.grund1, 0.98));
-    g.addColorStop(1, mitAlpha(TF.grund2, 0.99));
-    deckFlaeche(0); ctx.fillStyle = g; ctx.fill();
-    /* Lichtinseln: eingesetzte Leuchtflächen unter der Decke */
-    ctx.save();
-    ctx.globalAlpha = kugelOben ? 0.26 : 0.13;
-    [[152, 124, 76], [296, 152, 70], [214, 296, 104]].forEach(function (l) {
+    ctx.globalAlpha = kugelOben ? 0.24 : 0.12;
+    [[152, 124, 76], [296, 152, 70], [214, 292, 92]].forEach(function (l) {
       var rg = ctx.createRadialGradient(l[0], l[1], 4, l[0], l[1], l[2]);
       rg.addColorStop(0, TF.licht); rg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = rg;
       ctx.fillRect(l[0] - l[2], l[1] - l[2], l[2] * 2, l[2] * 2);
     });
     ctx.restore();
-    /* Rand: dunkle Fuge, Metallband, Glanzkante */
-    ctx.lineJoin = "round";
-    deckFlaeche(-3); ctx.strokeStyle = mitAlpha(F.s4, 0.95); ctx.lineWidth = 9; ctx.stroke();
-    deckFlaeche(0); ctx.strokeStyle = TF.wand; ctx.lineWidth = 5; ctx.stroke();
-    deckFlaeche(-2.5); ctx.strokeStyle = mitAlpha(F.zinne, 0.55); ctx.lineWidth = 1.4; ctx.stroke();
-    /* Deckboden: Auslass in der Mitte */
-    ctx.fillStyle = "rgba(0,0,0,0.9)";
-    rundeFlaeche(DECK.rinne.x1, DECK.y2 - 8, DECK.rinne.x2 - DECK.rinne.x1, 12, 4); ctx.fill();
-    ctx.strokeStyle = mitAlpha(TF.licht, 0.65); ctx.lineWidth = 1.4;
-    rundeFlaeche(DECK.rinne.x1, DECK.y2 - 9, DECK.rinne.x2 - DECK.rinne.x1, 10, 4); ctx.stroke();
-    /* Frontkante (Höhe des Decks) mit Lichtkante und Beschriftung */
-    var fk = ctx.createLinearGradient(0, DECK.y2, 0, DECK.y2 + 10);
-    fk.addColorStop(0, mitAlpha(TF.wand, 0.55));
-    fk.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = fk;
-    ctx.fillRect(DECK.x1, DECK.y2, DECK.x2 - DECK.x1, 10);
-    ctx.strokeStyle = mitAlpha(F.glanz, 0.35); ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(DECK.x1 + 2, DECK.y2 + 1); ctx.lineTo(DECK.x2 - 2, DECK.y2 + 1); ctx.stroke();
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    /* Deckname oben auf der Platte, frei über der Umlaufbahn */
-    ctx.font = "bold 9px Arial";
-    ctx.fillStyle = mitAlpha(TF.licht, 0.8);
-    ctx.fillText("OBERDECK · " + sp.tisch.name.toUpperCase(), 215, 80);
-    /* Schrauben an den Ecken */
-    [[DECK.x1 + 16, DECK.y1 + 36], [DECK.x2 - 16, DECK.y1 + 36],
-     [DECK.x1 + 16, DECK.y2 - 4], [DECK.x2 - 16, DECK.y2 - 4]].forEach(function (p) {
-      schraube(p[0], p[1], 3.4, 1.6, 1);
-    });
-    /* Umlaufschiene unter der Decke – dieselben Punkte wie in der Kollision
+    /* Umlaufschiene unter der Decke – dieselben Punkte wie im Kern
        (FL.DECK.schiene, flipper-kern.js). */
     var bahn = DECK.schiene;
     ctx.save();
@@ -731,7 +702,7 @@
     ctx.font = "bold 6.5px Arial"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
     ctx.fillText("UMLAUF", bahn[3].x - 20, bahn[3].y - 44);
 
-    /* Zielbank an der linken Bande (drei Aufrechtziele) */
+    /* Zielbank (drei Aufrechtziele) */
     d.ziele.forEach(function (z, i) {
       ctx.save();
       if (z.runter) {
@@ -773,9 +744,9 @@
     ctx.fillStyle = F.lichtText; ctx.font = "bold 8px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("GLEITZIEL", gz.x + gz.w / 2, gz.y + gz.h / 2 + 0.5);
     ctx.restore();
-    /* Bumper */
+    /* Bumper im oberen Bereich */
     zeichneBumper(d.bumper);
-    /* Deck-Spinner in der Umlaufbahn */
+    /* Spinner in der Umlaufbahn */
     var sn = d.spinner;
     ctx.save();
     ctx.translate(sn.x, sn.y); ctx.rotate(sn.winkel);
@@ -827,10 +798,15 @@
     ctx.font = "bold 6.5px Arial"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     ctx.fillText("KLAMMER", kl.x + kl.r + 6, kl.y);
     ctx.restore();
-    /* Beschriftung der Ausgänge */
-    ctx.fillStyle = mitAlpha(TF.licht, 0.6);
-    ctx.font = "bold 7px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("▼ AUSLASS", (DECK.rinne.x1 + DECK.rinne.x2) / 2, DECK.y2 - 20);
+    /* Auslass in der Mitte: die markierte Öffnung im Übergang zum Hauptfeld.
+       Die Kugel rollt hier direkt hinunter, ohne Sprung und ohne eigene Fläche. */
+    var ri = DECK.rinne;
+    ctx.fillStyle = mitAlpha(TF.licht, 0.7);
+    ctx.beginPath();
+    ctx.moveTo(ri.x - 7, ri.y - 7); ctx.lineTo(ri.x + 7, ri.y - 7); ctx.lineTo(ri.x, ri.y + 1); ctx.closePath();
+    ctx.fill();
+    ctx.font = "bold 6.5px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("AUSLASS", ri.x, ri.y + 10);
   }
 
   function zeichneRampen() {
@@ -1318,17 +1294,9 @@
       if (k.zustand === "weg" || k.zustand === "schloss") return;
       var s = spur[i];
       if (!s || jetzt - s.t > 120 || Math.hypot(s.x - k.x, s.y - k.y) > 60) { spur[i] = { x: k.x, y: k.y, t: jetzt }; }
-      if (k.ebene === "deck") {
-        /* Kugel auf dem Oberdeck: Schattenwurf nach unten */
-        ctx.save();
-        ctx.globalAlpha = 0.35;
-        ctx.beginPath(); ctx.ellipse(k.x + 4, k.y + 9, RK * 0.95, RK * 0.7, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "#000"; ctx.fill();
-        ctx.restore();
-      }
       ctx.save();
       if (k.zustand === "bahn") { ctx.shadowColor = TF.licht; ctx.shadowBlur = 14; }
-      kugelBild(k.x, k.y, k.ebene === "deck" ? 1.06 : 1);
+      kugelBild(k.x, k.y, 1);
       ctx.restore();
       if (sp.kugeln.length > 1) {
         ctx.fillStyle = mitAlpha(F.text, 0.45);
@@ -1539,7 +1507,7 @@
         if (!k || k.zustand === "weg" || k.zustand === "schloss") return;
         extras.push({
           x: Math.round(k.x * 10) / 10, y: Math.round(k.y * 10) / 10,
-          type: k.ebene === "deck" ? "oberdeck" : "kugel"
+          type: "kugel"
         });
       });
     }

@@ -604,6 +604,11 @@ body.griff-aktiv iframe{pointer-events:none}
    die ganze Seite); die Eingabe sitzt unten in diesem Block. Die Seite
    scrollt, damit Spiel und Auswahl erreichbar bleiben. */
 @media (max-width:1023px){
+ /* Die Connector-Spalte ist kein einzelner Textblock: Die alte Regel
+    main{max-width:760px;margin:auto} ließ <main id="linkeSpalte"> im
+    Spalten-Flex-Layout auf Inhaltsbreite schrumpfen, weil die automatischen
+    Seitenränder das Strecken verhindern. Hier gilt volle Breite ohne Rand. */
+ #linkeSpalte{width:100%;max-width:none;margin:0}
  /* Reihenfolge am Handy: Einstellungen, Spieler, dann der Chat. Über der Eingabezeile bleibt so genug Platz für das Smiley-Fenster. */
  #linkeSpalte #einstellungen{order:1}
  #linkeSpalte #zentrale{order:2}

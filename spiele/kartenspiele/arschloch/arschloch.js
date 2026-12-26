@@ -922,7 +922,7 @@
     $("menueKnopf").hidden = false;
     $("privacyHint").textContent = S.modus === "lokal"
       ? (sichtbar ? "Bitte das Gerät nach dem Zug weitergeben." : "Nur der aktuelle Spieler sollte die Karten sehen.")
-      : "Deine Karten bleiben sichtbar; die Bots spielen mit derselben Prüfung wie du.";
+      : "";
     $("rangPanel").hidden = sp.status !== "between";
     if (sp.status === "between") renderRangListe(sp.result);
     $("handPanel").hidden = false;

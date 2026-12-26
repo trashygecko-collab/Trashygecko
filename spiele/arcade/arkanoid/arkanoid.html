@@ -83,6 +83,7 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-
 .marke{margin:0;color:var(--akzent);font-size:12px;letter-spacing:.3em;text-transform:uppercase}
 .start-titel{margin:0;font-size:clamp(48px,10.4vw,104px);line-height:.82;letter-spacing:-.04em;font-weight:800;color:var(--gold);text-shadow:0 3px 0 #00000055,0 0 42px var(--gold)33}
 .start-titel span{display:block;font-size:.27em;letter-spacing:.38em;line-height:1.9;color:var(--muted);font-weight:400;margin-left:4px}
+html.tg-im-rahmen .logo,html.tg-im-rahmen #startTitel{display:none}
 .unterzeile{margin:0;color:var(--text);font-size:clamp(12px,1.6vh,15px);line-height:1.4;max-width:42ch}
 .start-bild{position:relative;margin:2px 0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel);box-shadow:0 10px 34px var(--schatten),inset 0 1px 0 var(--glanz)}
 #startSzene{display:block;width:100%;aspect-ratio:480/260;height:auto}
@@ -172,6 +173,17 @@ body[data-stil="buben"] .level-schleier{background:#020507e8}
 .spielbereich{flex:1;min-height:0;min-width:0;width:100%;display:flex;justify-content:center;align-items:stretch;overflow:hidden}
 .buehne{position:relative;flex:1;width:100%;max-width:100%;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px;overflow:hidden}
 .feldrahmen{position:relative;flex:none;overflow:hidden;border:1px solid var(--line-hell);border-radius:var(--radius);background:#020706;box-shadow:0 8px 34px var(--schatten),0 0 0 1px var(--line),inset 0 0 30px #000}
+.spielstapel{display:flex;flex-direction:column;align-items:stretch;flex:none;gap:6px;min-height:0;min-width:0}
+.touch-steuerung{display:none;position:relative;flex:0 0 auto;align-items:center;justify-content:center;height:52px;border:1px dashed var(--line);border-radius:var(--radius-klein);background:var(--panel);color:var(--muted);touch-action:none;user-select:none;-webkit-user-select:none;cursor:ew-resize;overflow:hidden;box-shadow:inset 0 1px 0 var(--glanz)}
+.touch-steuerung::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:1px;background:var(--line);opacity:.75}
+.touch-hinweis{position:relative;padding:0 10px;background:var(--panel);color:var(--gold);font-size:11px;line-height:1.2;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+@media(pointer:coarse){
+ body[data-modus="solo"] .touch-steuerung{display:flex}
+}
+@media(max-height:700px){
+ .spielstapel{gap:4px}
+ .touch-steuerung{height:48px}
+}
 #feld{display:block;width:100%;height:100%;border-radius:calc(var(--radius) - 2px);touch-action:none;cursor:crosshair;outline:none}
 body[data-stil="maedchen"] .feldrahmen{box-shadow:0 8px 34px var(--schatten),0 0 0 1px var(--line),inset 0 0 24px #fff}
 .fuss{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:24px;padding:0 2px;font-size:12px;color:var(--muted)}
@@ -204,7 +216,7 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
  .hud b{font-size:13px}
  .kopf-aktionen{margin-left:auto}
  .knopf{font-size:12px;padding:5px 7px}
- .startbereich{grid-template-columns:1fr;gap:8px;align-content:start;padding:2px 0 6px;overflow:hidden}
+ .startbereich{grid-template-columns:1fr;gap:8px;align-content:start;padding:2px 0 6px;overflow-y:auto;overflow-x:hidden}
  .start-bild{width:min(100%,270px);margin-inline:auto}
  .start-fuss{display:none}
  .start-panel{gap:5px}
@@ -248,6 +260,8 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
 }
 @media(orientation:landscape) and (max-height:620px){
  #app{padding:5px 10px;gap:4px}
+ .spielstapel{gap:4px}
+ .touch-steuerung{height:48px}
  .kopf{min-height:28px}
  .startbereich{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px;align-items:safe center;padding:0;overflow:auto}
  .start-hero{gap:3px}
@@ -264,6 +278,9 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
  .start-fuss{display:none}
  .start-bild{width:min(100%,225px)}
  .stufe-text{min-height:0;font-size:12px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:620px){
+ body[data-modus="solo"] #fuss,body[data-modus="solo"] .logo{display:none}
 }
 @media(max-width:760px) and (max-height:680px){
  .start-bild{width:min(100%,195px)}
@@ -292,7 +309,7 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
 }
 </style>
 </head>
-<body data-stil="normal">
+<body data-stil="normal" data-modus="solo">
 <main id="app">
  <header class="kopf">
   <div class="logo"><span class="logo-zeichen" aria-hidden="true">◆</span><span>ARKANOID<small>TRASHYGECKO ARCADE</small></span></div>
@@ -386,7 +403,8 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
 
  <section class="spielbereich" id="spielbereich" hidden>
   <div class="buehne" id="buehne">
-   <div class="feldrahmen" id="feldrahmen">
+   <div class="spielstapel" id="spielstapel">
+    <div class="feldrahmen" id="feldrahmen">
     <canvas id="feld" width="480" height="520" tabindex="0" aria-label="Arkanoid-Spielfeld"></canvas>
     <div class="meldung" id="meldung" hidden>
      <div class="meldung-karte">
@@ -400,7 +418,11 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
      </div>
     </div>
    </div>
+   <div class="touch-steuerung" id="touchSteuerung" role="group" aria-label="Bedienbereich: Schläger mit dem Daumen nach links und rechts schieben">
+    <span class="touch-hinweis" aria-hidden="true">← Daumen hier schieben →</span>
+   </div>
   </div>
+ </div>
  </section>
 
  <div class="level-schleier" id="levelSchleier" hidden>
@@ -431,6 +453,8 @@ const W=480, H=520;
 const canvas=document.getElementById("feld");
 const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
+const eingebettet = (() => { try { return window.self !== window.top; } catch (fehler) { return true; } })();
+if (eingebettet) document.documentElement.classList.add("tg-im-rahmen");
 
 const SPALTEN=10, REIHEN_MAX=7;
 const RAND=12, FUGEN=4;
@@ -1345,6 +1369,7 @@ let ringe = [];
 let eingabe = { links: false, rechts: false };
 let eingabeOben = { links: false, rechts: false };
 let zeiger = new Map();           // Zeiger/Finger im Modus „Zu zweit“: pointerId → Schläger
+let bedienZeiger = null;          // Finger im Daumen-Bedienbereich (nur Solo)
 let schussSperre = 0;
 let schussBlitz = 0;
 let kanoneRueck = 0;
@@ -1426,8 +1451,7 @@ function stilSetzen(neu, optionen) {
  document.documentElement.dataset.stil = neu;
  const meta = document.querySelector('meta[name="theme-color"]');
  if (meta) meta.content = STILE[neu].farbe;
- if (stilVonAussen) $("stil-block").hidden = true;
- else $("stil-block").hidden = false;
+ $("stil-block").hidden = false;
  document.querySelectorAll("#stil-knoepfe [data-stil]").forEach(knopf => {
   const an = knopf.dataset.stil === neu;
   knopf.setAttribute("aria-pressed", an ? "true" : "false");
@@ -1470,6 +1494,7 @@ const STEUER_ZWEIT = [
 function modusSetzen(neu) {
  if (neu !== "solo" && neu !== "zweit") return;
  modus = neu;
+ document.body.dataset.modus = neu;
  document.querySelectorAll("#modus-knoepfe [data-modus]").forEach(knopf => {
   const an = knopf.dataset.modus === neu;
   knopf.setAttribute("aria-pressed", an ? "true" : "false");
@@ -1485,6 +1510,8 @@ function modusSetzen(neu) {
  eingabe = { links: false, rechts: false };
  eingabeOben = { links: false, rechts: false };
  zeiger.clear();
+ bedienZeiger = null;
+ requestAnimationFrame(passeFeld);
 }
 
 /* ---------------------------------------------------------------- Levelauswahl */
@@ -2364,6 +2391,9 @@ function primaerAktion() {
 
 function zeigeStartbereich() {
  zustand = "start";
+ const logo = document.querySelector(".kopf .logo");
+ if (logo) logo.hidden = true;
+ bedienZeiger = null;
  $("startbereich").hidden = false;
  $("spielbereich").hidden = true;
  $("fuss").hidden = true;
@@ -2396,6 +2426,9 @@ function partieStarten(levelStart) {
  const start = Number.isInteger(levelStart) && levelStart >= 1 && levelStart <= LEVEL_ANZAHL ? levelStart : 1;
  levelWahl = start;
  level = start;
+ const logo = document.querySelector(".kopf .logo");
+ if (logo) logo.hidden = false;
+ bedienZeiger = null;
  levelAuswahlAktualisieren();
  punkte = 0;
  leben = stufenConfig().leben;
@@ -2713,12 +2746,22 @@ function passeFeld() {
  if ($("spielbereich").hidden) return;
  const buehne = $("buehne");
  const rahmen = $("feldrahmen");
- if (!buehne || !rahmen) return;
+ const stapel = $("spielstapel");
+ const touch = $("touchSteuerung");
+ if (!buehne || !rahmen || !stapel) return;
  const box = buehne.getBoundingClientRect();
  if (box.width < 80 || box.height < 80) return;
- const scale = Math.min(box.width / W, box.height / H);
+ const padSichtbar = !!(touch && getComputedStyle(touch).display !== "none");
+ let padH = 0, gap = 0;
+ if (padSichtbar) {
+  padH = touch.getBoundingClientRect().height;
+  gap = parseFloat(getComputedStyle(stapel).rowGap || "0") || 0;
+ }
+ const platzH = Math.max(80, box.height - padH - gap - (padSichtbar ? 4 : 0));
+ const scale = Math.min(box.width / W, platzH / H);
  const breite = Math.max(160, Math.floor(W * scale));
  const hoehe = Math.max(173, Math.floor(H * scale));
+ stapel.style.width = breite + "px";
  rahmen.style.width = breite + "px";
  rahmen.style.height = hoehe + "px";
  const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -2740,6 +2783,14 @@ function istBedienelement(el) {
 function setzeSchlaeger(clientX) {
  const r = canvas.getBoundingClientRect();
  if (!r.width) return;
+ const x = (clientX - r.left) / r.width * W;
+ schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, x));
+}
+
+function setzeSchlaegerImBedienfeld(clientX) {
+ const touch = $("touchSteuerung");
+ const r = touch ? touch.getBoundingClientRect() : null;
+ if (!r || !r.width) return;
  const x = (clientX - r.left) / r.width * W;
  schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, x));
 }
@@ -2807,6 +2858,31 @@ function zeigerLoesen(e) { zeiger.delete(e.pointerId); }
 canvas.addEventListener("pointerup", e => { zeigerLoesen(e); e.preventDefault(); });
 canvas.addEventListener("pointercancel", zeigerLoesen);
 canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+const touchFeld = $("touchSteuerung");
+if (touchFeld) {
+ touchFeld.addEventListener("pointerdown", e => {
+  if (modus !== "solo" || zustand !== "laeuft") return;
+  tonBereit();
+  bedienZeiger = e.pointerId;
+  setzeSchlaegerImBedienfeld(e.clientX);
+  try { touchFeld.setPointerCapture(e.pointerId); } catch (fehler) { }
+  if (!ballLoslassen()) feuer();
+  e.preventDefault();
+ });
+ touchFeld.addEventListener("pointermove", e => {
+  if (e.pointerId !== bedienZeiger || modus !== "solo") return;
+  setzeSchlaegerImBedienfeld(e.clientX);
+  e.preventDefault();
+ });
+ const bedienLoesen = e => {
+  if (e.pointerId === bedienZeiger) bedienZeiger = null;
+ };
+ touchFeld.addEventListener("pointerup", e => { bedienLoesen(e); e.preventDefault(); });
+ touchFeld.addEventListener("pointercancel", bedienLoesen);
+ touchFeld.addEventListener("lostpointercapture", bedienLoesen);
+ touchFeld.addEventListener("contextmenu", e => e.preventDefault());
+}
 
 window.addEventListener("keydown", e => {
  tonBereit();
@@ -2879,6 +2955,7 @@ window.addEventListener("blur", () => {
  eingabeOben.links = false;
  eingabeOben.rechts = false;
  zeiger.clear();
+ bedienZeiger = null;
 });
 
 document.addEventListener("visibilitychange", () => {
@@ -2900,7 +2977,12 @@ $("levelSchleier").addEventListener("click", e => {
 });
 document.querySelectorAll("#stil-knoepfe [data-stil]").forEach(knopf => {
  knopf.addEventListener("click", () => {
-  stilSetzen(knopf.dataset.stil);
+  const neu = knopf.dataset.stil;
+  stilVonAussen = false;
+  if (eingebettet && window.TGStil && typeof TGStil.setze === "function") {
+   try { TGStil.setze(neu === "normal" ? "klassisch" : neu); } catch (fehler) { }
+  }
+  stilSetzen(neu);
   knopf.blur();
  });
 });
@@ -2932,11 +3014,16 @@ $("btnTon").onclick = () => {
 $("meldungKnopf").onclick = () => { meldungBestaetigen(false); $("meldungKnopf").blur(); };
 $("meldungZweit").onclick = () => { meldungBestaetigen(true); $("meldungZweit").blur(); };
 
-if (window.TGSpiel && TGSpiel.vollbild) {
+if (eingebettet) {
+ const vb = $("btnVollbild");
+ if (vb) vb.remove();
+} else if (window.TGSpiel && TGSpiel.vollbild) {
  TGSpiel.vollbild.knopf($("btnVollbild"), {
   textAn: "Vollbild aus", textAus: "Vollbild",
   titelAn: "Vollbild beenden (Escape)", titelAus: "Vollbild einschalten"
  });
+}
+if (window.TGSpiel && TGSpiel.vollbild) {
  TGSpiel.vollbild.beiWechsel(() => {
   requestAnimationFrame(() => { passeFeld(); passeStartSzene(); });
  });
@@ -3149,6 +3236,7 @@ function schleife(zeit) {
 }
 
 function initialisieren() {
+ document.body.dataset.modus = modus;
  tonKnopf();
  $("rekord").textContent = rekordLaden();
  $("rekordStart").textContent = rekordLaden();

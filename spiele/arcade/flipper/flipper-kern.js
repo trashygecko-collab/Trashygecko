@@ -18,26 +18,38 @@
   var KANAL = { x1: 372, x2: 420, mitte: 396, boden: 770, stift: 748, oben: 322, tor: 352 };
 
   /* --------------------------------------------------------------- Oberdeck
-     Eigene Spielebene über dem Hauptfeld. Sie hat einen eigenen Rahmen, eigene
-     Bumper, ein eigenes Zielband, ein Jackpot-Loch, eine Halteklammer und zwei
-     Ausgänge (Mitte unten ins Hauptfeld, rechts unten in die rechte Inlane). */
+     Oberer Bereich des durchgehenden Spielfelds. Der Tisch ist oben breiter
+     und läuft über schräge Seitenwände in das schmalere Hauptfeld aus. Es gibt
+     keine eigene Ebene und keine zweite Fläche: Kugel, Bumper, Ziele und
+     Ausgänge liegen im selben Feld und werden von derselben Physik geführt. */
   var DECK = {
-    x1: 78, y1: 70, x2: 356, y2: 320,
-    ecke: { x: 32, y: 18 },             // abgeschrägte obere Ecken der Deckplatte
+    y1: 48, y2: 322,                    // oberer Bereich bis zum Übergang ins Hauptfeld
     ein: { x: 338, y: 116 },            // hier kommt die Kugel aus dem Aufzug an
-    rinne: { x1: 150, x2: 214 },        // Auslass in der Decke (Mitte unten)
+    rinne: { x1: 150, x2: 214, x: 182, y: 306 },   // Auslass in der Mitte des Übergangs
     /* Umlaufschiene: Mittellinie der Bahn, auf der die Kugel aus dem Aufzug
-       einmal quer über das Deck läuft. Sie ist nur gezeichnet: als Wand wäre
-       ihr gerades Mittelstück ein Blech, auf dem die Kugel liegen bliebe. */
+       einmal quer über den oberen Bereich läuft. Sie ist nur gezeichnet: als
+       Wand wäre ihr gerades Mittelstück ein Blech, auf dem die Kugel liegen
+       bliebe. */
     schiene: [{ x: 100, y: 156 }, { x: 132, y: 136 }, { x: 288, y: 136 }, { x: 320, y: 156 }],
     loch: { x: 330, y: 300, r: 17 },    // Seitenausgang rechts unten
     ausRinne: { x: 182, y: 386, vx: 0, vy: 130 },
-    spinner: { x: 214, y: 104, len: 22, punkte: 150 },   // Umlauf-Spinner im Oberdeck
+    spinner: { x: 214, y: 104, len: 22, punkte: 150 },   // Umlauf-Spinner oben
     ausLoch: { x: 326, y: 632, vx: -30, vy: 200 }   // in die rechte Inlane
   };
 
+  /* ------------------------------------------------- Durchgehende Spielfeldform
+     Ein Tisch für alles: Der obere Bereich ist breiter als das untere
+     Spielfeld. Die Seitenwände laufen von den oberen Schultern harmonisch auf
+     die Bande des Hauptfelds zu; oben sind die Ecken leicht abgeschrägt. */
+  var FELD = {
+    yOben: 48, ySchulter: 84, yHals: 322, yUnten: 772,
+    xLinksOben: 18, xRechtsOben: 420,
+    xLinksHals: 30, xRechtsHals: 372,
+    xEckeL: 42, xEckeR: 396
+  };
+
   /* ---------------------------------------------------------------- Rahmen
-     Hauptfeld: oben dicht bei y 322, unten wie am echten Automaten je eine
+     Hauptfeld: nach oben offen in den breiteren oberen Bereich, unten wie am echten Automaten je eine
      Inlane innen (Trennstab, dann eine Schräge, die die Kugel auf den Flipper
      legt) und außen eine schmale Outlane an der Bande. Der Trennstab endet
      oben in einem Pfosten, an dem sich der Weg teilt.
@@ -59,15 +71,38 @@
   }
 
   var RAHMEN = [
-    [30, 322, 372, 322],          // Decke des Hauptfelds bis an den Kanal
-    [30, 322, 30, 772],           // linke Bande
-    [372, KANAL.tor, 372, 806],   // Kanalwand, oben die Auslauföffnung
-    [420, 120, 420, 806],         // rechte Außenwand
-    [372, 322, 420, 322]          // Kanal oben dicht
+    [FELD.xLinksHals, FELD.yHals, FELD.xLinksHals, FELD.yUnten],          // linke Bande unten
+    [FELD.xLinksHals, FELD.yHals, FELD.xLinksOben, FELD.ySchulter],       // linke Wand: schmal -> breit oben
+    [FELD.xLinksOben, FELD.ySchulter, FELD.xEckeL, FELD.yOben],           // linke obere Ecke
+    [FELD.xEckeL, FELD.yOben, FELD.xEckeR, FELD.yOben],                   // obere Bande
+    [FELD.xEckeR, FELD.yOben, FELD.xRechtsOben, FELD.ySchulter],          // rechte obere Ecke
+    [FELD.xRechtsOben, FELD.ySchulter, FELD.xRechtsHals, FELD.yHals],     // rechte Wand: breit oben -> schmal
+    [FELD.xRechtsHals, KANAL.tor, FELD.xRechtsHals, 806],                 // Kanalwand, oben die Auslauföffnung
+    [KANAL.x2, FELD.yHals, KANAL.x2, 806],                                // rechte Außenwand
+    [FELD.xRechtsHals, FELD.yHals, KANAL.x2, FELD.yHals]                  // Kanal oben dicht
   ].concat(
     laneStrecken(LANES.links),    // Inlane/Outlane links
     laneStrecken(LANES.rechts)    // Inlane/Outlane rechts
   );
+
+  /* Linke und rechte Feldkante auf Höhe y (ohne Abschusskanal). Die Kanten
+     laufen zwischen Schulter (breit oben) und Hals (schmal unten) linear. */
+  function feldKanten(y) {
+    var u;
+    if (y >= FELD.yHals) return { l: FELD.xLinksHals, r: FELD.xRechtsHals };
+    if (y >= FELD.ySchulter) {
+      u = (FELD.yHals - y) / (FELD.yHals - FELD.ySchulter);
+      return {
+        l: FELD.xLinksHals + (FELD.xLinksOben - FELD.xLinksHals) * u,
+        r: FELD.xRechtsHals + (FELD.xRechtsOben - FELD.xRechtsHals) * u
+      };
+    }
+    u = Math.max(0, Math.min(1, (FELD.ySchulter - y) / (FELD.ySchulter - FELD.yOben)));
+    return {
+      l: FELD.xLinksOben + (FELD.xEckeL - FELD.xLinksOben) * u,
+      r: FELD.xRechtsOben + (FELD.xEckeR - FELD.xRechtsOben) * u
+    };
+  }
 
   /* Einbahnklappe an der Auslauföffnung des Kanals: von innen offen, von außen
      dicht. Sie wird nicht gezeichnet, die Öffnung bleibt sichtbar. */
@@ -232,25 +267,10 @@
     return s;
   }
 
-  /* Deckrahmen: Außenkanten mit abgeschrägten Ecken, Boden mit Auslass in der
-     Mitte und die Umlaufschiene unter der Decke (durch sie läuft die Kugel aus
-     dem Aufzug einmal quer über das Deck). Alles aus DECK abgeleitet – der
-     Zeichner nimmt dieselben Zahlen. */
-  var DECK_WAENDE = [
-    [DECK.x1, DECK.y2, DECK.x1, DECK.y1 + DECK.ecke.y],
-    [DECK.x1, DECK.y1 + DECK.ecke.y, DECK.x1 + DECK.ecke.x, DECK.y1],
-    [DECK.x1 + DECK.ecke.x, DECK.y1, DECK.x2 - DECK.ecke.x, DECK.y1],
-    [DECK.x2 - DECK.ecke.x, DECK.y1, DECK.x2, DECK.y1 + DECK.ecke.y],
-    [DECK.x2, DECK.y1 + DECK.ecke.y, DECK.x2, DECK.y2],
-    /* Der Boden fällt zu beiden Seiten zur Rinne ab: eine Kugel rollt aus jeder
-       Ecke in den Auslass, statt in der Ecke liegen zu bleiben. Die Rinne
-       selbst bleibt offen, dort geht es zurück ins Hauptfeld. */
-    [DECK.x1, DECK.y2 - 20, DECK.rinne.x1, DECK.y2],
-    [DECK.rinne.x2, DECK.y2, DECK.x2, DECK.y2 - 20]
-  ].map(strecke);
-
-  /* Die Umlaufschiene (DECK.schiene) ist reine Zeichnung: als Wand wäre ihr
-     gerades Mittelstück ein Blech, auf dem die Kugel liegen bleiben könnte. */
+  /* Der obere Bereich hat keine eigenen Wände mehr: seine Außenkanten sind
+     Teil des RAHMEN. Die Umlaufschiene (DECK.schiene) ist reine Zeichnung: als
+     Wand wäre ihr gerades Mittelstück ein Blech, auf dem die Kugel liegen
+     bleiben könnte. */
 
   function tischKopie(def) {
     var t = {
@@ -289,7 +309,6 @@
         };
       }),
       deck: {
-        waende: DECK_WAENDE.slice(),
         bumper: def.deckBumper.map(function (b) {
           return { x: b[0], y: b[1], r: b[2], punkte: 400, kick: 230, blitz: 0, cooldown: 0 };
         }),
@@ -310,10 +329,10 @@
     return t;
   }
 
-  function neueKugel(x, y, vx, vy, ebene) {
+  function neueKugel(x, y, vx, vy) {
     return {
       x: x, y: y, vx: vx || 0, vy: vy || 0,
-      ebene: ebene || "haupt", zustand: "feld",
+      zustand: "feld",
       bahn: null, sperre: 0,
       anker: null, rettStufe: 0, rettFrei: 0,   // Kugelrettung
       vorX: x, vorY: y                           // Lage vor dem Mikroschritt
@@ -344,7 +363,7 @@
       extraBall: false,
       jackpot: false, schlossOffen: false,
       popups: [], ereignisse: [], meldung: "",
-      auslaufSperre: 0, rampenSperre: 0
+      auslaufSperre: 0, rampenSperre: 0, auslassSperre: 0
     };
     if (typeof kugeln === "number") { sp.kugelnGesamt = kugeln; sp.kugelnUebrig = kugeln; }
     return sp;
@@ -572,7 +591,6 @@
     if (r.ziel === "weiche" && sp.weiche === 1 && r.aus2) a = r.aus2;
     k.x = a.x; k.y = a.y; k.vx = a.vx; k.vy = a.vy;
     k.bahn = null; k.zustand = "feld";
-    k.ebene = (a.y < DECK.y2 - 4) ? "deck" : "haupt";
     k.sperre = 0.9;
     sp.rampenSperre = 0.7;
     addiere(sp, 200, a.x, a.y - 10, "bahnende");
@@ -600,7 +618,7 @@
   function abschuss(sp, kraft) {
     if (sp.zustand !== "bereit") return false;
     var kk = Math.max(0.28, Math.min(1, kraft === undefined ? sp.abschuss.kraft : kraft));
-    var k = neueKugel(KANAL.mitte, KANAL.stift, (zufall() - 0.5) * 16, -(980 + 470 * kk), "haupt");
+    var k = neueKugel(KANAL.mitte, KANAL.stift, (zufall() - 0.5) * 16, -(980 + 470 * kk));
     k.sperre = 0.2;
     sp.kugeln.push(k);
     sp.zustand = "spiel";
@@ -756,7 +774,6 @@
     sp.multiball++;
     los.forEach(function (s, i) {
       s.zustand = "feld";
-      s.ebene = "haupt";
       /* Frei zwischen Decke und Bumpern einsetzen, nicht in einem Bumper. */
       s.x = 182 + i * 40;
       s.y = 386;
@@ -765,7 +782,7 @@
     });
     sp.kugeln = sp.kugeln.concat(los);
     if (grund !== "extra") {
-      var k = neueKugel(DECK.ein.x, DECK.ein.y, -280, 10, "deck");
+      var k = neueKugel(DECK.ein.x, DECK.ein.y, -280, 10);
       sp.kugeln.push(k);
     }
     sp.meldung = "MULTIBALL! " + sp.kugeln.length + " Kugeln im Spiel";
@@ -819,7 +836,7 @@
       lo.sperre = 1.2; lo.blitz = 1;
       var az = DECK.ausLoch;
       k.x = az.x; k.y = az.y; k.vx = az.vx; k.vy = az.vy;
-      k.ebene = "haupt"; k.sperre = 0.4;
+      k.sperre = 0.4;
       sp.ereignisse.push({ art: "deckausgang", x: az.x, y: az.y, wert: 0 });
       if (sp.jackpot) {
         sp.jackpot = false;
@@ -854,24 +871,15 @@
       sp.meldung = "Klammer hält die Kugel …";
       return true;
     }
-    /* Ausgänge: Mittelloch in der Decke und Seitenloch rechts */
-    if (k.y > DECK.y2 - 6 && k.x > DECK.rinne.x1 && k.x < DECK.rinne.x2) {
-      var a = DECK.ausRinne;
-      k.x = a.x; k.y = a.y; k.vx = a.vx + (k.x - 200) * 0.2; k.vy = a.vy;
-      k.ebene = "haupt";
-      k.sperre = 0.4;
-      sp.ereignisse.push({ art: "decksprung", x: a.x, y: a.y, wert: 0 });
-      addiere(sp, 400, a.x, a.y - 8, "decksprung");
-      return true;
-    }
-    if (Math.hypot(k.x - DECK.loch.x, k.y - DECK.loch.y) < DECK.loch.r + RK - 3) {
-      var b2 = DECK.ausLoch;
-      k.x = b2.x; k.y = b2.y; k.vx = b2.vx; k.vy = b2.vy;
-      k.ebene = "haupt";
-      k.sperre = 0.4;
-      sp.ereignisse.push({ art: "deckausgang", x: b2.x, y: b2.y, wert: 0 });
-      addiere(sp, 700, b2.x, b2.y - 8, "deckausgang");
-      return true;
+    /* Auslass in der Mitte: die Kugel rollt durch die Öffnung im Übergang
+       direkt vom oberen Bereich ins Hauptfeld (kein Sprung, keine zweite
+       Fläche). Der Durchlauf durch die Mitte zählt wie bisher als Auslass. */
+    var ri = DECK.rinne;
+    if (k.vy > 0 && sp.auslassSperre <= 0 && k.vorY <= DECK.y2 && k.y > DECK.y2 &&
+        k.x > ri.x1 && k.x < ri.x2) {
+      sp.auslassSperre = 0.7;
+      sp.ereignisse.push({ art: "decksprung", x: ri.x, y: DECK.y2 + 18, wert: 0 });
+      addiere(sp, 400, ri.x, DECK.y2 + 18, "decksprung");
     }
     return false;
   }
@@ -921,12 +929,16 @@
        die Öffnung in der Wand, knapp unter der Decke. Der Fangbereich liegt
        unter dem Kanaldach, damit die Kugel nicht erst dagegen stößt. */
     if (sp.auslaufSperre > 0) sp.auslaufSperre -= dt;
-    if (sp.auslaufSperre <= 0 && k.ebene === "haupt" && k.vy < -120 &&
+    if (sp.auslaufSperre <= 0 && k.vy < -120 &&
         k.x > KANAL.x1 + 4 && k.y < KANAL.tor && k.y > KANAL.tor - 52) {
       sp.auslaufSperre = 1.1;
       bahnStarten(sp, k, AUSLAUF);
       return;
     }
+
+    /* Oberer Bereich im selben Feld: Spinner, Bumper, Zielbank, Gleitziel,
+       Klammer, Auslass und Seitenloch laufen in jedem Mikroschritt mit. */
+    deckSchritt(sp, k, dt);
 
     for (i = 0; i < sp.tisch.bumper.length; i++) {
       var b = sp.tisch.bumper[i];
@@ -1021,7 +1033,7 @@
 
     /* Kickback in der linken Outlane – schießt die Kugel gerade nach oben,
        damit sie nicht an der Inlane-Schräge hängen bleibt. */
-    if (sp.kickback > 0 && k.ebene === "haupt" && k.y > 700 && k.x < 56 && k.vy > 0) {
+    if (sp.kickback > 0 && k.y > 700 && k.x < 56 && k.vy > 0) {
       sp.kickback = 0;
       k.vy = -1250; k.vx = -10;
       sp.meldung = "Kickback!";
@@ -1031,10 +1043,13 @@
     for (i = 0; i < sp.flipper.length; i++) flipperStoss(sp, k, sp.flipper[i], 0.55);
 
     /* Letzte Sicherung gegen jeden Rechen- oder Geometrieausreißer: im Feld
-       bleibt die Kugel im Feld. (Der Kanal wird oben schon eigens geführt.) */
-    if (k.x < KANAL.x1) {
-      if (k.x < 30 + RK) { k.x = 30 + RK; if (k.vx < 0) k.vx = -k.vx * 0.45; }
-      if (k.y < 322 + RK) { k.y = 322 + RK; if (k.vy < 0) k.vy = -k.vy * 0.45; }
+       bleibt die Kugel im Feld, auch im breiteren oberen Bereich. (Der Kanal
+       wird oben schon eigens geführt.) */
+    if (k.y < FELD.yHals || k.x < KANAL.x1) {
+      var fk = feldKanten(k.y);
+      if (k.x < fk.l + RK) { k.x = fk.l + RK; if (k.vx < 0) k.vx = -k.vx * 0.45; }
+      if (k.x > fk.r - RK) { k.x = fk.r - RK; if (k.vx > 0) k.vx = -k.vx * 0.45; }
+      if (k.y < FELD.yOben + RK) { k.y = FELD.yOben + RK; if (k.vy < 0) k.vy = -k.vy * 0.45; }
     }
 
     var v = Math.hypot(k.vx, k.vy);
@@ -1044,23 +1059,9 @@
     if (k.y > H - 2 || k.y < -260 || k.x < -80 || k.x > W + 80) kugelVerloren(sp, k);
   }
 
-  function mikroschrittDeck(sp, k, dt) {
-    var i;
-    k.vorX = k.x; k.vorY = k.y;
-    k.vy += sp.tisch.grav * dt;
-    k.x += k.vx * dt;
-    k.y += k.vy * dt;
-    var d = sp.tisch.deck;
-    for (i = 0; i < d.waende.length; i++) wand(k, d.waende[i], 0.5);
-    deckSchritt(sp, k, dt);
-    var v = Math.hypot(k.vx, k.vy);
-    if (v > MAXV) { k.vx *= MAXV / v; k.vy *= MAXV / v; }
-  }
-
   function mikroschritt(sp, k, dt) {
     if (k.zustand === "bahn") { bahnSchritt(sp, k, dt); return; }
-    if (k.ebene === "deck") mikroschrittDeck(sp, k, dt);
-    else mikroschrittHaupt(sp, k, dt);
+    mikroschrittHaupt(sp, k, dt);
   }
 
   /* ------------------------------------------------------------ Ballverlust */
@@ -1206,7 +1207,7 @@
     if (!rettungAktiv) { k.anker = null; return; }
     if (k.zustand !== "feld") { k.anker = null; return; }
     if (k.sperre > 0) { k.anker = null; return; }
-    if (k.ebene === "haupt" && k.x > KANAL.x1) { k.anker = null; return; }
+    if (k.y >= FELD.yHals && k.x > KANAL.x1) { k.anker = null; return; }
     if (flipperHaelt(sp, k)) { k.anker = null; k.rettFrei = 0; return; }
     if (!k.anker) { k.anker = { x: k.x, y: k.y, t: 0 }; return; }
     if (Math.hypot(k.x - k.anker.x, k.y - k.anker.y) > 7) {
@@ -1233,7 +1234,7 @@
     var p = sichererPunkt(sp.tisch);
     k.x = p.x; k.y = p.y;
     k.vx = 0; k.vy = 110;
-    k.ebene = "haupt"; k.bahn = null;
+    k.bahn = null;
     k.sperre = 0.4; k.rettStufe = 0; k.rettFrei = 0;
     k.anker = { x: k.x, y: k.y, t: 0 };
     sp.ereignisse.push({ art: "rettung", x: k.x, y: k.y, wert: 0 });
@@ -1248,6 +1249,7 @@
     deckTakt(sp, dt);
     zielTakt(sp, dt);
     if (sp.saverZeit > 0) sp.saverZeit -= dt;
+    if (sp.auslassSperre > 0) sp.auslassSperre -= dt;
 
     if (sp.zustand === "bereit") {
       if (sp.abschuss.laedt) sp.abschuss.kraft = Math.min(1, sp.abschuss.kraft + dt * 1.15);
@@ -1280,11 +1282,11 @@
 
   var FL = {
     W: W, H: H, RK: RK, TAKT: TAKT, MAXV: MAXV, KANAL: KANAL, DECK: DECK,
-    AUSLAUF: AUSLAUF, TISCHE: TISCHE, DECK_WAENDE: DECK_WAENDE, LANES: LANES,
+    AUSLAUF: AUSLAUF, TISCHE: TISCHE, FELD: FELD, LANES: LANES,
     zufallSetzen: zufallSetzen, neuesSpiel: neuesSpiel, schritt: schritt,
     abschuss: abschuss, abschussLaden: abschussLaden, fluegel: fluegel,
     ereignisseHolen: ereignisseHolen, naechsterPunkt: naechsterPunkt,
-    abstandSegment: abstandSegment, bahnPunkt: bahnPunkt,
+    abstandSegment: abstandSegment, bahnPunkt: bahnPunkt, feldKanten: feldKanten,
     imSpiel: imSpiel, multiWert: multiWert, neuerBall: neueKugel, partieStarten: partieStarten,
     rettungAn: function (an) { rettungAktiv = !!an; }, sichererPunkt: sichererPunkt,
     freiheit: function (t, x, y) { return freiheit(t, x, y); }

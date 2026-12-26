@@ -115,6 +115,9 @@ body.zeigt-start .kopf-name { display: none; }
 .knopf--klein { min-height: 32px; padding: 6px 10px; font-size: 11.5px; letter-spacing: .03em; }
 .knopf--zweit { background: transparent; border-color: var(--linie); box-shadow: none; color: var(--muted); font-weight: 400; }
 .knopf--vollbild[aria-pressed="true"] { background: var(--akzent); color: #172018; }
+/* Im Connector-Rahmen steht oben bereits ein Vollbild-Knopf. Der eigene
+   Kopf-Knopf wäre dort doppelt und bleibt deshalb nur außerhalb des Rahmens. */
+html.tg-im-rahmen #vollbildKnopf { display: none !important; }
 .knopf--start {
   width: 100%;
   min-height: 58px;
@@ -355,10 +358,6 @@ body.zeigt-start .kopf-name { display: none; }
   line-height: 1.3;
 }
 .start-fuss p { margin: 0; }
-.start-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
-.start-knoepfe .knopf--start { flex: 1 1 220px; }
-.knopf--zwei { flex: 0 1 auto; border-color: var(--akzent); color: var(--hell); background: #ffffff10; }
-.knopf--zwei:hover { background: #ffffff1c; }
 
 /* Kopfbereich über der Bühne: Spielstand und optional das Koop-HUD. */
 .spiel-kopf { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

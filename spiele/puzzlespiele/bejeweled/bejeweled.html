@@ -241,6 +241,7 @@ body[data-stil="klassisch"] .start-knopf:active, body[data-stil="klassisch"] .me
 </style>
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
+<script src="../../sound.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 </head>
 <body data-stil="normal">
@@ -472,6 +473,35 @@ let stilWahl="normal";
 
 let partikel=[];
 let effekte=[];
+
+/* ------------------------------------------------------------------ Klang */
+/* Eigene, lokal erzeugte WAVs über die gemeinsame Soundsteuerung (sound.js).
+   Ohne TGSound oder bei Stummschaltung bleibt das Spiel lautlos und unverändert. */
+const Klang=(()=>{
+	const PRAEFIX="bejeweled-";
+	const abstand={select:70,swap:85,invalid:140,vanish:90,fall:110,"special-spawn":140,"special-flamme":160,"special-stern":160,"special-hyper":160,"special-combo":220,levelup:650,win:700,gameover:700};
+	const letzte={};
+	function moeglich(){
+		try{
+			return typeof TGSound!=="undefined"&&TGSound&&typeof TGSound.spielen==="function"&&
+				(typeof TGSound.an!=="function"||TGSound.an());
+		}catch(e){ return false; }
+	}
+	function spiele(name,verzoegerung){
+		if(!moeglich())return false;
+		const jetzt=performance.now();
+		const m=abstand[name]!=null?abstand[name]:60;
+		if(letzte[name]!=null&&jetzt-letzte[name]<m)return false;
+		letzte[name]=jetzt;
+		const tu=()=>{
+			if(!moeglich())return false;
+			try{ return TGSound.spielen(PRAEFIX+name)===true; }catch(e){ return false; }
+		};
+		if(verzoegerung>0){ setTimeout(tu,verzoegerung); return true; }
+		return tu();
+	}
+	return { spiele: spiele };
+})();
 
 /* ------------------------------------------------------------------ Steine */
 function neuerStein(art,spez){
@@ -1540,6 +1570,7 @@ function expandiereEffekte(zellen,effListe,info,ueberspringen){
 			partikelSpawn(mitte.x,mitte.y,"#fff1c4",10,1.2,false);
 			info.spezialTreffer++;
 			erschuetterung=Math.max(erschuetterung,6);
+			if(info.spezialKlang!==false)Klang.spiele("special-flamme");
 		}else if(g.spez==="stern"){
 			for(let cc=0;cc<N;cc++)add(r,cc);
 			for(let rr=0;rr<N;rr++)add(rr,c);
@@ -1550,6 +1581,7 @@ function expandiereEffekte(zellen,effListe,info,ueberspringen){
 			}
 			info.spezialTreffer++;
 			erschuetterung=Math.max(erschuetterung,7);
+			if(info.spezialKlang!==false)Klang.spiele("special-stern");
 		}else if(g.spez==="hyper"){
 			const art=haeufigsteArt();
 			for(let rr=0;rr<N;rr++)for(let cc=0;cc<N;cc++){
@@ -1561,6 +1593,7 @@ function expandiereEffekte(zellen,effListe,info,ueberspringen){
 			partikelSpawn(mitte.x,mitte.y,"#ffffff",16,1.4,true);
 			info.spezialTreffer++;
 			erschuetterung=Math.max(erschuetterung,9);
+			if(info.spezialKlang!==false)Klang.spiele("special-hyper");
 		}
 		for(const kk of neu)offen.push(kk);
 	}
@@ -1570,8 +1603,9 @@ function expandiereEffekte(zellen,effListe,info,ueberspringen){
 function starteClearRunde(zellen,spawns,kaskadeJetzt,opt){
 	opt=opt||{};
 	kaskade=Math.max(1,kaskadeJetzt||1);
+	const direktSonder=Boolean(opt.komboText);
 	const effListe=opt.effekte||[];
-	const info={spezialTreffer:0};
+	const info={spezialTreffer:0,spezialKlang:!direktSonder};
 	expandiereEffekte(zellen,effListe,info,opt.ueberspringen);
 	const spawnsN=spawns||[];
 	const snaps=[];
@@ -1591,9 +1625,17 @@ function starteClearRunde(zellen,spawns,kaskadeJetzt,opt){
 		else if(s.typ==="hyper"){ extra+=200; spawnText="HYPERSTEIN!"; }
 	}
 	const gewinn=PUNKTE_JE_STEIN*anzahl*kaskade+extra;
+	const stufeAlt=stufe;
 	punkte+=gewinn;
 	besteKombo=Math.max(besteKombo,kaskade);
 	stufe=1+Math.floor(punkte/1200);
+	if(stufe>stufeAlt)Klang.spiele("levelup");
+	if(direktSonder)Klang.spiele("vanish",35);
+	else{
+		if(kaskade>=2)Klang.spiele("combo-"+Math.min(6,kaskade));
+		else Klang.spiele("match");
+		Klang.spiele("vanish",55);
+	}
 	if(!onlineModus)zeit=Math.min(STARTZEIT,zeit+zeitBonusProStein()*anzahl);
 	spezialAnzahl+=info.spezialTreffer+spawnsN.length;
 	// Funken und Splitter
@@ -1630,6 +1672,7 @@ function starteDirektSonder(a,b){
 	let komboText="";
 	const add=(r,c)=>{ if(r>=0&&r<N&&c>=0&&c<N)zellen.add(key(r,c)); };
 	const hyper1=g1.spez==="hyper",hyper2=g2.spez==="hyper";
+	Klang.spiele(((hyper1&&!g2.spez)||(hyper2&&!g1.spez))?"special-hyper":"special-combo");
 	if(hyper1&&hyper2){
 		for(let r=0;r<N;r++)for(let c=0;c<N;c++)add(r,c);
 		ueberspringen.add(key(pa[0],pa[1])); ueberspringen.add(key(pb[0],pb[1]));
@@ -1722,6 +1765,7 @@ function gravityAnwenden(sofort){
 	}
 	if(sofort){ anim=null; phase="ruhe"; return; }
 	if(!fallend.length){ anim=null; naechsterFallSchritt(); return; }
+	Klang.spiele("fall");
 	phase="fall";
 	anim={typ:"fall",p:0,dauer:dauerFuer(Math.min(430,170+maxFall*34)),fallend};
 }
@@ -1748,15 +1792,18 @@ function animationAbschliessen(){
 		if(a.danach)a.danach();
 	}else if(a.typ==="clear"){
 		anim=null;
+		let spezialErzeugt=false;
 		for(const s of (a.spawns||[])){
 			if(s.r<0||s.r>=N||s.c<0||s.c>=N)continue;
 			const g=s.typ==="hyper"?neuerStein(-1,"hyper"):neuerStein(s.art,s.typ);
 			if(!feld[s.r][s.c])feld[s.r][s.c]=g;
+			if(s.typ)spezialErzeugt=true;
 			const m=zelleMitte(s.r,s.c);
 			const farbe=s.typ==="flamme"?"#ffb347":s.typ==="stern"?"#ffe08a":"#ffffff";
 			partikelSpawn(m.x,m.y,farbe,10,1.15,false);
 			effektRing(m.x,m.y,6,farbe,0.4,ZELLE*1.3);
 		}
+		if(spezialErzeugt)Klang.spiele("special-spawn");
 		gravityAnwenden(false);
 	}else if(a.typ==="fall"){
 		anim=null;
@@ -1775,20 +1822,24 @@ function tauschVersuchen(a,b){
 	const A=feld[a[0]][a[1]],B=feld[b[0]][b[1]];
 	if(!A||!B)return false;
 	auswahl=null; auswahlZiele=null; zug=null;
-	const direkt=sonderTauschErlaubt(a,b);
+		const direkt=sonderTauschErlaubt(a,b);
 	tauscheObjekte(a,b);
 	if(direkt){
+		Klang.spiele("swap");
 		letzterTausch=[a.slice(),b.slice()]; zuege++;
 		starteTauschAnim(a,b,165,()=>starteDirektSonder(a,b));
 		return true;
 	}
 	const t=findeTreffer();
+
 	if(t.zellen.size>0){
+		Klang.spiele("swap");
 		letzterTausch=[a.slice(),b.slice()]; zuege++; kaskade=1;
 		starteTauschAnim(a,b,145,()=>starteClearRunde(t.zellen,t.spawns,1));
 		return true;
 	}
 	// Kein Treffer: Tausch wird sichtbar zurückgenommen
+	Klang.spiele("invalid");
 	starteTauschAnim(a,b,125,()=>{
 		tauscheObjekte(a,b);
 		starteTauschAnim(a,b,115,()=>{
@@ -2164,6 +2215,7 @@ function zeigeOnlineErgebnis(game){
 		(game.text?"\n\n"+game.text:"");
 	if(!istHost)txt+="\n\nDer Gastgeber kann eine neue Runde starten.";
 	zeigeMeldung(titel,txt,istHost?"Neue Runde":"",istHost?()=>{ emit("neu",{}); }:null,klasse);
+	Klang.spiele(ergebnis==="sieg"?"win":"gameover");
 	aktualisiereWerte();
 	if(!onlineEndeGemeldet){
 		onlineEndeGemeldet=true;
@@ -2241,6 +2293,7 @@ function rundeStarten(){
 function soloEnde(){
 	if(phase==="ende")return;
 	phase="ende"; auswahl=null; auswahlZiele=null; zug=null; anim=null; kaskade=0;
+	Klang.spiele("gameover");
 	if(punkte>rekordLaden()){
 		try{ localStorage.setItem("bejeweled-rekord",String(punkte)); }catch(e){}
 	}
@@ -2546,6 +2599,7 @@ canvas.addEventListener("pointerdown",e=>{
 	auswahl=[z[0],z[1]];
 	auswahlZiele=berechneZiele(auswahl);
 	zug={pointerId:e.pointerId,start:z,erledigt:false,ziehen:false,x0:e.clientX,y0:e.clientY,vx:0,vy:0,ziel:null};
+	Klang.spiele("select");
 });
 canvas.addEventListener("pointermove",e=>{
 	if(!zug||zug.erledigt||zug.pointerId!==e.pointerId)return;

@@ -13,6 +13,7 @@
   var WELT_STIL_NAMEN = { normal: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
   var STIL_ZU_WELT = { klassisch: "normal", normal: "normal", maedchen: "maedchen", buben: "buben" };
   var MAX_LEVEL = 20;
+  var ONLINE_LADE_MARKE = 4000; // Server-Obergrenze; kennzeichnet im Gast-Sync den Nachlade-Wunsch
   var SPEICHER = {
     einstellungen: "gecko-shooter-einstellungen",
     rekorde: "gecko-shooter-highscores",
@@ -80,7 +81,7 @@
       text: "", erfolg: false, punkte: 0, punkteHost: 0, punkteGast: 0, trefferHost: 0, trefferGast: 0,
       partner: null, gastZiel: { x: 0, y: 0, imFeld: false },
       p1Ziel: { x: 500, y: 280, imFeld: false },
-      gastSchussSeq: 0, gastWaffeAutomatisch: false, seq: 0,
+      gastSchussSeq: 0, gastWaffeAutomatisch: false, gastLadeWunsch: 0, seq: 0,
       letzterSync: 0, letzterZielSync: 0, letzterGastSchuss: 0,
       syncSofort: false, endeGesendet: false, revGestartet: 0
     };
@@ -100,6 +101,11 @@
   function onlineJetzt() { return Date.now() + (online.clockOffset || 0); }
   function coopAktiv() { return Boolean(spiel && (spiel.zwei || spiel.online)); }
   function spielerZustand(wer) { return (Number(wer) === 1 && spiel && spiel.p2) ? spiel.p2 : spiel; }
+  /* Im Online-Spiel ist der Gast Spieler 2; HUD und Nachlade-Knopf zeigen ihm
+     seinen eigenen Stand, nicht den des Gastgebers. */
+  function eigenerSpieler() {
+    return (online.aktiv && online.rolle === "guest" && spiel && spiel.p2) ? spiel.p2 : spiel;
+  }
   function runde2(v) { return Math.round((Number(v) || 0) * 100) / 100; }
   function sicherText(t) {
     return String(t === undefined || t === null ? "" : t)
@@ -319,7 +325,6 @@
       text(inhalt, "span", "welt-karte__text", w.beschreibung);
 
       b.addEventListener("click", function () {
-        if (externWelt) return;
         waehleWelt(id, false);
       });
       el.weltWahl.appendChild(b);
@@ -477,11 +482,10 @@
         });
       }
     }
-    if (el.weltWahl) el.weltWahl.hidden = externWelt;
-    if (el.weltFest) {
-      el.weltFest.hidden = !externWelt;
-      el.weltFest.textContent = "Welt vom Connector: " + w.name;
-    }
+    /* Die Stil-/Weltauswahl bleibt auch dann sichtbar und bedienbar, wenn der
+       Connector eine Voreinstellung geliefert hat. */
+    if (el.weltWahl) el.weltWahl.hidden = false;
+    if (el.weltFest) el.weltFest.hidden = true;
     if (el.soundKnopf) {
       el.soundKnopf.setAttribute("aria-pressed", auswahl.sound ? "true" : "false");
       el.soundKnopf.textContent = auswahl.sound ? "Ton an" : "Ton aus";
@@ -492,7 +496,6 @@
 
   function waehleWelt(id, extern) {
     if (!I.welten[id]) return false;
-    if (extern) externWelt = true;
     auswahl.welt = id;
     document.body.dataset.welt = id;
     if (!extern && window.TGStil) {
@@ -4354,13 +4357,15 @@
     if (spiel.modusId === "endlos") el.hudLeben.textContent = "♥".repeat(Math.max(0, spiel.leben));
     else if (spiel.modusId === "level") el.hudLeben.textContent = "LV " + spiel.level;
     else el.hudLeben.textContent = "–";
+    var ansicht = eigenerSpieler();
+    var wAnsicht = (ansicht && I.waffen[ansicht.waffeId]) || spiel.waffe;
     var ladeP = 0;
-    if (spiel.waffe.unendlich) {
+    if (wAnsicht.unendlich) {
       el.hudMunition.textContent = "∞";
       el.hudMunition.classList.remove("laedt");
       if (el.hudLadebalken) el.hudLadebalken.hidden = true;
-    } else if (spiel.nachladen) {
-      ladeP = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit);
+    } else if (ansicht.nachladen) {
+      ladeP = 1 - Math.max(0, ansicht.nachladeTimer) / Math.max(0.01, ansicht.nachladeDauer || wAnsicht.nachladezeit);
       ladeP = Math.max(0, Math.min(1, ladeP));
       el.hudMunition.textContent = "NACHLADEN " + Math.round(ladeP * 100) + " %";
       el.hudMunition.classList.add("laedt");
@@ -4369,11 +4374,11 @@
         if (el.hudLadebalkenFuell) el.hudLadebalkenFuell.style.width = Math.round(ladeP * 100) + "%";
       }
     } else {
-      el.hudMunition.textContent = spiel.magazin + " / " + spiel.reserve;
+      el.hudMunition.textContent = ansicht.magazin + " / " + ansicht.reserve;
       el.hudMunition.classList.remove("laedt");
       if (el.hudLadebalken) el.hudLadebalken.hidden = true;
     }
-    el.hudWaffe.textContent = spiel.waffe.name;
+    el.hudWaffe.textContent = wAnsicht.name;
     el.hudMulti.textContent = "×" + spiel.multi;
     if (spiel.modusId === "level") el.hudZiel.textContent = "Level " + spiel.level + " · " + spiel.fortschritt + "/" + spiel.quota;
     else if (spiel.modusId === "praezision") el.hudZiel.textContent = "Quote " + spiel.fortschritt + "/" + (spiel.quotaZiel || 16);
@@ -4429,11 +4434,12 @@
 
   function aktualisiereSteuerung() {
     if (!el.steuerungWaffen || !spiel) return;
+    var ansicht = eigenerSpieler() || spiel;
     Array.prototype.forEach.call(el.steuerungWaffen.querySelectorAll(".waffe-knopf"), function (b) {
-      var aktiv = b.dataset.waffe === spiel.waffeId;
+      var aktiv = b.dataset.waffe === ansicht.waffeId;
       b.classList.toggle("aktiv", aktiv);
       b.setAttribute("aria-pressed", aktiv ? "true" : "false");
-      var mun = spiel.waffen[b.dataset.waffe];
+      var mun = ansicht.waffen[b.dataset.waffe];
       var daten = I.waffen[b.dataset.waffe];
       var nameEl = b.querySelector(".waffe-knopf__name");
       if (nameEl && daten) nameEl.textContent = daten.name;
@@ -4448,16 +4454,16 @@
       }
     });
     if (el.nachladenKnopf) {
-      var wAkt = I.waffen[spiel.waffeId];
+      var wAkt = I.waffen[ansicht.waffeId];
       if (wAkt && wAkt.unendlich) {
         el.nachladenKnopf.classList.remove("aktiv");
         el.nachladenKnopf.textContent = "Spaßwaffe ∞";
         el.nachladenKnopf.disabled = true;
       } else {
         el.nachladenKnopf.disabled = false;
-        el.nachladenKnopf.classList.toggle("aktiv", spiel.nachladen);
-        if (spiel.nachladen) {
-          var lp = 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit);
+        el.nachladenKnopf.classList.toggle("aktiv", ansicht.nachladen);
+        if (ansicht.nachladen) {
+          var lp = 1 - Math.max(0, ansicht.nachladeTimer) / Math.max(0.01, ansicht.nachladeDauer || (wAkt ? wAkt.nachladezeit : 1));
           el.nachladenKnopf.textContent = "Lädt " + Math.round(Math.max(0, Math.min(1, lp)) * 100) + " %";
         } else {
           el.nachladenKnopf.textContent = "Nachladen";
@@ -4654,7 +4660,7 @@
         return;
       }
       var guest = online.aktiv && online.rolle === "guest";
-      if (ev.key === "r" || ev.key === "R") { ev.preventDefault(); if (!guest && !ev.repeat) API.aktion("nachladen"); }
+      if (ev.key === "r" || ev.key === "R") { ev.preventDefault(); if (!ev.repeat) API.aktion("nachladen"); }
       else if (ev.key >= "1" && ev.key <= "4") {
         if (guest || ev.repeat) return;
         var ids = Object.keys(I.waffen);
@@ -4739,6 +4745,7 @@
 
   function onlineGastSchuss(x, y) {
     if (!online.aktiv || online.rolle !== "guest" || online.status !== "spiel" || !laeuft || beendet) return;
+    if (spiel && spiel.p2 && spiel.p2.nachladen) return;
     var jetzt = Date.now();
     if (jetzt - (online.letzterGastSchuss || 0) < 55) return;
     online.letzterGastSchuss = jetzt;
@@ -4752,6 +4759,40 @@
       zielX: Math.round(x), zielY: Math.round(y), imFeld: true,
       schussX: Math.round(x), schussY: Math.round(y), schussSeq: online.gastSchussSeq
     });
+  }
+
+  function onlineGastNachladen() {
+    if (!online.aktiv || online.rolle !== "guest" || online.status !== "spiel" || !laeuft || beendet) {
+      return { ok: false, fehler: "aktion-nicht-erlaubt" };
+    }
+    if (!spiel || !spiel.p2) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+    var ps = spiel.p2;
+    var w = I.waffen[ps.waffeId] || ps.waffe;
+    if (!w) return { ok: false, fehler: "unbekannte-waffe" };
+    if (w.unendlich) return { ok: true, nachgeladen: false, grund: "spasswaffe" };
+    if (ps.nachladen) return { ok: true, nachgeladen: false, grund: "laeuft" };
+    if (ps.magazin >= w.magazin) return { ok: true, nachgeladen: false, grund: "voll" };
+    if (ps.reserve <= 0) {
+      if (I.ton) I.ton.spiele("leer", 0.4);
+      return { ok: true, nachgeladen: false, grund: "leer" };
+    }
+    /* Der Gastgeber führt die Munition. Der Nachlade-Wunsch geht als markierter
+       Schuss durch denselben Sync-Weg; der Host erkennt die Marke und lädt
+       Spieler 2 nach. Die Anzeige zeigt den Vorgang sofort, bis der Host-Stand
+       den Fortschritt liefert. */
+    online.gastLadeWunsch = Date.now();
+    ps.nachladen = true;
+    ps.nachladeTimer = w.nachladezeit;
+    ps.nachladeDauer = w.nachladezeit;
+    online.gastSchussSeq = (online.gastSchussSeq || 0) + 1;
+    online.seq = (online.seq || 0) + 1;
+    I.event("onlineSync", {
+      seq: online.seq,
+      zielX: Math.round(zeiger2.x), zielY: Math.round(zeiger2.y), imFeld: true,
+      schussX: ONLINE_LADE_MARKE, schussY: ONLINE_LADE_MARKE, schussSeq: online.gastSchussSeq
+    });
+    aktualisiereHud();
+    return { ok: true, nachgeladen: true, angefragt: true };
   }
 
   function onlineGastAimSenden(sofort) {
@@ -4900,9 +4941,24 @@
     ziel.fehlschuesse = Math.max(0, Number(p.fehlschuesse) || 0);
     ps.magazin = Math.max(0, Number(p.magazin) || 0);
     ps.reserve = Math.max(0, Number(p.reserve) || 0);
-    ps.nachladen = Boolean(p.nachladen);
-    ps.nachladeDauer = w ? w.nachladezeit : 1;
-    ps.nachladeTimer = ps.nachladen ? (1 - Math.max(0, Math.min(1, Number(p.nachladeP) || 0))) * ps.nachladeDauer : 0;
+    var lokalerLadeWunsch = idx === 1 && online.aktiv && online.rolle === "guest" &&
+      online.gastLadeWunsch > 0 && (Date.now() - online.gastLadeWunsch < 2000);
+    if (lokalerLadeWunsch && p.nachladen) {
+      online.gastLadeWunsch = 0;
+      lokalerLadeWunsch = false;
+    }
+    if (lokalerLadeWunsch) {
+      /* Der Host hat den Wunsch noch nicht bestätigt: Munition übernehmen,
+         aber den lokalen Nachladezustand nicht zurücksetzen. */
+      ps.nachladen = true;
+      ps.nachladeDauer = w ? w.nachladezeit : 1;
+      ps.nachladeTimer = Math.max(0.05, ps.nachladeTimer || (w ? w.nachladezeit : 1));
+    } else {
+      ps.nachladen = Boolean(p.nachladen);
+      ps.nachladeDauer = w ? w.nachladezeit : 1;
+      ps.nachladeTimer = ps.nachladen ? (1 - Math.max(0, Math.min(1, Number(p.nachladeP) || 0))) * ps.nachladeDauer : 0;
+    }
+    syncMunitionFuer(ps);
     if (idx === 0) {
       spiel.combo = Math.max(0, Number(p.combo) || 0);
       spiel.multi = Math.max(1, Number(p.multi) || 1);
@@ -5130,7 +5186,10 @@
         if (sq <= (online.gastSchussSeq || 0)) return;
         online.gastSchussSeq = sq;
         if (!beendet && laeuft && (!online.startAt || onlineJetzt() >= online.startAt)) {
-          schiessen(Number(schuss.x) || 0, Number(schuss.y) || 0, "online", 1);
+          var sx = Number(schuss.x) || 0;
+          var sy = Number(schuss.y) || 0;
+          if (sx >= ONLINE_LADE_MARKE && sy >= ONLINE_LADE_MARKE) starteNachladen(1);
+          else schiessen(sx, sy, "online", 1);
         }
       });
     }
@@ -5302,7 +5361,7 @@
       stil: auswahl.welt,
       stile: WELTEN.slice(),
       sound: auswahl.sound,
-      stilWahl: !externWelt
+      stilWahl: true
     };
   }
 
@@ -5501,10 +5560,7 @@
       }
     }
     var nurWelt = (hat(config, "welt") || hat(config, "stil")) && Object.keys(config).every(function (k) { return k === "welt" || k === "stil"; });
-    if (stilWert) {
-      neu.welt = stilWert;
-      externWelt = true;
-    }
+    if (stilWert) neu.welt = stilWert;
     auswahl = neu;
     speichereAuswahl();
     if (I.ton) I.ton.setzeSound(auswahl.sound);
@@ -5611,7 +5667,6 @@
     }
     if (name === "welt" || name === "stil") {
       if (laeuft || !startbildschirm) return { ok: false, fehler: "aktion-nicht-erlaubt" };
-      if (externWelt) return { ok: false, fehler: "aktion-nicht-erlaubt" };
       var w = daten.welt || daten.stil;
       if (typeof w !== "string" || WELTEN.indexOf(w) < 0) return { ok: false, fehler: "unbekannte-welt" };
       waehleWelt(w, false);
@@ -5632,7 +5687,7 @@
     }
     if (name === "nachladen") {
       if (pausiert) return { ok: false, fehler: "aktion-nicht-erlaubt" };
-      if (online.aktiv && online.rolle === "guest") return { ok: true, nachgeladen: false, grund: "automatisch" };
+      if (online.aktiv && online.rolle === "guest") return onlineGastNachladen();
       if (spiel.p2) return starteNachladen(daten.spieler === 1 ? 1 : 0);
       return starteNachladen();
     }
@@ -5700,8 +5755,6 @@
     if (el.nachladenKnopf) el.nachladenKnopf.addEventListener("click", function () { apiAktion("nachladen"); });
     var startKnopf = $("#startKnopf");
     if (startKnopf) startKnopf.addEventListener("click", function () { apiStart(); });
-    var zweiKnopf = $("#zweiKnopf");
-    if (zweiKnopf) zweiKnopf.addEventListener("click", function () { apiStart({ zwei: true }); });
 
     zeigeStartbildschirm();
     aktualisiereStart();
