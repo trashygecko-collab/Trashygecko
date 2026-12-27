@@ -10862,3 +10862,8 @@ Umgestellt wurden Arschloch, Bridge, Canasta, Doppelkopf, Mau Mau, Poker, Rommé
 Die neue Bibliothek in `spiele/wuerfel/` basiert auf dem gelieferten W6-Modul. `TGWuerfel.zeichnen(canvas, wert, farbe, index)` zeichnet 1 bis 6. `aktualisieren` überspringt unveränderte Werte und zeigt mit 0 eine leere Fläche. `farbwahl(stil, name)` speichert eine Wahl je Stil im Browser, ohne Namen liest sie die Wahl. Vorbelegt sind Elfenbein, Rose und Graphit. Rubin, Saphir, Smaragd und Flieder stehen ebenfalls zur Wahl.
 
 10.000 nutzt die Anzeige für den Tisch und die Fehlwurfmeldung. Die Farbwahl liegt im Startmenü und im Spielkopf. Die Auswahl der Würfel bleibt auf den bestehenden Buttons mit aria-pressed, Haken und Warnzeichen. `spiele/mobil.js` setzt den Chatknopf für 10.000 in den Connector-Kopf und beim Wechsel wieder an die übliche Position. Andere Würfelspiele wurden nicht umgestellt.
+
+
+### Einheitliche Spieloberflächen
+
+105 Katalogseiten nutzen spiel-ui.css und spiel-ui.js. Bestehende Steuerelemente für manuelle Pause und doppelte Navigation werden ausgeblendet. Startseiten reduzieren Schmuck und Erläuterungen, Regeln bleiben erreichbar. Mau Mau behält im Connector seine Stilwahl. Der Connector-Zurückknopf führt lokal zur Startansicht und anschließend zur Auswahl. Im Onlinefall öffnet er eine Startansicht mit Fortsetzoption, ohne die laufende Serverpartie zu verlassen.

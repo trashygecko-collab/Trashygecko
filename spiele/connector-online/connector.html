@@ -10843,6 +10843,8 @@ function apiImRahmen(){
 }
 
 function stilAnSpiel(){
+ // Lokale Spiele behalten ihre eigene Stilwahl. TGStil liest die gemeinsame Vorgabe.
+ if(!onlineModusAktiv())return true;
  const treffer=apiImRahmen();
  if(!treffer)return false;
  try{ treffer.api.start({stil:stilFuerSpiel()}); }catch(e){ return false; }

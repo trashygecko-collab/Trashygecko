@@ -26,7 +26,7 @@
   const navigation = /^(?:zum start(?: zurück)?|zurück zum (?:start|menü|spielmenü|hauptmenü|connector)|startseite|menü|hauptmenü|spielmenü|zur spielauswahl|zurück zur (?:übersicht|spielauswahl|spielhalle)|zur spieleübersicht|online (?:im|über den) connector(?: spielen)?|mitspieler im connector einladen|zurück zum startbildschirm|zurück zur startseite|zum menü|alle spiele|modi)$/i;
   function pruefeKnopf(el) {
     const titel = (text(el) || el.getAttribute("aria-label") || el.title || "").replace(/^[←‹◀☰⏸▶\s]+/u,"").trim();
-    if (imRahmen && (navigation.test(titel) || /^(online (im|über den) connector|online gegen mitspieler)/i.test(titel))) aus(el);
+    if (imRahmen && (["btnZurueck","verlassen"].includes(el.id) || navigation.test(titel) || /^(online (im|über den) connector|online gegen mitspieler)/i.test(titel))) aus(el);
     if (/^(pause|pausieren|spiel pausieren)(?:\s*\(p\))?$/i.test(titel)) aus(el);
     if (/^(weiter|fortsetzen|weiterspielen|resume)$/i.test(titel) && /pause/i.test(el.id)) {
       el.removeAttribute("data-tg-entfaellt");
@@ -45,7 +45,20 @@
     }
   }).observe(document.body,{subtree:true,childList:true});
   if (imRahmen) {
-    for (const h of alle("h1")) if (!h.closest("dialog")) aus(h);
+    // Einige Spiele blenden die eigene Stilwahl aus, sobald sie eine
+    // Vorgabe des Rahmens erkennen. In der Startansicht bleibt sie verfügbar.
+    if (ziel && ["TicTacToe","VierGewinnt","Mastermind","GoldMiner","PacMan"].includes(name)) {
+      for (const b of ziel.querySelectorAll("button[data-stil]")) {
+        for (let el = b.parentElement; el && el !== ziel; el = el.parentElement) {
+          if (el.hidden || el.style.display === "none") el.classList.add("tg-stil-sichtbar");
+        }
+      }
+    }
+    const seitenTitel = document.title.toLocaleLowerCase("de");
+    for (const h of alle("h1")) {
+      const inhalt = text(h).toLocaleLowerCase("de");
+      if (inhalt && seitenTitel.includes(inhalt) && !h.closest("dialog")) aus(h);
+    }
     for (const el of alle("#modusWahl,.modus-knoepfe")) {
       if (el.querySelector('[data-modus="online"]') && el.querySelectorAll("button:not([data-modus=online])").length === 1) {
         aus(el.closest(".feld") || el);
@@ -101,8 +114,10 @@
     d.showModal();
   }
   function startRegeln() {
-    const vorhanden = alle("button,summary").filter(el=>sichtbar(el) && /^(?:\?\s*)?(?:spiel)?regeln\b|^so wird gespielt|^anleitung/i.test(text(el)));
-    if (vorhanden.length) {
+    const eigene = $("[data-tg-regeln]");
+    if (eigene) { eigene.addEventListener("click",regeln); return; }
+    const vorhanden = alle("button,summary").filter(el=>sichtbar(el) && !el.closest("[hidden],.hidden") && /^(?:\?\s*)?(?:spiel)?regeln\b|^so wird gespielt|^anleitung/i.test(text(el)));
+    if (vorhanden.length && !["Sechsundsechzig","Siebzehn","WuerfelMahjong"].includes(name)) {
       if (vorhanden.length > 1 && $("#startRegeln,#startHilfe,#btnRegelnStart")) aus($("#startRegeln,#startHilfe,#btnRegelnStart"));
       return;
     }
@@ -110,7 +125,8 @@
     if (!regeltext()) return;
     const b = taste("Regeln",regeln);
     b.className = "tg-regelknopf";
-    if (ort && (!ziel || ziel.contains(ort))) ort.before(b);
+    if (name === "WuerfelMahjong" && $("#start #btnStart")) $("#start #btnStart").before(b);
+    else if (ort) ort.before(b);
     else if (ziel) ziel.appendChild(b);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",startRegeln,{once:true});
@@ -133,7 +149,9 @@
   function amStart() {
     if ($("#tgOnlineStart[open]")) return true;
     if (name === "TGC64Steuerung" || name === "WuerfelMahjong" || name === "BopNRumble") return sichtbar(start);
-    return api()?.zustand?.().startbildschirm === true;
+    const info = api()?.zustand?.();
+    if (start && ["SOS","KopfOderZahl","WerIstEs"].includes(name)) return sichtbar(start);
+    return info?.startbildschirm === true;
   }
   function zurStartseite(online) {
     if (online) return onlineStart();

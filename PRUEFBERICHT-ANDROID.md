@@ -809,3 +809,12 @@ Per Touch drei Einsen ausgewählt und 1.000 Punkte gesichert. Farbwechsel ohne Z
 Keine physischen Geräte und keine vollständige Onlinepartie mit zwei Browsern geprüft.
 
 Zusätzlich zwei getrennte Chrome-Sitzungen über den lokalen Go-Connector verbunden. Erstellen, Beitreten und Start antworteten mit HTTP 200. Nur der aktive Spieler konnte würfeln. Beide Spielzustände und beide Canvas-Anzeigen zeigten nach dem Wurf dieselben sechs Werte. Die Veröffentlichungssperre mit Synchronisationsprüfung, go vet, Plattform-Builds und vier Go-Testläufen war erfolgreich.
+
+
+### Prüfung der gemeinsamen Spieloberfläche
+
+Chrome im lokalen Connector: 210 Ansichten (105 Katalogseiten bei 390 und 1366 CSS-Pixeln) ohne erfasste Lade- oder Skriptfehler im zweiten Durchlauf. 18 gezielte Nachtests. 3D-Würfel-Mahjong zusätzlich per Startknopf gestartet und zurückgeführt. Mau Mau: Mädchen gewählt, Spiel gestartet, Startansicht und Auswahl erreicht. Mit zwei lokalen Online-Clients blieb der Serverstatus nach beiden Rückschritten active. Besondere Einstiege bei SOS, Kopf oder Zahl, Wer ist es? und C64 nicht als vollständiger Spielstart geprüft. Keine vollständigen Spielrunden aller Spiele oder echten Mobilgeräte geprüft.
+
+Zusätzlicher Startansichtstest außerhalb des Connectors: alle 105 Seiten in Chrome ohne erfassten Lade- oder Skriptfehler. Regeln-Schaltfläche von 3D-Würfel-Mahjong geöffnet. Der parallel bearbeitete Gecko-Shooter-Stand blieb außerhalb dieses Commits; der veröffentlichte Shooter erhält nur die gemeinsame UI-Einbindung.
+
+Ergänzender Test: SOS und Kopf oder Zahl über sichtbare Spielstart-/Modusknöpfe gestartet und zum Start zurückgeführt. Wer ist es? bis zur Figurenwahl und zurück geprüft.

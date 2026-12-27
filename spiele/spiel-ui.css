@@ -39,3 +39,6 @@ html[data-stil=buben] body dialog.tg-spieldialog{background:#22262c;color:#f4f6f
 html body dialog.tg-spieldialog p{font:inherit;color:inherit;margin:0 0 16px;white-space:pre-line}
 html body dialog.tg-spieldialog h2{color:inherit;margin:0 0 12px;font:700 21px system-ui}
 @media(max-height:520px){html body .tg-einstieg .startWahl{gap:6px}}
+
+html body .tg-einstieg .tg-stil-sichtbar{display:block!important}
+html body .tg-einstieg .tg-stil-sichtbar:has(>button[data-stil]){display:flex!important;flex-wrap:wrap;gap:6px}
