@@ -198,6 +198,41 @@ func TestGeckoShooterKoopAblauf(t *testing.T) {
 		t.Fatalf("veraltete Gast-Sequenz überschreibt Ziel: %v", s)
 	}
 
+	// Gast wechselt die Waffe und lädt nach: Aktionen kommen mit Art/Waffe an.
+	g = p.ok("b", "sync", map[string]any{"zielX": 750, "zielY": 350, "imFeld": true, "seq": 4, "schussSeq": 3, "schussArt": "waffe", "schussWaffe": "schrot"})
+	schuesse, _ = g["schuesse"].([]any)
+	if len(schuesse) != 3 {
+		t.Fatalf("Waffenwechsel fehlt: %v", g["schuesse"])
+	}
+	letzter, _ := schuesse[len(schuesse)-1].(map[string]any)
+	if letzter == nil || letzter["art"] != "waffe" || letzter["waffe"] != "schrot" || gsZahl(letzter, "x") != 0 || gsZahl(letzter, "y") != 0 {
+		t.Fatalf("Waffenwechsel falsch: %v", letzter)
+	}
+	g = p.ok("b", "sync", map[string]any{"zielX": 750, "zielY": 350, "imFeld": true, "seq": 5, "schussSeq": 4, "schussArt": "laden", "schussX": 4000, "schussY": 4000})
+	schuesse, _ = g["schuesse"].([]any)
+	if len(schuesse) != 4 {
+		t.Fatalf("Nachladeaktion fehlt: %v", g["schuesse"])
+	}
+	letzter, _ = schuesse[len(schuesse)-1].(map[string]any)
+	if letzter == nil || letzter["art"] != "laden" || gsZahl(letzter, "x") != 4000 || gsZahl(letzter, "y") != 4000 {
+		t.Fatalf("Nachladeaktion falsch: %v", letzter)
+	}
+	// Ungültige Waffen-ID wird verworfen und belegt keine Sequenz.
+	g = p.ok("b", "sync", map[string]any{"zielX": 760, "zielY": 360, "imFeld": true, "seq": 6, "schussSeq": 5, "schussArt": "waffe", "schussWaffe": "rakete"})
+	if schuesse, _ := g["schuesse"].([]any); len(schuesse) != 4 {
+		t.Fatalf("ungültige Waffe wurde übernommen: %v", g["schuesse"])
+	}
+	// Schuss mit gültiger Waffenangabe bleibt ein normaler Schuss.
+	g = p.ok("b", "sync", map[string]any{"zielX": 760, "zielY": 360, "imFeld": true, "seq": 7, "schussSeq": 6, "schussArt": "schuss", "schussWaffe": "bonus", "schussX": 321, "schussY": 222})
+	schuesse, _ = g["schuesse"].([]any)
+	if len(schuesse) != 5 {
+		t.Fatalf("Schuss mit Waffenangabe fehlt: %v", g["schuesse"])
+	}
+	letzter, _ = schuesse[len(schuesse)-1].(map[string]any)
+	if letzter == nil || letzter["art"] != "schuss" || letzter["waffe"] != "bonus" || gsZahl(letzter, "x") != 321 || gsZahl(letzter, "y") != 222 {
+		t.Fatalf("Schuss mit Waffenangabe falsch: %v", letzter)
+	}
+
 	// Gast kann Punkte, Teamwertung, Snapshot und Ende nicht setzen.
 	g = p.ok("b", "sync", map[string]any{
 		"seq": 3, "punkte": 9999, "punkteHost": 9999, "punkteGast": 9999, "trefferGast": 9999,

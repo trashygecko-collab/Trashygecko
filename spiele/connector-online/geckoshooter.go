@@ -37,9 +37,11 @@ const (
 )
 
 type GeckoShooterSchuss struct {
-	Seq int64 `json:"seq"`
-	X   int   `json:"x"`
-	Y   int   `json:"y"`
+	Seq   int64  `json:"seq"`
+	X     int    `json:"x"`
+	Y     int    `json:"y"`
+	Art   string `json:"art,omitempty"`
+	Waffe string `json:"waffe,omitempty"`
 }
 
 type GeckoShooterSitzStand struct {
@@ -120,6 +122,8 @@ type geckoShooterEingabe struct {
 	SchussSeq   int64           `json:"schussSeq"`
 	SchussX     int             `json:"schussX"`
 	SchussY     int             `json:"schussY"`
+	SchussArt   string          `json:"schussArt"`
+	SchussWaffe string          `json:"schussWaffe"`
 	Ende        bool            `json:"ende"`
 	Erfolg      bool            `json:"erfolg"`
 	Text        string          `json:"text"`
@@ -146,6 +150,14 @@ func geckoShooterIDs(g *GeckoShooterGame) []string {
 // Spieler liefert die Sitze – für leave.go (Sitzprüfung, partien, aktivesSpiel).
 func (g *GeckoShooterGame) Spieler() []string {
 	return geckoShooterIDs(g)
+}
+
+func geckoShooterWaffeGueltig(id string) bool {
+	switch id {
+	case "pistole", "schrot", "schnell", "bonus":
+		return true
+	}
+	return false
 }
 
 func geckoShooterGanz(v, min, max int) int {
@@ -435,14 +447,27 @@ func geckoShooterHandler(w http.ResponseWriter, r *http.Request) {
 					s.Seq = input.Seq
 				}
 				if input.SchussSeq > g.GastSchussMax && input.SchussSeq > 0 {
-					g.GastSchussMax = input.SchussSeq
-					g.Schuesse = append(g.Schuesse, GeckoShooterSchuss{
-						Seq: input.SchussSeq,
-						X:   geckoShooterGanz(input.SchussX, 0, geckoShooterMaxKoordinate),
-						Y:   geckoShooterGanz(input.SchussY, 0, geckoShooterMaxKoordinate),
-					})
-					if len(g.Schuesse) > geckoShooterMaxSchuesse {
-						g.Schuesse = append([]GeckoShooterSchuss{}, g.Schuesse[len(g.Schuesse)-geckoShooterMaxSchuesse:]...)
+					art := strings.ToLower(strings.TrimSpace(input.SchussArt))
+					waffe := strings.ToLower(strings.TrimSpace(input.SchussWaffe))
+					if art == "" {
+						art = "schuss"
+					}
+					if art == "waffe" && !geckoShooterWaffeGueltig(waffe) {
+						art = ""
+					}
+					if art != "" {
+						g.GastSchussMax = input.SchussSeq
+						x := geckoShooterGanz(input.SchussX, 0, geckoShooterMaxKoordinate)
+						y := geckoShooterGanz(input.SchussY, 0, geckoShooterMaxKoordinate)
+						if art == "waffe" {
+							x, y = 0, 0
+						}
+						g.Schuesse = append(g.Schuesse, GeckoShooterSchuss{
+							Seq: input.SchussSeq, X: x, Y: y, Art: art, Waffe: waffe,
+						})
+						if len(g.Schuesse) > geckoShooterMaxSchuesse {
+							g.Schuesse = append([]GeckoShooterSchuss{}, g.Schuesse[len(g.Schuesse)-geckoShooterMaxSchuesse:]...)
+						}
 					}
 				}
 				g.Zuletzt = time.Now()

@@ -24,9 +24,11 @@ den Online-Koop zu zweit kommt der Trashy-Gecko-Connector dazu
 
 ## Zu zweit (online)
 
-- **Startseite:** Auf der Startseite gibt es keine lokale Auswahl „Zu zweit
-  spielen“ mehr. Der lokale Koop bleibt nur als API (`start({ zwei: true })`)
-  erhalten; online wird zu zweit über den Connector gespielt.
+- **Startseite:** Die Startseite ist kompakt: nur Titel, Weltwahl,
+  Highscore, Spielmodi, Schwierigkeit, Waffenwahl und Startknopf – ohne
+  großes Vorschaubild und ohne Erklärungstexte. Der lokale Koop bleibt als
+  API (`start({ zwei: true })`) erhalten; online wird zu zweit über den
+  Connector gespielt.
 - **Online:** Beide Geräte spielen über den Connector auf demselben Feld.
   Der Gastgeber führt Feld, Ziele und Effekte und schickt den Stand; der Gast
   schickt seine Zielposition und seine Schüsse. Der Server führt Tisch,
@@ -47,7 +49,7 @@ den Online-Koop zu zweit kommt der Trashy-Gecko-Connector dazu
 | 90 Sekunden | 90 s | Längere Jagd, etwas dichtere Spawns |
 | Endlos | offen | Leben; entkommene normale Ziele kosten ein Leben, die Schwierigkeit steigt |
 | Level | 20 Level | Quote `7 + 2 × Level`, danach steigen Tempo und Anzahl; Levelzeit `42 + 3 × Level` |
-| Präzision | 60 s | Ein Magazin je Waffe (50 Schüsse insgesamt), 16 normale Ziele, keine Munitionskisten |
+| Präzision | 60 s | Nur Pistole mit unendlicher Reserve (Magazin wird nachgeladen), 16 normale Ziele, Spezialwaffen gesperrt |
 
 Die Schwierigkeit (`leicht`, `normal`, `schwer`, `extrem`) ändert Tempo,
 Spawnabstand, maximale Zielzahl, Punktefaktor und (im Endlosmodus) die Leben.
@@ -57,28 +59,35 @@ gespeicherten Level und steigert es automatisch.
 ## Waffen
 
 Die **Pistole** ist die Hauptwaffe und bleibt immer zuverlässig verfügbar.
-Die drei weiteren Plätze sind ausdrücklich alberne **Gag-Waffen**: Sie sind
-unbegrenzt oft nutzbar, laden nie nach, richten keinen echten Schaden an
-und geben nur 1–2 Punkte sowie einen Gag-Treffer. Im Präzisionsmodus sind sie
+Ihre Reserve ist unbegrenzt (`12 / ∞`), das Magazin mit 12 Schüssen muss aber
+wie bei jeder Waffe nachgeladen werden. Ist das Magazin leer, lädt die Pistole
+automatisch nach; `R` und der Nachladen-Knopf laden vorher nach. Die drei
+weiteren Plätze sind alberne **Gag-Waffen** mit begrenzter Munition: 8 Würfe
+(1 im Magazin, 7 Reserve) je Partie. Danach zeigen sie `0 / 0` und „leer“;
+der Wechsel zur Pistole bleibt jederzeit möglich. Im Präzisionsmodus sind sie
 gesperrt; im Koop startet Spieler 2 immer mit der Pistole.
 
 | Waffe | Verhalten | Munition | Wirkung |
 |---|---|---|---|
-| Pistole | Einzelschuss im Fadenkreuz, 260 ms | 12 / 36, Nachladen 0,95 s | 1 Schaden, normale Jagd und Bosskampf |
-| Quietschente | Wurf in hohem Bogen, 430 ms | ∞ | Quiekt, wackelt am Ziel, 1 Punkt, kein Schaden |
-| Konfettikanone | Plopp mit Konfettischauer, 620 ms | ∞ | Wirbelt Konfetti ums Ziel, 1 Punkt, kein Schaden |
-| Sahnetorte | Tortenwurf mit Sahne, 760 ms | ∞ | Klebt am Ziel, 1 Punkt, kein Schaden |
+| Pistole | Einzelschuss im Fadenkreuz, 260 ms | 12 / ∞, Nachladen 0,95 s | 1 Schaden, normale Jagd und Bosskampf |
+| Quietschente | Wurf in hohem Bogen, 430 ms | 1 / 7, Nachladen 0,2 s | Quiekt, wackelt am Ziel, 1 Punkt, kein Schaden |
+| Konfettikanone | Plopp mit Konfettischauer, 620 ms | 1 / 7, Nachladen 0,2 s | Wirbelt Konfetti ums Ziel, 1 Punkt, kein Schaden |
+| Sahnetorte | Tortenwurf mit Sahne, 760 ms | 1 / 7, Nachladen 0,2 s | Klebt am Ziel, 1 Punkt, kein Schaden |
 
 Die Gag-Treffer laufen über eigene Würfe und Spritzer (`gagWuerfe`,
 `gagSpritzer`) und zählen getrennt (`gagTreffer`); sie beschädigen weder
 normale Ziele noch den Boss. Der Waffenwechsel bleibt bei 160 ms und bricht
-ein laufendes Nachladen ab; HUD, Dock und Nachladen-Knopf zeigen bei
-Gag-Waffen `∞` und „Spaßwaffe“. Die Pistole wird weiterhin automatisch
-nachgeladen, sobald das Magazin leer ist; `R` oder der Nachladen-Knopf lädt
-vorher nach. Im Online-Spiel führt der Gastgeber auch die Munition des Gasts;
-Nachladen per Knopf oder `R` beim Gast schickt den Wunsch im bestehenden Sync
-an den Gastgeber, der den Vorgang ausführt und den Fortschritt zurückspiegelt.
-HUD und Nachlade-Knopf zeigen dem Gast seinen eigenen Stand.
+ein laufendes Nachladen ab. Der aktive Waffenknopf im Dock ist mit Rahmen,
+Leuchten, ✓-Badge und `aria-pressed="true"` eindeutig markiert; alle Knöpfe
+zeigen `Magazin/Reserve`, HUD und Koop-HUD zeigen Waffe und Munition des
+eigenen Spielers. `R` und der Touch-Knopf lösen das Nachladen aus,
+Touch-Geräte wechseln die Waffe per Tipp auf den Dock-Knopf. Im Online-Spiel
+führt der Gastgeber Waffe und Munition beider Spieler getrennt. Der Gast
+wechselt per Taste, Tipp oder API; sein Wunsch geht als Aktionsnachricht
+(`schussArt: "waffe"`, `schussWaffe`) durch den Sync an den Gastgeber.
+Nachladen per Knopf oder `R` beim Gast sendet `schussArt: "laden"`; der
+Gastgeber führt es aus und spiegelt den Stand zurück. `zustand()` liefert
+dem Gast seinen eigenen Waffen- und Munitionsstand.
 
 ## Welten und Figuren
 
@@ -208,7 +217,9 @@ assets/sounds/
   unterschiedlich groß sein.
 - Waffe: Eintrag in `i.waffen` (`js/waffen.js`) mit `bild`, `sound`, `modus`,
   `feuerrate`, `magazin`, `nachladezeit`, `streuung`, `schuesse`, `schaden`,
-  `automatisch`, `reserveFaktor` und optional `gag`, `unendlich`, `gagArt`.
+  `automatisch`, `reserveUnendlich` und `reserve` sowie optional `gag`,
+  `gagArt`. `reserveUnendlich: true` steht für die Pistole mit unendlicher
+  Reserve; Spezialwaffen haben eine feste Reserve.
 - Flugarten: `welt.flugFiguren` ordnet den Arten `normal`, `sturz`, `zickzack`,
   `schwarm`, `schnell` und `nah` je eine Figurenliste zu.
 - Verstecke: `welt.verstecke` (Liste aus `{art: "busch"|"stein"|"kiste"|"stamm",
@@ -241,7 +252,8 @@ GeckoShooter.start({ stil: "normal", online: { rolle: "host", eigeneId, eigeneNa
 GeckoShooter.einstellungen()
 GeckoShooter.zustand()      // u. a. waffenWinkel, waffenPosition, nachladeFortschritt,
                             // spielfluss, boss{aktiv,name,hp,maxHp,phase,zustand,angriff,versteckt,besiegt,bonus,anzahl,...},
-                            // gagTreffer, gagAktiv, bossAngriffe, waffenDaten[].gag/unendlich
+                            // gagTreffer, gagAktiv, bossAngriffe, munition{magazin,reserve,unendlichReserve,anzeige},
+                            // waffenDaten[].gag/unendlich/reserve/reserveUnendlich
 GeckoShooter.startbildschirm()
 GeckoShooter.stop()
 GeckoShooter.pause()
@@ -263,8 +275,8 @@ und `TGStil` auch im Connector-Rahmen.
 | Name | Daten | Erlaubt |
 |---|---|---|
 | `schiessen` / `feuer` | `{x, y, spieler?}` in Spielfeldkoordinaten (`spieler: 1` für P2) | laufende, nicht pausierte Partie; Gast schießt online über den Serverweg |
-| `nachladen` | `{spieler?}` | laufende Partie; Gast lädt online automatisch nach |
-| `waffe` | `{waffe, spieler?}` oder `{index: 1…4, spieler?}` | laufende Partie; nicht als Gast; Gag-Waffen im Präzisionsmodus gesperrt |
+| `nachladen` | `{spieler?}` | laufende Partie; Gast lädt online über den Sync an den Gastgeber nach |
+| `waffe` | `{waffe, spieler?}` oder `{index: 1…4, spieler?}` | laufende Partie; Gast wechselt online über den Sync; Gag-Waffen im Präzisionsmodus gesperrt |
 | `pause` / `weiter` | – | laufende Partie |
 | `neu` | – | nach Partieende oder in der Pause |
 | `start` | – | Startbildschirm |
@@ -279,8 +291,11 @@ magazin, reserve, waffeId, nachladen, combo, multi}, …]` und `online:
 gastZiel, p1Ziel, …}`. `zustand().extras` enthält je Ziel zusätzlich `id`,
 `verhalten`, `tiefe`, `sichtbar`, `bahn`, `ueberraschung`, `richtung`,
 `versteck`, `deckungOben`, `fern`, `t` sowie `auf`/`halt`/`ab`/`gesamt`.
-`zustand().waffenDaten` liefert die vier Waffenkonfigurationen (Modus, Schaden,
-Feuerrate, Magazin, Nachladezeit, Streuung, Kugeln, Automatik, Kette).
+`zustand().munition` enthält den Stand des eigenen Spielers
+(`{magazin, reserve, unendlichReserve, anzeige}`), `zustand().waffe` und
+`zustand().waffeName` die eigene Waffe. `zustand().waffenDaten` liefert die
+vier Waffenkonfigurationen (Modus, Schaden, Feuerrate, Magazin, Nachladezeit,
+Streuung, Kugeln, Automatik, Kette, `reserve`, `reserveUnendlich`).
 
 Ungültige Konfigurationen verändern den Zustand nicht. Die festen
 Fehlercodes sind `spiel-nicht-bereit`, `konfiguration-muss-objekt-sein`,

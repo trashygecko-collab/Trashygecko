@@ -81,7 +81,7 @@
       text: "", erfolg: false, punkte: 0, punkteHost: 0, punkteGast: 0, trefferHost: 0, trefferGast: 0,
       partner: null, gastZiel: { x: 0, y: 0, imFeld: false },
       p1Ziel: { x: 500, y: 280, imFeld: false },
-      gastSchussSeq: 0, gastWaffeAutomatisch: false, gastLadeWunsch: 0, seq: 0,
+      gastSchussSeq: 0, gastWaffeAutomatisch: false, gastLadeWunsch: 0, gastWaffeWunsch: null, seq: 0,
       letzterSync: 0, letzterZielSync: 0, letzterGastSchuss: 0,
       syncSofort: false, endeGesendet: false, revGestartet: 0
     };
@@ -242,8 +242,6 @@
     el.rekordListe = $("#rekordListe");
     el.startStatus = $("#startStatus");
     el.startRekord = $("#startRekord");
-    el.startSzene = $("#startSzene");
-    el.startHeld = $("#startHeld");
     el.soundKnopf = $("#soundKnopf");
     el.vollbildKnopf = $("#vollbildKnopf");
     el.hudZeit = $("#hudZeit");
@@ -404,6 +402,15 @@
     });
   }
 
+  function waehleWaffePerKnopf(id) {
+    if (!spiel || !laeuft || pausiert || beendet) return;
+    if (online.aktiv && online.rolle === "guest") {
+      onlineGastWaffeWaehlen(id);
+      return;
+    }
+    waehleWaffe(id, false, 0);
+  }
+
   function baueSteuerung() {
     if (!el.steuerungWaffen) return;
     el.steuerungWaffen.innerHTML = "";
@@ -423,7 +430,16 @@
       text(b, "span", "waffe-knopf__name", w.name);
       var munAnzeige = text(b, "span", "waffe-knopf__mun", "");
       munAnzeige.setAttribute("aria-hidden", "true");
-      b.addEventListener("click", function () { waehleWaffe(id, false); });
+      var waehlZeit = 0;
+      b.addEventListener("pointerdown", function (ev) {
+        if (ev.button !== undefined && ev.button !== 0) return;
+        waehlZeit = Date.now();
+        waehleWaffePerKnopf(id);
+      });
+      b.addEventListener("click", function (ev) {
+        if (ev.detail !== 0 && Date.now() - waehlZeit < 800) return;
+        waehleWaffePerKnopf(id);
+      });
       el.steuerungWaffen.appendChild(b);
     });
   }
@@ -458,8 +474,6 @@
       b.setAttribute("aria-pressed", aktiv ? "true" : "false");
     });
 
-    if (el.startSzene) setzeBild(el.startSzene, w.karte);
-    if (el.startHeld) setzeBild(el.startHeld, w.held);
     if (el.startStatus) {
       el.startStatus.textContent = w.name + " · " + MODI[auswahl.modus].name + " · " + I.waffen[auswahl.waffe].name;
     }
@@ -707,13 +721,19 @@
   }
 
   /* -------------------------------------------------------------- Spielstart */
+  function waffenReserve(w) {
+    if (!w || w.reserveUnendlich) return 0;
+    if (typeof w.reserve === "number") return Math.max(0, w.reserve);
+    return Math.max(0, (w.magazin || 0) * (w.reserveFaktor || 0));
+  }
+
   function neueWaffen() {
     var katalog = {};
     Object.keys(I.waffen).forEach(function (id) {
       var w = I.waffen[id];
-      var reserve = w.unendlich ? 0 : w.magazin * w.reserveFaktor;
-      if (auswahl.modus === "praezision") reserve = 0;
-      katalog[id] = { magazin: w.unendlich ? 1 : w.magazin, reserve: reserve };
+      var reserve = waffenReserve(w);
+      if (auswahl.modus === "praezision" && w.gag) reserve = 0;
+      katalog[id] = { magazin: Math.max(1, Number(w.magazin) || 1), reserve: reserve };
     });
     return katalog;
   }
@@ -1034,9 +1054,12 @@
   function gesamtMunition(wer) {
     if (!spiel) return 0;
     var ps = spielerZustand(wer || 0);
-    var summe = ps.magazin + ps.reserve;
-    Object.keys(ps.waffen).forEach(function (id) {
-      if (id !== ps.waffeId) summe += ps.waffen[id].magazin + ps.waffen[id].reserve;
+    var summe = 0;
+    Object.keys(I.waffen).forEach(function (id) {
+      var w = I.waffen[id];
+      if (w && w.reserveUnendlich) return;
+      if (id === ps.waffeId) summe += ps.magazin + ps.reserve;
+      else if (ps.waffen[id]) summe += (Number(ps.waffen[id].magazin) || 0) + (Number(ps.waffen[id].reserve) || 0);
     });
     return summe;
   }
@@ -1056,20 +1079,26 @@
     if (!I.waffen[id]) return { ok: false, fehler: "unbekannte-waffe" };
     var idx = Number(wer) === 1 ? 1 : 0;
     var ps = spielerZustand(idx);
-    if (ps.waffeId === id && !ps.nachladen) return { ok: true, waffe: id, unveraendert: true };
+    var daten = I.waffen[id];
+    if (spiel.modusId === "praezision" && daten.gag) {
+      return { ok: true, waffe: ps.waffeId, unveraendert: true, grund: "gag-gesperrt" };
+    }
+    if (!ps.waffen[id]) {
+      ps.waffen[id] = { magazin: Math.max(1, Number(daten.magazin) || 1), reserve: waffenReserve(daten) };
+    }
+    if (ps.waffeId === id && !ps.nachladen && !(ps.magazin <= 0 && (daten.reserveUnendlich || ps.reserve > 0))) {
+      return { ok: true, waffe: id, unveraendert: true, munition: ps.magazin, nachladen: ps.nachladen };
+    }
     syncMunitionFuer(ps);
     if (ps.nachladen) {
       ps.nachladen = false;
       ps.nachladeTimer = 0;
       ps.nachladeDauer = 0;
     }
-    if (spiel.modusId === "praezision" && I.waffen[id].gag) {
-      return { ok: true, waffe: ps.waffeId, unveraendert: true, grund: "gag-gesperrt" };
-    }
     ps.waffeId = id;
-    ps.waffe = I.waffen[id];
-    ps.magazin = ps.waffen[id].magazin;
-    ps.reserve = I.waffen[id].unendlich ? 0 : ps.waffen[id].reserve;
+    ps.waffe = daten;
+    ps.magazin = Math.max(0, Number(ps.waffen[id].magazin) || 0);
+    ps.reserve = daten.reserveUnendlich ? 0 : Math.max(0, Number(ps.waffen[id].reserve) || 0);
     /* Die Abklingzeit der alten Waffe wird nicht mitgeschleppt. Jede Waffe
        behält aber ihre eigene kurze Sperre: nach dem Wechselmoment ist die
        neue Waffe sofort bereit, ohne dass sich Schüsse über den Wechsel
@@ -1078,10 +1107,17 @@
     if (ps.waffen[id] && ps.waffen[id].letzterSchuss) {
       seitSchuss = (Date.now() - ps.waffen[id].letzterSchuss) / 1000;
     }
-    var restCooldown = Math.max(0, (I.waffen[id].feuerrate || 0) / 1000 - seitSchuss);
+    var restCooldown = Math.max(0, (daten.feuerrate || 0) / 1000 - seitSchuss);
     ps.schussCooldown = Math.max(0.12, restCooldown);
     ps.wechselTimer = 0.16;
     ps.ladeBlitz = 0;
+    /* Ein leeres Magazin lädt nach dem Wechsel automatisch nach, sofern
+       Munition vorhanden ist (Pistole: unbegrenzte Reserve). */
+    if (ps.magazin <= 0 && (daten.reserveUnendlich || ps.reserve > 0)) {
+      ps.nachladen = true;
+      ps.nachladeTimer = daten.nachladezeit;
+      ps.nachladeDauer = daten.nachladezeit;
+    }
     /* Nach dem Wechsel muss der Abzug neu gedrückt werden – so kann ein
        gehaltener Feuerknopf nicht versehentlich Dauerfeuer auslösen. */
     if (idx === 0) zeiger.unten = false;
@@ -1093,17 +1129,16 @@
     aktualisiereSteuerung();
     aktualisiereHud();
     if (I.ton) I.ton.spiele("leer", 0.24);
-    return { ok: true, waffe: id };
+    return { ok: true, waffe: id, munition: ps.magazin, nachladen: ps.nachladen };
   }
 
   function starteNachladen(wer) {
     if (!spiel || !laeuft || pausiert || beendet) return { ok: false, fehler: "aktion-nicht-erlaubt" };
     var ps = spielerZustand(wer || 0);
     var w = I.waffen[ps.waffeId];
-    if (w.unendlich) return { ok: true, nachgeladen: false, grund: "spasswaffe" };
     if (ps.nachladen) return { ok: true, nachgeladen: false, grund: "laeuft" };
     if (ps.magazin >= w.magazin) return { ok: true, nachgeladen: false, grund: "voll" };
-    if (ps.reserve <= 0) {
+    if (!w.reserveUnendlich && ps.reserve <= 0) {
       if (I.ton) I.ton.spiele("leer", 0.4);
       return { ok: true, nachgeladen: false, grund: "leer" };
     }
@@ -1119,10 +1154,11 @@
   function schliesseNachladenAb(wer) {
     var ps = spielerZustand(wer || 0);
     var w = I.waffen[ps.waffeId];
-    var platz = w.magazin - ps.magazin;
-    var nehmen = Math.min(platz, ps.reserve);
+    var platz = Math.max(0, w.magazin - ps.magazin);
+    var nehmen = w.reserveUnendlich ? platz : Math.min(platz, ps.reserve);
     ps.magazin += nehmen;
-    ps.reserve -= nehmen;
+    if (!w.reserveUnendlich) ps.reserve -= nehmen;
+    if (w.reserveUnendlich) ps.reserve = 0;
     syncMunitionFuer(ps);
     ps.nachladen = false;
     ps.nachladeTimer = 0;
@@ -1244,25 +1280,20 @@
     if (spiel.modusId === "praezision" && istGag) {
       return { ok: true, geschossen: false, grund: "gag-gesperrt" };
     }
-    if (!w.unendlich && ps.magazin <= 0) {
+    if (ps.magazin <= 0) {
       if (I.ton) I.ton.spiele("leer", 0.4);
       starteNachladen(idx);
       return { ok: true, geschossen: false, grund: "leer" };
     }
-    if (w.unendlich) {
-      ps.magazin = 1;
-      ps.reserve = 0;
-    } else {
-      ps.magazin--;
-      syncMunitionFuer(ps);
-    }
+    ps.magazin--;
+    syncMunitionFuer(ps);
     if (ps.waffen[ps.waffeId]) ps.waffen[ps.waffeId].letzterSchuss = Date.now();
     ps.schussCooldown = w.feuerrate / 1000;
     ps.recoil = 1;
     schussAddieren(idx);
     /* Sobald das Magazin leer ist, beginnt das Nachladen sofort – nicht erst
        beim nächsten Abzug. */
-    if (!w.unendlich && ps.magazin <= 0 && ps.reserve > 0) starteNachladen(idx);
+    if (ps.magazin <= 0 && (w.reserveUnendlich || ps.reserve > 0)) starteNachladen(idx);
     var ziel = idx === 1 ? zeiger2 : zeiger;
     ziel.x = x;
     ziel.y = y;
@@ -1273,7 +1304,7 @@
          echten Schaden an. Die Pistole bleibt die Hauptwaffe. */
       spieleGagWurf(x, y, w, idx);
       aktualisiereHud();
-      return { ok: true, geschossen: true, treffer: 0, gag: true, munition: 1, nachladen: false, spieler: idx + 1 };
+      return { ok: true, geschossen: true, treffer: 0, gag: true, munition: ps.magazin, reserve: ps.reserve, nachladen: ps.nachladen, spieler: idx + 1 };
     }
     var treffer = {};
     var trefferAnzahl = 0;
@@ -4333,6 +4364,25 @@
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
   }
 
+  function munitionAnzeige(ps) {
+    if (!ps) return "–";
+    var w = I.waffen[ps.waffeId] || ps.waffe;
+    if (!w) return "–";
+    return Math.max(0, ps.magazin) + " / " + (w.reserveUnendlich ? "∞" : Math.max(0, ps.reserve));
+  }
+
+  function waffeKurzStatus(ps) {
+    if (!ps) return "–";
+    var w = I.waffen[ps.waffeId] || ps.waffe;
+    var name = w ? w.name : "–";
+    if (ps.nachladen) {
+      var dauer = Math.max(0.01, ps.nachladeDauer || (w ? w.nachladezeit : 1));
+      var lp = 1 - Math.max(0, ps.nachladeTimer) / dauer;
+      return name + " · lädt " + Math.round(Math.max(0, Math.min(1, lp)) * 100) + " %";
+    }
+    return name + " · " + munitionAnzeige(ps);
+  }
+
   function aktualisiereHud() {
     if (!el.hudPunkte) return;
     if (!spiel) {
@@ -4357,14 +4407,10 @@
     if (spiel.modusId === "endlos") el.hudLeben.textContent = "♥".repeat(Math.max(0, spiel.leben));
     else if (spiel.modusId === "level") el.hudLeben.textContent = "LV " + spiel.level;
     else el.hudLeben.textContent = "–";
-    var ansicht = eigenerSpieler();
+    var ansicht = eigenerSpieler() || spiel;
     var wAnsicht = (ansicht && I.waffen[ansicht.waffeId]) || spiel.waffe;
     var ladeP = 0;
-    if (wAnsicht.unendlich) {
-      el.hudMunition.textContent = "∞";
-      el.hudMunition.classList.remove("laedt");
-      if (el.hudLadebalken) el.hudLadebalken.hidden = true;
-    } else if (ansicht.nachladen) {
+    if (ansicht.nachladen) {
       ladeP = 1 - Math.max(0, ansicht.nachladeTimer) / Math.max(0.01, ansicht.nachladeDauer || wAnsicht.nachladezeit);
       ladeP = Math.max(0, Math.min(1, ladeP));
       el.hudMunition.textContent = "NACHLADEN " + Math.round(ladeP * 100) + " %";
@@ -4374,7 +4420,7 @@
         if (el.hudLadebalkenFuell) el.hudLadebalkenFuell.style.width = Math.round(ladeP * 100) + "%";
       }
     } else {
-      el.hudMunition.textContent = ansicht.magazin + " / " + ansicht.reserve;
+      el.hudMunition.textContent = munitionAnzeige(ansicht);
       el.hudMunition.classList.remove("laedt");
       if (el.hudLadebalken) el.hudLadebalken.hidden = true;
     }
@@ -4391,15 +4437,11 @@
         el.coopName1.textContent = spiel.p1.name || "Spieler 1";
         el.coopPunkte1.textContent = Math.round(spiel.p1.punkte).toLocaleString("de-DE");
         el.coopTreffer1.textContent = String(spiel.p1.treffer);
-        el.coopMun1.textContent = spiel.waffe.unendlich ? "∞" : (spiel.magazin + " / " + spiel.reserve);
+        el.coopMun1.textContent = waffeKurzStatus(spiel);
         el.coopName2.textContent = spiel.p2.name || "Spieler 2";
         el.coopPunkte2.textContent = Math.round(spiel.p2.punkte).toLocaleString("de-DE");
         el.coopTreffer2.textContent = String(spiel.p2.treffer);
-        el.coopMun2.textContent = spiel.p2.waffe.unendlich
-          ? "∞"
-          : (spiel.p2.nachladen
-            ? "lädt " + Math.round(Math.max(0, Math.min(1, 1 - spiel.p2.nachladeTimer / Math.max(0.01, spiel.p2.nachladeDauer || spiel.p2.waffe.nachladezeit))) * 100) + " %"
-            : (spiel.p2.magazin + " / " + spiel.p2.reserve));
+        el.coopMun2.textContent = waffeKurzStatus(spiel.p2);
         el.coopTeam.textContent = Math.round(spiel.punkte).toLocaleString("de-DE");
       }
     }
@@ -4436,38 +4478,37 @@
     if (!el.steuerungWaffen || !spiel) return;
     var ansicht = eigenerSpieler() || spiel;
     Array.prototype.forEach.call(el.steuerungWaffen.querySelectorAll(".waffe-knopf"), function (b) {
+      var daten = I.waffen[b.dataset.waffe];
       var aktiv = b.dataset.waffe === ansicht.waffeId;
+      var mun = ansicht.waffen[b.dataset.waffe];
       b.classList.toggle("aktiv", aktiv);
       b.setAttribute("aria-pressed", aktiv ? "true" : "false");
-      var mun = ansicht.waffen[b.dataset.waffe];
-      var daten = I.waffen[b.dataset.waffe];
       var nameEl = b.querySelector(".waffe-knopf__name");
       if (nameEl && daten) nameEl.textContent = daten.name;
-      var leer = !mun || (!daten.unendlich && (mun.magazin + mun.reserve) <= 0);
+      var leer = !mun || !daten || (!daten.reserveUnendlich && (mun.magazin + mun.reserve) <= 0);
       b.classList.toggle("leer", leer);
+      var munText = "–";
+      if (mun && daten) {
+        munText = Math.max(0, mun.magazin) + "/" + (daten.reserveUnendlich ? "∞" : Math.max(0, mun.reserve));
+      }
       var munEl = b.querySelector(".waffe-knopf__mun");
-      if (munEl) {
-        if (daten && daten.unendlich) munEl.textContent = "∞";
-        else if (!mun) munEl.textContent = "–";
-        else if (aktiv) munEl.textContent = mun.magazin + "/" + mun.reserve;
-        else munEl.textContent = String(mun.magazin);
+      if (munEl) munEl.textContent = munText;
+      if (daten) {
+        b.setAttribute("aria-label", daten.name + (aktiv ? " (ausgewählt)" : "") + ", Munition " + munText + (leer ? ", leer" : ""));
       }
     });
     if (el.nachladenKnopf) {
       var wAkt = I.waffen[ansicht.waffeId];
-      if (wAkt && wAkt.unendlich) {
-        el.nachladenKnopf.classList.remove("aktiv");
-        el.nachladenKnopf.textContent = "Spaßwaffe ∞";
-        el.nachladenKnopf.disabled = true;
+      var leerGesamt = Boolean(wAkt && !wAkt.reserveUnendlich && (ansicht.magazin + ansicht.reserve) <= 0);
+      el.nachladenKnopf.disabled = Boolean(leerGesamt && !ansicht.nachladen);
+      el.nachladenKnopf.classList.toggle("aktiv", Boolean(ansicht.nachladen));
+      if (ansicht.nachladen) {
+        var lp = 1 - Math.max(0, ansicht.nachladeTimer) / Math.max(0.01, ansicht.nachladeDauer || (wAkt ? wAkt.nachladezeit : 1));
+        el.nachladenKnopf.textContent = "Lädt " + Math.round(Math.max(0, Math.min(1, lp)) * 100) + " %";
+      } else if (leerGesamt) {
+        el.nachladenKnopf.textContent = "Leer";
       } else {
-        el.nachladenKnopf.disabled = false;
-        el.nachladenKnopf.classList.toggle("aktiv", ansicht.nachladen);
-        if (ansicht.nachladen) {
-          var lp = 1 - Math.max(0, ansicht.nachladeTimer) / Math.max(0.01, ansicht.nachladeDauer || (wAkt ? wAkt.nachladezeit : 1));
-          el.nachladenKnopf.textContent = "Lädt " + Math.round(Math.max(0, Math.min(1, lp)) * 100) + " %";
-        } else {
-          el.nachladenKnopf.textContent = "Nachladen";
-        }
+        el.nachladenKnopf.textContent = "Nachladen";
       }
     }
   }
@@ -4662,10 +4703,23 @@
       var guest = online.aktiv && online.rolle === "guest";
       if (ev.key === "r" || ev.key === "R") { ev.preventDefault(); if (!ev.repeat) API.aktion("nachladen"); }
       else if (ev.key >= "1" && ev.key <= "4") {
-        if (guest || ev.repeat) return;
+        if (ev.repeat) return;
         var ids = Object.keys(I.waffen);
         var id = ids[Number(ev.key) - 1];
-        if (id) { ev.preventDefault(); waehleWaffe(id, true, 0); }
+        if (id) {
+          ev.preventDefault();
+          if (guest) onlineGastWaffeWaehlen(id);
+          else waehleWaffe(id, true, 0);
+        }
+      } else if (guest && (ev.key === "q" || ev.key === "Q" || ev.key === "e" || ev.key === "E")) {
+        if (ev.repeat || !spiel || !spiel.p2) return;
+        ev.preventDefault();
+        var idsG = Object.keys(I.waffen);
+        var curG = idsG.indexOf(spiel.p2.waffeId);
+        if (curG < 0) curG = 0;
+        var schrittG = (ev.key === "e" || ev.key === "E") ? 1 : -1;
+        var naechsteG = idsG[(curG + schrittG + idsG.length) % idsG.length];
+        if (naechsteG) onlineGastWaffeWaehlen(naechsteG);
       } else if (coop && (ev.key === "q" || ev.key === "Q" || ev.key === "e" || ev.key === "E")) {
         if (guest || ev.repeat) return;
         var ids2 = Object.keys(I.waffen);
@@ -4743,9 +4797,43 @@
     I.event("onlineVerlassen", {});
   }
 
+  function onlineGastWaffeWaehlen(id) {
+    if (!online.aktiv || online.rolle !== "guest" || online.status !== "spiel" || !laeuft || beendet) {
+      return { ok: false, fehler: "aktion-nicht-erlaubt" };
+    }
+    if (!spiel || !spiel.p2) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+    if (typeof id !== "string" || !I.waffen[id]) return { ok: false, fehler: "unbekannte-waffe" };
+    if (spiel.modusId === "praezision" && I.waffen[id].gag) {
+      return { ok: true, waffe: spiel.p2.waffeId, unveraendert: true, grund: "gag-gesperrt" };
+    }
+    var erg = waehleWaffe(id, true, 1);
+    if (!erg.ok || erg.grund === "gag-gesperrt") return erg;
+    /* Der Gast wechselt sofort sichtbar; der Wunsch geht als Aktionsnachricht
+       an den Host, damit dieser Waffe und Munition für Spieler 2 führt. */
+    online.gastWaffeWunsch = { id: id, seit: Date.now() };
+    online.gastLadeWunsch = 0;
+    online.gastSchussSeq = (online.gastSchussSeq || 0) + 1;
+    online.seq = (online.seq || 0) + 1;
+    I.event("onlineSync", {
+      seq: online.seq,
+      zielX: Math.round(zeiger2.x), zielY: Math.round(zeiger2.y), imFeld: true,
+      schussSeq: online.gastSchussSeq, schussArt: "waffe", schussWaffe: id
+    });
+    aktualisiereHud();
+    return { ok: true, waffe: id, online: true, munition: spiel.p2.magazin, nachladen: spiel.p2.nachladen };
+  }
+
   function onlineGastSchuss(x, y) {
     if (!online.aktiv || online.rolle !== "guest" || online.status !== "spiel" || !laeuft || beendet) return;
-    if (spiel && spiel.p2 && spiel.p2.nachladen) return;
+    var ps = spiel ? spiel.p2 : null;
+    if (ps) {
+      if (ps.nachladen) return;
+      if (ps.wechselTimer > 0) return;
+      if (ps.magazin <= 0) {
+        onlineGastNachladen();
+        return;
+      }
+    }
     var jetzt = Date.now();
     if (jetzt - (online.letzterGastSchuss || 0) < 55) return;
     online.letzterGastSchuss = jetzt;
@@ -4757,7 +4845,8 @@
     I.event("onlineSync", {
       seq: online.seq,
       zielX: Math.round(x), zielY: Math.round(y), imFeld: true,
-      schussX: Math.round(x), schussY: Math.round(y), schussSeq: online.gastSchussSeq
+      schussX: Math.round(x), schussY: Math.round(y), schussSeq: online.gastSchussSeq,
+      schussArt: "schuss", schussWaffe: ps && ps.waffeId ? ps.waffeId : "pistole"
     });
   }
 
@@ -4769,10 +4858,9 @@
     var ps = spiel.p2;
     var w = I.waffen[ps.waffeId] || ps.waffe;
     if (!w) return { ok: false, fehler: "unbekannte-waffe" };
-    if (w.unendlich) return { ok: true, nachgeladen: false, grund: "spasswaffe" };
     if (ps.nachladen) return { ok: true, nachgeladen: false, grund: "laeuft" };
     if (ps.magazin >= w.magazin) return { ok: true, nachgeladen: false, grund: "voll" };
-    if (ps.reserve <= 0) {
+    if (!w.reserveUnendlich && ps.reserve <= 0) {
       if (I.ton) I.ton.spiele("leer", 0.4);
       return { ok: true, nachgeladen: false, grund: "leer" };
     }
@@ -4789,7 +4877,8 @@
     I.event("onlineSync", {
       seq: online.seq,
       zielX: Math.round(zeiger2.x), zielY: Math.round(zeiger2.y), imFeld: true,
-      schussX: ONLINE_LADE_MARKE, schussY: ONLINE_LADE_MARKE, schussSeq: online.gastSchussSeq
+      schussX: ONLINE_LADE_MARKE, schussY: ONLINE_LADE_MARKE, schussSeq: online.gastSchussSeq,
+      schussArt: "laden"
     });
     aktualisiereHud();
     return { ok: true, nachgeladen: true, angefragt: true };
@@ -4930,35 +5019,50 @@
     var ps = idx === 1 ? spiel.p2 : spiel;
     if (!ps) return;
     var ziel = idx === 1 ? spiel.p2 : (spiel.p1 || spiel);
-    var w = I.waffen[p.waffeId] || null;
+    var wunschId = typeof p.waffeId === "string" && I.waffen[p.waffeId] ? p.waffeId : ps.waffeId;
+    var lokalerWaffenWunsch = idx === 1 && online.aktiv && online.rolle === "guest" &&
+      online.gastWaffeWunsch && online.gastWaffeWunsch.id && (Date.now() - (online.gastWaffeWunsch.seit || 0) < 2500);
+    if (lokalerWaffenWunsch && p.waffeId === online.gastWaffeWunsch.id) {
+      online.gastWaffeWunsch = null;
+      lokalerWaffenWunsch = false;
+    }
+    if (lokalerWaffenWunsch && I.waffen[online.gastWaffeWunsch.id]) wunschId = online.gastWaffeWunsch.id;
+    var w = I.waffen[wunschId] || null;
     if (w) {
-      ps.waffeId = p.waffeId;
+      ps.waffeId = wunschId;
       ps.waffe = w;
     }
+    var wechselAusstehend = Boolean(lokalerWaffenWunsch && p.waffeId !== wunschId);
     ziel.punkte = Math.max(0, Number(p.punkte) || 0);
     ziel.treffer = Math.max(0, Number(p.treffer) || 0);
     ziel.schuesse = Math.max(0, Number(p.schuesse) || 0);
     ziel.fehlschuesse = Math.max(0, Number(p.fehlschuesse) || 0);
-    ps.magazin = Math.max(0, Number(p.magazin) || 0);
-    ps.reserve = Math.max(0, Number(p.reserve) || 0);
-    var lokalerLadeWunsch = idx === 1 && online.aktiv && online.rolle === "guest" &&
-      online.gastLadeWunsch > 0 && (Date.now() - online.gastLadeWunsch < 2000);
-    if (lokalerLadeWunsch && p.nachladen) {
-      online.gastLadeWunsch = 0;
-      lokalerLadeWunsch = false;
-    }
-    if (lokalerLadeWunsch) {
-      /* Der Host hat den Wunsch noch nicht bestätigt: Munition übernehmen,
-         aber den lokalen Nachladezustand nicht zurücksetzen. */
-      ps.nachladen = true;
-      ps.nachladeDauer = w ? w.nachladezeit : 1;
-      ps.nachladeTimer = Math.max(0.05, ps.nachladeTimer || (w ? w.nachladezeit : 1));
+    if (!wechselAusstehend) {
+      ps.magazin = Math.max(0, Number(p.magazin) || 0);
+      ps.reserve = Math.max(0, Number(p.reserve) || 0);
+      var lokalerLadeWunsch = idx === 1 && online.aktiv && online.rolle === "guest" &&
+        online.gastLadeWunsch > 0 && (Date.now() - online.gastLadeWunsch < 2000);
+      if (lokalerLadeWunsch && (p.nachladen || (w && Number(p.magazin) >= w.magazin))) {
+        online.gastLadeWunsch = 0;
+        lokalerLadeWunsch = false;
+      }
+      if (lokalerLadeWunsch) {
+        /* Der Host hat den Wunsch noch nicht bestätigt: Munition übernehmen,
+           aber den lokalen Nachladezustand nicht zurücksetzen. */
+        ps.nachladen = true;
+        ps.nachladeDauer = w ? w.nachladezeit : 1;
+        ps.nachladeTimer = Math.max(0.05, ps.nachladeTimer || (w ? w.nachladezeit : 1));
+      } else {
+        ps.nachladen = Boolean(p.nachladen);
+        ps.nachladeDauer = w ? w.nachladezeit : 1;
+        ps.nachladeTimer = ps.nachladen ? (1 - Math.max(0, Math.min(1, Number(p.nachladeP) || 0))) * ps.nachladeDauer : 0;
+      }
+      syncMunitionFuer(ps);
     } else {
-      ps.nachladen = Boolean(p.nachladen);
-      ps.nachladeDauer = w ? w.nachladezeit : 1;
-      ps.nachladeTimer = ps.nachladen ? (1 - Math.max(0, Math.min(1, Number(p.nachladeP) || 0))) * ps.nachladeDauer : 0;
+      /* Der Gast hat bereits lokal gewechselt; der Host führt noch die alte
+         Waffe. Deren Munitions- und Nachladezustand nicht übernehmen. */
+      syncMunitionFuer(ps);
     }
-    syncMunitionFuer(ps);
     if (idx === 0) {
       spiel.combo = Math.max(0, Number(p.combo) || 0);
       spiel.multi = Math.max(1, Number(p.multi) || 1);
@@ -5185,11 +5289,36 @@
         var sq = Number(schuss.seq) || 0;
         if (sq <= (online.gastSchussSeq || 0)) return;
         online.gastSchussSeq = sq;
-        if (!beendet && laeuft && (!online.startAt || onlineJetzt() >= online.startAt)) {
-          var sx = Number(schuss.x) || 0;
-          var sy = Number(schuss.y) || 0;
-          if (sx >= ONLINE_LADE_MARKE && sy >= ONLINE_LADE_MARKE) starteNachladen(1);
-          else schiessen(sx, sy, "online", 1);
+        if (!beendet && laeuft && spiel && spiel.p2) {
+          var art = String(schuss.art || "").toLowerCase();
+          var wunschW = typeof schuss.waffe === "string" && I.waffen[schuss.waffe] ? schuss.waffe : "";
+          if (art === "waffe") {
+            if (wunschW) {
+              waehleWaffe(wunschW, true, 1);
+              if (spiel.p2) {
+                spiel.p2.wechselTimer = 0;
+                spiel.p2.schussCooldown = 0;
+              }
+              online.syncSofort = true;
+            }
+          } else if (!online.startAt || onlineJetzt() >= online.startAt) {
+            var sx = Number(schuss.x) || 0;
+            var sy = Number(schuss.y) || 0;
+            if (art === "laden" || (sx >= ONLINE_LADE_MARKE && sy >= ONLINE_LADE_MARKE)) {
+              starteNachladen(1);
+              online.syncSofort = true;
+            } else {
+              if (wunschW && spiel.p2.waffeId !== wunschW) {
+                waehleWaffe(wunschW, true, 1);
+                if (spiel.p2) {
+                  spiel.p2.wechselTimer = 0;
+                  spiel.p2.schussCooldown = 0;
+                }
+              }
+              schiessen(sx, sy, "online", 1);
+              online.syncSofort = true;
+            }
+          }
         }
       });
     }
@@ -5209,6 +5338,8 @@
         spiel.online = true;
         spiel.onlineGast = online.rolle === "guest";
         online.endeGesendet = false;
+        online.gastWaffeWunsch = null;
+        online.gastLadeWunsch = 0;
         if (online.rolle === "guest") online.gastSchussSeq = 0;
       }
       if (el.overlay) el.overlay.hidden = true;
@@ -5257,6 +5388,14 @@
 
   function onlineGastBewegung(dt) {
     if (!spiel) return;
+    if (spiel.p2) {
+      if (spiel.p2.wechselTimer > 0) spiel.p2.wechselTimer = Math.max(0, spiel.p2.wechselTimer - dt);
+      if (spiel.p2.schussCooldown > 0) spiel.p2.schussCooldown = Math.max(0, spiel.p2.schussCooldown - dt);
+      if (spiel.p2.trefferBlitz > 0) spiel.p2.trefferBlitz = Math.max(0, spiel.p2.trefferBlitz - dt);
+      if (spiel.p2.fehlBlitz > 0) spiel.p2.fehlBlitz = Math.max(0, spiel.p2.fehlBlitz - dt);
+      if (spiel.p2.recoil > 0) spiel.p2.recoil = Math.max(0, spiel.p2.recoil - dt * 7);
+      if (spiel.p2.nachladen && spiel.p2.nachladeTimer > 0) spiel.p2.nachladeTimer = Math.max(0, spiel.p2.nachladeTimer - dt);
+    }
     spiel.ziele.forEach(function (z) {
       z.t += dt;
       if (z.blinken > 0) z.blinken -= dt;
@@ -5367,6 +5506,8 @@
 
   function apiZustand() {
     var s = spiel;
+    var eigen = s ? ((online.aktiv && online.rolle === "guest" && s.p2) ? s.p2 : s) : null;
+    var eigenW = eigen ? (I.waffen[eigen.waffeId] || eigen.waffe) : null;
     var extras = [];
     if (s) {
       extras = s.ziele.map(function (z) {
@@ -5399,7 +5540,8 @@
       stil: auswahl.welt,
       modus: s ? s.modusId : auswahl.modus,
       stufe: s ? s.stufeId : auswahl.stufe,
-      waffe: s ? s.waffeId : auswahl.waffe,
+      waffe: eigen ? eigen.waffeId : auswahl.waffe,
+      waffeName: eigenW ? eigenW.name : "",
       waffenDaten: (function () {
         var katalog = {};
         Object.keys(I.waffen).forEach(function (id) {
@@ -5408,14 +5550,18 @@
             name: w.name, modus: w.modus, schaden: w.schaden, feuerrate: w.feuerrate,
             magazin: w.magazin, nachladezeit: w.nachladezeit, streuung: w.streuung,
             schuesse: w.schuesse, automatisch: Boolean(w.automatisch), kette: w.kette || 0,
-            gag: Boolean(w.gag), unendlich: Boolean(w.unendlich), gagArt: w.gagArt || ""
+            gag: Boolean(w.gag), unendlich: Boolean(w.unendlich), gagArt: w.gagArt || "",
+            reserve: w.reserveUnendlich ? 0 : (Number(w.reserve) || 0), reserveUnendlich: Boolean(w.reserveUnendlich)
           };
         });
         return katalog;
       })(),
-      munition: s ? { magazin: s.magazin, reserve: s.reserve } : { magazin: 0, reserve: 0 },
-      nachladen: s ? s.nachladen : false,
-      nachladeFortschritt: s && s.nachladen ? Math.max(0, Math.min(1, 1 - s.nachladeTimer / Math.max(0.01, s.nachladeDauer || s.waffe.nachladezeit))) : 0,
+      munition: eigen ? {
+        magazin: Math.max(0, eigen.magazin), reserve: Math.max(0, eigen.reserve),
+        unendlichReserve: Boolean(eigenW && eigenW.reserveUnendlich), anzeige: munitionAnzeige(eigen)
+      } : { magazin: 0, reserve: 0, unendlichReserve: false, anzeige: "0 / 0" },
+      nachladen: eigen ? Boolean(eigen.nachladen) : false,
+      nachladeFortschritt: eigen && eigen.nachladen ? Math.max(0, Math.min(1, 1 - eigen.nachladeTimer / Math.max(0.01, eigen.nachladeDauer || (eigenW ? eigenW.nachladezeit : 1)))) : 0,
       waffenWinkel: s ? s.winkel : -Math.PI / 2,
       waffenPosition: s ? { x: s.waffenPosition.x, y: s.waffenPosition.y } : { x: 0, y: 0 },
       combo: s ? s.combo : 0,
@@ -5693,13 +5839,13 @@
     }
     if (name === "waffe") {
       if (pausiert) return { ok: false, fehler: "aktion-nicht-erlaubt" };
-      if (online.aktiv && online.rolle === "guest") return { ok: false, fehler: "aktion-nicht-erlaubt" };
       var id = daten.waffe;
       if (id === undefined && typeof daten.index === "number") {
         var ids = Object.keys(I.waffen);
         id = ids[daten.index - 1];
       }
       if (typeof id !== "string" || !I.waffen[id]) return { ok: false, fehler: "unbekannte-waffe" };
+      if (online.aktiv && online.rolle === "guest") return onlineGastWaffeWaehlen(id);
       if (spiel.p2) return waehleWaffe(id, true, daten.spieler === 1 ? 1 : 0);
       return waehleWaffe(id, true);
     }
@@ -5752,7 +5898,18 @@
     }
     if (el.pauseKnopf) el.pauseKnopf.addEventListener("click", function () { apiPause(); });
     if (el.stopKnopf) el.stopKnopf.addEventListener("click", function () { apiStop(); });
-    if (el.nachladenKnopf) el.nachladenKnopf.addEventListener("click", function () { apiAktion("nachladen"); });
+    if (el.nachladenKnopf) {
+      var ladeKnopfZeit = 0;
+      var loeseNachladenAus = function (ev) {
+        if (ev && ev.type === "pointerdown") {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          ladeKnopfZeit = Date.now();
+        } else if (ev && ev.detail !== 0 && Date.now() - ladeKnopfZeit < 800) return;
+        apiAktion("nachladen");
+      };
+      el.nachladenKnopf.addEventListener("pointerdown", loeseNachladenAus);
+      el.nachladenKnopf.addEventListener("click", loeseNachladenAus);
+    }
     var startKnopf = $("#startKnopf");
     if (startKnopf) startKnopf.addEventListener("click", function () { apiStart(); });
 

@@ -152,88 +152,17 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
   gap: clamp(5px, 1.15vh, 11px);
   overflow: auto;
 }
-.start-hero {
-  flex: 0 0 auto;
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(210px, .82fr);
-  gap: 14px;
-  min-height: 0;
-  padding: clamp(12px, 2vh, 22px) clamp(14px, 2.4vw, 26px);
-  border: 1px solid color-mix(in srgb, var(--akzent) 32%, transparent);
-  border-radius: 18px;
-  overflow: hidden;
-  background:
-    radial-gradient(120% 130% at 100% 0%, color-mix(in srgb, var(--akzent) 18%, transparent), transparent 58%),
-    linear-gradient(120deg, color-mix(in srgb, var(--panel) 86%, #000) 0%, color-mix(in srgb, var(--dunkel) 88%, #000) 100%);
-  box-shadow: inset 0 1px 0 #ffffff12, 0 12px 30px #00000033;
-}
-.start-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(180deg, transparent 0 3px, #00000016 3px 4px);
-  opacity: .45;
-}
-.start-hero__text { position: relative; z-index: 1; min-width: 0; align-self: center; }
-.start-marke { margin: 0 0 5px; color: var(--akzent); font-size:12px; letter-spacing: .24em; text-transform: uppercase; }
+.start-kopf { flex: 0 0 auto; display: flex; align-items: center; min-width: 0; }
 .start-titel {
   margin: 0;
-  font-size: clamp(36px, 6.5vw, 76px);
-  line-height: .84;
-  letter-spacing: .035em;
+  font-size: clamp(24px, 3.4vw, 38px);
+  line-height: 1;
+  letter-spacing: .05em;
   color: var(--hell);
   font-weight: 700;
-  text-shadow: 0 3px 0 #00000066, 0 0 34px color-mix(in srgb, var(--akzent) 25%, transparent);
+  text-shadow: 0 2px 0 #00000066, 0 0 22px color-mix(in srgb, var(--akzent) 22%, transparent);
 }
 .start-titel em { color: var(--akzent); font-style: normal; letter-spacing: .09em; }
-.start-claim { margin: 8px 0 0; color: var(--hell); font-size: clamp(12px, 1.45vw, 16px); font-weight: 700; letter-spacing: .02em; }
-.start-text { margin: 5px 0 0; max-width: 58ch; color: var(--muted); font-size: clamp(11px, 1.1vw, 13.5px); line-height: 1.45; }
-.start-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
-.start-chips span {
-  padding: 3px 8px; border: 1px solid color-mix(in srgb, var(--akzent) 34%, transparent);
-  border-radius: 999px; color: var(--hell); font-size:12px; letter-spacing: .08em; text-transform: uppercase;
-  background: #ffffff08;
-}
-.start-hero__bild {
-  position: relative;
-  min-height: 140px;
-  border-radius: 13px;
-  overflow: hidden;
-  border: 1px solid #ffffff1c;
-  background: var(--dunkel);
-  box-shadow: inset 0 0 40px #00000055;
-}
-#startSzene { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .9; }
-.start-held {
-  position: absolute;
-  right: 6%;
-  bottom: -4%;
-  width: min(42%, 170px);
-  max-height: 86%;
-  object-fit: contain;
-  filter: drop-shadow(0 10px 10px #00000066);
-  animation: heldWippe 3.8s ease-in-out infinite;
-  transform-origin: 50% 100%;
-}
-@keyframes heldWippe { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
-.start-hero__stempel {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  padding: 6px 8px;
-  border: 1px solid #ffe7a4aa;
-  color: #ffe7a4;
-  font-size:12px;
-  line-height: 1.2;
-  letter-spacing: .14em;
-  text-align: center;
-  transform: rotate(-7deg);
-  background: #111b1588;
-  border-radius: 4px;
-  opacity: .75;
-}
 
 .start-raster {
   flex: 1 1 auto;
@@ -347,17 +276,6 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
 .waffe-karte__taste { position: absolute; right: 4px; top: 3px; color: var(--akzent); font-size:12px; font-weight: 700; }
 .start-start { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
 .start-status { margin: 0; color: var(--muted); font-size:12px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.start-fuss {
-  flex: 0 0 auto;
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 1px;
-  color: var(--muted);
-  font-size:12px;
-  line-height: 1.3;
-}
-.start-fuss p { margin: 0; }
 
 /* Kopfbereich über der Bühne: Spielstand und optional das Koop-HUD. */
 .spiel-kopf { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -385,7 +303,6 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
   font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
 }
 .coop-team strong { color: var(--akzent); font-size: 15px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-.start-fuss b { color: var(--hell); }
 
 /* ------------------------------------------------------------------ Spiel */
 .spiel {
@@ -509,8 +426,22 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
 .waffe-knopf__nr { position: absolute; right: 4px; top: 1px; color: var(--akzent); font-size: 10px; font-weight: 700; line-height: 1; }
 .waffe-knopf__name { grid-column: 2; grid-row: 1; font-size: 10px; line-height: 1.1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .waffe-knopf__mun { grid-column: 2; grid-row: 2; font-size: 11px; line-height: 1.1; color: #bdf3d0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
-.waffe-knopf.aktiv { flex: 1 1 120px; max-width: 138px; border-color: var(--akzent); background: color-mix(in srgb, var(--panel) 58%, var(--akzent)); box-shadow: 0 0 0 1px var(--akzent); }
+.waffe-knopf.aktiv {
+  flex: 1 1 120px; max-width: 138px;
+  border: 2px solid var(--akzent);
+  background: color-mix(in srgb, var(--panel) 42%, var(--akzent));
+  box-shadow: 0 0 0 1px #00000066, 0 0 14px color-mix(in srgb, var(--akzent) 60%, transparent), inset 0 0 12px color-mix(in srgb, var(--akzent) 26%, transparent);
+}
+.waffe-knopf.aktiv::before {
+  content: "✓"; position: absolute; left: 2px; top: 1px; z-index: 2;
+  width: 14px; height: 14px; display: flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: var(--akzent); color: #142018;
+  font-size: 10px; font-weight: 700; line-height: 1; box-shadow: 0 1px 4px #00000066;
+}
 .waffe-knopf.aktiv .waffe-knopf__name { color: var(--hell); font-weight: 700; }
+.waffe-knopf.aktiv .waffe-knopf__mun { color: #ffffff; }
+.waffe-knopf.aktiv.leer { opacity: .78; }
+.waffe-knopf.aktiv.leer .waffe-knopf__mun { color: #ffd4c6; }
 .waffe-knopf.leer { opacity: .52; }
 .waffe-knopf.leer .waffe-knopf__mun { color: #ffb9a4; }
 .waffe-knopf.leer::after {
@@ -559,14 +490,6 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
 .blatt-knoepfe .knopf { min-height: 40px; }
 
 /* ----------------------------------------------------------- Schmale Geräte */
-@media (max-width: 900px) {
-  .start-hero { grid-template-columns: minmax(0, 1fr) minmax(150px, .54fr); }
-  .start-hero__bild { min-height: 110px; }
-  .start-held { width: 48%; }
-  .start-text { display: none; }
-  .start-chips { margin-top: 6px; }
-  .start-fuss p:last-child { display: none; }
-}
 @media (max-width: 720px) {
   .kopf { min-height: 48px; padding: 5px 8px; gap: 7px; }
   .kopf-marke { display: none; }
@@ -575,14 +498,7 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
   .zurueck span { font-size: 18px; }
   .kopf-knoepfe .knopf { min-height: 30px; padding: 5px 7px; font-size:12px; }
   .start { padding: 5px 7px 3px; gap: 5px; }
-  .start-hero { grid-template-columns: minmax(0, 1fr) 92px; gap: 7px; padding: 8px 9px; border-radius: 12px; }
-  .start-hero__bild { min-height: 76px; border-radius: 9px; }
-  .start-held { width: 74%; right: 1%; bottom: -9%; }
-  .start-hero__stempel { display: none; }
-  .start-titel { font-size: clamp(30px, 10.2vw, 48px); }
-  .start-marke { font-size:12px; letter-spacing: .13em; margin-bottom: 2px; }
-  .start-claim { margin-top: 4px; font-size:12px; line-height: 1.2; }
-  .start-chips { display: none; }
+  .start-titel { font-size: clamp(22px, 6vw, 30px); }
   .start-raster { display: flex; flex-direction: column; gap: 4px; align-content: start; flex: 1 1 auto; }
   .start-spalte { gap: 4px; }
   .start-spalte--breit { gap: 4px; justify-content: flex-start; flex: 1 1 auto; }
@@ -665,11 +581,7 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
   .steuerung-hinweis { display: none; }
 }
 @media (max-height: 730px) and (min-width: 721px) {
-  .start-hero { padding: 9px 14px; grid-template-columns: minmax(0, 1.3fr) minmax(150px, .7fr); }
-  .start-hero__bild { min-height: 92px; }
-  .start-held { width: 38%; }
-  .start-text { display: none; }
-  .start-titel { font-size: clamp(34px, 5.4vw, 58px); }
+  .start-titel { font-size: clamp(24px, 3.4vw, 38px); }
   .welt-karte { min-height: 78px; }
   .modus-karte { min-height: 58px; }
   .modus-karte__text { display: none; }
@@ -682,11 +594,7 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
   .start { padding-top: 4px; gap: 4px; }
   #waffenWahl .waffe-karte { min-height: 43px !important; padding: 2px 3px !important; }
   #waffenWahl .waffe-karte .waffe-karte__bild { height: 17px !important; }
-  .start-hero { padding: 6px 9px; }
-  .start-hero__bild { min-height: 64px; }
-  .start-titel { font-size: clamp(28px, 8.5vw, 40px); }
-  .start-claim { font-size:12px; }
-  .start-text, .start-chips { display: none; }
+  .start-titel { font-size: clamp(22px, 4vw, 30px); }
   .welt-karte { min-height: 52px; }
   .modus-karte { min-height: 47px; padding: 3px 4px; }
   .modus-karte__text { display: none; }
@@ -698,12 +606,7 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
 }
 @media (max-height: 520px) {
   .start { padding: 2px 7px; gap: 2px; }
-  .start-hero { grid-template-columns: 1fr; padding: 2px 8px; min-height: 0; }
-  .start-hero__bild { display: none; }
-  .start-hero__text { align-self: center; }
-  .start-marke { display: none; }
-  .start-titel { font-size: 24px; line-height: .8; }
-  .start-claim { display: none; }
+  .start-titel { font-size: 22px; line-height: 1; }
   .start-raster { grid-template-columns: .9fr 1.1fr; }
   .start-spalte { gap: 2px; }
   .start-spalte--breit { gap: 2px; }

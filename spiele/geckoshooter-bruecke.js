@@ -30,6 +30,7 @@
  let letzteMeldung = "";
  let syncLaeuft = false;
  let syncWartend = null;
+ let syncAktionen = [];
  let fehlerSerie = 0;
 
  function raumId() {
@@ -228,17 +229,17 @@
   const du = aktuell.du;
   if (du !== "host" && du !== "guest") return;
   const neu = Object.assign({}, daten, { id: spielerId() });
-  /* Es zählt der neueste Stand; ein laufender Sync bekommt ihn danach.
-     Ein noch nicht gesendeter Gast-Schuss bleibt erhalten, auch wenn
-     inzwischen eine neue Zielmeldung eintrifft. */
+  /* Schuss-, Nachlade- und Waffenaktionen kommen in eine Warteschlange, damit
+     keine Aktion verloren geht, während ein Sync noch unterwegs ist. Zielmeldungen
+     werden dagegen auf den neuesten Stand zusammengefasst. */
+  if (neu.schussSeq !== undefined || neu.schussArt !== undefined) {
+   syncAktionen.push(neu);
+   if (syncAktionen.length > 24) syncAktionen.splice(0, syncAktionen.length - 24);
+   if (!syncLaeuft) syncSpuelen();
+   return;
+  }
   if (syncLaeuft && syncWartend) {
-   const alt = syncWartend;
-   syncWartend = Object.assign({}, alt, neu);
-   if (alt.schussSeq !== undefined && neu.schussSeq === undefined) {
-    syncWartend.schussSeq = alt.schussSeq;
-    syncWartend.schussX = alt.schussX;
-    syncWartend.schussY = alt.schussY;
-   }
+   syncWartend = Object.assign({}, syncWartend, neu);
    return;
   }
   syncWartend = neu;
@@ -247,18 +248,20 @@
  }
 
  function syncSpuelen() {
-  if (syncLaeuft || !syncWartend) return;
-  if (!aktuell || !aktuell.game || aktuell.game.status !== "spiel") { syncWartend = null; return; }
+  if (syncLaeuft) return;
+  if (!aktuell || !aktuell.game || aktuell.game.status !== "spiel") { syncWartend = null; syncAktionen = []; return; }
   const sp = spielJetzt();
-  if (!sp) { syncWartend = null; return; }
-  const d = syncWartend;
-  syncWartend = null;
+  if (!sp) { syncWartend = null; syncAktionen = []; return; }
+  let d = null;
+  if (syncAktionen.length) d = syncAktionen.shift();
+  else if (syncWartend) { d = syncWartend; syncWartend = null; }
+  else return;
   syncLaeuft = true;
   ruf("sync", d, NETZ_FRIST).then(function (antwort) {
    syncLaeuft = false;
    fehlerSerie = 0;
    if (antwort) wendeAn(antwort, sp);
-   if (syncWartend) syncSpuelen();
+   if (syncAktionen.length || syncWartend) syncSpuelen();
   }, function (e) {
    syncLaeuft = false;
    if (e && e.status === 404) {
@@ -268,11 +271,12 @@
    if (e && e.status === 403) { spielWeg(sp, "Du sitzt nicht mehr an diesem Tisch."); return; }
    if (e && e.status === 409) {
     syncWartend = null;
+    syncAktionen = [];
     ruf("", null, NETZ_FRIST).then(function (a) { if (a) wendeAn(a, sp); }).catch(function () {});
     return;
    }
    if (fehlerSerie++ === 0) melden("Verbindung wackelt – der Stand bleibt stehen.");
-   if (syncWartend) syncSpuelen();
+   if (syncAktionen.length || syncWartend) setTimeout(syncSpuelen, 300);
   });
  }
 
@@ -314,7 +318,7 @@
   });
   sp.fenster.addEventListener("geckoshooter:onlineVerlassen", function () {
    verloren = true;
-   aktuell = null; hatteSpiel = false; syncWartend = null;
+   aktuell = null; hatteSpiel = false; syncWartend = null; syncAktionen = [];
    ruf("leave", {}, 1200).catch(function () { /* Tisch darf schon weg sein */ });
    try {
     if (window.parent && window.parent !== window) {

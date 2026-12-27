@@ -25,21 +25,8 @@
 
   <main class="app">
     <section id="startBildschirm" class="start" aria-label="Startbildschirm">
-      <div class="start-hero">
-        <div class="start-hero__text">
-          <p class="start-marke">DREI WELTEN · EIN BLASTER</p>
-          <h1 class="start-titel">GECKO<br><em>SHOOTER</em></h1>
-          <p class="start-claim">Drei Welten. Ein Blaster. Kein Federvieh ist sicher.</p>
-          <p class="start-text">Moorhühner am Bauernhof, schräge Zombies auf dem Friedhof und flauschige Traumwesen über den Wolken. Ziele stürzen, zickzacken, schwärmen oder rauschen im Tiefflug vorbei, schauen aus Büschen und hinter Steinen, Kisten und Stämmen auf – und am Ende wartet ein echter Bosskampf. Die Pistole ist deine Hauptwaffe, die drei Gag-Waffen machen Quatsch.
-          <div class="start-chips" aria-label="Spielumfang">
-            <span>3 Welten</span><span>5 Modi</span><span>4 Waffen</span><span>5 Verstecke</span>
-          </div>
-        </div>
-        <div class="start-hero__bild">
-          <img id="startSzene" alt="Vorschau der gewählten Welt">
-          <img id="startHeld" class="start-held" alt="Figurenvorschau der gewählten Welt">
-          <div class="start-hero__stempel">GECKO<br>APPROVED</div>
-        </div>
+      <div class="start-kopf">
+        <h1 class="start-titel">GECKO <em>SHOOTER</em></h1>
       </div>
 
       <div class="start-raster">
@@ -77,11 +64,6 @@
           </div>
         </div>
       </div>
-
-      <footer class="start-fuss">
-        <p><b>PC:</b> Maus links schießen · <b>R</b> nachladen · <b>1–4</b> Waffe · <b>Esc</b> Pause</p>
-        <p><b>Handy/Tablet:</b> tippen, große Waffenknöpfe unten – Hoch- und Querformat.</p>
-      </footer>
     </section>
 
     <section id="spielBereich" class="spiel" hidden aria-label="Spielfeld">
@@ -91,7 +73,7 @@
         <div class="hud-block hud-block--punkte"><span class="hud-was">Punkte</span><strong id="hudPunkte">0</strong></div>
         <div class="hud-block hud-block--combo"><span class="hud-was">Serie</span><strong id="hudCombo">x1</strong></div>
         <div class="hud-block hud-block--leben"><span class="hud-was">Leben</span><strong id="hudLeben">–</strong></div>
-        <div class="hud-block hud-block--munition"><span class="hud-was">Munition</span><strong id="hudMunition">12 / 36</strong><span id="hudLadebalken" class="hud-ladebalken" hidden><i id="hudLadebalkenFuell"></i></span></div>
+        <div class="hud-block hud-block--munition"><span class="hud-was">Munition</span><strong id="hudMunition">12 / ∞</strong><span id="hudLadebalken" class="hud-ladebalken" hidden><i id="hudLadebalkenFuell"></i></span></div>
         <div class="hud-block hud-block--waffe"><span class="hud-was">Waffe</span><strong id="hudWaffe">Pistole</strong></div>
         <div class="hud-block hud-block--multi"><span class="hud-was">Bonus</span><strong id="hudMulti">×1</strong></div>
         <div class="hud-block hud-block--ziel"><span class="hud-was">Ziel</span><strong id="hudZiel">Jagd</strong></div>
@@ -124,7 +106,7 @@
       <div class="steuerung">
         <div id="steuerungWaffen" class="steuerung-waffen" role="group" aria-label="Waffenauswahl"></div>
         <button type="button" id="nachladenKnopf" class="knopf knopf--nachladen">Nachladen</button>
-        <p class="steuerung-hinweis">Klick oder Tipp schießt einmal · Pistole ist die Hauptwaffe · die drei Gag-Waffen machen nur Quatsch</p>
+        <p class="steuerung-hinweis">Klick oder Tipp schießt · R oder Knopf lädt nach · Pistole hat unbegrenzt Reserve, Spezialwaffen sind begrenzt</p>
       </div>
     </section>
   </main>
