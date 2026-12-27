@@ -6,9 +6,13 @@
 
    Der Connector führt die Physik (Host links = Sitz 0, Gast rechts = Sitz 1).
    Der Echtzeitkanal (/api/echtzeit?spiel=airhockey) liefert 30 Zustände je
-   Sekunde mit Puck, beiden Schlägern und Punktestand; sie werden um 60 ms
-   verzögert zwischen zwei Zuständen gemischt. Ist der Kanal nicht offen,
-   holt ein HTTP-Takt den Stand und schickt den Schläger per POST. */
+   Sekunde mit Puck, beiden Schlägern und Punktestand. Die Brücke speichert sie
+   mit Serverzeitstempel und zeichnet den Gegner in jedem Animationsbild
+   (requestAnimationFrame) zwischen zwei Ständen interpoliert. Ein kleiner
+   Puffer, der sich an Jitter und Lücken anpasst (45–110 ms), verzögert nur
+   die Darstellung des Gegners; der eigene Schläger bleibt unmittelbar. Ist
+   der Kanal nicht offen, holt ein HTTP-Takt den Stand und schickt den
+   Schläger per POST. */
 (function () {
  "use strict";
 
@@ -16,7 +20,12 @@
  const TAKT_LOBBY = 400;
  const TAKT_SPIEL = 60;
  const SENDEN_MIN = 32;
- const PUFFER_MS = 60;
+ const PUFFER_MIN = 45;      // ms Grundpuffer (30 Stände/s = 33 ms Abstand)
+ const PUFFER_MAX = 110;     // ms Obergrenze bei starkem Jitter
+ const EXTRAP_MAX = 110;     // ms höchstens in eine Lücke fortsetzen
+ const EXTRAP_FAKTOR = 1.6;  // höchstens so viele letzte Schritte weiterführen
+ const SPRUNG_TEMPO = 1900;  // px/s Höchsttempo für Korrekturen (normal 1400)
+ const MAX_SNAP = 16;
 
  let api = null;
  let fenster = null;
@@ -42,8 +51,18 @@
  let wsSendeZeit = 0;
  let wsVersuche = 0;
  let wsZuletzt = 0;
- let wsPuffer = [];
- let wsSetzeTimer = 0;
+ let wsPuffer = [];          // { k: Serverzeit ms, ankunft: performance.now(), s: Rohstand }
+ let wsLetzterK = 0;         // zuletzt angenommener Serverstand
+ let wsSpielK = 0;           // Abspielzeit (Serverzeit ms) am Bezugspunkt
+ let wsSpielLokal = 0;       // lokaler Zeitpunkt (performance.now()) dazu
+ let wsPufferMs = PUFFER_MIN;
+ let wsJitter = 0;           // gleitende Ankunftsabweichung in ms
+ let wsLueckenBonus = 0;     // kurzfristiger Pufferzuschlag nach Lücken
+ let wsLetzteAnkunft = 0;
+ let wsLetzterEmpfangK = 0;
+ let wsAnzeige = null;       // zuletzt gezeichnete Schlägerpositionen
+ let wsLetzteEingabe = null; // zuletzt gesendete eigene Position
+ let wsBildLaeuft = false;
 
  function raumId() {
   try { return activeRoom || ""; } catch (e) { return window.activeRoom || ""; }
@@ -277,7 +296,7 @@
   else eingabeSenden();
  }
 
- /* ------------------------------------------------------------- Echtzeit */
+  /* ------------------------------------------------------------- Echtzeit */
  function wsToken() {
   try { return localStorage.getItem("tg-token:" + raumId() + ":" + spielerId()) || ""; } catch (e) { return ""; }
  }
@@ -296,7 +315,7 @@
  }
 
  function schnappZuView(s) {
-  const p = Array.isArray(s.p) && s.p.length >= 2 ? s.p : [[s.p && s.p[0] ? s.p[0][0] : 198, s.p && s.p[0] ? s.p[0][1] : 320], [802, 320]];
+  const p = Array.isArray(s.p) && s.p.length >= 2 ? s.p : [[198, 320], [802, 320]];
   const sc = Array.isArray(s.sc) ? s.sc : [0, 0];
   const sitz = wsSitz >= 0 ? wsSitz : (letzterHttpDu === "guest" ? 1 : 0);
   const b = Array.isArray(s.b) && s.b.length >= 4 ? s.b : [500, 320, 0, 0];
@@ -313,18 +332,120 @@
   };
  }
 
- function mischen(a, b, anteil) {
-  if (!a || !b || !Array.isArray(a.p) || !Array.isArray(b.p) || a.p.length !== b.p.length) return b;
-  if (!a.b || !b.b || a.b.length < 4 || b.b.length < 4) return b;
-  // Bei Phasen-, Tor- oder Statuswechsel nicht mischen: der Puck wird neu gesetzt.
-  if (a.ph !== b.ph || a.st !== b.st) return b;
+ // Zwischenstand zweier aufeinanderfolgender Serverstände (nach Serverzeit).
+ // Der Puck wird wie bisher linear gemischt; bei Phasen-, Tor-, Punkte- oder
+ // Statuswechsel wird nicht gemischt, sondern der alte Stand bis zum neuen
+ // Zeitpunkt gehalten (der Server setzt Puck und Schläger dann neu).
+ function zwischen(a, b, anteil) {
+  if (!a || !b) return b || a;
+  if (!Array.isArray(a.p) || !Array.isArray(b.p) || a.p.length !== b.p.length) return a;
+  if (!Array.isArray(a.b) || !Array.isArray(b.b) || a.b.length < 4 || b.b.length < 4) return a;
+  if (a.ph !== b.ph || a.st !== b.st) return a;
   const sa = Array.isArray(a.sc) ? a.sc : [0, 0], sb = Array.isArray(b.sc) ? b.sc : [0, 0];
-  if ((sa[0] | 0) !== (sb[0] | 0) || (sa[1] | 0) !== (sb[1] | 0)) return b;
+  if ((sa[0] | 0) !== (sb[0] | 0) || (sa[1] | 0) !== (sb[1] | 0)) return a;
+  const p = [];
+  for (let i = 0; i < a.p.length; i++) {
+   const qa = a.p[i], qb = b.p[i];
+   p.push([qa[0] + (qb[0] - qa[0]) * anteil, qa[1] + (qb[1] - qa[1]) * anteil]);
+  }
+  const bb = [];
+  for (let i = 0; i < 4; i++) bb.push(a.b[i] + (b.b[i] - a.b[i]) * anteil);
   return {
-   t: "s", k: b.k, st: b.st, ph: b.ph, sc: b.sc, zi: b.zi, pa: b.pa, lt: b.lt, si: b.si, sis: b.sis, me: b.me, rev: b.rev,
-   b: a.b.map((v, i) => v + (b.b[i] - v) * anteil),
-   p: a.p.map((q, i) => q.map((v, j) => v + (b.p[i][j] - v) * anteil))
+   t: "s", k: a.k + (b.k - a.k) * anteil, st: a.st, ph: a.ph, sc: a.sc, zi: a.zi, pa: a.pa, lt: a.lt,
+   si: a.si, sis: a.sis, me: a.me, rev: a.rev, b: bb, p: p
   };
+ }
+
+ // Kurze Übertragungslücke: Schläger mit der letzten Bewegung begrenzt
+ // weiterführen, damit die Bewegung nicht stehen bleibt. Der Puck bleibt am
+ // letzten bekannten Stand (kein Lauf über Bande oder Tor hinaus).
+ function lueckeUeberbruecken(letzte, vor, gapMs) {
+  const g = Math.max(0, Math.min(EXTRAP_MAX, gapMs));
+  const s = {
+   t: "s", k: letzte.k + gapMs, st: letzte.st, ph: letzte.ph, sc: letzte.sc, zi: letzte.zi, pa: letzte.pa,
+   lt: letzte.lt, si: letzte.si, sis: letzte.sis, me: letzte.me, rev: letzte.rev,
+   b: letzte.b.slice(), p: letzte.p.map(q => q.slice())
+  };
+  if (g > 0 && vor && letzte.k > vor.k && vor.ph === letzte.ph && vor.st === letzte.st && Array.isArray(vor.p)) {
+   const sa = Array.isArray(vor.sc) ? vor.sc : [0, 0], sb = Array.isArray(letzte.sc) ? letzte.sc : [0, 0];
+   if ((sa[0] | 0) === (sb[0] | 0) && (sa[1] | 0) === (sb[1] | 0)) {
+    const spanne = letzte.k - vor.k;
+    const anteil = Math.min(EXTRAP_FAKTOR, g / spanne) * 0.85;
+    for (let i = 0; i < s.p.length && i < vor.p.length; i++) {
+     const vx = letzte.p[i][0] - vor.p[i][0], vy = letzte.p[i][1] - vor.p[i][1];
+     const minX = i === 0 ? 78 : 544, maxX = i === 0 ? 456 : 922;
+     s.p[i][0] = Math.max(minX, Math.min(maxX, letzte.p[i][0] + vx * anteil));
+     s.p[i][1] = Math.max(78, Math.min(562, letzte.p[i][1] + vy * anteil));
+    }
+   }
+  }
+  return s;
+ }
+
+ // Keine sichtbaren Sprünge bei normaler Bewegung: Eine Korrektur nach einer
+ // Lücke oder einem verspäteten Stand wird mit höchstens SPRUNG_TEMPO
+ // nachgeführt. Normale Bewegungen (bis 1400 px/s) laufen ungefiltert durch.
+ // Bei Phasen-, Punkte- oder Statuswechsel gilt der neue Stand sofort.
+ function anzeigeGlaetten(s, jetzt) {
+  const schluessel = [s.st, s.ph, Array.isArray(s.sc) ? s.sc.join(":") : "", s.rev || 0].join("|");
+  if (!wsAnzeige || wsAnzeige.schluessel !== schluessel || !Array.isArray(s.p)) {
+   wsAnzeige = { schluessel, p: Array.isArray(s.p) ? s.p.map(q => q.slice()) : null, zeit: jetzt };
+   return s;
+  }
+  const dt = Math.max(0.001, Math.min(0.05, (jetzt - wsAnzeige.zeit) / 1000));
+  wsAnzeige.zeit = jetzt;
+  if (!wsAnzeige.p) return s;
+  const maxStep = SPRUNG_TEMPO * dt;
+  const p = s.p.map((q, i) => {
+   const a = wsAnzeige.p[i];
+   if (!a) return q.slice();
+   const dx = q[0] - a[0], dy = q[1] - a[1], d = Math.hypot(dx, dy);
+   if (d > maxStep && d > 0.001) { const k = maxStep / d; return [a[0] + dx * k, a[1] + dy * k]; }
+   return [q[0], q[1]];
+  });
+  wsAnzeige.p = p.map(q => q.slice());
+  return Object.assign({}, s, { p: p });
+ }
+
+ // Abspielzeit: Uhr in Serverzeit, die mit der lokalen Bildzeit läuft und
+ // sanft an den Puffer gekoppelt wird. Liefert den Stand am Abspielpunkt.
+ function wsBildJetzt(jetzt) {
+  if (!wsPuffer.length) return null;
+  const dt = wsSpielLokal ? Math.max(0, Math.min(150, jetzt - wsSpielLokal)) : 0;
+  wsSpielLokal = jetzt;
+  let srv = wsSpielK + dt;
+  const neuester = wsPuffer[wsPuffer.length - 1];
+  // Der neueste Stand soll wsPufferMs vor der Abspielzeit liegen. Die Uhr
+  // wird nur leicht nachgeführt (höchstens 4 ms je Bild, nie rückwärts).
+  const fehler = (neuester.k - wsPufferMs) - srv;
+  srv += Math.max(-4, Math.min(4, fehler * 0.04));
+  wsSpielK = srv;
+
+  // Veraltete Stände vor der Abspielzeit verwerfen (einen Vorgänger behalten).
+  while (wsPuffer.length > 2 && wsPuffer[1].k <= srv - 40) wsPuffer.shift();
+  let ia = -1, ib = -1;
+  for (let i = 0; i < wsPuffer.length; i++) {
+   if (wsPuffer[i].k <= srv) ia = i;
+   if (wsPuffer[i].k >= srv) { ib = i; break; }
+  }
+  let s;
+  if (ia < 0 && ib >= 0) {
+   s = Object.assign({}, wsPuffer[0].s, { k: Math.round(srv) });
+  } else if (ib < 0) {
+   const letzte = wsPuffer[wsPuffer.length - 1];
+   const vor = wsPuffer.length >= 2 ? wsPuffer[wsPuffer.length - 2] : null;
+   s = lueckeUeberbruecken(letzte.s, vor ? vor.s : null, Math.max(0, srv - letzte.k));
+   s.k = Math.round(srv);
+  } else if (ia === ib) {
+   s = Object.assign({}, wsPuffer[ia].s, { k: Math.round(srv) });
+  } else {
+   const a = wsPuffer[ia], b = wsPuffer[ib];
+   const spanne = b.k - a.k;
+   const anteil = spanne > 0 ? Math.max(0, Math.min(1, (srv - a.k) / spanne)) : 0;
+   const m = zwischen(a.s, b.s, anteil);
+   s = Object.assign({}, m, { k: Math.round(srv) });
+  }
+  return anzeigeGlaetten(s, jetzt);
  }
 
  function anzeigen(schnapp) {
@@ -338,31 +459,26 @@
   } catch (e) {}
  }
 
- function pufferAnzeigen() {
-  wsSetzeTimer = 0;
-  if (!wsPuffer.length) return;
-  try { pufferAnzeigenInner(); } catch (e) { wsPuffer.length = 0; }
+ // Zeichnet den empfangenen Stand in jedem Animationsbild weiter, unabhängig
+ // von der Netzwerkfrequenz (30 Stände/s).
+ function wsBildTakt() {
+  try {
+   if (wsOffen && wsPuffer.length) {
+    const s = wsBildJetzt(performance.now());
+    if (s) anzeigen(s);
+   } else if (!wsOffen) {
+    wsBildLaeuft = false;
+    return;
+   }
+  } catch (e) {}
+  if (wsOffen) requestAnimationFrame(wsBildTakt);
+  else wsBildLaeuft = false;
  }
 
- function pufferAnzeigenInner() {
-  const jetzt = performance.now();
-  const ziel = jetzt - PUFFER_MS;
-  while (wsPuffer.length > 8) wsPuffer.shift();
-  let a = null, b = null;
-  for (let i = 0; i < wsPuffer.length; i++) {
-   if (wsPuffer[i].ankunft <= ziel) a = wsPuffer[i];
-   if (wsPuffer[i].ankunft >= ziel && !b) b = wsPuffer[i];
-  }
-  if (!a) { anzeigen(wsPuffer[0].s); return; }
-  if (!b) {
-   // Noch kein neuerer Zustand: den letzten nehmen (kein Extrapolieren, damit
-   // der Puck nicht über Tore oder Banden hinausläuft).
-   anzeigen(wsPuffer[wsPuffer.length - 1].s);
-   return;
-  }
-  const spanne = b.ankunft - a.ankunft;
-  const anteil = spanne > 0 ? Math.min(1, Math.max(0, (ziel - a.ankunft) / spanne)) : 1;
-  anzeigen(mischen(a.s, b.s, anteil));
+ function wsBildStarten() {
+  if (wsBildLaeuft) return;
+  wsBildLaeuft = true;
+  requestAnimationFrame(wsBildTakt);
  }
 
  function wsEmpfang(ev) {
@@ -377,13 +493,42 @@
   if (d.t !== "s") return;
   const jetzt = performance.now();
   wsLetzteNachricht = jetzt;
-  if (wsPuffer.length && jetzt - wsPuffer[wsPuffer.length - 1].ankunft > 250) {
-   wsPuffer.length = 0;
-   naechster(60);
+  const k = Number(d.k);
+  if (!Number.isFinite(k) || !Array.isArray(d.p) || d.p.length < 2 || !Array.isArray(d.b)) return;
+  // Veraltete oder doppelte Stände verwerfen.
+  if (wsLetzterK && k <= wsLetzterK) return;
+  const luecke = wsLetzterK ? k - wsLetzterK : 0;
+  if (!wsLetzterK || !wsPuffer.length || luecke > 600 || jetzt - wsLetzteAnkunft > 600) {
+   // Erster Stand oder lange Lücke (Neuverbindung): Uhr neu aufsetzen.
+   wsPuffer = [{ k: k, ankunft: jetzt, s: d }];
+   wsLetzterK = k;
+   wsPufferMs = PUFFER_MIN;
+   wsJitter = 0; wsLueckenBonus = 0;
+   wsLetzteAnkunft = jetzt; wsLetzterEmpfangK = k;
+   wsSpielK = k - wsPufferMs;
+   wsSpielLokal = jetzt;
+   wsAnzeige = null;
+   wsBildStarten();
+   return;
   }
-  wsPuffer.push({ ankunft: jetzt, s: d });
-  if (wsPuffer.length > 12) wsPuffer.shift();
-  if (!wsSetzeTimer) wsSetzeTimer = setTimeout(pufferAnzeigen, 16);
+  wsLetzterK = k;
+  // Jitter und Lücken messen; der Puffer bleibt klein und passt sich an.
+  const dAnk = jetzt - wsLetzteAnkunft, dK = k - wsLetzterEmpfangK;
+  if (dAnk > 0 && dK > 0) {
+   const abw = Math.abs(dAnk - dK);
+   wsJitter = wsJitter * 0.85 + abw * 0.15;
+   if (dK > 52 || dAnk > 52) wsLueckenBonus = Math.min(32, wsLueckenBonus + 12);
+   else wsLueckenBonus = Math.max(0, wsLueckenBonus - 1);
+   const zielP = Math.max(PUFFER_MIN, Math.min(PUFFER_MAX, PUFFER_MIN + wsJitter * 1.3 + wsLueckenBonus));
+   wsPufferMs += Math.max(-2, Math.min(2, zielP - wsPufferMs));
+  }
+  wsLetzteAnkunft = jetzt; wsLetzterEmpfangK = k;
+  // Zu spät angekommen (Abspielzeit bereits vorbei): verwerfen.
+  const srvJetzt = wsSpielK + (jetzt - wsSpielLokal);
+  if (k + 2 < srvJetzt) return;
+  wsPuffer.push({ k: k, ankunft: jetzt, s: d });
+  while (wsPuffer.length > MAX_SNAP) wsPuffer.shift();
+  wsBildStarten();
  }
 
  function wsSchliessenWarum() {
@@ -391,7 +536,11 @@
   ws = null;
   wsSitz = -1;
   wsPuffer.length = 0;
-  clearTimeout(wsSetzeTimer); wsSetzeTimer = 0;
+  wsLetzterK = 0;
+  wsLetzteAnkunft = 0;
+  wsLetzterEmpfangK = 0;
+  wsAnzeige = null;
+  wsLetzteEingabe = null;
   clearTimeout(taktTimer); taktTimer = 0;
   wsVersuche++;
   wsZuletzt = performance.now();
@@ -412,6 +561,12 @@
    wsOffen = true;
    wsLetzteNachricht = performance.now();
    wsVersuche = 0;
+   wsPuffer.length = 0;
+   wsLetzterK = 0;
+   wsAnzeige = null;
+   wsLetzteEingabe = null;
+   wsBildLaeuft = false;
+   wsBildStarten();
    clearTimeout(taktTimer);
    taktTimer = 0;
   });
@@ -436,10 +591,14 @@
   if (!wsOffen || !ws || !letzteEingabe) return false;
   const jetzt = performance.now();
   if (!sofort && jetzt - wsSendeZeit < 16) return true;
+  const x = letzteEingabe.x, y = letzteEingabe.y;
+  // Gleiche Position nicht wiederholt senden (spart Last im Stand).
+  if (!sofort && wsLetzteEingabe && wsLetzteEingabe.x === x && wsLetzteEingabe.y === y) return true;
+  wsLetzteEingabe = { x: x, y: y };
   wsSendeZeit = jetzt;
   wsSeq++;
   try {
-   ws.send(JSON.stringify({ t: "i", s: wsSeq, x: letzteEingabe.x, y: letzteEingabe.y }));
+   ws.send(JSON.stringify({ t: "i", s: wsSeq, x: x, y: y }));
   } catch (e) {
    wsOffen = false;
    return false;
@@ -447,7 +606,7 @@
   return true;
  }
 
- /* -------------------------------------------------- Ereignisse aus dem Spiel */
+/* -------------------------------------------------- Ereignisse aus dem Spiel */
  function zuhoeren(spiel) {
   if (!spiel || !spiel.fenster) return;
   let dokument = null;
@@ -472,7 +631,7 @@
   });
   spiel.fenster.addEventListener("airhockey:onlineVerlassen", () => {
    ruf("leave", {}).catch(() => {});
-   wsPuffer.length = 0; letzteEingabe = null; hatteSpiel = false; verloren = false;
+   wsPuffer.length = 0; wsLetzterK = 0; wsAnzeige = null; wsLetzteEingabe = null; letzteEingabe = null; hatteSpiel = false; verloren = false;
    try { if (ws) ws.close(); } catch (e) {}
   });
  }

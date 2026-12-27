@@ -27,14 +27,14 @@ type ahEchtzeitSchnapp struct {
 	P   [][]float64       `json:"p"`  // Schläger [[x,y],[x,y]]
 	SC  [2]int            `json:"sc"`
 	ZI  int               `json:"zi"`
-	PA  float64           `json:"pa"`
 	LT  int               `json:"lt"`
 	SI  string            `json:"si,omitempty"`
 	SIS int               `json:"sis"`
 	ME  string            `json:"me,omitempty"`
-	REV int64             `json:"rev"`
-	A   map[string]uint64 `json:"a"`
 }
+// Hinweis: Airhockey braucht keine Bestätigungsliste im Zustand – die Position
+// des eigenen Schlägers gilt mit dem nächsten Bild. Die langen Kennungen im
+// Feld "a" kosteten rund ein Drittel jeder Nachricht (30-mal je Sekunde).
 
 func ahEchtzeitAnbieter(room, id string) (echtzeitAnbieter, string, bool) {
 	mu.Lock()
@@ -78,19 +78,14 @@ func ahEchtzeitAnbieter(room, id string) (echtzeitAnbieter, string, bool) {
 				ST: g.Status, PH: g.Phase,
 				SC: [2]int{g.Punkte[0], g.Punkte[1]},
 				ZI: g.Ziel,
-				PA: ahRunden2(g.Pause),
 				LT: g.LetzterTaeter,
 				SI: g.Sieger, SIS: g.SiegerSitz, ME: g.Meldung,
-				REV: g.Rev,
-				A:   map[string]uint64{},
 			}
 			s.B = []float64{ahRunden(g.PuckX), ahRunden(g.PuckY), ahRunden(g.PuckVX), ahRunden(g.PuckVY)}
 			for _, p := range g.Spieler {
 				s.P = append(s.P, []float64{ahRunden(p.X), ahRunden(p.Y)})
 			}
-			for k, v := range acks {
-				s.A[k] = v
-			}
+			_ = acks
 			roh, err := json.Marshal(s)
 			if err != nil {
 				return "", false
