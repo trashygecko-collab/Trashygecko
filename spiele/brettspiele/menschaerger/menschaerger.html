@@ -9,6 +9,7 @@
 <script src="../../token.js"></script>
 <script src="../../netz.js"></script>
 <script src="../../wuerfel/wuerfel.js"></script>
+<script src="brett-koordinaten.js"></script>
 <link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <script src="../../wuerfel-common.js"></script>
 <script src="../../stil.js"></script>
@@ -92,7 +93,8 @@ button:disabled{cursor:default;opacity:.45}
   white-space:nowrap;
 }
 /* Auf dem Startbildschirm steht der Titel einmal auf der Startkarte; in der Spielansicht in der Kopfleiste. */
-body:has(#start.offen) .leiste .marke{display:none}
+body:has(#start.offen) .leiste .marke,
+html.tg-im-connector .leiste .marke{display:none}
 .zug{
   display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;
   padding:5px 10px;border:1px solid var(--linie);border-radius:8px;
@@ -117,9 +119,9 @@ body:has(#start.offen) .leiste .marke{display:none}
   display:block;aspect-ratio:1/1;
   /* Quadrat aus der kleineren verfügbaren Kante: Bei sehr kleinen Handys
      (z. B. 320×568) blieb das Feld sonst einige Pixel breiter als hoch. */
-  width:min(100cqw,100cqh);height:auto;max-height:100%;max-width:100%;
+  width:min(100cqw,100cqh);height:min(100cqw,100cqh);max-height:100%;max-width:100%;
   background:none;touch-action:manipulation;
-  border-radius:12px;
+  border-radius:0;
   forced-color-adjust:none;-webkit-forced-color-adjust:none;
   overflow:hidden;
 }
@@ -291,13 +293,13 @@ html[data-stil="buben"] .chip.aktiv{background:#2a1114;color:#ff9aa2;border-colo
   .karten{grid-column:1;grid-row:2;justify-self:stretch;justify-content:center}
 }
 @media(max-width:520px){
-  body{padding:5px;gap:5px}
+  body{padding:5px 0;gap:5px}
   .leiste{padding:5px 7px;gap:6px;min-height:38px}
   .marke{font-size:11px;letter-spacing:1.6px}
   .zug{font-size:11.5px;padding:4px 8px}
   .mini{padding:5px 8px;font-size:11px}
   .fuss{padding:6px;gap:7px}
-  .wuerfel{width:50px;height:50px}
+  .wuerfel{width:44px;height:44px}
   .meldung{font-size:11.5px}
   .karte{font-size:10px;padding:4px 5px;min-width:56px}
   .startkarte{padding:12px;gap:6px}
@@ -311,6 +313,10 @@ html[data-stil="buben"] .chip.aktiv{background:#2a1114;color:#ff9aa2;border-colo
   .farbzeile{flex-wrap:wrap;gap:6px}
   .farbzeile .wer,.farbzeile .ton{width:auto;font-size:16px}
   .farbpunkt{width:44px;height:44px}
+}
+/* Hochformat: Spielfeld und Anzeigen liegen direkt beieinander. */
+@media(max-width:520px) and (orientation:portrait) and (min-height:540px){
+  .buehne{flex:0 0 auto;width:100%;height:min(100vw,calc(100dvh - 190px))}
 }
 @media(max-height:520px){
   body{padding:4px;gap:4px}
@@ -518,22 +524,22 @@ const BASE_ORIGIN = {yellow:[0,0], green:[7,0], blue:[0,7], red:[7,7]};
    auch auf hellen Feldern steht), ink = Ziffer. */
 const FARBEN = {
   normal: {
-    red:   {name:"Rot",   hex:"#e04b3f", saum:"#f2e7cf", ink:"#fff4f0", ton:"#8e241c", licht:"#ff9285", symbol:"krone",    symbolName:"Krone"},
-    yellow:{name:"Gelb",  hex:"#f2c94c", saum:"#f2e7cf", ink:"#241c02", ton:"#9d7712", licht:"#ffe98f", symbol:"stern",    symbolName:"Stern"},
-    green: {name:"Grün",  hex:"#3fae55", saum:"#f2e7cf", ink:"#f2fff4", ton:"#1c6831", licht:"#8fe0a0", symbol:"kleeblatt",symbolName:"Kleeblatt"},
-    blue:  {name:"Blau",  hex:"#3f7fd6", saum:"#f2e7cf", ink:"#f2f7ff", ton:"#1d4a8a", licht:"#93c2f7", symbol:"raute",    symbolName:"Raute"}
+    red:   {name:"Rot",   hex:"#d93328", saum:"#f2e7cf", ink:"#fff4f0", ton:"#8e1919", licht:"#ff9990", symbol:"krone",    symbolName:"Krone"},
+    yellow:{name:"Gelb",  hex:"#f2bf28", saum:"#f2e7cf", ink:"#241c02", ton:"#9d7712", licht:"#ffe98f", symbol:"stern",    symbolName:"Stern"},
+    green: {name:"Grün",  hex:"#32ad32", saum:"#f2e7cf", ink:"#f2fff4", ton:"#1c6831", licht:"#9be988", symbol:"kleeblatt",symbolName:"Kleeblatt"},
+    blue:  {name:"Blau",  hex:"#247bd4", saum:"#f2e7cf", ink:"#f2f7ff", ton:"#1d4a8a", licht:"#93c2f7", symbol:"raute",    symbolName:"Raute"}
   },
   maedchen: {
-    red:   {name:"Rosa",     hex:"#c9366b", saum:"#2a0714", ink:"#fff4f8", ton:"#7d1237", licht:"#f08aaf", symbol:"herz",         symbolName:"Herz"},
-    yellow:{name:"Zitrone",  hex:"#c9971b", saum:"#2a2000", ink:"#231a00", ton:"#7a5a05", licht:"#f2d37a", symbol:"blume",        symbolName:"Blume"},
-    green: {name:"Minze",    hex:"#238a68", saum:"#041f16", ink:"#effff9", ton:"#0b543c", licht:"#77d3ae", symbol:"schmetterling",symbolName:"Schmetterling"},
-    blue:  {name:"Veilchen", hex:"#7140b8", saum:"#1e0b38", ink:"#fbf7ff", ton:"#3a1a67", licht:"#bda2ed", symbol:"stern",        symbolName:"Stern"}
+    red:   {name:"Rot",     hex:"#d93328", saum:"#2a0714", ink:"#fff4f0", ton:"#8e1919", licht:"#ff9990", symbol:"herz",         symbolName:"Herz"},
+    yellow:{name:"Gelb",  hex:"#f2bf28", saum:"#2a2000", ink:"#241c02", ton:"#9d7712", licht:"#ffe98f", symbol:"blume",        symbolName:"Blume"},
+    green: {name:"Grün",    hex:"#32ad32", saum:"#041f16", ink:"#f2fff4", ton:"#1c6831", licht:"#9be988", symbol:"schmetterling",symbolName:"Schmetterling"},
+    blue:  {name:"Blau", hex:"#247bd4", saum:"#1e0b38", ink:"#f2f7ff", ton:"#1d4a8a", licht:"#93c2f7", symbol:"stern",        symbolName:"Stern"}
   },
   buben: {
-    red:   {name:"Blutrot", hex:"#d3121d", saum:"#e6ecef", ink:"#fff2f2", ton:"#73060c", licht:"#ff6d6d", symbol:"drache",    symbolName:"Drache"},
-    yellow:{name:"Giftgelb",hex:"#cbb800", saum:"#e6ecef", ink:"#1a1700", ton:"#6f6500", licht:"#f7ec5f", symbol:"totenkopf", symbolName:"Totenkopf"},
-    green: {name:"Stahl",   hex:"#b9c4cf", saum:"#e6ecef", ink:"#12161a", ton:"#6d7784", licht:"#eff4f8", symbol:"wolf",      symbolName:"Wolf"},
-    blue:  {name:"Eisblau", hex:"#3fd6e8", saum:"#e6ecef", ink:"#02272d", ton:"#126a77", licht:"#adf6ff", symbol:"monster",   symbolName:"Monster"}
+    red:   {name:"Rot", hex:"#d93328", saum:"#e6ecef", ink:"#fff4f0", ton:"#8e1919", licht:"#ff9990", symbol:"drache",    symbolName:"Drache"},
+    yellow:{name:"Gelb",hex:"#f2bf28", saum:"#e6ecef", ink:"#241c02", ton:"#9d7712", licht:"#ffe98f", symbol:"totenkopf", symbolName:"Totenkopf"},
+    green: {name:"Grün",   hex:"#32ad32", saum:"#e6ecef", ink:"#f2fff4", ton:"#1c6831", licht:"#9be988", symbol:"wolf",      symbolName:"Wolf"},
+    blue:  {name:"Blau", hex:"#247bd4", saum:"#e6ecef", ink:"#f2f7ff", ton:"#1d4a8a", licht:"#93c2f7", symbol:"monster",   symbolName:"Monster"}
   }
 };
 const FARB_REIHENFOLGE = {
@@ -672,41 +678,44 @@ function stilSetzen(stil, vonAussen){
   knoepfeMarkieren();
   zeichneBrett();
   zeichneAlles();
-  if (window.TGWuerfel && el.wuerfel) TGWuerfel.alleFaerben(el.wuerfel, wert);
   if (S.stilVonAussen){
     const block = document.getElementById("wahlStil");
     if (block) block.style.display = "none";
   }
 }
 function farbe(wert){ return (FARBEN[S.stil] || FARBEN.normal)[wert] || FARBEN.normal.red; }
+/* Würfelfarbe des Spielers am Zug (wie früher --wfarbe/--wpip): Grundfarbe und
+   Augenfarbe der Figur; die realistische Würfelgrafik bekommt dieses Paar. */
+function wuerfelFarbPaar(){
+  const p = S.spieler[S.amZug];
+  const f = farbe(p && p.farbe ? p.farbe : "red");
+  return [f.hex, f.ink];
+}
+function wuerfelFaerben(){
+  const c = el.wuerfel && el.wuerfel.querySelector("canvas.tg-w6");
+  if (!c || !window.TGWuerfel) return;
+  const wert = Number(c.dataset.augen);
+  c.dataset.spielerfarbe = S.spieler[S.amZug]?.farbe || "red";
+  TGWuerfel.aktualisieren(c, Number.isInteger(wert) ? wert : 0, wuerfelFarbPaar(), 0);
+}
 
 /* ==========================================================================
 /* ==========================================================================
 /* ==========================================================================
 /* ==========================================================================
 /* ==========================================================================
-   Grafik: alles SVG, im Browser erzeugt. Dieselbe Geometrie wie bisher
-   (TRACK, HOME_LANES, PARKPLATZ), drei Welten mit eigenen Zeichenwegen.
-   Zierrat liegt immer UNTER den Feldern und Figuren.
+   Grafik: festes Brettbild je Stil, dynamische SVG-Figuren und Trefferflächen.
+   Die Darstellung verwendet vermessene Positionen; die Regeln behalten ihre Indizes.
    ========================================================================== */
 function svg(tag, attrs){
   const n = document.createElementNS(NS, tag);
   if (attrs) Object.keys(attrs).forEach(k => n.setAttribute(k, String(attrs[k])));
   return n;
 }
-function mitte(col, row){ return [ (col + .5) * CELL, (row + .5) * CELL ]; }
-const KANTE = 11 * CELL;
-const BRETTMITTE = KANTE / 2;
-const PARKPLATZ = {};
-Object.keys(BASE_ORIGIN).forEach(f => {
-  const [gx, gy] = BASE_ORIGIN[f];
-  /* Die vier Parkplätze liegen wie ursprünglich bei 1,25 und 2,75 Zellen;
-     ihre Mitte ist 2,0 Zellen. Die Eckmedaillons werden an diese Mitte
-     gesetzt – nicht die Figuren an das Medaillon. */
-  PARKPLATZ[f] = [[1.25,1.25],[2.75,1.25],[1.25,2.75],[2.75,2.75]]
-    .map(([sx, sy]) => [gx * CELL + sx * CELL, gy * CELL + sy * CELL]);
-});
-const PARK_MITTE = 2 * CELL;
+/* Bildkoordinaten sind ausschließlich Darstellung. Die Spiellogik verwendet
+   weiterhin TRACK, START_INDEX und die Fortschrittswerte 0–43. */
+function brettBild(){ return MAEN_BRETT[S.stil] || MAEN_BRETT.normal; }
+function bildPosition(punkt){ return punkt.map(wert => wert * 800); }
 
 function knoten(tag, attrs, kinder){
   const n = svg(tag || "g", attrs);
@@ -733,516 +742,22 @@ function grad(defs, id, stops, opt){
   defs.appendChild(g);
   return "url(#" + id + ")";
 }
-function muster(defs, id, breite, hoehe, kinder, attrs){
-  const p = svg("pattern", Object.assign({id, width:breite, height:hoehe, patternUnits:"userSpaceOnUse"}, attrs || {}));
-  (kinder || []).forEach(k => p.appendChild(k));
-  defs.appendChild(p);
-  return "url(#" + id + ")";
-}
-/* Plus-Umriss: A/B sind die Kanten der 3 Felder breiten Arme, r die Ecke. */
-function plusPfad(r, inset){
-  const e = inset || 0;
-  const A = 4 * CELL + e, B = 7 * CELL - e, W = KANTE - e;
-  return [
-    "M" + (A + r) + " " + e, "H" + (B - r), "Q" + B + " " + e + " " + B + " " + (e + r),
-    "V" + (A - r), "Q" + B + " " + A + " " + (B + r) + " " + A,
-    "H" + (W - r), "Q" + W + " " + A + " " + W + " " + (A + r),
-    "V" + (B - r), "Q" + W + " " + B + " " + (W - r) + " " + B,
-    "H" + (B + r), "Q" + B + " " + B + " " + B + " " + (B + r),
-    "V" + (W - r), "Q" + B + " " + W + " " + (B - r) + " " + W,
-    "H" + (A + r), "Q" + A + " " + W + " " + A + " " + (W - r),
-    "V" + (B + r), "Q" + A + " " + B + " " + (A - r) + " " + B,
-    "H" + (e + r), "Q" + e + " " + B + " " + e + " " + (B - r),
-    "V" + (A + r), "Q" + e + " " + A + " " + (e + r) + " " + A,
-    "H" + (A - r), "Q" + A + " " + A + " " + A + " " + (A - r),
-    "V" + (e + r), "Q" + A + " " + e + " " + (A + r) + " " + e, "Z"
-  ].join(" ");
-}
-/* Die vier Ecken als lokale Koordinatensysteme (Ursprung = Brett-Ecke). */
-const ECKEN = [[0,0,1,1],[KANTE,0,-1,1],[0,KANTE,1,-1],[KANTE,KANTE,-1,-1]];
-function inEcken(defs, f){
-  return knoten("g", null, ECKEN.map(([x, y, sx, sy]) =>
-    knoten("g", {transform:"translate(" + x + " " + y + ") scale(" + sx + " " + sy + ")"}, [f()])));
-}
-
-/* ---------- Welt NORMAL: dunkles Brett, Gold, Filigran -------------------- */
-function weltNormal(defs){
-  grad(defs, "n-boden", [[0,"#3b2a1a"],[.42,"#1d130b"],[1,"#080503"]], {cx:"50%", cy:"14%", r:"96%"});
-  grad(defs, "n-licht", [[0,"#ffe9b0"],[.55,"#ffd68a"],[1,"#ffd68a"]], {cx:"50%", cy:"0%", r:"72%"});
-  grad(defs, "n-filz", [[0,"#1d3d2f"],[.55,"#12291f"],[1,"#081711"]], {cx:"50%", cy:"26%", r:"88%"});
-  grad(defs, "n-feld", [[0,"#f7eeda"],[.6,"#e3d2ac"],[1,"#c3aa7e"]], {cx:"36%", cy:"28%", r:"82%"});
-  muster(defs, "n-maser", 160, 34, [
-    svg("path", {d:"M0 6 Q40 2 80 7 T160 6", stroke:"#000", "stroke-opacity":.22, "stroke-width":1.2, fill:"none"}),
-    svg("path", {d:"M0 18 Q50 24 96 17 T160 20", stroke:"#8a6a42", "stroke-opacity":.14, "stroke-width":1, fill:"none"}),
-    svg("path", {d:"M0 29 Q38 25 76 30 T160 27", stroke:"#000", "stroke-opacity":.16, "stroke-width":.9, fill:"none"})
-  ]);
-  FARBEN_ALLE.forEach(f => {
-    const c = FARBEN.normal[f];
-    grad(defs, "n-start-" + f, [[0, c.hex],[.55, c.hex],[1, c.ton]], {cx:"40%", cy:"30%", r:"80%"});
-  });
-  return knoten("g", {class:"welt"}, [
-    svg("rect", {x:0, y:0, width:KANTE, height:KANTE, fill:"url(#n-boden)"}),
-    svg("rect", {x:0, y:0, width:KANTE, height:KANTE, fill:"url(#n-maser)"}),
-    svg("ellipse", {cx:BRETTMITTE, cy:60, rx:KANTE * .72, ry:300, fill:"url(#n-licht)", opacity:.10})
-  ]);
-}
-function spielflaecheNormal(defs){
-  return knoten("g", null, [
-    knoten("path", {d:plusPfad(26), fill:"url(#n-filz)"}),
-    knoten("path", {d:plusPfad(26), fill:"none", stroke:"#c8a24a", "stroke-width":2.6, "stroke-opacity":.9}),
-    knoten("path", {d:plusPfad(20, 11), fill:"none", stroke:"#8a6c2a", "stroke-width":1, "stroke-opacity":.75}),
-    knoten("path", {d:plusPfad(20, 18), fill:"none", stroke:"#c8a24a", "stroke-width":.7, "stroke-opacity":.35, "stroke-dasharray":"1 6"})
-  ]);
-}
-function startbereichNormal(defs, f){
-  const c = FARBEN.normal[f];
-  /* Nur die vier Parkplätze; die große eckige Unterlage entfällt. */
-  const teile = [];
-  PARKPLATZ[f].forEach(([cx, cy]) => {
-    teile.push(svg("circle", {cx, cy, r:CELL * .37, fill:"#06100c", "fill-opacity":.75}));
-    teile.push(svg("circle", {cx, cy, r:CELL * .37, fill:"none", stroke:c.hex, "stroke-width":2.6, "stroke-opacity":.85}));
-    teile.push(svg("circle", {cx, cy, r:CELL * .30, fill:"none", stroke:"#c8a24a", "stroke-width":.9, "stroke-opacity":.45}));
-  });
-  return knoten("g", null, teile);
-}
-function zierratNormal(){
-  return inEcken(null, () => {
-    const A = 4 * CELL, S = 3 * CELL, M = 3.5 * CELL;
-    return knoten("g", null, [
-      svg("path", {d:"M0 " + M + " H" + S + " M" + M + " 0 V" + S,
-        stroke:"#c8a24a", "stroke-width":1.4, "stroke-opacity":.38, fill:"none"}),
-      svg("path", {d:"M0 " + (A - 6) + " H" + A + " M" + (A - 6) + " 0 V" + A,
-        stroke:"#c8a24a", "stroke-width":.8, "stroke-opacity":.22, fill:"none"}),
-      svg("path", {d:"M" + S + " " + M + " L" + (S + 9) + " " + M + " M" + M + " " + S + " L" + M + " " + (S + 9),
-        stroke:"#c8a24a", "stroke-width":.9, "stroke-opacity":.45, fill:"none"}),
-      svg("circle", {cx:M, cy:M, r:2.6, fill:"#c8a24a", opacity:.55})
-    ]);
-  });
-}
-function feldNormal(defs, i, startF, cx, cy){
-  const r = CELL * .34;
-  if (startF){
-    const c = FARBEN.normal[startF];
-    return knoten("g", {"data-feld":i}, [
-      svg("circle", {cx, cy, r:r + 2, fill:"#081310"}),
-      svg("circle", {cx, cy, r, fill:"url(#n-start-" + startF + ")"}),
-      svg("circle", {cx, cy, r, fill:"none", stroke:"#e8cd8e", "stroke-width":3}),
-      svg("circle", {cx, cy, r:r * .62, fill:"none", stroke:c.saum, "stroke-opacity":.25, "stroke-width":1}),
-      svg("circle", {cx, cy, r:r * .30, fill:"#000", opacity:.22}),
-      svg("circle", {cx, cy, r:r * .30, fill:"none", stroke:c.licht, "stroke-opacity":.55, "stroke-width":1.4})
-    ]);
-  }
-  return knoten("g", {"data-feld":i}, [
-    svg("circle", {cx, cy, r:r + 1.5, fill:"#050d0a", opacity:.85}),
-    svg("circle", {cx, cy, r, fill:"url(#n-feld)"}),
-    svg("circle", {cx, cy, r, fill:"none", stroke:"#8a6f3a", "stroke-width":2.4}),
-    svg("circle", {cx, cy, r:r * .76, fill:"none", stroke:"#a1854a", "stroke-opacity":.45, "stroke-width":1.1}),
-    svg("circle", {cx, cy, r:r * .46, fill:"#fff", opacity:.07})
-  ]);
-}
-function zielFeldNormal(defs, f, k, cx, cy){
-  const c = FARBEN.normal[f];
-  const dreh = {green:0, yellow:-90, blue:180, red:90}[f];
-  grad(defs, "n-lane-" + f, [[0, c.licht],[.5, c.hex],[1, c.ton]], {cx:"40%", cy:"20%", r:"92%"});
-  return knoten("g", {"data-lane":f + k, transform:"translate(" + cx + " " + cy + ") rotate(" + dreh + ")"}, [
-    svg("path", {d:"M-22 -25 L22 -25 L0 26 Z", fill:"#050d0a", opacity:.9, transform:"translate(0 2)"}),
-    svg("path", {d:"M-21 -24 L21 -24 L0 25 Z", fill:"url(#n-lane-" + f + ")", stroke:"#e8cd8e", "stroke-width":1.8}),
-    svg("path", {d:"M-14 -19 L14 -19 L0 15 Z", fill:"#fff", opacity:.14})
-  ]);
-}
-function mitteNormal(defs){
-  const r = CELL * .86;
-  const farben = [["red",-90],["yellow",0],["blue",90],["green",180]];
-  const rad = [];
-  farben.forEach(([f, winkel]) => {
-    const c = FARBEN.normal[f];
-    rad.push(svg("path", {d:"M0 0 L" + (-r * .52) + " " + (-r * .18) + " L0 " + (-r) + " L" + (r * .52) + " " + (-r * .18) + " Z",
-      fill:c.hex, opacity:.9, transform:"rotate(" + winkel + ")"}));
-  });
-  return knoten("g", {"data-mitte":"1"}, [
-    svg("circle", {cx:BRETTMITTE, cy:BRETTMITTE, r:r + 4, fill:"#06100c"}),
-    knoten("g", {transform:"translate(" + BRETTMITTE + " " + BRETTMITTE + ")"}, [
-      svg("circle", {r, fill:"#0c1e17"}),
-      knoten("g", {opacity:.92}, rad),
-      svg("circle", {r:r * .3, fill:"#0c1e17"}),
-      svg("circle", {r:r * .3, fill:"none", stroke:"#e8cd8e", "stroke-width":1.6}),
-      svg("circle", {r, fill:"none", stroke:"#c8a24a", "stroke-width":2.6}),
-      svg("circle", {r:r * .9, fill:"none", stroke:"#8a6c2a", "stroke-width":.9, "stroke-opacity":.8})
-    ])
-  ]);
-}
-function rahmenNormal(){
-  return knoten("g", {"pointer-events":"none"}, [
-    svg("rect", {x:3.5, y:3.5, width:KANTE - 7, height:KANTE - 7, rx:22, fill:"none", stroke:"#c8a24a", "stroke-width":2.4, "stroke-opacity":.9}),
-    svg("rect", {x:11, y:11, width:KANTE - 22, height:KANTE - 22, rx:17, fill:"none", stroke:"#6f5620", "stroke-width":1.1, "stroke-opacity":.85}),
-    svg("rect", {x:17, y:17, width:KANTE - 34, height:KANTE - 34, rx:13, fill:"none", stroke:"#c8a24a", "stroke-width":.8, "stroke-opacity":.45})
-  ]);
-}
-
-/* ---------- Welt MÄDCHEN: Blumenwiese mit Bach ---------------------------- */
-function weltMaedchen(defs){
-  /* Abendgarten statt greller Wiese: tiefes Pflaumenrosa, gedämpftes
-     Salbeigrün, warmes Pergament und ein leiser Goldschein. */
-  grad(defs, "m-himmel", [[0,"#6b3049"],[.46,"#3b1a2b"],[1,"#170a12"]], {cx:"50%", cy:"8%", r:"98%"});
-  grad(defs, "m-sonne", [[0,"#ffe8bd"],[.55,"#d7a45e"],[1,"#8f6231"]], {cx:"50%", cy:"50%", r:"50%"});
-  grad(defs, "m-wiese", [[0,"#3d5e4d"],[.52,"#273f34"],[1,"#14251f"]], {cx:"50%", cy:"24%", r:"94%"});
-  grad(defs, "m-feld", [[0,"#f1dfca"],[.62,"#dfc6ae"],[1,"#bb9580"]], {cx:"38%", cy:"30%", r:"86%"});
-  grad(defs, "m-wasser", [[0,"#8fd0c3"],[.55,"#3f8d88"],[1,"#1e5052"]]);
-  FARBEN_ALLE.forEach(f => {
-    const c = FARBEN.maedchen[f];
-    grad(defs, "m-start-" + f, [[0, c.licht],[.58, c.hex],[1, c.ton]], {cx:"40%", cy:"30%", r:"84%"});
-    grad(defs, "m-lane-" + f, [[0,"#f6e9dc"],[.42, c.licht],[1, c.hex]], {cx:"40%", cy:"18%", r:"96%"});
-  });
-  muster(defs, "m-wiesenmuster", 120, 120, [
-    svg("path", {d:"M14 96 q3 -12 0 -20", stroke:"#8fbb9a", "stroke-opacity":.24, "stroke-width":2, fill:"none"}),
-    svg("path", {d:"M18 96 q9 -9 12 -20", stroke:"#8fbb9a", "stroke-opacity":.18, "stroke-width":2, fill:"none"}),
-    svg("path", {d:"M64 44 q3 -10 0 -17", stroke:"#8fbb9a", "stroke-opacity":.20, "stroke-width":2, fill:"none"}),
-    svg("circle", {cx:24, cy:100, r:2.4, fill:"#e7c98f", opacity:.42}),
-    svg("circle", {cx:72, cy:52, r:2.2, fill:"#e8b7c4", opacity:.46}),
-    svg("circle", {cx:100, cy:104, r:2.6, fill:"#f3e2d2", opacity:.38})
-  ]);
-  return knoten("g", {class:"welt"}, [
-    svg("rect", {x:0, y:0, width:KANTE, height:KANTE, fill:"url(#m-himmel)"}),
-    svg("rect", {x:0, y:0, width:KANTE, height:KANTE, fill:"url(#m-wiesenmuster)"}),
-    svg("circle", {cx:KANTE - 110, cy:88, r:112, fill:"url(#m-sonne)", opacity:.16}),
-    svg("circle", {cx:KANTE - 110, cy:88, r:76, fill:"none", stroke:"#f3d7a1", "stroke-opacity":.16, "stroke-width":2}),
-    knoten("g", null, ECKEN.map(([x, y, sx, sy]) =>
-      knoten("g", {transform:"translate(" + x + " " + y + ") scale(" + sx + " " + sy + ")"}, [
-        svg("path", {d:"M0 150 q46 -22 92 0 t92 0 t92 0", fill:"none", stroke:"#8fbb9a", "stroke-opacity":.18, "stroke-width":6})
-      ])))
-  ]);
-}
-function spielflaecheMaedchen(){
-  return knoten("g", null, [
-    knoten("path", {d:plusPfad(26), fill:"url(#m-wiese)"}),
-    knoten("path", {d:plusPfad(26), fill:"none", stroke:"#c98a9d", "stroke-width":2.4, "stroke-opacity":.65}),
-    knoten("path", {d:plusPfad(20, 12), fill:"none", stroke:"#e7c98f", "stroke-width":1.2, "stroke-opacity":.38, "stroke-dasharray":"7 9"})
-  ]);
-}
-function startbereichMaedchen(defs, f){
-  const c = FARBEN.maedchen[f];
-  /* Nur die vier Parkplätze; die große eckige Unterlage entfällt. */
-  const teile = [];
-  PARKPLATZ[f].forEach(([cx, cy]) => {
-    teile.push(svg("circle", {cx, cy:cy + 2, r:CELL * .40, fill:"#12060b", "fill-opacity":.62}));
-    teile.push(svg("circle", {cx, cy, r:CELL * .40, fill:"#1a0912", stroke:"#e7c98f", "stroke-width":2.2, "stroke-opacity":.9}));
-    teile.push(svg("circle", {cx, cy, r:CELL * .315, fill:"none", stroke:c.hex, "stroke-width":1.6, "stroke-opacity":.72}));
-    teile.push(svg("circle", {cx, cy:cy - CELL * .08, r:CELL * .20, fill:"#f8e9dc", opacity:.07}));
-  });
-  return knoten("g", null, teile);
-}
-function zierratMaedchen(defs){
-  return inEcken(null, () => {
-    const A = 4 * CELL, S = 3 * CELL, M = 3.5 * CELL;
-    return knoten("g", null, [
-      /* Bach: läuft um den Startbereich herum */
-      svg("path", {d:"M-8 " + M + " Q" + (S * .5) + " " + (M - 10) + " " + S + " " + M + " T" + (S + 30) + " " + (M - 2) + " Q" + (M + 3) + " " + (M - 2) + " " + M + " " + S + " L" + M + " " + (S + 30),
-        fill:"none", stroke:"#153f3f", "stroke-width":CELL * .34, "stroke-linecap":"round", "stroke-linejoin":"round"}),
-      svg("path", {d:"M-8 " + M + " Q" + (S * .5) + " " + (M - 10) + " " + S + " " + M + " T" + (S + 30) + " " + (M - 2) + " Q" + (M + 3) + " " + (M - 2) + " " + M + " " + S + " L" + M + " " + (S + 30),
-        fill:"none", stroke:"#5fa8a1", "stroke-width":CELL * .13, "stroke-linecap":"round", "stroke-linejoin":"round"}),
-      svg("path", {d:"M-4 " + (M - 3) + " Q" + (S * .5) + " " + (M - 15) + " " + (S - 6) + " " + (M - 3) + " M" + (M - 3) + " " + (S - 6) + " L" + (M - 3) + " " + (S + 20),
-        fill:"none", stroke:"#d6eee4", "stroke-opacity":.32, "stroke-width":1.4, "stroke-linecap":"round"}),
-      /* Kiesel und Blätter am Ufer */
-      svg("ellipse", {cx:S * .42, cy:M + 13, rx:5, ry:3.4, fill:"#8f9c96", opacity:.8}),
-      svg("ellipse", {cx:S * .72, cy:M - 9, rx:4, ry:2.8, fill:"#788981", opacity:.75}),
-      svg("path", {d:"M" + (S * .58) + " " + (M + 6) + " q7 -6 13 -2 q-5 7 -13 2 Z", fill:"#3f6b52", opacity:.9}),
-      svg("path", {d:"M" + (S * .86) + " " + (M - 4) + " q6 -5 11 -1 q-4 6 -11 1 Z", fill:"#507a5d", opacity:.85})
-    ]);
-  });
-}
-function feldMaedchen(defs, i, startF, cx, cy){
-  const r = CELL * .34;
-  const c = startF ? FARBEN.maedchen[startF] : null;
-  const g = knoten("g", {"data-feld":i});
-  /* Blütenkranz */
-  for (let k = 0; k < 6; k++){
-    const a = k * Math.PI / 3 - Math.PI / 2;
-    g.appendChild(svg("ellipse", {
-      cx:cx + Math.cos(a) * r * .60, cy:cy + Math.sin(a) * r * .60,
-      rx:r * .52, ry:r * .40, transform:"rotate(" + (a * 180 / Math.PI + 90) + " " + (cx + Math.cos(a) * r * .60) + " " + (cy + Math.sin(a) * r * .60) + ")",
-      fill: startF ? c.licht : "#ead6c3", "fill-opacity": startF ? .95 : 1,
-      stroke:"#b77b8a", "stroke-width":1.1, "stroke-opacity":.72
-    }));
-  }
-  g.appendChild(svg("circle", {cx, cy, r:r * .58, fill: startF ? c.hex : "#c9a06b",
-    stroke: startF ? "#f0d6c8" : "#8f6a3e", "stroke-width": startF ? 2.2 : 1.2}));
-  g.appendChild(svg("circle", {cx, cy:cy - r * .16, r:r * .30, fill:"#fff6e9", opacity:.28}));
-  if (startF){
-    g.appendChild(svg("circle", {cx, cy, r:r + 3, fill:"none", stroke:"#f0d6c8", "stroke-width":2.2, "stroke-opacity":.85}));
-  }
-  return g;
-}
-function zielFeldMaedchen(defs, f, k, cx, cy){
-  const dreh = {green:0, yellow:-90, blue:180, red:90}[f];
-    return knoten("g", {"data-lane":f + k, transform:"translate(" + cx + " " + cy + ") rotate(" + dreh + ")"}, [
-    svg("path", {d:"M-20 -21 Q0 -26 20 -21 Q9 1 0 25 Q-9 1 -20 -21 Z",
-      fill:"url(#m-lane-" + f + ")", stroke:"#f0d6c8", "stroke-width":2}),
-    svg("path", {d:"M-12 -15 Q0 -19 12 -15 Q5 -2 0 11 Q-5 -2 -12 -15 Z", fill:"#fff6e9", opacity:.26})
-  ]);
-}
-function mitteMaedchen(defs){
-  const r = CELL * .86;
-  const farben = [["red",-90],["yellow",0],["blue",90],["green",180]];
-  const blueten = [];
-  farben.forEach(([f, winkel]) => {
-    const c = FARBEN.maedchen[f];
-    const teil = knoten("g", {transform:"rotate(" + winkel + ")"}, [
-      svg("ellipse", {cx:0, cy:-r * .52, rx:r * .34, ry:r * .46, fill:c.hex, stroke:"#f0d6c8", "stroke-width":1.4}),
-      svg("circle", {cx:0, cy:-r * .52, r:r * .12, fill:"#fff6e9", opacity:.42})
-    ]);
-    blueten.push(teil);
-  });
-  return knoten("g", {"data-mitte":"1"}, [
-    svg("circle", {cx:BRETTMITTE, cy:BRETTMITTE, r:r + 5, fill:"#1a0811", "fill-opacity":.9}),
-    knoten("g", {transform:"translate(" + BRETTMITTE + " " + BRETTMITTE + ")"}, [
-      svg("circle", {r:r + 1, fill:"#2a0f1b", stroke:"#c98a9d", "stroke-width":2.2}),
-      knoten("g", null, blueten),
-      svg("circle", {r:r * .34, fill:"#c9a06b", stroke:"#f0d6b0", "stroke-width":1.3}),
-      svg("circle", {cx:-r * .1, cy:-r * .12, r:r * .12, fill:"#fff2c9", opacity:.55})
-    ])
-  ]);
-}
-function rahmenMaedchen(){
-  return knoten("g", {"pointer-events":"none"}, [
-    svg("rect", {x:3.5, y:3.5, width:KANTE - 7, height:KANTE - 7, rx:24, fill:"none", stroke:"#7b3c50", "stroke-width":5}),
-    svg("rect", {x:11, y:11, width:KANTE - 22, height:KANTE - 22, rx:18, fill:"none", stroke:"#d9a9b2", "stroke-width":1.6, "stroke-opacity":.8}),
-    svg("rect", {x:18, y:18, width:KANTE - 36, height:KANTE - 36, rx:14, fill:"none", stroke:"#e7c98f", "stroke-width":.9, "stroke-opacity":.5})
-  ]);
-}
-
-/* ---------- Welt BUBEN: Felsen, Risse, Lava ------------------------------ */
-function weltBuben(defs){
-  grad(defs, "b-boden", [[0,"#1d242c"],[.45,"#0c1015"],[1,"#04060a"]], {cx:"50%", cy:"12%", r:"96%"});
-  grad(defs, "b-basalt", [[0,"#232b33"],[.55,"#141a20"],[1,"#0a0d11"]], {cx:"50%", cy:"22%", r:"92%"});
-  grad(defs, "b-feld", [[0,"#59626c"],[.5,"#3c434b"],[1,"#22272d"]], {cx:"36%", cy:"26%", r:"84%"});
-  grad(defs, "b-lava", [[0,"#ffd08a"],[.45,"#ff7a2e"],[1,"#b52a08"]]);
-  grad(defs, "b-nebel", [[0,"#4d6478"],[1,"#4d6478"]], {cx:"50%", cy:"50%", r:"60%"});
-  FARBEN_ALLE.forEach(f => {
-    const c = FARBEN.buben[f];
-    grad(defs, "b-start-" + f, [[0,"#7b848e"],[.55, c.hex],[1, c.ton]], {cx:"38%", cy:"26%", r:"86%"});
-    grad(defs, "b-lane-" + f, [[0, c.licht],[.55, c.hex],[1, c.ton]], {cx:"40%", cy:"18%", r:"94%"});
-  });
-  muster(defs, "b-gestein", 140, 140, [
-    svg("path", {d:"M8 120 L28 96 L46 108 L70 84 M96 20 L112 44 L134 38", stroke:"#000", "stroke-opacity":.35, "stroke-width":2, fill:"none"}),
-    svg("path", {d:"M20 26 L34 40 L30 58", stroke:"#5c6773", "stroke-opacity":.25, "stroke-width":1.4, fill:"none"})
-  ]);
-  const felsen = [];
-  /* Zackige Felsformationen entlang der Ränder */
-  [[0,0,1,1],[KANTE,0,-1,1],[0,KANTE,1,-1],[KANTE,KANTE,-1,-1]].forEach(([x, y, sx, sy]) => {
-    felsen.push(knoten("g", {transform:"translate(" + x + " " + y + ") scale(" + sx + " " + sy + ")"}, [
-      svg("path", {d:"M0 210 L56 168 L92 186 L134 148 L186 172 L214 138 L214 0 L0 0 Z", fill:"#0a0d11", opacity:.9}),
-      svg("path", {d:"M0 178 L48 148 L86 164 L126 132 L170 152 L196 124 L196 0 L0 0 Z", fill:"#151b21", opacity:.95}),
-      svg("path", {d:"M0 150 L40 126 L76 138 L116 110 L158 130 L178 104 L178 0 L0 0 Z", fill:"#1e262e", opacity:.9}),
-      svg("path", {d:"M0 150 L40 126 L76 138 L116 110 L158 130 L178 104", fill:"none", stroke:"#39434e", "stroke-width":2, "stroke-opacity":.8})
-    ]));
-  });
-  return knoten("g", {class:"welt"}, [
-    svg("rect", {x:0, y:0, width:KANTE, height:KANTE, fill:"url(#b-boden)"}),
-    svg("rect", {x:0, y:0, width:KANTE, height:KANTE, fill:"url(#b-gestein)"}),
-    knoten("g", null, felsen),
-    svg("ellipse", {cx:BRETTMITTE, cy:BRETTMITTE, rx:420, ry:300, fill:"url(#b-nebel)", opacity:.10}),
-    /* Lavariss quer über den Grund */
-    svg("path", {d:"M60 740 L150 690 L196 706 L268 640", fill:"none", stroke:"#ff5a1e", "stroke-opacity":.18, "stroke-width":16}),
-    svg("path", {d:"M60 740 L150 690 L196 706 L268 640", fill:"none", stroke:"#ffb46b", "stroke-opacity":.55, "stroke-width":3}),
-    svg("path", {d:"M540 66 L610 110 L660 96 L740 140", fill:"none", stroke:"#ff5a1e", "stroke-opacity":.16, "stroke-width":14}),
-    svg("path", {d:"M540 66 L610 110 L660 96 L740 140", fill:"none", stroke:"#ffb46b", "stroke-opacity":.5, "stroke-width":2.6})
-  ]);
-}
-function spielflaecheBuben(){
-  return knoten("g", null, [
-    knoten("path", {d:plusPfad(24), fill:"url(#b-basalt)"}),
-    knoten("path", {d:plusPfad(24), fill:"none", stroke:"#39434e", "stroke-width":3}),
-    knoten("path", {d:plusPfad(20, 12), fill:"none", stroke:"#e0242f", "stroke-width":1, "stroke-opacity":.35}),
-    knoten("path", {d:plusPfad(20, 18), fill:"none", stroke:"#8a99a6", "stroke-width":.8, "stroke-opacity":.25, "stroke-dasharray":"12 10"})
-  ]);
-}
-function startbereichBuben(defs, f){
-  const c = FARBEN.buben[f];
-  /* Nur die vier Parkplätze; die große eckige Unterlage entfällt. */
-  const teile = [];
-  PARKPLATZ[f].forEach(([cx, cy]) => {
-    teile.push(svg("circle", {cx, cy, r:CELL * .39, fill:"#05070a"}));
-    teile.push(svg("circle", {cx, cy, r:CELL * .39, fill:"none", stroke:"#39434e", "stroke-width":2.4}));
-    teile.push(svg("circle", {cx, cy, r:CELL * .30, fill:"#ff7a2e", "fill-opacity":.10}));
-    teile.push(svg("circle", {cx, cy, r:CELL * .30, fill:"none", stroke:c.hex, "stroke-width":1.6, "stroke-opacity":.55}));
-  });
-  return knoten("g", null, teile);
-}
-function zierratBuben(){
-  return inEcken(null, () => {
-    const A = 4 * CELL, S = 3 * CELL, M = 3.5 * CELL;
-    return knoten("g", null, [
-      svg("path", {d:"M-6 " + M + " L" + (S * .34) + " " + (M - 10) + " L" + (S * .62) + " " + (M + 9) + " L" + S + " " + (M - 2) + " L" + (S + 30) + " " + (M - 8),
-        fill:"none", stroke:"#0a0d11", "stroke-width":CELL * .30, "stroke-linecap":"round", "stroke-linejoin":"round"}),
-      svg("path", {d:"M-6 " + M + " L" + (S * .34) + " " + (M - 10) + " L" + (S * .62) + " " + (M + 9) + " L" + S + " " + (M - 2) + " L" + (S + 30) + " " + (M - 8),
-        fill:"none", stroke:"#ff5a1e", "stroke-opacity":.32, "stroke-width":7, "stroke-linecap":"round"}),
-      svg("path", {d:"M-6 " + M + " L" + (S * .34) + " " + (M - 10) + " L" + (S * .62) + " " + (M + 9) + " L" + S + " " + (M - 2) + " L" + (S + 30) + " " + (M - 8),
-        fill:"none", stroke:"#ffcf8a", "stroke-opacity":.75, "stroke-width":1.6, "stroke-linecap":"round"}),
-      svg("path", {d:"M" + M + " " + (S + 6) + " L" + (M + 4) + " " + (S + 30) + " L" + (M - 3) + " " + (S + 54),
-        fill:"none", stroke:"#ff5a1e", "stroke-opacity":.20, "stroke-width":5}),
-      svg("path", {d:"M" + (M + 1) + " " + (S + 6) + " L" + (M + 5) + " " + (S + 30) + " L" + (M - 2) + " " + (S + 54),
-        fill:"none", stroke:"#ffcf8a", "stroke-opacity":.45, "stroke-width":1.3}),
-      svg("path", {d:"M" + (S * .16) + " " + (S * .92) + " l16 -10 l14 4 l10 -12", fill:"none", stroke:"#39434e", "stroke-width":2, "stroke-opacity":.8}),
-      svg("path", {d:"M" + (S * .6) + " " + (S * .2) + " l14 10 l-6 14", fill:"none", stroke:"#39434e", "stroke-width":1.6, "stroke-opacity":.7})
-    ]);
-  });
-}
-function feldBuben(defs, i, startF, cx, cy){
-  const r = CELL * .34;
-  const c = startF ? FARBEN.buben[startF] : null;
-  const jitter = (i * 37) % 7 - 3;
-  const g = knoten("g", {"data-feld":i});
-  g.appendChild(svg("path", {
-    d:"M" + (cx - r) + " " + (cy - r * .72) + " L" + (cx - r * .56) + " " + (cy - r - 2) +
-      " L" + (cx + r * .5) + " " + (cy - r) + " L" + (cx + r + 1) + " " + (cy - r * .4 + jitter) +
-      " L" + (cx + r * .86) + " " + (cy + r * .62) + " L" + (cx + r * .1) + " " + (cy + r + 1) +
-      " L" + (cx - r * .72) + " " + (cy + r * .74) + " L" + (cx - r - 1) + " " + (cy + r * .12) + " Z",
-    fill: startF ? "url(#b-start-" + startF + ")" : "url(#b-feld)",
-    stroke: startF ? c.saum : "#12151a", "stroke-width": startF ? 3 : 2.4
-  }));
-  g.appendChild(svg("path", {
-    d:"M" + (cx - r * .5) + " " + (cy - r * .1) + " l" + (r * .34) + " " + (r * .16) + " l" + (r * .2) + " " + (-r * .1),
-    fill:"none", stroke:"#000", "stroke-opacity":.35, "stroke-width":1.4
-  }));
-  g.appendChild(svg("path", {
-    d:"M" + (cx - r * .72) + " " + (cy - r * .48) + " L" + (cx - r * .1) + " " + (cy - r * .62) + " L" + (cx + r * .44) + " " + (cy - r * .5),
-    fill:"none", stroke:"#ffffff", "stroke-opacity":.16, "stroke-width":1.6
-  }));
-  if (startF){
-    g.appendChild(svg("circle", {cx, cy, r:r * .46, fill:"none", stroke:"#ffffff", "stroke-opacity":.28, "stroke-width":1.6}));
-  }
-  return g;
-}
-function zielFeldBuben(defs, f, k, cx, cy){
-  const dreh = {green:0, yellow:-90, blue:180, red:90}[f];
-  return knoten("g", {"data-lane":f + k, transform:"translate(" + cx + " " + cy + ") rotate(" + dreh + ")"}, [
-    svg("path", {d:"M-22 -25 L22 -25 L0 26 Z", fill:"#05070a", "fill-opacity":.95}),
-    svg("path", {d:"M-20 -23 L20 -23 L0 24 Z", fill:"url(#b-lane-" + f + ")", stroke:"#0a0d11", "stroke-width":2}),
-    svg("path", {d:"M-20 -23 L20 -23 L0 24 Z", fill:"none", stroke:"#ffffff", "stroke-opacity":.22, "stroke-width":1.2}),
-    svg("path", {d:"M-9 -16 L0 10 L9 -16", fill:"none", stroke:"#ffffff", "stroke-opacity":.28, "stroke-width":1.6})
-  ]);
-}
-function mitteBuben(defs){
-  const r = CELL * .86;
-  const farben = [["red",-90],["yellow",0],["blue",90],["green",180]];
-  const klingen = [];
-  farben.forEach(([f, winkel]) => {
-    const c = FARBEN.buben[f];
-    klingen.push(svg("path", {d:"M0 0 L" + (-r * .5) + " " + (-r * .2) + " L0 " + (-r) + " L" + (r * .5) + " " + (-r * .2) + " Z",
-      fill:c.hex, opacity:.85, transform:"rotate(" + winkel + ")"}));
-  });
-  return knoten("g", {"data-mitte":"1"}, [
-    svg("circle", {cx:BRETTMITTE, cy:BRETTMITTE, r:r + 4, fill:"#05070a"}),
-    knoten("g", {transform:"translate(" + BRETTMITTE + " " + BRETTMITTE + ")"}, [
-      svg("circle", {r, fill:"#0b0f13", stroke:"#39434e", "stroke-width":3}),
-      knoten("g", {opacity:.8}, klingen),
-      svg("circle", {r:r * .34, fill:"#0b0f13", stroke:"#ff7a2e", "stroke-width":1.4, "stroke-opacity":.6}),
-      svg("path", {d:"M0 " + (-r * .22) + " L" + (r * .2) + " 0 L0 " + (r * .22) + " L" + (-r * .2) + " 0 Z", fill:"#ffcf8a", opacity:.7}),
-      svg("circle", {r:r * .92, fill:"none", stroke:"#ff7a2e", "stroke-width":1, "stroke-opacity":.35})
-    ])
-  ]);
-}
-function rahmenBuben(){
-  return knoten("g", {"pointer-events":"none"}, [
-    svg("rect", {x:3.5, y:3.5, width:KANTE - 7, height:KANTE - 7, rx:18, fill:"none", stroke:"#2b333c", "stroke-width":8}),
-    svg("rect", {x:8, y:8, width:KANTE - 16, height:KANTE - 16, rx:15, fill:"none", stroke:"#e0242f", "stroke-width":1.2, "stroke-opacity":.5}),
-    svg("rect", {x:16, y:16, width:KANTE - 32, height:KANTE - 32, rx:10, fill:"none", stroke:"#5c6773", "stroke-width":.9, "stroke-opacity":.4})
-  ]);
-}
-
-/* Die großen Eckmedaillons werden nach dem Einsetzen an der sichtbaren
-   Zeichnung zentriert. Deren Umriss ist nicht immer symmetrisch zur 24×24-
-   Zeichenfläche (z. B. Krone und Kleeblatt); der leere Rand darf die optische
-   Mitte also nicht verschieben. */
-function zentriereEckSymbol(basis){
-  const sym = [...basis.querySelectorAll("g")].find(x => {
-    const t = x.getAttribute("transform") || "";
-    return t.includes("scale(") && t.includes("translate(-12");
-  });
-  if (!sym) return;
-  const m = (sym.getAttribute("transform") || "")
-    .match(/translate\(([-0-9.]+) ([-0-9.]+)\) scale\(([-0-9.]+)\) translate\(-12 -12\)/);
-  if (!m) return;
-  const b = sym.getBBox();
-  const mx = +m[1], my = +m[2], k = +m[3];
-  const dx = (b.x + b.width / 2 - 12) * k;
-  const dy = (b.y + b.height / 2 - 12) * k;
-  sym.setAttribute("transform", "translate(" + (mx - dx) + " " + (my - dy) +
-    ") scale(" + k + ") translate(-12 -12)");
-}
-
 function zeichneBrett(){
-  el.brettZeichnung.innerHTML = "";
+  const design = S.stil || "normal";
+  if (el.brettZeichnung.dataset.design === design && el.brettZeichnung.querySelector("image")) return;
+  el.brettZeichnung.dataset.design = design;
+  el.brettZeichnung.replaceChildren();
   const defs = svg("defs");
   el.brettZeichnung.appendChild(defs);
   steinGradienten(defs);
-  const stil = S.stil || "normal";
-  if (stil === "maedchen"){
-    el.brettZeichnung.appendChild(weltMaedchen(defs));
-    el.brettZeichnung.appendChild(spielflaecheMaedchen());
-    el.brettZeichnung.appendChild(zierratMaedchen(defs));
-    ["yellow","green","blue","red"].forEach(f => {
-      const basis = startbereichMaedchen(defs, f);
-      el.brettZeichnung.appendChild(basis);
-      zentriereEckSymbol(basis);
-    });
-    TRACK.forEach(([x, y], i) => {
-      const [cx, cy] = mitte(x, y);
-      const startF = Object.keys(START_INDEX).find(f => START_INDEX[f] === i);
-      el.brettZeichnung.appendChild(feldMaedchen(defs, i, startF, cx, cy));
-    });
-    Object.keys(HOME_LANES).forEach(f => HOME_LANES[f].forEach(([x, y], k) => {
-      const [cx, cy] = mitte(x, y);
-      el.brettZeichnung.appendChild(zielFeldMaedchen(defs, f, k, cx, cy));
-    }));
-    el.brettZeichnung.appendChild(mitteMaedchen(defs));
-    el.brettZeichnung.appendChild(rahmenMaedchen());
-    return;
-  }
-  if (stil === "buben"){
-    el.brettZeichnung.appendChild(weltBuben(defs));
-    el.brettZeichnung.appendChild(spielflaecheBuben());
-    el.brettZeichnung.appendChild(zierratBuben());
-    ["yellow","green","blue","red"].forEach(f => {
-      const basis = startbereichBuben(defs, f);
-      el.brettZeichnung.appendChild(basis);
-      zentriereEckSymbol(basis);
-    });
-    TRACK.forEach(([x, y], i) => {
-      const [cx, cy] = mitte(x, y);
-      const startF = Object.keys(START_INDEX).find(f => START_INDEX[f] === i);
-      el.brettZeichnung.appendChild(feldBuben(defs, i, startF, cx, cy));
-    });
-    Object.keys(HOME_LANES).forEach(f => HOME_LANES[f].forEach(([x, y], k) => {
-      const [cx, cy] = mitte(x, y);
-      el.brettZeichnung.appendChild(zielFeldBuben(defs, f, k, cx, cy));
-    }));
-    el.brettZeichnung.appendChild(mitteBuben(defs));
-    el.brettZeichnung.appendChild(rahmenBuben());
-    return;
-  }
-  el.brettZeichnung.appendChild(weltNormal(defs));
-  el.brettZeichnung.appendChild(spielflaecheNormal(defs));
-  el.brettZeichnung.appendChild(zierratNormal());
-  ["yellow","green","blue","red"].forEach(f => {
-    const basis = startbereichNormal(defs, f);
-    el.brettZeichnung.appendChild(basis);
-    zentriereEckSymbol(basis);
+  const bild = svg("image", {
+    href:brettBild().bild, x:0, y:0, width:800, height:800,
+    preserveAspectRatio:"xMidYMid meet", "pointer-events":"none",
+    "aria-hidden":"true"
   });
-  TRACK.forEach(([x, y], i) => {
-    const [cx, cy] = mitte(x, y);
-    const startF = Object.keys(START_INDEX).find(f => START_INDEX[f] === i);
-    el.brettZeichnung.appendChild(feldNormal(defs, i, startF, cx, cy));
-  });
-  Object.keys(HOME_LANES).forEach(f => HOME_LANES[f].forEach(([x, y], k) => {
-    const [cx, cy] = mitte(x, y);
-    el.brettZeichnung.appendChild(zielFeldNormal(defs, f, k, cx, cy));
-  }));
-  el.brettZeichnung.appendChild(mitteNormal(defs));
-  el.brettZeichnung.appendChild(rahmenNormal());
+  el.brettZeichnung.appendChild(bild);
 }
 
-/* ---------- Symbole auf den Spielsteinen ---------------------------------- */
 /* Jedes Symbol wird im 24×24-Kasten gezeichnet: ink ist die Symbolfarbe,
    loch die Farbe der Steinoberseite für Augen, Zähne und Vertiefungen. */
 const SYMBOLE = {
@@ -1380,7 +895,8 @@ function steinMitSymbol(pi, fi, cx, cy, p, spielbar){
     svg("ellipse", {cx:0, cy:r * .74, rx:r * 1.24, ry:r * .48, fill:"#000", opacity:.16}),
     svg("ellipse", {cx:0, cy:r * .62, rx:r * .96, ry:r * .32, fill:"#000", opacity:.34}),
     /* Mantel: Zylinderwand mit Licht oben und Schatten unten */
-    svg("circle", {r, fill:"url(#st-" + stil + "-" + p.farbe + "-wand)"}),
+    svg("circle", {r:r + 1.4, fill:"#101010", stroke:"#fff9df", "stroke-width":2.4}),
+    svg("circle", {r:r - .7, fill:"url(#st-" + stil + "-" + p.farbe + "-wand)", stroke:"#141414", "stroke-width":1.5}),
     svg("path", {d:"M" + (-r * .90) + " " + (r * .34) + " A " + r + " " + r + " 0 0 0 " + (r * .90) + " " + (r * .34),
       fill:"none", stroke:"#000", "stroke-opacity":.20, "stroke-width":r * .12}),
     /* Oberseite mit Fase und Innenschatten unten */
@@ -1477,13 +993,12 @@ function zeichneFiguren(){
 function position(spielerIndex, figurIndex){
   const p = S.spieler[spielerIndex];
   const wert = p.figuren[figurIndex];
-  if (wert < 0) return {haus:true, coords:PARKPLATZ[p.farbe][figurIndex]};
+  if (wert < 0) return {haus:true, coords:bildPosition(brettBild().park[p.farbe][figurIndex])};
   if (wert <= 39){
     const idx = (START_INDEX[p.farbe] + wert) % 40;
-    return {haus:false, coords:mitte(TRACK[idx][0], TRACK[idx][1]), feld:idx, fortschritt:wert};
+    return {haus:false, coords:bildPosition(brettBild().lauf[idx]), feld:idx, fortschritt:wert};
   }
-  const lane = HOME_LANES[p.farbe][wert - 40];
-  return {haus:false, coords:mitte(lane[0], lane[1]), ziel:true, fortschritt:wert};
+  return {haus:false, coords:bildPosition(brettBild().ziel[p.farbe][wert - 40]), ziel:true, fortschritt:wert};
 }
 
 /* Eigene Figuren dürfen nicht auf demselben Feld stehen – auch nicht im Ziel. */
@@ -1943,9 +1458,10 @@ function zeigeWuerfel(wert){
   el.wuerfel.innerHTML = "";
   const c = document.createElement("canvas");
   c.className = "tg-w6";
+  c.dataset.spielerfarbe = S.spieler[S.amZug]?.farbe || "red";
   el.wuerfel.appendChild(c);
   const n = Number(wert) || 0;
-  if (window.TGWuerfel) TGWuerfel.aktualisieren(c, n, TGWuerfel.stilFarbe(S.stil || "normal"), 0);
+  if (window.TGWuerfel) TGWuerfel.aktualisieren(c, n, wuerfelFarbPaar(), 0);
   if (!wert){
     const f = document.createElement("span");
     f.className = "frage";
@@ -1964,6 +1480,7 @@ function zeichneLeiste(){
   el.zugText.textContent = p.name + " ist am Zug";
   el.wuerfel.style.setProperty("--wfarbe", f.hex);
   el.wuerfel.style.setProperty("--wpip", f.ink);
+  wuerfelFaerben();
   const darfWuerfeln = S.laeuft && !S.pausiert && !S.beendet && p.mensch
     && S.phase === "wartenWurf";
   el.wuerfel.classList.toggle("klickbar", darfWuerfeln);
@@ -1991,19 +1508,7 @@ function zeichneKarten(){
   });
 }
 
-/* Kante des Bretts: immer die kleinere Seite der Bühne. Ohne diese Messung
-   zog die Breite das Feld im Hochformat auseinander (380×593 statt 380×380). */
-function brettMessen(){
-  const buehne = document.getElementById("buehne");
-  if (!buehne) return;
-  const r = buehne.getBoundingClientRect();
-  const kante = Math.max(140, Math.floor(Math.min(r.width, r.height)));
-  el.brett.style.width = kante + "px";
-  el.brett.style.height = kante + "px";
-}
-
 function zeichneAlles(){
-  brettMessen();
   zeichneFiguren();
   zeichneLeiste();
   zeichneKarten();

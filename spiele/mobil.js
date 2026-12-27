@@ -199,8 +199,8 @@
       // Nur der Pfad ohne Abfragerest: derselbe Spielplatz gilt für Chat- und
       // Kachelstart, und ein neuer v=-Zusatz erzeugt keinen neuen Platz.
       spiel = String(seite || "").replace(/^https?:\/\/[^/]+/, "").split("?")[0] || "spiel";
-      // Bei 10.000 bleibt der Chat außerhalb der Würfelfläche, auch nach Drehung.
-      var kopf = /(?:^|\/)zehntausend\/zehntausend\.html$/.test(spiel) && document.getElementById("rechtsKopf");
+      // Bei diesen Spielen bleibt der Chat außerhalb der Spiel- und Würfelfläche.
+      var kopf = /(?:^|\/)(?:zehntausend\/zehntausend|menschaerger\/menschaerger)\.html$/.test(spiel) && document.getElementById("rechtsKopf");
       if (knopf) (kopf || document.body).appendChild(knopf);
       var platz = lade();
       setzePosition(platz.x, platz.y, false);

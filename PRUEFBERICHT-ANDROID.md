@@ -818,3 +818,18 @@ Chrome im lokalen Connector: 210 Ansichten (105 Katalogseiten bei 390 und 1366 C
 Zusätzlicher Startansichtstest außerhalb des Connectors: alle 105 Seiten in Chrome ohne erfassten Lade- oder Skriptfehler. Regeln-Schaltfläche von 3D-Würfel-Mahjong geöffnet. Der parallel bearbeitete Gecko-Shooter-Stand blieb außerhalb dieses Commits; der veröffentlichte Shooter erhält nur die gemeinsame UI-Einbindung.
 
 Ergänzender Test: SOS und Kopf oder Zahl über sichtbare Spielstart-/Modusknöpfe gestartet und zum Start zurückgeführt. Wer ist es? bis zur Figurenwahl und zurück geprüft.
+
+
+### Mensch ärgere dich nicht – Brettbildprüfung
+
+- 216 Bildfelder auf Grundlage der Konturmessung überprüft; Kontrollbilder im externen Sicherungsordner. In Chrome je Stil alle 72 Figurenmittelpunkte und Trefferflächen in 320 × 568 auf Übereinstimmung mit den gemessenen Koordinaten und elementFromPoint geprüft. Je Stil nur ein Bild im Brett und keine gezeichneten Hintergrundfelder.
+- Quadratisches Brett bei 320 × 568, 390 × 844, 800 × 1280 und 1440 × 900. Mobile Breite 320 bzw. 390 CSS-Pixel vollständig genutzt; bei 800 Pixeln 784 und bei 1440 × 900 723 CSS-Pixel.
+- Schlag mit Rückkehr auf den Parkplatz sowie Einzug auf das erste Zielfeld per Figurenklick in allen drei Designs geprüft. Bot-Partie gestartet und Bot-Zug samt Rückgabe an den Menschen in allen Designs beobachtet. 36 Stichproben der Würfelanimation über alle zwölf Stil-/Farbkombinationen; jeweils erwartete Spielerfarbe.
+- Zwei echte lokale Connector-Sitzungen: Erstellen, Beitreten, Start HTTP 200. Zwei bestätigte Figurenbewegungen, identische Server-/Clientstände bei unterschiedlichen Designs. Wechsel auf Buben während der Partie unverändert synchron. Im betrachteten Spielverlauf je Client ein Abruf des Brettbilds.
+- Keine vollständige Partie bis zum Sieg in jeder Kombination und keine physischen Geräte geprüft.
+
+Zusatzprüfung im echten Connector: 3 Stile × 3 Viewports (320 × 568, 390 × 844, 1440 × 900). Quadratisches Brett, Chatknopf oberhalb des Bretts, Touch-Öffnen des Chats bestätigt. Bei 320, 390 und 1440 CSS-Pixeln Brettbreite 310, 388 und rund 710 CSS-Pixel.
+
+Zusatzprüfung auf 320 × 568: Parkfigur mit einer Sechs per Touch auf den Startplatz gezogen, Position in allen drei Designs bestätigt.
+
+Veröffentlichungssperre bestanden: Sync, go vet, sechs Plattform-Builds und vier Go-Testläufe. Vollständiger Projektabgleich 2846 Dateien.

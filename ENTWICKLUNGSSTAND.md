@@ -10867,3 +10867,10 @@ Die neue Bibliothek in `spiele/wuerfel/` basiert auf dem gelieferten W6-Modul. `
 ### Einheitliche Spieloberflächen
 
 105 Katalogseiten nutzen spiel-ui.css und spiel-ui.js. Bestehende Steuerelemente für manuelle Pause und doppelte Navigation werden ausgeblendet. Startseiten reduzieren Schmuck und Erläuterungen, Regeln bleiben erreichbar. Mau Mau behält im Connector seine Stilwahl. Der Connector-Zurückknopf führt lokal zur Startansicht und anschließend zur Auswahl. Im Onlinefall öffnet er eine Startansicht mit Fortsetzoption, ohne die laufende Serverpartie zu verlassen.
+
+
+### Mensch ärgere dich nicht – feste Spielbretter
+
+Drei 1254 × 1254 WebP-Hintergründe im Spielverzeichnis. Die Bildkonturen wurden separat vermessen, die 216 normierten Feldmittelpunkte stehen in `brett-koordinaten.js`. Die SVG-Ebene zeigt weiterhin Figuren, Trefferflächen und Markierungen, das Hintergrundbild bleibt beim gleichen Stil als ein Element erhalten. Spielerfarben stimmen mit den farbigen Feldern überein. Das realistische Würfelmodul erhält weiterhin die jeweilige aktive Spielerfarbe. Regeln, Online-Stand und Fortschrittsindizes sind unverändert.
+
+Der Chatknopf ist bei diesem Spiel im Connector-Kopf angedockt. Die bereits vorhandene Navigationsleiste führt keine doppelte Spielüberschrift mehr.
