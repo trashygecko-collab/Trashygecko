@@ -16,6 +16,7 @@
 .welt-buehne{position:relative;width:100%;height:clamp(320px,39vw,430px);min-height:320px;overflow:hidden;border:3px solid var(--linie);border-radius:20px;background:#1b0c16;box-shadow:6px 6px 0 var(--schatten);isolation:isolate;touch-action:manipulation}
 .welt-buehne.mit-bild{height:clamp(340px,42vw,520px);min-height:340px}
 .welt-buehne.mit-bild.bild-hoch{height:clamp(480px,78vh,700px);min-height:480px}
+.welt-buehne.mit-bild.bild-panorama{height:clamp(190px,24vw,290px);min-height:190px}
 .welt-bildflaeche{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;overflow:hidden;z-index:2;border-radius:13px}
 .welt-bildflaeche.mit-bild{box-shadow:0 0 0 2px #1c0d17,0 0 28px rgba(0,0,0,.7)}
 .welt-hintergrund.bild-rahmen{background:radial-gradient(circle at 50% 45%,#3a1b35 0,#1b0c16 62%,#0d060c 100%)}
@@ -159,6 +160,13 @@
 .welt-buehne.debug .welt-debugkoord{display:block}
 .welt-buehne.debug::after{content:"DEBUG · Hotspots sichtbar";position:absolute;right:8px;bottom:7px;z-index:25;padding:3px 7px;border:1.5px solid #55ff9c;border-radius:6px;background:#04170f;color:#7effb2;font-size:12px;font-weight:900;letter-spacing:.08em;pointer-events:none}
 
+/* Wegeleiste unter der Szenenfläche */
+.welt-wege{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.welt-wege-titel{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-tief);margin-right:2px}
+.welt-weg{min-height:44px;padding:6px 12px;border:2px solid var(--linie);border-radius:999px;background:var(--flaeche-hell);color:var(--ink);font:inherit;font-size:12px;font-weight:800;line-height:1.15;cursor:pointer;box-shadow:2px 2px 0 var(--schatten-soft);transition:transform .1s,box-shadow .1s,background .15s}
+.welt-weg:hover,.welt-weg:focus-visible{background:var(--gelb);transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--schatten-soft)}
+.welt-weg:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--schatten-soft)}
+
 /* Szenenpfeile */
 .welt-pfeil{position:absolute;top:50%;transform:translateY(-50%);z-index:30;width:44px;min-height:64px;padding:4px 2px;border:2.5px solid #1c0d17;border-radius:12px;background:linear-gradient(180deg,#ffe27a,#ffb347);color:#24101a;font:inherit;cursor:pointer;box-shadow:3px 3px 0 rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1}
 .welt-pfeil.links{left:7px}
@@ -230,6 +238,7 @@
   .welt-buehne,.welt-buehne.mit-bild{height:360px;min-height:360px;border-radius:16px;box-shadow:4px 4px 0 var(--schatten)}
   .welt-buehne.mit-bild.bild-hoch{height:clamp(400px,115vw,500px);min-height:400px}
   .welt-buehne.mit-bild.bild-oben{height:250px;min-height:250px}
+  .welt-buehne.mit-bild.bild-panorama{height:230px;min-height:230px}
   .welt-platzhalter-tag{left:7px;top:6px;font-size:12px}
   .wh-label{left:50%;top:5px;transform:translateX(-50%);font-size:12px;padding:2px 5px;max-width:none;white-space:nowrap;text-align:center}
   .wh-label.lang{display:none}
@@ -268,9 +277,32 @@
 .welt-figur.figur-grafik .wf-name{max-width:none;overflow:visible;white-space:nowrap;font-size:clamp(9px,1vw,11px)}
 .welt-figur.figur-grafik:hover .wf-bild.wf-rg,.welt-figur.figur-grafik:focus-visible .wf-bild.wf-rg{filter:drop-shadow(0 0 6px #ffd76a) drop-shadow(3px 4px 0 rgba(0,0,0,.5))}
 .welt-cafe .wf-name{background:linear-gradient(180deg,#ffe9a8,#ffd76a);border-color:#5a3a08;color:#2b1233}
+/* Straße 4: eigene Mitarbeiterinnen auf dem Straßenstrich */
+.welt-figur.figur-mitarbeiterin{border-color:transparent;background:transparent;min-width:46px;min-height:60px;gap:1px}
+.welt-figur.figur-mitarbeiterin:hover,.welt-figur.figur-mitarbeiterin:focus-visible{border-color:#ff7fae;background:rgba(255,127,174,.16)}
+.wf-bild.wf-portrait{width:auto;max-width:100%;min-width:0;height:calc(100% - 15px);min-height:0;aspect-ratio:3/4;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}
+.wf-bild.wf-portrait img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 4px rgba(0,0,0,.65))}
+.welt-figur.figur-mitarbeiterin .wf-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(9px,1vw,11px);padding:1px 5px;background:linear-gradient(180deg,#ffe9a8,#ffd76a);border-color:#5a3a08;color:#2b1233}
+.welt-buehne.figuren-still .welt-figur.figur-mitarbeiterin .wf-name{opacity:1}
+.welt-buehne.debug .welt-figur.figur-mitarbeiterin{border:2px solid #55ff9c;background:rgba(85,255,156,.15)}
+@media (max-width:640px){
+  .welt-figur.figur-mitarbeiterin{min-width:44px;min-height:44px}
+  .welt-figur.figur-mitarbeiterin .wf-name{font-size:10px;padding:1px 4px}
+}
+/* Besucher und Gäste: neue Männer mit eigenem Porträt, keine Mitarbeiter */
+.welt-figur.figur-gast{border-color:transparent;background:transparent;min-width:44px;min-height:44px;gap:1px}
+.welt-figur.figur-gast:hover,.welt-figur.figur-gast:focus-visible{border-color:#7ef0d0;background:rgba(126,240,208,.16)}
+.welt-figur.figur-gast .wf-name{max-width:none;overflow:visible;white-space:nowrap;font-size:clamp(9px,1vw,11px);padding:1px 5px;background:linear-gradient(180deg,#d9fff4,#7ef0d0);border-color:#0d2a26;color:#0d2a26}
+.welt-buehne.figuren-still .welt-figur.figur-gast .wf-name{opacity:1}
+.welt-buehne.debug .welt-figur.figur-gast{border:2px solid #55ff9c;background:rgba(85,255,156,.15)}
+@media (max-width:640px){
+  .welt-figur.figur-gast{min-width:44px;min-height:44px}
+  .welt-figur.figur-gast .wf-name{font-size:10px;padding:1px 4px}
+}
 .wd-wer{display:flex;align-items:center;gap:7px;min-width:0}
 .wd-avatar{display:block;width:46px;height:46px;flex:none;border:2px solid var(--linie,#2b1233);border-radius:12px;overflow:hidden;background:#2a1020;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
 .wd-avatar svg{display:block;width:100%;height:100%}
+.wd-avatar img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;background:#2a1020}
 .vm-hinweis{margin:0 0 8px;padding:6px 9px;border:1.5px solid var(--gold-tief,#b86e0a);border-radius:9px;font-size:11.5px;font-weight:700;line-height:1.4;color:var(--ink)}
 .vm-gruppe{margin-top:11px}
 .vm-gruppe h3{margin:0 0 6px;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-tief,#b86e0a)}
@@ -295,6 +327,30 @@
   .vm-liste{grid-template-columns:1fr}
   .vm-fuss{align-items:stretch}
   .vm-btn{width:100%}
+}
+/* Anwerbung im Café und im Rotlichtviertel */
+.anw-liste{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.anw-karte{gap:6px}
+.anw-karte.gewaehlt{border-color:var(--pink,#e8397f);box-shadow:3px 3px 0 rgba(232,57,127,.28)}
+.anw-kopf{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.anw-foto{display:block;flex:none;width:58px;height:76px;border:2px solid var(--linie,#2b1233);border-radius:10px;overflow:hidden;background:#2a1020}
+.anw-foto img{display:block;width:100%;height:100%;object-fit:cover}
+.anw-ident{min-width:0;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.anw-rolle{font-size:11px;font-weight:700;color:var(--muted)}
+.anw-eig{display:flex;flex-direction:column;gap:1px;font-size:12px;line-height:1.35;color:var(--muted)}
+.anw-eig b{color:var(--ink)}
+.anw-detail{display:flex;flex-direction:column;gap:4px;padding:7px 8px;border:1.5px solid var(--linie-soft,#e3c5a6);border-radius:9px;background:var(--gelb-hell,#fff5cc)}
+.anw-zitat,.anw-macke{margin:0;font-size:12px;line-height:1.35}
+.anw-macke b{color:var(--schlecht,#cf3148)}
+.anw-aktionen{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:2px}
+.anw-btn{flex:1 1 120px;min-height:44px;padding:7px 10px;font-size:11.5px;text-align:center;align-items:center}
+.anw-fehlt{font-size:11.5px;font-weight:700;color:var(--schlecht,#cf3148)}
+@media (max-width:640px){
+  .anw-liste{grid-template-columns:1fr}
+}
+/* Studioaufträge: Startknopf am Handy gut treffbar */
+@media (max-width:640px){
+  .studio-btn{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){
   .welt-ratte,.welt-ratte::before,.welt-fliege{animation:none}

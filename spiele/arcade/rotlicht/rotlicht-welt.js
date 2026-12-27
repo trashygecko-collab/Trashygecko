@@ -12,6 +12,7 @@
   var bruecke = null;
   var debug = false;
   var panel = null;            /* { art: "hotspot"|"meldung", hotspotId, titel, text, aktionen } */
+  var panelSig = "";           /* Zustandssignatur des offenen Aktionsblatts */
   var dialog = null;           /* { figurId, knoten, hinweis } */
   var invOffen = false;
   var invWahl = "";
@@ -34,6 +35,8 @@
     if (!s.welt.inventar) s.welt.inventar = {};
     if (!s.welt.flags) s.welt.flags = {};
     if (!s.welt.vermittlungBis || typeof s.welt.vermittlungBis !== "object") s.welt.vermittlungBis = {};
+    if (!s.welt.besucher || typeof s.welt.besucher !== "object") s.welt.besucher = {};
+    if (!Array.isArray(s.welt.anwerbeCafe)) s.welt.anwerbeCafe = [];
     return s.welt;
   }
   function geldText(n) { return bruecke && bruecke.formatGeld ? bruecke.formatGeld(n) : (Number(n) || 0).toFixed(2).replace(".", ",") + " €"; }
@@ -311,40 +314,52 @@
   /* ----------------------------------------------------------------- Szenen */
   var SZENEN = {
     rotlichtviertel: {
-      id: "rotlichtviertel", name: "Rotlichtviertel", art: "strasse",
-      platzhalter: "platzhalter-strasse-rot", bild: "bilder/neon-nacht-im-urbanen-shopviertel.png",
-      /* Quelldatei 1536×1024: Straßenzeile oben (0–505 px), darunter drei Detailtafeln. */
-      bildBreite: 1536, bildHoehe: 505, bildAusschnitt: "oben",
-      beschreibung: "Dreckige Fassaden, flackerndes Neon und der Geruch von altem Frittierfett. Hier beginnt dein Aufstieg.",
-      nachbarn: { links: null, rechts: "bahnhofsviertel" },
-      pfeile: { rechts: "Bahnhof" },
+      id: "rotlichtviertel", name: "Straße 2 · Rotlichtviertel", art: "strasse", eyebrow: "Straße 2",
+      platzhalter: "platzhalter-strasse-rot", bild: "bilder/strasse2.png",
+      bildBreite: 1774, bildHoehe: 459, figurenStill: true, hotspotsStill: true,
+      beschreibung: "Neon, Sexshop und Café: Die zweite Straße des Viertels. Zwischen Sexshop und Hotel wartet die alte Immobilie – und die Laterne für schnelles Geld.",
+      nachbarn: { links: "bahnhofsviertel", rechts: "strasse3" },
+      pfeile: { links: "1", rechts: "3" },
+      wege: [
+        { text: "Sexshop", ziel: "sexshop" },
+        { text: "Café", ziel: "cafe" },
+        { text: "Hotel", ziel: "hotel" },
+        { text: "Unterkunft", hotspot: "unterkunft" },
+        { text: "Eckkneipe", hotspot: "eckkneipe" },
+        { text: "Straßenlaterne", hotspot: "laterne" },
+        { text: "Frau ansprechen", anwerben: "party" },
+        { text: "Straße 1", ziel: "bahnhofsviertel" },
+        { text: "Straße 3", ziel: "strasse3" }
+      ],
       hotspots: [
-        { id: "sexshop", art: "tuer", x: 68.5, y: 18, w: 14, h: 43, name: "Sexshop",
+        { id: "eckkneipe", art: "ort", x: 2, y: 2, w: 15, h: 29, name: "Eckkneipe · Bier 2,-€", kurz: "Bier 2,-€",
+          beschreibung: "Hinter der abgeblätterten Wand klebt ein Plakat: „Bier 2,-€“. Drinnen singt jemand, der nicht singen kann.",
+          aktionen: function (s) {
+            var liste = [
+              { text: "Plakat lesen", typ: "info", antwort: "„Bier 2,-€“. Darunter mit Kugelschreiber: „Milch 5,-€ – für die, die es sich leisten können.“" }
+            ];
+            /* Die wechselnden Kneipengäste stehen mit am Tresen und lassen
+               sich über die bestehende Aktionsliste ansprechen. */
+            var gaeste = besucherGastDefs("kneipe");
+            for (var gi = 0; gi < gaeste.length; gi++) {
+              liste.push({ text: "Mit " + gaeste[gi].name + " reden", typ: "gast", gast: gaeste[gi].id });
+            }
+            return liste;
+          } },
+        { id: "sexshop", art: "tuer", x: 17, y: 12, w: 16.5, h: 78, name: "Sexshop",
           beschreibung: "Bernds Laden: Neonherz im Schaufenster, Kondome und mehr hinter der Theke.",
           aktionen: [
             { text: "Sexshop betreten", typ: "gehe", ziel: "sexshop" },
             { text: "Schaufenster ansehen", typ: "info", antwort: "Zwischen Klebeband und Staub hängt ein handgemaltes Schild: „WIRKT WUNDER“. Der Rest ist Schaufensterdekoration mit sehr klarer Absicht." }
           ] },
-        { id: "cafe", art: "tuer", x: 30.5, y: 17, w: 17, h: 44, name: "Café",
-          beschreibung: "Das Café Lila: Samt, Champagner und Rubys Kontakte in die gehobene Szene.",
-          aktionen: [
-            { text: "Café betreten", typ: "gehe", ziel: "cafe" },
-            { text: "Durchs Fenster schauen", typ: "info", antwort: "An einem Tisch sitzt ein Mann im Anzug mit Aktentasche. Er rührt seit zehn Minuten in einem leeren Kaffeebecher." }
-          ] },
-        { id: "hotel", art: "tuer", x: 82.5, y: 14, w: 9.5, h: 47, name: "Hotel",
-          beschreibung: "Alte Zimmerpreise, ein Schlüsselbrett und eine Rezeption, die schon bessere Jahre gesehen hat.",
-          aktionen: [
-            { text: "Hotel betreten", typ: "gehe", ziel: "hotel" },
-            { text: "Leuchtschild beäugen", typ: "info", antwort: "Das „HOTEL“-Schild flackert. Ein Buchstabe fehlt, aber der Portier sagt, das sei Absicht." }
-          ] },
-        { id: "unterkunft", art: "ort", x: 2.5, y: 16, w: 27.5, h: 45, kurz: "Unterkunft",
+        { id: "unterkunft", art: "ort", x: 44.5, y: 24, w: 11, h: 66, kurz: "Unterkunft",
           name: function (s) {
             var g = bruecke.gebaeudeName ? bruecke.gebaeudeName() : "Straße";
             return bruecke.gebaeudeIndex && bruecke.gebaeudeIndex() < 0 ? "Kleine Unterkunft" : g;
           },
           beschreibung: function (s) {
             return bruecke.gebaeudeIndex && bruecke.gebaeudeIndex() < 0
-              ? "Ein zugemauertes Eckhaus mit Schild „Privat zu vermieten – 150 €“. Noch gehört es dir nicht."
+              ? "Ein zugemauertes Haus mit Schild „ZU VERKAUFEN“ und einem Zettel „Privat zu vermieten – 150 €“. Noch gehört es dir nicht."
               : "Hier liegt dein Betrieb. Kümmere dich im Haus-Tab um Zimmer, Betten und Ausbau.";
           },
           aktionen: function (s) {
@@ -359,25 +374,24 @@
               { text: "Zimmer & Betten ansehen", typ: "verwaltung", ziel: "zimmer" }
             ];
           } },
-        { id: "immobilie", art: "ort", x: 47.5, y: 12, w: 20.5, h: 49, name: "Leere Immobilie · Zu verkaufen", kurz: "Immobilie",
-          beschreibung: "Ein heruntergekommenes Haus mit schiefem Verkaufsschild. Gerd steht davor und tut so, als wäre es ein Palast.",
-          aktionen: [
-            { text: "Verkaufsschild lesen", typ: "info", antwort: "„Beste Lage! Nur leichte Gebrauchsspuren.“ Darunter klebt ein Zettel: „Schimmel gegen Aufpreis.“" },
-            { text: "Immobilien ansehen", typ: "verwaltung", ziel: "immobilien" }
-          ] },
-        { id: "laterne", art: "person", x: 86, y: 62, w: 14, h: 26, name: "Straßenlaterne", kurz: "Laterne", labelUnten: true,
+        { id: "laterne", art: "person", x: 35, y: 1, w: 9, h: 19, name: "Straßenlaterne", kurz: "Laterne", labelUnten: true,
           beschreibung: "Unter der roten Laterne kann direkt Geld verdient werden – Handarbeit oder Zusatzgeschäft.",
           aktionen: [
             { text: "Handarbeit starten", typ: "arbeit", art: "hand" },
             { text: "Zusatzgeschäft starten (braucht Kondom)", typ: "arbeit", art: "extra", bedarf: { item: "kondome" } },
             { text: "Laterne ansehen", typ: "info", antwort: "Das Licht summt wie ein alter Kühlschrank. Ein Kaugummi klebt am Pfosten, darunter steht „Feste Preise“." }
           ] },
-        { id: "hauseingang", art: "ort", x: 44, y: 62, w: 12, h: 26, name: "Büro & Hauseingang", kurz: "Büro",
-          beschreibung: "Eine schiefe Tür, zwei Mülltonnen und ein Hinterhof. Gleich hinter dem Eingang liegt das Büro.",
+        { id: "cafe", art: "tuer", x: 65.5, y: 12, w: 14.5, h: 75, name: "Café",
+          beschreibung: "Das Café Lila: Samt, Champagner und Rubys Kontakte in die gehobene Szene.",
           aktionen: [
-            { text: "Büro betreten", typ: "gehe", ziel: "buero" },
-            { text: "Hinterhof betreten", typ: "info", antwort: "Zwischen Mülltonnen steht ein Klappstuhl. Jemand hat „Chefbüro“ mit Kreide auf die Wand geschrieben." },
-            { text: "Klingelschilder lesen", typ: "info", antwort: "„1. OG: Omi“, „2. OG: Opi“, „Dachboden: nicht klingeln“. Der Rest ist mit Klebeband überklebt." }
+            { text: "Café betreten", typ: "gehe", ziel: "cafe" },
+            { text: "Durchs Fenster schauen", typ: "info", antwort: "An einem Tisch sitzt ein Mann im Anzug mit Aktentasche. Er rührt seit zehn Minuten in einem leeren Kaffeebecher." }
+          ] },
+        { id: "hotel", art: "tuer", x: 84, y: 8, w: 16, h: 80, name: "Hotel",
+          beschreibung: "Alte Zimmerpreise, ein Schlüsselbrett und eine Rezeption, die schon bessere Jahre gesehen hat.",
+          aktionen: [
+            { text: "Hotel betreten", typ: "gehe", ziel: "hotel" },
+            { text: "Leuchtschild beäugen", typ: "info", antwort: "Das „HOTEL“-Schild flackert. Ein Buchstabe fehlt, aber der Portier sagt, das sei Absicht." }
           ] }
       ],
       figuren: ["roxy", "gerd"]
@@ -385,13 +399,13 @@
     buero: {
       id: "buero", name: "Büro", art: "innen",
       eyebrow: "Büro · Verwaltung",
-      platzhalter: "platzhalter-buero", bild: "bilder/buero-innen.png",
-      bildBreite: 826, bildHoehe: 941, figurenMarker: true, figurenStill: true, hotspotsStill: true,
+      platzhalter: "platzhalter-buero", bild: "bilder/buero.png",
+      bildBreite: 824, bildHoehe: 940, figurenMarker: true, figurenStill: true, hotspotsStill: true,
       beschreibung: "Das Büro mit Schreibtisch, PC, Kaffeetasse, Kalender und der Sekretärin an ihrem Arbeitsplatz.",
       nachbarn: { links: "rotlichtviertel", rechts: null },
-      pfeile: { links: "Rotlicht" },
+      pfeile: { links: "2" },
       hotspots: [
-        { id: "pc", art: "gegenstand", x: 57.5, y: 41, w: 25.5, h: 20, name: "PC · Verwaltung",
+        { id: "pc", art: "gegenstand", x: 61, y: 38, w: 28, h: 25, name: "PC · Verwaltung",
           beschreibung: "Der Monitor zeigt die Büroverwaltung. Von hier aus erreichst du die bestehenden Bereiche für Haus, Immobilien, Zimmer, Aufträge, Sexshop und Personal.",
           aktionen: [
             { text: "Hausverwaltung öffnen", typ: "verwaltung", ziel: "haus" },
@@ -405,74 +419,81 @@
       figuren: ["sekretaerin"]
     },
     bahnhofsviertel: {
-      id: "bahnhofsviertel", name: "Bahnhofsviertel", art: "strasse",
-      platzhalter: "platzhalter-strasse-bahn", bild: "bilder/strasse-bahnhofsviertel.png",
-      bildBreite: 1774, bildHoehe: 887, figurenMarker: true,
-      beschreibung: "Züge, Kioske, Neonlicht und Leute, die alle woanders hinwollen. Auch hier gibt es Kunden und Geschichten.",
-      nachbarn: { links: "rotlichtviertel", rechts: null },
-      pfeile: { links: "Rotlicht" },
+      id: "bahnhofsviertel", name: "Straße 1 · Bahnhofsviertel", art: "strasse", eyebrow: "Straße 1",
+      platzhalter: "platzhalter-strasse-bahn", bild: "bilder/strasse1.png",
+      bildBreite: 1774, bildHoehe: 425, figurenMarker: true, figurenStill: true, hotspotsStill: true,
+      beschreibung: "Züge, Kioske, Neonlicht und Leute, die alle woanders hinwollen. Kiosk, Bahnhof, Spielhalle, Unterführung und Lagerhalle liegen hier dicht beieinander.",
+      nachbarn: { links: null, rechts: "rotlichtviertel" },
+      pfeile: { rechts: "2" },
+      wege: [
+        { text: "Bahnhof", ziel: "bahnhof" },
+        { text: "Spielhalle", ziel: "spielhalle" },
+        { text: "Unterführung", ziel: "unterfuehrung" },
+        { text: "Lagerhalle", ziel: "lagerhalle" },
+        { text: "Kiosk", hotspot: "kiosk" },
+        { text: "Straße 2", ziel: "rotlichtviertel" }
+      ],
       hotspots: [
-        { id: "bahnhof", art: "tuer", x: 33, y: 55, w: 14, h: 38, name: "Bahnhof",
-          beschreibung: "Bahnhofshalle mit Fahrplan, Bank und Zugang zur Bahnhofstoilette.",
-          aktionen: [
-            { text: "Bahnhof betreten", typ: "gehe", ziel: "bahnhof" },
-            { text: "Bahnhofsuhr prüfen", typ: "info", antwort: "Die Uhr über dem Eingang zeigt 23:47. Der Zug hat Verspätung – laut Aushang älter als die Station." }
-          ] },
-        { id: "kiosk", art: "ware", x: 1, y: 55, w: 16, h: 40, name: "Kiosk",
+        { id: "kiosk", art: "ware", x: 0, y: 10, w: 18, h: 85, name: "Kiosk",
           beschreibung: "Ein Kiosk mit leuchtender Klappe: Bier, Snacks, Zigaretten und Batterien.",
           aktionen: [
             { text: "Batterien kaufen · 3 €", typ: "kauf", item: "batterien" },
             { text: "Energy-Dose kaufen · 2 €", typ: "kauf", item: "energy" },
             { text: "Zeitungsschlagzeile lesen", typ: "info", antwort: "„Stadtrat verspricht neue Laternen.“ Daneben ein Foto von drei Laternen, von denen eine nur gemalt ist." }
           ] },
-        { id: "spielhalle", art: "tuer", x: 55, y: 58, w: 12, h: 34, name: "Spielhalle",
+        { id: "bahnhof", art: "tuer", x: 29, y: 7, w: 23, h: 86, name: "Bahnhof",
+          beschreibung: "Bahnhofshalle mit Fahrplan, Bank und Zugang zur Bahnhofstoilette.",
+          aktionen: [
+            { text: "Bahnhof betreten", typ: "gehe", ziel: "bahnhof" },
+            { text: "Bahnhofsuhr prüfen", typ: "info", antwort: "Die Uhr über dem Eingang zeigt 23:47. Der Zug hat Verspätung – laut Aushang älter als die Station." }
+          ] },
+        { id: "spielhalle", art: "tuer", x: 55, y: 8, w: 11, h: 84, name: "Spielhalle",
           beschreibung: "Neonreklame, blinkende Automaten und Sitzgelegenheiten mit Klebeflecken.",
           aktionen: [
             { text: "Spielhalle betreten", typ: "gehe", ziel: "spielhalle" },
             { text: "Neon draußen beobachten", typ: "info", antwort: "Das Schild blinkt in drei Farben. Zwei davon heißen „aus“ und „fast aus“." }
           ] },
-        { id: "unterfuehrung", art: "ort", x: 70, y: 60, w: 15, h: 34, name: "Unterführung", kurz: "Tunnel",
+        { id: "unterfuehrung", art: "tuer", x: 67, y: 24, w: 20, h: 68, name: "Unterführung", kurz: "Tunnel",
           beschreibung: "Ein dunkler Durchgang unter den Gleisen. Hier verliert man Münzen, Zeit oder beides.",
           aktionen: [
-            { text: "Boden absuchen", typ: "finde", item: "muenze", flag: "muenze_gefunden",
-              bedarf: { nichtFlag: "muenze_gefunden" }, textBeiFlag: "Hier liegt nur noch ein alter Kaugummi." },
+            { text: "Unterführung betreten", typ: "gehe", ziel: "unterfuehrung" },
             { text: "Durch die Unterführung gehen", typ: "info", antwort: "Die Wand ist voller Schmierereien. Eine sagt: „Exception in thread main“. Der Rest ist piepsegal." }
           ] },
-        { id: "lagerhalle", art: "tuer", x: 88, y: 58, w: 12, h: 34, name: "Lagerhalle",
+        { id: "lagerhalle", art: "tuer", x: 87, y: 12, w: 13, h: 82, name: "Lagerhalle",
           beschreibung: "Alte Regale, Kisten, Maschinen und eine Nische, die seit Jahren verschlossen ist.",
           aktionen: [
             { text: "Lagerhalle betreten", typ: "gehe", ziel: "lagerhalle" },
             { text: "Türschloss prüfen", typ: "info", antwort: "Das Schloss ist verrostet, die Tür klemmt. Drinnen hört man ein leises Kratzen – oder das ist nur der Wind." }
           ] }
       ],
-      figuren: ["petrov", "penny"]
+      figuren: ["penny"]
     },
     sexshop: {
       id: "sexshop", name: "Sexshop", art: "innen",
-      platzhalter: "platzhalter-laden", bild: "bilder/innen-sexshop.png",
-      bildBreite: 488, bildHoehe: 488, figurenMarker: true,
+      platzhalter: "platzhalter-laden", bild: "bilder/sexshop.png",
+      bildBreite: 515, bildHoehe: 510, figurenMarker: true,
       beschreibung: "Bernds Laden. Neonherz, volle Regale, Verkaufstheke und ein Schild, das Kondome, Gleitgel und mehr verspricht.",
       nachbarn: { links: "rotlichtviertel", rechts: null },
-      pfeile: { links: "Rotlicht" },
+      pfeile: { links: "2" },
       hotspots: [
-        { id: "regale", art: "ware", x: 7, y: 15, w: 28, h: 38, name: "Regale mit Waren", kurz: "Regale",
+        { id: "regale", art: "ware", x: 0, y: 12, w: 30, h: 56, name: "Regale mit Waren", kurz: "Regale",
           beschreibung: "Regale voller bunter Dosen, Tuben und Päckchen. Daneben hängt das Schild „Kondome, Gleitgel und mehr…“.",
           aktionen: [
             { text: "Regale bestaunen", typ: "info", antwort: "Von „Diskret verpackt“ bis „Wirkt Wunder“: Die Beschriftungen sind mit Edding korrigiert, die Fantasie ist kostenlos." },
             { text: "Preisschilder prüfen", typ: "info", antwort: "Die Preise sind mit Edding korrigiert. Zwei Nullen wurden einfach drangehängt." }
           ] },
-        { id: "plakat", art: "gegenstand", x: 74, y: 20, w: 24, h: 28, name: "Hinweisschild", kurz: "Schild", labelUnten: true,
+        { id: "plakat", art: "gegenstand", x: 78, y: 10, w: 22, h: 35, name: "Hinweisschild", kurz: "Schild", labelUnten: true,
           beschreibung: "Ein rosafarbenes Schild mit Herz und Lippenstift-Mund: „Kondome, Gleitgel und mehr…“.",
           aktionen: [
             { text: "Schild lesen", typ: "info", antwort: "„Kondome, Gleitgel und mehr…“ – darunter ein Lippenstiftkuss. Sehr dezent ist anders." }
           ] },
-        { id: "theke", art: "ort", x: 8, y: 62, w: 76, h: 26, name: "Verkaufstheke", kurz: "Theke",
+        { id: "theke", art: "ort", x: 0, y: 72, w: 73, h: 24, name: "Verkaufstheke", kurz: "Theke",
           beschreibung: "Die abgewetzte Theke mit Kaffeebechern, Kartons und einem kleinen Schild: „Diskret verpackt!“.",
           aktionen: [
             { text: "Viererpack Kondome kaufen · 5 €", typ: "kondome" },
             { text: "Bernd ansprechen", typ: "dialog", dialog: "bernd_start" }
           ] },
-        { id: "muelleimer", art: "gegenstand", x: 77, y: 84, w: 19, h: 15, name: "Mülleimer", kurz: "Müll",
+        { id: "muelleimer", art: "gegenstand", x: 75, y: 86, w: 25, h: 13, name: "Mülleimer", kurz: "Müll",
           beschreibung: "Ein übervoller Mülleimer mit zerknüllten Verpackungen. Diskretion endet offenbar am Rand.",
           aktionen: [
             { text: "Mülleimer ansehen", typ: "info", antwort: "Obenauf liegt eine leere Schachtel mit der Aufschrift „Für Fortgeschrittene“. Darunter: sehr viele Gummibärchen-Verpackungen." }
@@ -483,25 +504,28 @@
     cafe: {
       id: "cafe", name: "Café Lila", art: "innen",
       eyebrow: "Café Lila · Gehobene Vermittlung",
-      platzhalter: "platzhalter-cafe", bild: "bilder/innen-cafe.png",
-      bildBreite: 488, bildHoehe: 488, figurenMarker: true,
+      platzhalter: "platzhalter-cafe", bild: "bilder/cafe.png",
+      bildBreite: 504, bildHoehe: 509, figurenMarker: true,
       beschreibung: "Samt, Messing und Champagner-Laune: Im Café Lila führt Luna die Theke, Herr Schmitt brütet über Zahlen – und Ruby vermittelt die feine Gesellschaft.",
       nachbarn: { links: "rotlichtviertel", rechts: null },
-      pfeile: { links: "Rotlicht" },
+      pfeile: { links: "2" },
+      wege: [
+        { text: "Frau ansprechen", anwerben: "cafe" }
+      ],
       hotspots: [
-        { id: "tische", art: "mobiliar", x: 2, y: 63, w: 22, h: 30, name: "Tische und Stühle", kurz: "Tische",
+        { id: "tische", art: "mobiliar", x: 0, y: 84, w: 20, h: 15, name: "Tische und Stühle", kurz: "Tische",
           beschreibung: "Unaufgeräumte Tische mit alten Zeitungen, klebrigen Marmeladengläsern und Fliegen – selbst hier bleibt der Dreck nicht draußen.",
           aktionen: [
             { text: "Tisch abräumen (scherzhaft)", typ: "info", antwort: "Unter der Zeitung liegt eine Rechnung von 1997. Sie ist noch offen – wie die Wunde am Tischbein." },
             { text: "Alte Zeitung lesen", typ: "info", antwort: "Titelseite: „Lokalpolitiker verspricht saubere Straßen.“ Jemand hat mit Kugelschreiber „lol“ danebengeschrieben." }
           ] },
-        { id: "cafe_theke", art: "ort", x: 58, y: 17, w: 26, h: 28, name: "Theke", kurz: "Theke",
+        { id: "cafe_theke", art: "ort", x: 49, y: 22, w: 23, h: 22, name: "Theke", kurz: "Theke",
           beschreibung: "Hinter der Theke dampft eine Kaffeemaschine, die mehr zischt als kocht. An der Wand hängt die Preisliste in Kreide.",
           aktionen: [
             { text: "Kaffee mitnehmen · 3 €", typ: "kauf", item: "kaffee" },
             { text: "Luna ansprechen", typ: "dialog", dialog: "luna_start" }
           ] },
-        { id: "cafe_fenster", art: "ort", x: 78, y: 44, w: 19, h: 40, name: "Fensterplatz", kurz: "Fenster",
+        { id: "cafe_fenster", art: "ort", x: 73, y: 8, w: 26, h: 24, name: "Fensterplatz", kurz: "Fenster",
           beschreibung: "Hier sitzt ein Geschäftsmann, der zwischen Aktentasche und Kuchen völlig verloren wirkt.",
           aktionen: [
             { text: "Herrn Schmitt ansprechen", typ: "dialog", dialog: "schmitt_start" },
@@ -512,27 +536,28 @@
     },
     hotel: {
       id: "hotel", name: "Hotel", art: "innen",
-      platzhalter: "platzhalter-hotel", bild: "",
+      platzhalter: "platzhalter-hotel", bild: "bilder/hotel.png",
+      bildBreite: 497, bildHoehe: 504,
       beschreibung: "Empfangstresen, altes Telefon, Schlüsselbrett und Zimmerpreise von vorgestern.",
       nachbarn: { links: "rotlichtviertel", rechts: null },
-      pfeile: { links: "Rotlicht" },
+      pfeile: { links: "2" },
       hotspots: [
-        { id: "empfang", art: "ort", x: 46, y: 50, w: 27, h: 24, name: "Empfangstresen",
+        { id: "empfang", art: "ort", x: 0, y: 81, w: 55, h: 17, name: "Empfangstresen",
           beschreibung: "Der Tresen ist abgewetzt, die Klingel klemmt und hinter ihm wartet Frau Hempel.",
           aktionen: [
             { text: "Frau Hempel ansprechen", typ: "dialog", dialog: "hempel_start" }
           ] },
-        { id: "schluesselbrett", art: "gegenstand", x: 79, y: 20, w: 15, h: 30, name: "Schlüsselbrett", kurz: "Schlüssel",
+        { id: "schluesselbrett", art: "gegenstand", x: 27, y: 18, w: 48, h: 15, name: "Schlüsselbrett", kurz: "Schlüssel",
           beschreibung: "Ein Brett voller Haken. Nur der Haken für Zimmer 13 ist leer – und mit Kreide umkreist.",
           aktionen: [
             { text: "Haken für Zimmer 13 prüfen", typ: "info", antwort: "Ein leerer Haken, darunter steht in Kreide: „13 – Schlüssel verschollen“. Jemand hat ein trauriges Gesicht danebengemalt." }
           ] },
-        { id: "telefon", art: "gegenstand", x: 51, y: 36, w: 9, h: 15, name: "Altes Telefon", kurz: "Telefon",
+        { id: "telefon", art: "gegenstand", x: 55, y: 42, w: 9, h: 18, name: "Altes Telefon", kurz: "Telefon",
           beschreibung: "Ein Wählscheibentelefon mit Schnur, die schon bessere Tage kannte.",
           aktionen: [
             { text: "Hörer abnehmen", typ: "info", antwort: "Am anderen Ende rauscht es. Dann sagt eine Stimme: „Zimmer 13 ist nicht buchbar.“ Klick." }
           ] },
-        { id: "zimmerpreise", art: "gegenstand", x: 11, y: 26, w: 16, h: 24, name: "Alte Zimmerpreise", kurz: "Preise",
+        { id: "zimmerpreise", art: "gegenstand", x: 76, y: 14, w: 24, h: 34, name: "Alte Zimmerpreise", kurz: "Preise",
           beschreibung: "Eine vergilbte Preisliste: „Stunde 12 Mark, Übernachtung 20 Mark, Frühstück: Vertrauen“.",
           aktionen: [
             { text: "Preisliste lesen", typ: "info", antwort: "Ganz unten steht handschriftlich: „Ab 3 Stunden Rabatt. Ab 4 Stunden redet niemand mehr darüber.“" }
@@ -542,13 +567,16 @@
     },
     bahnhof: {
       id: "bahnhof", name: "Bahnhof", art: "innen",
-      platzhalter: "platzhalter-bahnhof", bild: "bilder/bahnhof-innen.png",
-      bildBreite: 826, bildHoehe: 941, figurenMarker: true, figurenStill: true, hotspotsStill: true,
+      platzhalter: "platzhalter-bahnhof", bild: "bilder/bahnhof.png",
+      bildBreite: 825, bildHoehe: 937, figurenMarker: true, figurenStill: true, hotspotsStill: true,
       beschreibung: "Bahnhofshalle mit Abfahrtstafel, McDonald's, Sitzbank, wartenden Leuten und der Toilettentür.",
       nachbarn: { links: "bahnhofsviertel", rechts: null },
-      pfeile: { links: "Viertel" },
+      pfeile: { links: "1" },
+      wege: [
+        { text: "Toilette", ziel: "toilette" }
+      ],
       hotspots: [
-        { id: "bahnhof_wc", art: "tuer", x: 70, y: 28, w: 28, h: 54, name: "Toilettentür", kurz: "WC", labelDarunter: true,
+        { id: "bahnhof_wc", art: "tuer", x: 68, y: 21, w: 31, h: 58, name: "Toilettentür", kurz: "WC", labelDarunter: true,
           beschreibung: "Die Toilettentür steht offen. Der Weg führt in die bestehende Bahnhofstoilette.",
           aktionen: [
             { text: "Toilette betreten", typ: "gehe", ziel: "toilette" }
@@ -558,29 +586,35 @@
     },
     toilette: {
       id: "toilette", name: "Bahnhofstoilette", art: "innen",
-      platzhalter: "platzhalter-toilette", bild: "",
+      platzhalter: "platzhalter-toilette", bild: "bilder/klo.png",
+      bildBreite: 758, bildHoehe: 502,
       beschreibung: "Klapprige Kabinen, Waschbecken, Spiegel und Wandbeschriftungen, die niemand schöner findet als der Verfasser.",
       nachbarn: { links: "bahnhof", rechts: null },
       pfeile: { links: "Bahnhof" },
+      wege: [
+        { text: "Aktionsmenü", menue: "toilette" },
+        { text: "Bahnhof", ziel: "bahnhof" }
+      ],
       wandtext: [
         { text: "KEIN PAPIER · KEIN FRIEDEN", x: 33, y: 12, rot: -3 },
         { text: "OPI WAR HIER", x: 50, y: 54, rot: 2 },
         { text: "HIER STAND DEIN EX", x: 8, y: 72, rot: -2 }
       ],
       hotspots: [
-        { id: "waschbecken", art: "mobiliar", x: 8, y: 46, w: 18, h: 22, name: "Waschbecken",
+        { id: "waschbecken", art: "mobiliar", x: 0, y: 42, w: 30, h: 30, name: "Waschbecken",
           beschreibung: "Ein tropfender Wasserhahn und ein Seifenspender, der nur Luft spuckt.",
           aktionen: [
             { text: "Hahn aufdrehen", typ: "info", antwort: "Der Hahn röchelt, spuckt dreimal und zieht sich beleidigt zurück." }
           ] },
-        { id: "spiegel", art: "gegenstand", x: 10, y: 20, w: 15, h: 24, name: "Spiegel",
+        { id: "spiegel", art: "gegenstand", x: 5, y: 3, w: 14, h: 38, name: "Spiegel",
           beschreibung: "Ein angeknackster Spiegel mit Aufkleber: „Objekte im Spiegel können hässlicher sein als sie aussehen.“",
           aktionen: [
             { text: "In den Spiegel schauen", typ: "info", antwort: "Du siehst müde aus, aber entschlossen. Der Spiegel sieht schlimmer aus als du – und du hast nichts dagegen." }
           ] },
-        { id: "kabinen", art: "tuer", x: 58, y: 28, w: 34, h: 43, name: "Klokabinen",
+        { id: "kabinen", art: "tuer", x: 46, y: 6, w: 52, h: 90, name: "Klokabinen",
           beschreibung: "Drei Türen, zwei kaputte Schlösser und eine Kabine, die verdächtig ruhig ist.",
           aktionen: [
+            { text: "Aktionsmenü öffnen", typ: "menue", menue: "toilette", haupt: true },
             { text: "Erste Kabine öffnen", typ: "info", antwort: "Leer. Bis auf einen Zettel: „Bitte nicht die Spülung drücken, sie ist sensibel.“" },
             { text: "Zweite Kabine öffnen", typ: "info", antwort: "Die Tür klemmt. Aus der Ritze dringt ein Plätschern – oder ein sehr langsames Tropfkonzert." },
             { text: "Dritte Kabine klopfen", typ: "info", antwort: "Keine Antwort. Trotzdem sagt eine Stimme aus dem Nichts: „Besetzt!“" }
@@ -590,23 +624,24 @@
     },
     spielhalle: {
       id: "spielhalle", name: "Spielhalle", art: "innen",
-      platzhalter: "platzhalter-spielhalle", bild: "",
+      platzhalter: "platzhalter-spielhalle", bild: "bilder/spielhalle.png",
+      bildBreite: 505, bildHoehe: 505,
       beschreibung: "Alte Automaten, Neonreklame, blinkende Displays und Sitzgelegenheiten, die schon viel gesehen haben.",
       nachbarn: { links: "bahnhofsviertel", rechts: null },
-      pfeile: { links: "Bahnhofsviertel" },
+      pfeile: { links: "1" },
       hotspots: [
-        { id: "automaten", art: "gegenstand", x: 8, y: 32, w: 35, h: 38, name: "Spielautomaten",
+        { id: "automaten", art: "gegenstand", x: 0, y: 20, w: 72, h: 24, name: "Spielautomaten",
           beschreibung: "Eine Reihe Automaten mit blinkenden Displays und Aufkleber: „Gewinnquote: gefühlt“.",
           aktionen: [
             { text: "Automaten beobachten", typ: "info", antwort: "Die Walzen drehen sich kurz, bleiben auf drei Kirschen stehen und zeigen dann „Fast!“ – ein philosophischer Automat." },
             { text: "Münzschlitz prüfen", typ: "info", antwort: "Im Schlitz steckt ein Kaugummi. Der Automat wirkt dadurch nicht weniger gierig." }
           ] },
-        { id: "spielhalle_sitz", art: "mobiliar", x: 57, y: 64, w: 22, h: 18, name: "Sitzgelegenheit",
+        { id: "spielhalle_sitz", art: "mobiliar", x: 45, y: 74, w: 15, h: 19, name: "Sitzgelegenheit",
           beschreibung: "Ein abgewetzter Stuhl mit Klebeflecken und Blick auf alle Automaten.",
           aktionen: [
             { text: "Hinsetzen", typ: "info", antwort: "Der Stuhl quietscht, gibt nach und summt leise. Du entscheidest dich, ihn nicht zu fragen, warum." }
           ] },
-        { id: "neon", art: "gegenstand", x: 74, y: 12, w: 20, h: 23, name: "Neonreklame",
+        { id: "neon", art: "gegenstand", x: 20, y: 4, w: 66, h: 15, name: "Neonreklame",
           beschreibung: "Ein Neonschild mit der Aufschrift „GLÜCK“ – das „Ü“ flackert und ist manchmal nur ein Strich.",
           aktionen: [
             { text: "Neon beobachten", typ: "info", antwort: "Mal heißt es „GLÜCK“, mal „GLICK“, mal „GLÜC“. Der Elektriker sagt, das sei Stimmung." }
@@ -616,29 +651,30 @@
     },
     lagerhalle: {
       id: "lagerhalle", name: "Lagerhalle", art: "innen",
-      platzhalter: "platzhalter-lager", bild: "",
+      platzhalter: "platzhalter-lager", bild: "bilder/lagerhalle.png",
+      bildBreite: 499, bildHoehe: 507,
       beschreibung: "Alte Regale, Kisten und Paletten, eine kaputte Lampe, Maschinen und eine Ratte mit eigenem Terminkalender.",
       nachbarn: { links: "bahnhofsviertel", rechts: null },
-      pfeile: { links: "Bahnhofsviertel" },
+      pfeile: { links: "1" },
       hotspots: [
-        { id: "lager_regale", art: "mobiliar", x: 5, y: 27, w: 24, h: 43, name: "Alte Lagerregale",
+        { id: "lager_regale", art: "mobiliar", x: 0, y: 27, w: 42, h: 24, name: "Alte Lagerregale",
           beschreibung: "Metallregale voller Kisten, Dosen und Dinge, die niemand mehr vermisst.",
           aktionen: [
             { text: "Regale durchsuchen", typ: "info", antwort: "Zwischen zwei Kisten liegt ein alter Kalender von 1998. Der Dezember ist komplett durchgestrichen." }
           ] },
-        { id: "lager_kisten", art: "gegenstand", x: 34, y: 60, w: 22, h: 25, name: "Kisten und Paletten", kurz: "Kisten",
+        { id: "lager_kisten", art: "gegenstand", x: 0, y: 54, w: 26, h: 42, name: "Kisten und Paletten", kurz: "Kisten",
           beschreibung: "Eine Kiste steht offen, daneben stapeln sich Paletten mit Staubschicht.",
           aktionen: [
             { text: "Offene Kiste durchsuchen", typ: "finde", item: "taschenlampe", flag: "kiste_durchsucht",
               bedarf: { nichtFlag: "kiste_durchsucht" }, textBeiFlag: "Die Kiste ist leer – bis auf Krümel und ein schlechtes Gewissen." },
             { text: "Paletten zählen", typ: "info", antwort: "Sieben Paletten. Auf der obersten sitzt eine Taube und tut so, als würde sie mieten." }
           ] },
-        { id: "lager_maschinen", art: "gegenstand", x: 72, y: 30, w: 20, h: 33, name: "Alte Maschinen",
+        { id: "lager_maschinen", art: "gegenstand", x: 68, y: 64, w: 32, h: 32, name: "Alte Maschinen",
           beschreibung: "Verstaubte Maschinen mit Schildern wie „Nicht anfassen“ und „Doch, aber dann wehe“.",
           aktionen: [
             { text: "Maschine inspizieren", typ: "info", antwort: "Auf einer steht „Modell 4 – funktioniert fast“. Der Startknopf fehlt, dafür ist ein Zettel mit „Start“ darauf geklebt." }
           ] },
-        { id: "lager_nische", art: "tuer", x: 86, y: 46, w: 12, h: 34, name: "Verschlossene Nische", kurz: "Nische",
+        { id: "lager_nische", art: "tuer", x: 60, y: 34, w: 26, h: 28, name: "Verschlossene Nische", kurz: "Nische",
           beschreibung: "Eine schmale Nische hinter einem Vorhang aus Plastikplanen. Ohne Licht sieht man hier gar nichts.",
           bedarf: { item: "taschenlampe-an" },
           aktionen: [
@@ -646,98 +682,438 @@
               bedarf: { nichtFlag: "nische_offen" }, textBeiFlag: "Die Nische ist leer. Nur der Staub hat sich einen neuen Platz gesucht." }
           ] }
       ],
-      figuren: ["opi"],
-      ambiente: ["ratte"]
+      figuren: ["opi"]
+    },
+    strasse3: {
+      id: "strasse3", name: "Straße 3 · Einkaufsstraße", art: "strasse", eyebrow: "Straße 3",
+      platzhalter: "platzhalter-strasse-bahn", bild: "bilder/strasse3.png",
+      bildBreite: 1536, bildHoehe: 504, figurenStill: true, hotspotsStill: true,
+      beschreibung: "Euro-Shop, Fotostudio, Tattoo & Piercing und ein leeres Haus: In der dritten Straße gibt es billige Ware, schrille Motive und einen Weg ins Filmstudio.",
+      nachbarn: { links: "rotlichtviertel", rechts: "strasse4" },
+      pfeile: { links: "2", rechts: "4" },
+      wege: [
+        { text: "Ein-Euro-Shop", ziel: "1euroshop" },
+        { text: "Fotostudio", ziel: "fotostudio" },
+        { text: "Filmstudio", ziel: "filmstudio" },
+        { text: "Tattoo & Piercing", hotspot: "tattoo" },
+        { text: "Immobilie", hotspot: "immobilie" },
+        { text: "Büro", ziel: "buero" },
+        { text: "Straße 2", ziel: "rotlichtviertel" },
+        { text: "Straße 4", ziel: "strasse4" }
+      ],
+      hotspots: [
+        { id: "euroshop", art: "ware", x: 2, y: 18, w: 28, h: 76, name: "Ein-Euro-Shop", kurz: "1-Euro-Shop",
+          beschreibung: "Elektronik, Lampen, Möbel und Krimskrams – alles für wenig Geld.",
+          aktionen: [
+            { text: "Ein-Euro-Shop betreten", typ: "gehe", ziel: "1euroshop" },
+            { text: "Schild lesen", typ: "info", antwort: "„EURO-SHOP · Elektronik · Lampen · Möbel · Krimskrams“. Der Schriftzug ist älter als das Sortiment." }
+          ] },
+        { id: "fotostudio", art: "tuer", x: 30, y: 18, w: 20, h: 74, name: "Fotostudio",
+          beschreibung: "Fotos, Videos und Erotik-Shootings – hinter der roten Wand wartet das Studio.",
+          aktionen: [
+            { text: "Fotostudio betreten", typ: "gehe", ziel: "fotostudio" },
+            { text: "Durchs Schaufenster schauen", typ: "info", antwort: "Hinter der Scheibe steht ein Model vor rotem Stoff. Der Fotograf kniet mit der Kamera davor und sucht den richtigen Winkel." }
+          ] },
+        { id: "immobilie", art: "ort", x: 51, y: 12, w: 18, h: 78, name: "Leere Immobilie · Zu verkaufen", kurz: "Immobilie",
+          beschreibung: "Ein heruntergekommenes Haus mit schiefem Verkaufsschild. Gerd steht woanders und tut so, als wäre es ein Palast.",
+          aktionen: [
+            { text: "Verkaufsschild lesen", typ: "info", antwort: "„Beste Lage! Nur leichte Gebrauchsspuren.“ Darunter klebt ein Zettel: „Schimmel gegen Aufpreis.“" },
+            { text: "Immobilien ansehen", typ: "verwaltung", ziel: "immobilien" }
+          ] },
+        { id: "tattoo", art: "ware", x: 70, y: 26, w: 16, h: 66, name: "Tattoo & Piercing", kurz: "Tattoo",
+          beschreibung: "Pinkes Neon, ein Totenkopf und Motive im Schaufenster. Hier sticht jemand Nadeln mit Überzeugung.",
+          aktionen: [
+            { text: "Schaufenster ansehen", typ: "info", antwort: "Zwischen den Motiven hängt ein handgeschriebenes Schild: „Schmerz ist nur ein Gefühl – Trinkgeld ist ein anderes.“" },
+            { text: "Preisschild prüfen", typ: "info", antwort: "„Kleine Motive ab 20 €, große ab 50 €, bereuen inklusive.“" }
+          ] },
+        { id: "hauseingang", art: "ort", x: 86, y: 42, w: 14, h: 50, name: "Büro & Hauseingang", kurz: "Büro",
+          beschreibung: "Haus Nr. 27: eine braune Tür, ein Fahrrad und ein Hinterhof. Gleich hinter dem Eingang liegt das Büro.",
+          aktionen: [
+            { text: "Büro betreten", typ: "gehe", ziel: "buero" },
+            { text: "Hinterhof betreten", typ: "info", antwort: "Zwischen Mülltonnen steht ein Klappstuhl. Jemand hat „Chefbüro“ mit Kreide auf die Wand geschrieben." },
+            { text: "Klingelschilder lesen", typ: "info", antwort: "„1. OG: Omi“, „2. OG: Opi“, „Dachboden: nicht klingeln“. Der Rest ist mit Klebeband überklebt." }
+          ] }
+      ],
+      figuren: []
+    },
+    strasse4: {
+      id: "strasse4", name: "Straße 4 · Straßenstrich", art: "strasse", eyebrow: "Straße 4",
+      platzhalter: "platzhalter-strasse-rot", bild: "bilder/strasse4.png",
+      bildBreite: 1672, bildHoehe: 941, figurenStill: true, hotspotsStill: true,
+      beschreibung: "Der Straßenstrich: Pflaster, Neon und die eigene Besetzung. Hier stehen die eingestellten Mitarbeiterinnen, die auf der Straße arbeiten – jede an ihrem festen Platz.",
+      nachbarn: { links: "strasse3", rechts: null },
+      pfeile: { links: "3" },
+      wege: [
+        { text: "Straßenlaterne", hotspot: "strichlaterne" },
+        { text: "Personal verwalten", verwaltung: "personal" },
+        { text: "Straße 3", ziel: "strasse3" }
+      ],
+      /* Feste Plätze für die eigenen Mitarbeiterinnen (Reihenfolge = Platznummer
+         der Frauen in CHARAKTERE): 13 Spalten zu je zwei Reihen – neun links
+         der Laterne (bis 58 %) und vier rechts (ab 70,5 %). So haben alle 26
+         weiblichen Charaktere (18 bisherige + 8 neue) einen festen Platz. */
+      mitarbeiterinnen: {
+        plaetze: [
+          { x: 0.5, y: 52, w: 5.9, h: 24 }, { x: 0.5, y: 76, w: 5.9, h: 22 },
+          { x: 6.95, y: 52, w: 5.9, h: 24 }, { x: 6.95, y: 76, w: 5.9, h: 22 },
+          { x: 13.4, y: 52, w: 5.9, h: 24 }, { x: 13.4, y: 76, w: 5.9, h: 22 },
+          { x: 19.85, y: 52, w: 5.9, h: 24 }, { x: 19.85, y: 76, w: 5.9, h: 22 },
+          { x: 26.3, y: 52, w: 5.9, h: 24 }, { x: 26.3, y: 76, w: 5.9, h: 22 },
+          { x: 32.75, y: 52, w: 5.9, h: 24 }, { x: 32.75, y: 76, w: 5.9, h: 22 },
+          { x: 39.2, y: 52, w: 5.9, h: 24 }, { x: 39.2, y: 76, w: 5.9, h: 22 },
+          { x: 45.65, y: 52, w: 5.9, h: 24 }, { x: 45.65, y: 76, w: 5.9, h: 22 },
+          { x: 52.1, y: 52, w: 5.9, h: 24 }, { x: 52.1, y: 76, w: 5.9, h: 22 },
+          { x: 70.5, y: 52, w: 5.9, h: 24 }, { x: 70.5, y: 76, w: 5.9, h: 22 },
+          { x: 77.2, y: 52, w: 5.9, h: 24 }, { x: 77.2, y: 76, w: 5.9, h: 22 },
+          { x: 83.9, y: 52, w: 5.9, h: 24 }, { x: 83.9, y: 76, w: 5.9, h: 22 },
+          { x: 90.6, y: 52, w: 5.9, h: 24 }, { x: 90.6, y: 76, w: 5.9, h: 22 }
+        ]
+      },
+      hotspots: [
+        { id: "strichlaterne", art: "person", x: 60, y: 16, w: 10, h: 66, name: "Straßenlaterne", kurz: "Laterne", labelUnten: true,
+          beschreibung: "Unter der Laterne auf dem Strich kann direkt Geld verdient werden – Handarbeit oder Zusatzgeschäft.",
+          aktionen: [
+            { text: "Handarbeit starten", typ: "arbeit", art: "hand" },
+            { text: "Zusatzgeschäft starten (braucht Kondom)", typ: "arbeit", art: "extra", bedarf: { item: "kondome" } },
+            { text: "Laterne ansehen", typ: "info", antwort: "Das Licht fällt auf Pflaster, Neon und sehr selbstbewusste Schuhe. Ein Kaugummi klebt am Pfosten." }
+          ] }
+      ],
+      figuren: []
+    },
+    unterfuehrung: {
+      id: "unterfuehrung", name: "Unterführung", art: "innen", eyebrow: "Unterführung · Tunnel",
+      platzhalter: "platzhalter-bahnhof", bild: "bilder/unterfuehrung.png",
+      bildBreite: 756, bildHoehe: 501,
+      beschreibung: "Ein dunkler Durchgang unter den Gleisen. Graffiti, Karton, ein Einkaufswagen und Leute, die hier ihre Pause machen.",
+      nachbarn: { links: "bahnhofsviertel", rechts: null },
+      pfeile: { links: "1" },
+      wege: [
+        { text: "Straße 1", ziel: "bahnhofsviertel" }
+      ],
+      hotspots: [
+        { id: "einkaufswagen", art: "gegenstand", x: 16, y: 27, w: 21, h: 34, name: "Einkaufswagen", kurz: "Wagen",
+          beschreibung: "Ein Einkaufswagen voller Flaschen, Karton und Dingen, die niemand mehr vermisst.",
+          aktionen: [
+            { text: "Wagen durchsuchen", typ: "info", antwort: "Zwischen den Flaschen liegt eine Zeitung von gestern. Die Schlagzeile lautet: „Alles bleibt anders.“" }
+          ] },
+        { id: "treppe", art: "ort", x: 40, y: 8, w: 30, h: 55, name: "Treppe zur Straße", kurz: "Treppe",
+          beschreibung: "Die Treppe führt zurück zur Straße. Oben stehen Passanten, unten riecht es nach Pfütze und Abenteuer.",
+          aktionen: [
+            { text: "Durch die Unterführung gehen", typ: "info", antwort: "Die Wand ist voller Schmierereien. Eine sagt: „Exception in thread main“. Der Rest ist piepsegal." }
+          ] },
+        { id: "muenzen", art: "gegenstand", x: 33, y: 78, w: 38, h: 19, name: "Boden absuchen", kurz: "Boden",
+          beschreibung: "Zwischen Kippen, Pizzakarton und Kaugummi glitzert vielleicht eine Münze.",
+          aktionen: [
+            { text: "Boden absuchen", typ: "finde", item: "muenze", flag: "muenze_gefunden",
+              bedarf: { nichtFlag: "muenze_gefunden" }, textBeiFlag: "Hier liegt nur noch ein alter Kaugummi." }
+          ] }
+      ],
+      figuren: []
+    },
+    "1euroshop": {
+      id: "1euroshop", name: "Ein-Euro-Shop", art: "innen", eyebrow: "Ein-Euro-Shop · Schnäppchen",
+      platzhalter: "platzhalter-laden", bild: "bilder/1euroshop.png",
+      bildBreite: 593, bildHoehe: 473,
+      beschreibung: "Kameras, Lampen, Möbel, Deko und Elektronik: Im Ein-Euro-Shop gibt es fast alles, was woanders zu teuer ist.",
+      nachbarn: { links: "strasse3", rechts: null },
+      pfeile: { links: "3" },
+      wege: [
+        { text: "Straße 3", ziel: "strasse3" }
+      ],
+      hotspots: [
+        { id: "regale", art: "ware", x: 0, y: 18, w: 35, h: 42, name: "Regale mit Kameras und Geräten", kurz: "Regale",
+          beschreibung: "Regale voller Kameras, Lampen, Kabel und Kartons. Auf jedem Teil klebt ein Preisschild, das jemand mit Edding korrigiert hat.",
+          aktionen: [
+            { text: "Regale bestaunen", typ: "info", antwort: "Links stehen Kameras, rechts Radios und dazwischen Dinge, deren Namen niemand kennt. Alles trägt ein Preisschild mit sehr runder Zahl." },
+            { text: "Nach Schnäppchen fragen", typ: "info", antwort: "„Heute besonders günstig“, sagt der Inhaber und deutet auf einen Stapel Kabel, der aussieht wie drei Meter Glück." }
+          ] },
+        { id: "theke", art: "ort", x: 36, y: 24, w: 34, h: 72, name: "Inhaber & Theke", kurz: "Theke",
+          beschreibung: "Der Inhaber steht mit verschränkten Armen hinter der Glasvitrine und bewacht seine Schätze.",
+          aktionen: [
+            { text: "Inhaber ansprechen", typ: "info", antwort: "„Alles original, fast neu, endgültig billig“, sagt er. Sein Blick verrät, dass er heute schon mehrfach gefragt wurde." },
+            { text: "Vitrine ansehen", typ: "info", antwort: "In der Vitrine liegen Kabel, Adapter und ein Gerät, das auffällig nach Fisch riecht." }
+          ] },
+        { id: "technik", art: "gegenstand", x: 71, y: 43, w: 28, h: 16, name: "Fernseher & Technik", kurz: "TV",
+          beschreibung: "Ein alter Fernseher steht zwischen Sofa und Regal, als hätte er sich dort versteckt.",
+          aktionen: [
+            { text: "Fernseher prüfen", typ: "info", antwort: "Das Bild flackert in Regenbogenfarben. Der Inhaber sagt, das sei ein Feature." }
+          ] },
+        { id: "schild", art: "gegenstand", x: 76, y: 64, w: 23, h: 32, name: "Angebotstafel", kurz: "Tafel",
+          beschreibung: "Eine dunkle Tafel mit gelber Schrift: Kameras, Lampen, Möbel, Deko und mehr.",
+          aktionen: [
+            { text: "Angebotstafel lesen", typ: "info", antwort: "„Kameras · Lampen · Möbel · Deko und mehr…“ Darunter steht klein: „Selbstbedienung nur, wenn der Chef nicht hinsieht.“" }
+          ] }
+      ],
+      figuren: []
+    },
+    fotostudio: {
+      id: "fotostudio", name: "Fotostudio", art: "innen", eyebrow: "Fotostudio · ROSA Pictures",
+      platzhalter: "platzhalter-buero", bild: "bilder/fotostudio.png",
+      bildBreite: 761, bildHoehe: 503,
+      beschreibung: "Rote Wand, weiches Licht, Spiegel und ein Teddy als stiller Zuschauer: Hier entstehen die Aufnahmen für ROSA Pictures. Beim Betreten wählst du Fotoshooting oder den Weg zum Filmstudio.",
+      nachbarn: { links: "strasse3", rechts: null },
+      pfeile: { links: "3" },
+      wege: [
+        { text: "Fotoshooting", studio: "fotoshooting" },
+        { text: "Filmstudio", ziel: "filmstudio" },
+        { text: "Straße 3", ziel: "strasse3" }
+      ],
+      hotspots: [
+        { id: "fotograf", art: "person", x: 16, y: 26, w: 42, h: 69, name: "Fotograf & Kamera", kurz: "Fotograf",
+          beschreibung: "Der Fotograf kniet vor dem Model und sucht durch den Sucher den richtigen Ausschnitt.",
+          aktionen: [
+            { text: "Fotoshooting starten", typ: "studio", art: "fotoshooting", haupt: true },
+            { text: "Beim Fotografen zusehen", typ: "info", antwort: "Er murmelt etwas von „Licht“, „Winkel“ und „bitte nicht blinzeln“. Die Kamera klickt, als würde sie mitdenken." }
+          ] },
+        { id: "model", art: "person", x: 60, y: 5, w: 27, h: 85, name: "Model", kurz: "Model",
+          beschreibung: "Das Model sitzt auf dem Hocker vor der roten Wand und wartet auf den nächsten Schuss.",
+          aktionen: [
+            { text: "Model ansprechen", typ: "info", antwort: "„Ein bisschen mehr nach links“, sagt der Fotograf. Sie dreht sich kaum merklich und lächelt in die Kamera." }
+          ] },
+        { id: "requisiten", art: "gegenstand", x: 0, y: 30, w: 14, h: 28, name: "Requisiten & Teddy", kurz: "Requisiten",
+          beschreibung: "Ein Teddy sitzt zwischen Kisten, Kabeln und rosa Boas, als gehörte er zum Team.",
+          aktionen: [
+            { text: "Teddy ansehen", typ: "info", antwort: "Der Teddy schaut mit großen Augen in Richtung Kamera. Er wirkt professioneller als die meisten Models." }
+          ] },
+        { id: "spiegel", art: "gegenstand", x: 88, y: 5, w: 12, h: 68, name: "Spiegel", kurz: "Spiegel",
+          beschreibung: "Ein goldener Standspiegel wirft das Studiolicht zurück.",
+          aktionen: [
+            { text: "In den Spiegel schauen", typ: "info", antwort: "Im Spiegel sieht man die rote Wand, den Teddy und dich, wie du versuchst, nicht im Bild zu stehen." }
+          ] }
+      ],
+      figuren: []
+    },
+    filmstudio: {
+      id: "filmstudio", name: "Filmstudio", art: "innen", eyebrow: "Filmstudio · ROSA Pictures",
+      platzhalter: "platzhalter-lila", bild: "bilder/filmstudio.png",
+      bildBreite: 757, bildHoehe: 503,
+      beschreibung: "Greenscreen, Scheinwerfer, Kamera und Regie: Hier werden aus Aufnahmen Filme – und Mitarbeiterinnen drehen einen eigenen Filmstudio-Auftrag.",
+      nachbarn: { links: "fotostudio", rechts: null },
+      pfeile: { links: "Foto" },
+      wege: [
+        { text: "Filmstudio-Auftrag", studio: "filmstudio" },
+        { text: "Fotostudio", ziel: "fotostudio" },
+        { text: "Straße 3", ziel: "strasse3" }
+      ],
+      hotspots: [
+        { id: "regisseur", art: "person", x: 0, y: 34, w: 24, h: 64, name: "Regisseur", kurz: "Regie",
+          beschreibung: "Der Regisseur sitzt im Klappstuhl, hat ein Megafon in der Hand und lacht über seinen eigenen Witz.",
+          aktionen: [
+            { text: "Filmstudio-Auftrag starten", typ: "studio", art: "filmstudio", haupt: true },
+            { text: "Regisseur ansprechen", typ: "info", antwort: "„Noch eine Einstellung“, ruft er ins Megafon. „Diesmal mit mehr Gefühl und weniger Kabel im Bild!“" }
+          ] },
+        { id: "schauspieler", art: "person", x: 25, y: 8, w: 24, h: 58, name: "Schauspieler", kurz: "Cast",
+          beschreibung: "Zwei Schauspieler stehen vor dem Greenscreen und warten auf den Einsatz.",
+          aktionen: [
+            { text: "Schauspieler beobachten", typ: "info", antwort: "Vor dem Greenscreen sieht alles nach großem Kino aus. Auf dem Monitor später nur nach sehr viel grüner Wand." }
+          ] },
+        { id: "kamera", art: "gegenstand", x: 52, y: 18, w: 30, h: 72, name: "Kamera & Kameramann", kurz: "Kamera",
+          beschreibung: "Eine große Filmkamera steht auf einem Dolly, dahinter hantiert der Kameramann mit den Einstellungen.",
+          aktionen: [
+            { text: "Kamera prüfen", typ: "info", antwort: "Auf dem Kameradisplay leuchtet eine kleine rote Aufnahme-Anzeige. Der Kameramann nickt zufrieden." }
+          ] },
+        { id: "monitor", art: "gegenstand", x: 84, y: 5, w: 16, h: 22, name: "Vorschaumonitor", kurz: "Monitor",
+          beschreibung: "Ein Vorschaumonitor zeigt das Bild der Szene – mit etwas Verzögerung und sehr viel Grün.",
+          aktionen: [
+            { text: "Monitor ansehen", typ: "info", antwort: "Auf dem Monitor steht ein Schauspieler vor grüner Wand. Ein Zettel daneben sagt: „Später wird das eine Großstadt.“" }
+          ] }
+      ],
+      figuren: []
     }
   };
 
   /* ---------------------------------------------------------------- Figuren */
   var FIGUREN = {
     roxy: {
-      name: "Roxy", szene: "rotlichtviertel", x: 26, y: 43, w: 11.5, h: 48, farbe: "#e8397f",
+      name: "Roxy", szene: "rotlichtviertel", x: 34.2, y: 22, w: 9.5, h: 70, farbe: "#e8397f",
       erscheinung: "Rotes Kleid, Leopardenmuster, Zigarettenhalter wie ein Zepter, Blick wie eine Preisliste.",
       beschreibung: "Kennt die Laterne, die Preise und jede Ausrede der Kundschaft. Arbeitet selbst auf der Straße.",
       dialog: "roxy_start", reaktionen: { neutral: "Sie mustert dich von oben bis unten.", freundlich: "Sie nickt dir zu.", misstrauisch: "Sie hebt eine Augenbraue." },
       aufgaben: ["Straßenarbeit", "Kundenhinweise"], beziehung: "neutral", bedarf: null
     },
     gerd: {
-      name: "Gerd", szene: "rotlichtviertel", x: 60, y: 43, w: 11.5, h: 48, farbe: "#7c5cff",
+      name: "Gerd", szene: "rotlichtviertel", x: 56, y: 40, w: 8, h: 46, farbe: "#7c5cff",
       erscheinung: "Zu großer Mantel, Toupet zu hoch, Aktenkoffer mit Aufkleber „Diskret“.",
       beschreibung: "Zwielichtiger Immobilienvermittler. Steht vor der leeren Immobilie und wartet auf einen Dummen mit Geld.",
       dialog: "gerd_start", reaktionen: { neutral: "Er reibt sich die Hände.", freundlich: "Er grinst wie ein Rabatt.", misstrauisch: "Er schaut zur Seite." },
       aufgaben: ["Immobilienhinweis"], beziehung: "neutral", bedarf: null
     },
     bernd: {
-      name: "Bernd", szene: "sexshop", x: 29, y: 26, w: 24, h: 35, farbe: "#f2a51a",
+      name: "Bernd", szene: "sexshop", x: 31, y: 28, w: 38, h: 43, farbe: "#f2a51a",
       erscheinung: "Weißes Tanktop, kräftige Arme, gelangweilter Blick hinter der Verkaufstheke.",
       beschreibung: "Betreibt den Sexshop. Verkauft Kondome und Waren, träumt aber davon, dass du den Laden übernimmst.",
       dialog: "bernd_start", reaktionen: { neutral: "Er putzt die Theke, obwohl sie sauber ist.", freundlich: "Er zwinkert.", misstrauisch: "Er versteckt eine Kiste unter der Theke." },
       aufgaben: ["Kondome", "Ladenübernahme"], beziehung: "neutral", bedarf: null
     },
     luna: {
-      name: "Luna", szene: "cafe", x: 16, y: 32, w: 24, h: 48, farbe: "#5a8a7a",
+      name: "Luna", szene: "cafe", x: 50, y: 45, w: 13, h: 27, farbe: "#5a8a7a",
       erscheinung: "Fleckige Schürze, Bleistift hinter dem Ohr, Lächeln wie mit Edding aufgemalt.",
       beschreibung: "Führt das Café Lila. Kennt jeden Gast und jeden Klatsch, der zwischen zwei Kaffeetassen passt.",
       dialog: "luna_start", reaktionen: { neutral: "Sie wischt einen Tisch, der schon sauber ist.", freundlich: "Sie hebt die Kaffeekanne.", misstrauisch: "Sie verschränkt die Arme." },
       aufgaben: ["Kaffee", "Botengang zu Herrn Petrov"], beziehung: "neutral", bedarf: null
     },
     schmitt: {
-      name: "Herr Schmitt", szene: "cafe", x: 62, y: 70, w: 9, h: 26, farbe: "#17b3a3",
+      name: "Herr Schmitt", szene: "cafe", x: 64, y: 45, w: 26, h: 46, farbe: "#17b3a3",
       erscheinung: "Anzug mit Fischgrätmuster, Aktentasche auf dem Schoß, Krawatte wie ein Fragezeichen.",
       beschreibung: "Ein Geschäftsmann, der zwischen Kuchen und Kaffeebechern völlig fehl am Platz wirkt.",
       dialog: "schmitt_start", reaktionen: { neutral: "Er rührt in einem leeren Becher.", freundlich: "Er richtet seine Krawatte.", misstrauisch: "Er klappt die Aktentasche zu." },
       aufgaben: ["Zahlenberatung (humorvoll)"], beziehung: "neutral", bedarf: null
     },
     ruby: {
-      name: "Ruby", zusatz: "Vermittlung", szene: "cafe", x: 35, y: 34, w: 24, h: 44, farbe: "#c0392b", grafik: "ruby",
+      name: "Ruby", zusatz: "Vermittlung", szene: "cafe", x: 21, y: 28, w: 28, h: 62, farbe: "#c0392b", grafik: "ruby",
       erscheinung: "Rote Haare, rotes Kleid mit hellem Pelzkragen, Wimpern wie Preislisten und ein Blick, der Chancen sortiert.",
       beschreibung: "Stammgast im Café Lila und Vermittlerin für die gehobene Szene. Sie kennt Models, Begleitungen, zahlungskräftige Geschäftskunden, private Partys und exklusive Veranstaltungen.",
       dialog: "ruby_start", reaktionen: { neutral: "Sie winkt dich an ihren Tisch.", freundlich: "Sie hebt ihr Champagnerglas.", misstrauisch: "Sie mustert deinen Aufzug." },
       aufgaben: ["Vermittlung an die gehobene Szene"], beziehung: "neutral", bedarf: null
     },
     hempel: {
-      name: "Frau Hempel", szene: "hotel", x: 33, y: 34, w: 10, h: 42, farbe: "#b97745",
+      name: "Frau Hempel", szene: "hotel", x: 18, y: 33, w: 36, h: 46, farbe: "#b97745",
       erscheinung: "Alte Rezeptionistin mit Lesebrille auf der Nase, Strickjacke und Schlüsselbund am Gürtel.",
       beschreibung: "Kennt das Hotel seit dreißig Jahren. Weiß, welche Zimmer es gibt – und welches offiziell nicht existiert.",
       dialog: "hempel_start", reaktionen: { neutral: "Sie blättert in einem Gästebuch von 1989.", freundlich: "Sie schiebt dir eine Tasse Tee rüber.", misstrauisch: "Sie mustert deine Schuhe." },
       aufgaben: ["Zimmer 13"], beziehung: "neutral", bedarf: null
     },
     sekretaerin: {
-      name: "Sekretärin", szene: "buero", x: 13, y: 17, w: 38, h: 78, farbe: "#e8397f",
+      name: "Sekretärin", szene: "buero", x: 10, y: 16, w: 47, h: 81, farbe: "#e8397f",
       erscheinung: "Blonde Sekretärin im pinken Top, am Schreibtisch sitzend, den Kopf auf die Hand gestützt.",
       beschreibung: "Die Sekretärin des Büros. Sie hat den Schreibtisch und den PC im Blick.",
       dialog: "sekretaerin_start", reaktionen: { neutral: "Sie sieht vom Schreibtisch auf.", freundlich: "Sie lächelt kurz.", misstrauisch: "Sie hebt eine Augenbraue." },
       aufgaben: [], beziehung: "neutral", bedarf: null
     },
     petrov: {
-      name: "Herr Petrov", szene: "bahnhof", x: 1, y: 55, w: 45, h: 44, farbe: "#4b6b3a",
+      name: "Herr Petrov", szene: "bahnhof", x: 1, y: 57, w: 40, h: 42, farbe: "#4b6b3a",
       erscheinung: "Sitzender Mann mit Kappe, grüner Jacke und Bierflasche auf der Bank.",
       beschreibung: "Reisender mit drei Stunden Verspätung, leerem Magen und einer Schwäche für Glücksmünzen.",
       dialog: "petrov_start", reaktionen: { neutral: "Er schaut auf die Anzeigetafel.", freundlich: "Er lächelt schwach.", misstrauisch: "Er hält seine Flasche fester." },
       aufgaben: ["Kaffee", "Glücksmünze"], beziehung: "neutral", bedarf: null
     },
     penny: {
-      name: "Penny", szene: "bahnhofsviertel", x: 86.5, y: 29, w: 10, h: 27, farbe: "#ff7fae",
+      name: "Penny", szene: "bahnhofsviertel", x: 19, y: 42, w: 9, h: 44, farbe: "#ff7fae",
       erscheinung: "Bunte Jacke, Münzbeutel am Gürtel, misstrauischer Blick auf jede Hand mit Kleingeld.",
       beschreibung: "Sammelt verlorene Münzen rund um die Unterführung und kennt jede Abkürzung im Viertel.",
       dialog: "penny_start", reaktionen: { neutral: "Sie klimpert mit Münzen.", freundlich: "Sie zwinkert.", misstrauisch: "Sie hält ihren Beutel zu." },
       aufgaben: ["Hinweis auf die Unterführung"], beziehung: "neutral", bedarf: null
     },
     manni: {
-      name: "Manni", szene: "spielhalle", x: 46, y: 45, w: 9, h: 37, farbe: "#7ef0d0",
+      name: "Manni", szene: "spielhalle", x: 0, y: 47, w: 42, h: 51, farbe: "#7ef0d0",
       erscheinung: "Hemd mit Energie-Drink-Flecken, Münzrolle in der Hand, Blick klebt an den Automaten.",
       beschreibung: "Betreiber der Spielhalle. Hat schon jeden Automaten gesehen, aber noch keinen gewinnen sehen.",
       dialog: "manni_start", reaktionen: { neutral: "Er lauscht dem Blinken.", freundlich: "Er klopft einem Automaten aufs Blech.", misstrauisch: "Er verdeckt die Kasse." },
       aufgaben: ["Automatenhinweis"], beziehung: "neutral", bedarf: null
     },
     opi: {
-      name: "Opi", szene: "lagerhalle", x: 58, y: 55, w: 9, h: 34, farbe: "#b9f1e8",
+      name: "Opi", szene: "lagerhalle", x: 43, y: 54, w: 15, h: 34, farbe: "#b9f1e8",
       erscheinung: "Schlosserkappe, Kopfpflaster, riesiger Schlüsselring und eine Taschenlampe am Gürtel – ohne Batterien.",
       beschreibung: "Bewacht die Lagerhalle seit dreißig Jahren. Seine Alarmanlage hat ihn schon zweimal ausgesperrt.",
       dialog: "opi_start", reaktionen: { neutral: "Er pfeift durch die Zähne.", freundlich: "Er hebt den Schraubenschlüssel.", misstrauisch: "Er rückt seine Kappe zurecht." },
       aufgaben: ["Hinweis auf die Nische"], beziehung: "neutral", bedarf: null
     }
   };
+
+  /* ------------------------------------------------- Besucher und Gäste
+     Die neuen Männer (RLKern.BESUCHER) sind keine Mitarbeiter. Je Ort steht
+     eine kleine Platzzahl bereit; bei jedem Szenenwechsel wird die Auswahl
+     neu gezogen und im Spielstand (s.welt.besucher) festgehalten. In der
+     Eckkneipe gibt es statt Bildplätzen zwei Sprechplätze. */
+  var BESUCHER = (window.RLKern && window.RLKern.BESUCHER) || [];
+  var BESUCHER_PLAETZE = {
+    cafe: [{ x: 1, y: 42, w: 18, h: 40 }, { x: 90.5, y: 45, w: 9, h: 43 }],
+    rotlichtviertel: [{ x: 46, y: 1, w: 8, h: 22 }, { x: 56.5, y: 1, w: 8, h: 22 }],
+    bahnhof: [{ x: 43, y: 34, w: 11, h: 40 }, { x: 55, y: 28, w: 11, h: 40 }],
+    bahnhofsviertel: [{ x: 19.5, y: 1, w: 9, h: 39 }],
+    unterfuehrung: [{ x: 72, y: 28, w: 12, h: 46 }, { x: 85, y: 22, w: 12, h: 46 }]
+  };
+  var BESUCHER_KNEIPE = 2;
+
+  function besucherDef(id) {
+    for (var i = 0; i < BESUCHER.length; i++) if (BESUCHER[i].id === id) return BESUCHER[i];
+    return null;
+  }
+  function besucherPool(ort) {
+    var pool = [];
+    for (var i = 0; i < BESUCHER.length; i++) if (BESUCHER[i].ort === ort) pool.push(BESUCHER[i]);
+    return pool;
+  }
+  function besucherImPool(pool, id) {
+    for (var i = 0; i < pool.length; i++) if (pool[i].id === id) return true;
+    return false;
+  }
+  function besucherAnzahl(ort) {
+    var plaetze = ort === "kneipe" ? BESUCHER_KNEIPE : (BESUCHER_PLAETZE[ort] || []).length;
+    return Math.min(plaetze, besucherPool(ort).length);
+  }
+  function besucherNeu(ort) {
+    var w = welt(), pool = besucherPool(ort), anzahl = besucherAnzahl(ort);
+    if (!w.besucher || typeof w.besucher !== "object") w.besucher = {};
+    if (!anzahl) { delete w.besucher[ort]; return; }
+    var alt = Array.isArray(w.besucher[ort]) ? w.besucher[ort].slice().sort().join(",") : "";
+    var wahl = [];
+    for (var versuch = 0; versuch < 24; versuch++) {
+      var rest = pool.slice(), ids = [];
+      for (var n = 0; n < anzahl; n++) {
+        var k = Math.floor(Math.random() * rest.length);
+        ids.push(rest.splice(k, 1)[0].id);
+      }
+      wahl = ids;
+      if (pool.length <= anzahl || ids.slice().sort().join(",") !== alt) break;
+    }
+    w.besucher[ort] = wahl;
+  }
+  function besucherWaehlen(ort) {
+    var w = welt(), pool = besucherPool(ort), anzahl = besucherAnzahl(ort);
+    if (!w.besucher || typeof w.besucher !== "object") w.besucher = {};
+    if (!anzahl) { delete w.besucher[ort]; return []; }
+    var drin = w.besucher[ort], ok = Array.isArray(drin) && drin.length === anzahl;
+    if (ok) {
+      var gesehen = {};
+      for (var i = 0; i < drin.length; i++) {
+        if (gesehen[drin[i]] || !besucherImPool(pool, drin[i])) { ok = false; break; }
+        gesehen[drin[i]] = true;
+      }
+    }
+    if (!ok) { besucherNeu(ort); drin = w.besucher[ort]; }
+    return Array.isArray(drin) ? drin : [];
+  }
+  function besucherGastDefs(ort) {
+    var ids = besucherWaehlen(ort), out = [];
+    for (var i = 0; i < ids.length; i++) { var d = besucherDef(ids[i]); if (d) out.push(d); }
+    return out;
+  }
+  function besucherFiguren(ort) {
+    var ids = besucherWaehlen(ort), plaetze = BESUCHER_PLAETZE[ort] || [], out = [];
+    for (var i = 0; i < ids.length && i < plaetze.length; i++) {
+      var d = besucherDef(ids[i]);
+      if (d) out.push({ id: d.id, def: d, platz: plaetze[i] });
+    }
+    return out;
+  }
+  function gastHtml(g) {
+    var d = g.def, p = g.platz;
+    return '<button type="button" class="welt-figur figur-gast" data-figur="gast-' + esc(d.id) + '" data-gast="' + esc(d.id) + '" style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;height:' + p.h + '%;--fig-farbe:#7ef0d0" aria-label="' +
+      esc(d.name + " · " + d.rolle + ": " + d.text) + '">' +
+      '<span class="wf-bild wf-portrait" aria-hidden="true"><img src="' + esc(d.portrait) + '" alt="" draggable="false"></span>' +
+      '<span class="wf-name">' + esc(d.name) + '</span>' +
+      '<span class="welt-debugkoord">' + esc(d.id) + ' · ' + p.x + ',' + p.y + ' · ' + p.w + '×' + p.h + '</span></button>';
+  }
+  function oeffneGast(id) {
+    var d = besucherDef(id);
+    if (!d) return;
+    panel = null;
+    invOffen = false;
+    dialog = { gast: id, figurId: id, knoten: "", hinweis: "" };
+    render();
+  }
+  function gastDialogHtml() {
+    var d = besucherDef(dialog.gast);
+    if (!d) { dialog = null; return ""; }
+    return '<div class="wd-kopf"><div class="wd-wer">' +
+      '<span class="wd-avatar" aria-hidden="true"><img src="' + esc(d.portrait) + '" alt=""></span>' +
+      '<span class="wd-name">' + esc(d.name) + '</span></div>' +
+      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>' +
+      '<p class="wd-text"><b>' + esc(d.rolle) + '.</b> ' + esc(d.text) + '</p>' +
+      '<p class="wd-hinweis">„' + esc(d.zitat) + '“</p>' +
+      '<div class="wd-optionen"><button type="button" class="wd-opt haupt" data-welt-zu="1">Bis später</button></div>';
+  }
 
   /* --------------------------------------------------------------- Dialoge */
   var DIALOGE = {
@@ -1109,7 +1485,13 @@
       return { ok: true, text: "" };
     }
     if (typ === "dialog") { starteDialog(aktion.dialog); render(); return { ok: true, text: "" }; }
+    if (typ === "gast") { oeffneGast(aktion.gast); return { ok: true, text: "" }; }
     if (typ === "vermittlung") { oeffneVermittlung(); return { ok: true, text: "" }; }
+    if (typ === "studio") { oeffneStudio(aktion.art); return { ok: true, text: "" }; }
+    if (typ === "menue") {
+      if (aktion.menue === "toilette") { oeffneToiletteMenue(); return { ok: true, text: "" }; }
+      return { ok: false, text: "Dieses Menü gibt es hier nicht." };
+    }
     if (typ === "info") { oeffneMeldung(aktion.titel || "Notiz", aktion.antwort || aktion.text || "", []); render(); return { ok: true, text: "" }; }
     if (typ === "verwaltung") {
       schliessePanel();
@@ -1252,12 +1634,18 @@
     if (zielId === "toilette") w._toiletteRueck = w.szene === "toilette" ? "bahnhof" : w.szene;
     w.szene = zielId;
     w.besucht[zielId] = true;
+    /* Neue Besucher je Szenenbesuch; die Auswahl bleibt bis zum nächsten
+       Wechsel im Spielstand erhalten (keine Doppelten durch Neuladen). */
+    if (BESUCHER_PLAETZE[zielId]) besucherNeu(zielId);
     dialog = null;
     panel = null;
     invOffen = false;
     invWahl = "";
     kombiA = "";
     invHinweis = "";
+    /* Fotostudio zeigt beim Betreten die Auswahl, das Bahnhofsklo sein Aktionsmenü. */
+    if (zielId === "fotostudio") setzeFotostudioAuswahl();
+    else if (zielId === "toilette") setzeToiletteMenue();
     if (bruecke.speichern) bruecke.speichern();
     render();
     if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
@@ -1286,7 +1674,7 @@
 
   function figurHtml(id, f, marker) {
     var bild = "";
-    if (f.grafik && window.RG && RG.figur) {
+    if (!marker && f.grafik && window.RG && RG.figur) {
       try { bild = '<span class="wf-bild wf-rg" aria-hidden="true">' + RG.figur(f.grafik, id) + '</span>'; } catch (e) { bild = ""; }
     }
     if (!bild && !marker) bild = '<span class="wf-bild" aria-hidden="true"><i class="wf-kopf"></i><i class="wf-koerper"></i></span>';
@@ -1296,6 +1684,48 @@
       esc(anzeige + ": " + f.erscheinung) + '">' + bild +
       '<span class="wf-name">' + esc(anzeige) + '</span>' +
       '<span class="welt-debugkoord">' + esc(id) + ' · ' + f.x + ',' + f.y + ' · ' + f.w + '×' + f.h + '</span></button>';
+  }
+
+  /* Eigene Mitarbeiterinnen auf dem Straßenstrich: jede Frau aus der
+     bestehenden Personalverwaltung, die auf der Straße arbeitet, steht an
+     ihrem festen Platz. Bild und Daten kommen aus dem Personalbestand. */
+  function mitarbeiterinnenHtml(sz, s) {
+    if (!sz.mitarbeiterinnen || !bruecke || !bruecke.strassenMitarbeiterinnen) return "";
+    var liste = bruecke.strassenMitarbeiterinnen();
+    var plaetze = sz.mitarbeiterinnen.plaetze || [];
+    if (!liste || !liste.length || !plaetze.length) return "";
+    var teile = [];
+    for (var i = 0; i < liste.length; i++) {
+      var m = liste[i];
+      var p = plaetze[zahl(m.platz, i)] || plaetze[i % plaetze.length];
+      if (!p) continue;
+      teile.push('<button type="button" class="welt-figur figur-mitarbeiterin" data-mitarbeiterin="' + esc(m.id) +
+        '" data-figur="' + esc(m.id) + '" style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;height:' + p.h + '%;--fig-farbe:#ff7fae" aria-label="' +
+        esc(m.name + " · " + m.rolle + " arbeitet auf dem Straßenstrich") + '">' +
+        '<span class="wf-bild wf-portrait" aria-hidden="true"><img src="' + esc(m.portrait) + '" alt="" draggable="false"></span>' +
+        '<span class="wf-name">' + esc(m.name) + '</span>' +
+        '<span class="welt-debugkoord">' + esc(m.id) + ' · ' + p.x + ',' + p.y + ' · ' + p.w + '×' + p.h + '</span></button>');
+    }
+    return teile.join("");
+  }
+
+  function oeffneMitarbeiterin(id) {
+    var liste = bruecke && bruecke.strassenMitarbeiterinnen ? bruecke.strassenMitarbeiterinnen() : [];
+    var m = null;
+    for (var i = 0; i < liste.length; i++) if (liste[i].id === id) { m = liste[i]; break; }
+    if (!m) return;
+    dialog = null;
+    panel = {
+      art: "mitarbeiterin",
+      titel: m.name + " · " + m.rolle,
+      text: m.text + " Sie steht hier auf Straße 4 am Straßenstrich" + (m.wartet ? " und wartet auf ein freies Bett." : ".") +
+        " Zugeteilt wird sie über die bestehende Personalverwaltung: „In Zimmer holen“ nimmt sie von der Straße, „Auf die Straße“ schickt sie hierher zurück.",
+      aktionen: [
+        { text: "Personal verwalten", typ: "verwaltung", ziel: "personal" }
+      ]
+    };
+    invHinweis = "";
+    render();
   }
 
   function ambienteHtml(sz) {
@@ -1317,6 +1747,30 @@
       }
     }
     return teile.join("");
+  }
+
+  function wegeHtml(sz) {
+    var wege = sz.wege || [];
+    var teile = [];
+    for (var i = 0; i < wege.length; i++) {
+      var wg = wege[i];
+      if (!wg) continue;
+      if (wg.ziel && SZENEN[wg.ziel]) {
+        teile.push('<button type="button" class="welt-weg" data-welt-gehe="' + esc(wg.ziel) + '">' + esc(wg.text || SZENEN[wg.ziel].name) + '</button>');
+      } else if (wg.hotspot && hotspotFinden(sz.id, wg.hotspot)) {
+        teile.push('<button type="button" class="welt-weg" data-hotspot="' + esc(wg.hotspot) + '">' + esc(wg.text || wg.hotspot) + '</button>');
+      } else if (wg.verwaltung) {
+        teile.push('<button type="button" class="welt-weg" data-welt-verwaltung="' + esc(wg.verwaltung) + '">' + esc(wg.text || "Verwalten") + '</button>');
+      } else if (wg.studio) {
+        teile.push('<button type="button" class="welt-weg" data-welt-studio="' + esc(wg.studio) + '">' + esc(wg.text || "Studioauftrag") + '</button>');
+      } else if (wg.menue) {
+        teile.push('<button type="button" class="welt-weg" data-welt-menue="' + esc(wg.menue) + '">' + esc(wg.text || "Aktionsmenü") + '</button>');
+      } else if (wg.anwerben) {
+        teile.push('<button type="button" class="welt-weg" data-welt-anwerben="' + esc(wg.anwerben) + '">' + esc(wg.text || "Frau ansprechen") + '</button>');
+      }
+    }
+    if (!teile.length) return "";
+    return '<nav class="welt-wege" aria-label="Wege und Orte"><span class="welt-wege-titel">Orte</span>' + teile.join("") + '</nav>';
   }
 
   function pfeileHtml(sz) {
@@ -1400,8 +1854,256 @@
     return teile.join("");
   }
 
+  /* ------------------------------------------- Studio und Bahnhofsklo */
+  function fmtDauer(sek) {
+    if (bruecke && bruecke.formatDauer) return bruecke.formatDauer(Math.max(0, zahl(sek, 0)));
+    var s = Math.max(0, Math.round(zahl(sek, 0)));
+    if (s < 60) return s + " s";
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ":" + (r < 10 ? "0" : "") + r + " min";
+  }
+
+  function setzeFotostudioAuswahl() {
+    dialog = null;
+    panel = {
+      art: "fotostudio-auswahl",
+      titel: "Fotostudio · ROSA Pictures",
+      text: "Rote Wand, weiches Licht, Kamera bereit. Was soll es sein?",
+      hinweis: ""
+    };
+    invHinweis = "";
+  }
+  function oeffneFotostudioAuswahl() { setzeFotostudioAuswahl(); render(); }
+
+  function oeffneStudio(job) {
+    dialog = null;
+    panel = { art: "studio", job: job === "filmstudio" ? "filmstudio" : "fotoshooting", hinweis: "" };
+    invHinweis = "";
+    render();
+  }
+
+  function auswahlHtml() {
+    var info = bruecke && bruecke.studioInfo ? bruecke.studioInfo() : null;
+    var foto = info && info.defs ? info.defs.fotoshooting : null;
+    var film = info && info.defs ? info.defs.filmstudio : null;
+    var teile = [];
+    teile.push('<div class="wd-kopf"><span class="wd-name">' + esc(panel.titel || "Fotostudio") + '</span>' +
+      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+    teile.push('<p class="wd-text">' + esc(panel.text || "") + '</p>');
+    teile.push('<div class="wd-optionen">');
+    teile.push('<button type="button" class="wd-opt haupt" data-welt-studio="fotoshooting"><b>Fotoshooting</b><small>' +
+      (foto ? "Mitarbeiterin einsetzen · " + esc(fmtDauer(foto.dauer)) + " · +" + esc(geldText(foto.ertrag)) + " nach Abschluss" : "Mitarbeiterin einsetzen") +
+      '</small></button>');
+    teile.push('<button type="button" class="wd-opt" data-welt-gehe="filmstudio"><b>Zum Filmstudio</b><small>' +
+      (film ? "Eigener Auftrag · " + esc(fmtDauer(film.dauer)) + " · +" + esc(geldText(film.ertrag)) + " nach Abschluss" : "Zum Filmstudio") +
+      '</small></button>');
+    teile.push('</div>');
+    return teile.join("");
+  }
+
+  function studioHtml() {
+    var info = bruecke && bruecke.studioInfo ? bruecke.studioInfo() : null;
+    if (!info) return "";
+    var job = panel.job === "filmstudio" ? "filmstudio" : "fotoshooting";
+    var def = info.defs ? info.defs[job] : null;
+    if (!def) return "";
+    var teile = [];
+    teile.push('<div class="wd-kopf"><span class="wd-name">' + esc(def.name) + ' · ' + esc(def.ort) + '</span>' +
+      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+    teile.push('<p class="wd-text">' + esc(def.text) + ' Dauer: <b>' + esc(fmtDauer(def.dauer)) + '</b> (' + def.stunden +
+      ' Spielstunden). Einnahme nach Abschluss: <b>+' + esc(geldText(def.ertrag)) +
+      '</b>. Während des Auftrags ist die Mitarbeiterin beschäftigt und kann nicht gleichzeitig etwas anderes machen.</p>');
+    if (panel.hinweis) teile.push('<p class="wd-hinweis" role="status">' + esc(panel.hinweis) + '</p>');
+    teile.push('<div class="vm-hinweis">Mitarbeiterinnen: ' + info.frauen.length + ' · Laufende Studioaufträge: ' + info.auftraege.length + '</div>');
+    if (!info.frauen.length) {
+      teile.push('<p class="wd-text">Noch keine Mitarbeiterin eingestellt. Stelle im Personal-Tab eine Mitarbeiterin ein.</p>');
+      teile.push('<div class="wd-optionen"><button type="button" class="wd-opt haupt" data-welt-verwaltung="personal">Personal verwalten</button></div>');
+    } else {
+      teile.push('<div class="vm-liste">');
+      for (var i = 0; i < info.frauen.length; i++) {
+        var f = info.frauen[i];
+        var frei = !f.beschaeftigt;
+        teile.push('<article class="vm-karte' + (frei ? "" : " gesperrt") + '" data-studio-frau="' + esc(f.id) + '">' +
+          '<div class="vm-kopf"><b class="vm-titel">' + esc(f.name) + ' <small>LV ' + f.level + '</small></b>' +
+          '<span class="vm-tag">' + esc(f.rolle) + '</span></div>' +
+          '<p class="vm-text">' + esc(f.imHaus ? "Im Haus" : "Auf der Straße") + '</p>' +
+          '<div class="vm-fuss"><span class="vm-status' + (frei ? "" : " wartet") + '" data-studio-status="' + esc(f.id) + '">' +
+          (frei ? "Bereit" : esc(f.beschaeftigung || "Beschäftigt") + (f.rest > 0 ? " · noch " + esc(fmtDauer(f.rest)) : "")) + '</span>' +
+          '<button type="button" class="wd-opt haupt vm-btn studio-btn" data-welt-studio-start="' + esc(f.id) + '|' + esc(job) + '"' +
+          (frei ? "" : " disabled") + '>' + (frei ? esc(def.name) + ' starten · +' + esc(geldText(def.ertrag)) : "Beschäftigt") + '</button></div></article>');
+      }
+      teile.push('</div>');
+    }
+    if (info.auftraege.length) {
+      teile.push('<div class="vm-gruppe"><h3>Laufende Studioaufträge</h3><div class="vm-liste">');
+      for (var a = 0; a < info.auftraege.length; a++) {
+        var au = info.auftraege[a];
+        var rest = Math.max(0, Math.ceil((zahl(au.ende, 0) - info.jetzt) / 1000));
+        teile.push('<article class="vm-karte"><div class="vm-kopf"><b class="vm-titel">' + esc(au.name) + ' · ' + esc(au.castName) + '</b>' +
+          '<span class="vm-tag">' + esc(au.ort) + '</span></div>' +
+          '<div class="vm-zahlen"><span>Einnahme <b>+' + esc(geldText(au.ertrag)) + '</b></span></div>' +
+          '<div class="vm-fuss"><span class="vm-status wartet">noch <b data-studio-rest="' + esc(au.id) + '">' + esc(fmtDauer(rest)) + '</b> · ' + esc(au.castName) + ' ist beschäftigt</span></div></article>');
+      }
+      teile.push('</div></div>');
+    }
+    teile.push('<div class="wd-optionen">' +
+      '<button type="button" class="wd-opt" data-welt-gehe="fotostudio">Zum Fotostudio</button>' +
+      '<button type="button" class="wd-opt" data-welt-gehe="filmstudio">Zum Filmstudio</button>' +
+      '</div>');
+    return teile.join("");
+  }
+
+  function setzeToiletteMenue() {
+    dialog = null;
+    panel = { art: "toilette", hinweis: "" };
+    invHinweis = "";
+  }
+  function oeffneToiletteMenue() { setzeToiletteMenue(); render(); }
+
+  function toiletteMenuHtml() {
+    var lage = bruecke && bruecke.strassenAktionLage ? bruecke.strassenAktionLage() : null;
+    var teile = [];
+    teile.push('<div class="wd-kopf"><span class="wd-name">Bahnhofsklo · Aktionsmenü</span>' +
+      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+    teile.push('<p class="wd-text">Zwischen Waschbecken und Klokabinen lässt sich hier direkt Geld verdienen. ' +
+      'Es gelten dieselben Spielzeiten und Einnahmen wie auf der Straße. Deine Mitarbeiterinnen arbeiten weiter an ihren eigenen Plätzen.</p>');
+    if (panel.hinweis) teile.push('<p class="wd-hinweis" role="status">' + esc(panel.hinweis) + '</p>');
+    if (lage) {
+      teile.push('<div class="vm-hinweis">Kondome: <b>' + lage.kondome + '</b> · Handjob: <b>' +
+        (lage.hand.rest <= 0 ? "bereit" : "noch " + fmtDauer(lage.hand.rest)) + '</b> · Zusatzgeschäft: <b>' +
+        (lage.kondome < 1 ? "ohne Kondom gesperrt" : (lage.extra.rest <= 0 ? "bereit" : "noch " + fmtDauer(lage.extra.rest))) + '</b></div>');
+      var handText = lage.hand.rest > 0 ? "Bereit in " + fmtDauer(lage.hand.rest)
+        : "Sofort · +" + geldText(lage.hand.betrag) + " · danach " + fmtDauer(lage.hand.cd) + " Pause";
+      var extraText = lage.kondome < 1 ? "Kondom fehlt – erst im Sexshop nachkaufen"
+        : (lage.extra.rest > 0 ? "Bereit in " + fmtDauer(lage.extra.rest)
+          : "Sofort · +" + geldText(lage.extra.betrag) + " · danach " + fmtDauer(lage.extra.cd) + " Pause");
+      teile.push('<div class="wd-optionen">');
+      teile.push('<button type="button" class="wd-opt haupt" data-welt-arbeit="hand"' + (lage.hand.rest > 0 ? " disabled" : "") +
+        '><b>Handjob anbieten</b><small data-welt-arbeit-info="hand">' + esc(handText) + '</small></button>');
+      teile.push('<button type="button" class="wd-opt' + (lage.kondome < 1 ? "" : " kauf") + '" data-welt-arbeit="extra"' +
+        (lage.kondome < 1 || lage.extra.rest > 0 ? " disabled" : "") +
+        '><b>Zusatzgeschäft anbieten (braucht Kondom)</b><small data-welt-arbeit-info="extra">' + esc(extraText) + '</small></button>');
+      teile.push('</div>');
+    }
+    teile.push('<div class="wd-optionen">' +
+      '<button type="button" class="wd-opt" data-welt-gehe="bahnhof">Zum Bahnhof</button>' +
+      '<button type="button" class="wd-opt" data-welt-verwaltung="personal">Personal verwalten</button></div>');
+    return teile.join("");
+  }
+
+  /* ------------------------------------------- Anwerbung (Café & Rotlichtviertel) */
+  function oeffneAnwerbung(ort) {
+    dialog = null;
+    panel = { art: "anwerbung", ort: ort === "party" ? "party" : "cafe", wahl: "", aktuell: "", ausser: "", hinweis: "" };
+    invOffen = false; invWahl = ""; kombiA = ""; invHinweis = "";
+    render();
+  }
+
+  function anwerbungHtml() {
+    var ort = panel.ort === "party" ? "party" : "cafe";
+    var info = bruecke && bruecke.anwerbeInfo ? bruecke.anwerbeInfo(ort, panel.aktuell || "", panel.ausser || "") : null;
+    if (!info) return "";
+    /* Die Begegnung im Rotlichtviertel bleibt stehen, bis man weitergeht
+       oder anwirbt – sonst würde jeder Neuaufbau eine andere Frau zeigen. */
+    if (ort === "party" && info.kandidaten.length) panel.aktuell = info.kandidaten[0].id;
+    var teile = [];
+    teile.push('<div class="wd-kopf"><span class="wd-name">' + esc(ort === "cafe" ? "Frau ansprechen · Café Lila" : "Frau ansprechen · Rotlichtviertel") + '</span>' +
+      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+    teile.push('<p class="wd-text">' + (ort === "cafe"
+      ? "Ruby winkt dich an ihren Tisch und stellt dir Frauen vor, die einen Job suchen. Porträt, Eigenschaften und Anwerbungskosten stehen direkt dabei. Ein freies Zimmer ist nicht nötig – ohne Bett arbeitet sie zuerst auf der Straße."
+      : "Du sprichst eine Frau auf der Straße an. Je nach Begegnung stellt sie sich vor und fragt, ob sie bei dir einsteigen kann. Ein freies Zimmer ist nicht nötig – ohne Bett arbeitet sie zuerst auf der Straße.") + '</p>');
+    if (panel.hinweis) teile.push('<p class="wd-hinweis" role="status">' + esc(panel.hinweis) + '</p>');
+    teile.push('<div class="vm-hinweis">Bargeld: <b data-anwerbe-geld="1">' + esc(geldText(info.geld)) + '</b> · Verfügbare Frauen: <b>' + info.verfuegbar + '</b></div>');
+    if (!info.kandidaten.length) {
+      teile.push('<p class="wd-text">' + (info.verfuegbar ? "Hier ist gerade niemand Neues." : "Alle Frauen sind bereits bei dir im Team. Der Personalmarkt zeigt, wer sonst noch da ist.") + '</p>');
+    } else {
+      teile.push('<div class="vm-liste anw-liste">');
+      for (var i = 0; i < info.kandidaten.length; i++) {
+        var k = info.kandidaten[i];
+        var gewaehlt = panel.wahl === k.id;
+        teile.push('<article class="vm-karte anw-karte' + (gewaehlt ? " gewaehlt" : "") + '" data-anwerbe-karte="' + esc(k.id) + '">' +
+          '<div class="anw-kopf">' +
+            '<span class="anw-foto" aria-hidden="true"><img src="' + esc(k.portrait) + '" alt="" loading="lazy" decoding="async"></span>' +
+            '<div class="anw-ident"><b class="vm-titel">' + esc(k.name) + '</b>' +
+              '<div class="anw-rolle">' + esc(k.rolle) + ' · LV ' + k.level + '</div>' +
+              '<span class="vm-tag anw-preis">' + esc(geldText(k.preis)) + '</span></div>' +
+          '</div>' +
+          '<p class="vm-text">' + esc(k.text) + '</p>' +
+          (k.eigName ? '<div class="anw-eig"><b>' + esc(k.eigName) + '</b><span>' + esc(k.eigText) + '</span></div>'
+            : (k.artName ? '<div class="anw-eig"><b>Spezialität</b><span>' + esc(k.artName) + '</span></div>' : '')) +
+          (gewaehlt ? '<div class="anw-detail">' +
+            (k.zitat ? '<p class="anw-zitat">„' + esc(k.zitat) + '“</p>' : '') +
+            (k.eigNachteil ? '<p class="anw-macke"><b>Macke:</b> ' + esc(k.eigNachteil) + '</p>' : '') +
+            '<div class="vm-zahlen"><span>Zimmer <b>' + esc(geldText(k.stunde)) + '/h</b></span><span>Straße <b>' + esc(geldText(k.strasse)) + '/h</b></span>' +
+            '<span>Gage <b>−' + esc(geldText(k.gage)) + '/h</b></span><span>Filmtalent <b>' + k.film + '</b></span></div></div>' : '') +
+          '<div class="anw-aktionen">' +
+            (gewaehlt ? '' : '<button type="button" class="wd-opt anw-btn" data-anwerbe-wahl="' + esc(k.id) + '">Kennenlernen</button>') +
+            '<button type="button" class="wd-opt haupt anw-btn" data-anwerbe-hire="' + esc(k.id) + '">Anwerben · ' + esc(geldText(k.preis)) + '</button>' +
+          '</div>' +
+          (!k.bezahlbar ? '<div class="anw-fehlt">Es fehlen noch ' + esc(geldText(k.preis - info.geld)) + '.</div>' : '') +
+          '</article>');
+      }
+      teile.push('</div>');
+    }
+    if (ort === "party" && info.verfuegbar) {
+      teile.push('<div class="wd-optionen"><button type="button" class="wd-opt" data-anwerbe-neu="1">Andere Frau ansprechen</button></div>');
+    }
+    teile.push('<div class="wd-optionen"><button type="button" class="wd-opt" data-welt-verwaltung="personal">Personal verwalten</button></div>');
+    return teile.join("");
+  }
+
+  function panelSignatur() {
+    if (!panel) return "";
+    if (panel.art === "studio" && bruecke && bruecke.studioInfo) {
+      var info = bruecke.studioInfo();
+      var q = [panel.job || ""], i;
+      for (i = 0; i < info.frauen.length; i++) q.push(info.frauen[i].id + (info.frauen[i].beschaeftigt ? "1" : "0"));
+      for (i = 0; i < info.auftraege.length; i++) q.push(info.auftraege[i].id + ":" + info.auftraege[i].ende);
+      return "studio|" + q.join(",");
+    }
+    if (panel.art === "toilette" && bruecke && bruecke.strassenAktionLage) {
+      var l = bruecke.strassenAktionLage();
+      return "klo|" + (l.hand.rest > 0 ? 1 : 0) + "|" + (l.extra.rest > 0 ? 1 : 0) + "|" + l.kondome;
+    }
+    return "";
+  }
+
+  function aktualisiereStudioUndKlo() {
+    if (!host) return;
+    var offen = panel && (panel.art === "studio" || panel.art === "toilette");
+    var restKnoten = host.querySelectorAll("[data-studio-rest]");
+    var infoKnoten = host.querySelectorAll("[data-welt-arbeit-info]");
+    if (!offen && !restKnoten.length && !infoKnoten.length) return;
+    if (restKnoten.length && bruecke && bruecke.studioInfo) {
+      var info = bruecke.studioInfo();
+      for (var i = 0; i < restKnoten.length; i++) {
+        var aid = restKnoten[i].getAttribute("data-studio-rest"), ende = 0;
+        for (var a = 0; a < info.auftraege.length; a++) if (info.auftraege[a].id === aid) { ende = zahl(info.auftraege[a].ende, 0); break; }
+        var txt = fmtDauer(Math.max(0, Math.ceil((ende - info.jetzt) / 1000)));
+        if (restKnoten[i].textContent !== txt) restKnoten[i].textContent = txt;
+      }
+    }
+    if ((infoKnoten.length || (panel && panel.art === "toilette")) && bruecke && bruecke.strassenAktionLage) {
+      var lage = bruecke.strassenAktionLage();
+      for (var k = 0; k < infoKnoten.length; k++) {
+        var art = infoKnoten[k].getAttribute("data-welt-arbeit-info");
+        var teil = art === "extra" ? lage.extra : lage.hand;
+        var text = "";
+        if (art === "extra" && lage.kondome < 1) text = "Kondom fehlt – erst im Sexshop nachkaufen";
+        else if (teil.rest > 0) text = "Bereit in " + fmtDauer(teil.rest);
+        else text = "Sofort · +" + geldText(teil.betrag) + " · danach " + fmtDauer(teil.cd) + " Pause";
+        if (infoKnoten[k].textContent !== text) infoKnoten[k].textContent = text;
+      }
+    }
+    if (offen) {
+      var sig = panelSignatur();
+      if (sig !== panelSig) { panelSig = sig; render(); }
+    }
+  }
+
   function panelHtml() {
     if (dialog) {
+      if (dialog.gast) return gastDialogHtml();
       var d = DIALOGE[dialog.knoten];
       if (!d) { dialog = null; return ""; }
       var dFig = d.figur || dialog.figurId;
@@ -1429,6 +2131,10 @@
       return html;
     }
     if (panel && panel.art === "vermittlung") return vermittlungHtml();
+    if (panel && panel.art === "fotostudio-auswahl") return auswahlHtml();
+    if (panel && panel.art === "studio") return studioHtml();
+    if (panel && panel.art === "toilette") return toiletteMenuHtml();
+    if (panel && panel.art === "anwerbung") return anwerbungHtml();
     if (panel) {
       var html2 = '<div class="wd-kopf"><span class="wd-name">' + esc(panel.titel || "Interaktion") + '</span>' +
         '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>' +
@@ -1463,6 +2169,9 @@
     for (var i = 0; i < sz.hotspots.length; i++) hotspots.push(hotspotHtml(sz.hotspots[i], s));
     var figs = figurenImSzene(szeneId);
     for (var f = 0; f < figs.length; f++) figuren.push(figurHtml(figs[f].id, figs[f].figur, !!sz.figurenMarker));
+    var gaeste = besucherFiguren(szeneId);
+    for (var fg = 0; fg < gaeste.length; fg++) figuren.push(gastHtml(gaeste[fg]));
+    figuren.push(mitarbeiterinnenHtml(sz, s));
     var bild = sz.bild ? '<img class="welt-bild" src="' + esc(sz.bild) + '" alt="" draggable="false">' : '';
     var panelContent = panelHtml();
     var invCount = itemAnzahl("kondome");
@@ -1478,7 +2187,7 @@
           '<button type="button" class="welt-knopf' + (debug ? ' aktiv' : '') + '" data-welt-debug="1" aria-pressed="' + (debug ? 'true' : 'false') + '">Hotspots ' + (debug ? 'an' : 'aus') + '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="welt-buehne' + (debug ? ' debug' : '') + (sz.bild ? ' mit-bild' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe < 1 ? ' bild-hoch' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 1.5 ? ' bild-breit' : '') + (sz.bildAusschnitt ? ' bild-' + esc(sz.bildAusschnitt) : '') + (sz.figurenStill ? ' figuren-still' : '') + (sz.hotspotsStill ? ' hotspots-still' : '') + '" data-welt-buehne="1">' +
+      '<div class="welt-buehne' + (debug ? ' debug' : '') + (sz.bild ? ' mit-bild' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe < 1 ? ' bild-hoch' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 1.5 ? ' bild-breit' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 3.2 ? ' bild-panorama' : '') + (sz.bildAusschnitt ? ' bild-' + esc(sz.bildAusschnitt) : '') + (sz.figurenStill ? ' figuren-still' : '') + (sz.hotspotsStill ? ' hotspots-still' : '') + '" data-welt-buehne="1">' +
         '<div class="welt-hintergrund ' + esc(sz.bild ? 'bild-rahmen' : (sz.platzhalter || '')) + '">' +
           (sz.bild ? '' : '<span class="welt-platzhalter-tag">Platzhalter · ' + esc(sz.name) + '</span>') +
         '</div>' +
@@ -1490,6 +2199,7 @@
         '</div>' +
         pfeileHtml(sz) +
       '</div>' +
+      wegeHtml(sz) +
       '<div class="welt-dialog" id="weltDialog"' + (panelContent ? '' : ' hidden') + '>' + panelContent + '</div>' +
       '<div class="welt-leiste">' +
         '<button type="button" class="welt-inv-knopf" data-welt-inv="1" aria-expanded="' + (invOffen ? 'true' : 'false') + '">Inventar <b data-welt-inv-anzahl="1">' + invCount + '</b></button>' +
@@ -1548,7 +2258,10 @@
     if (bh) bh.classList.toggle("debug", !!debug);
     var dbg = host.querySelector("[data-welt-debug]");
     if (dbg) { dbg.classList.toggle("aktiv", !!debug); dbg.setAttribute("aria-pressed", debug ? "true" : "false"); dbg.textContent = "Hotspots " + (debug ? "an" : "aus"); }
+    var awGeld = host.querySelector("[data-anwerbe-geld]");
+    if (awGeld) awGeld.textContent = geldText(s.geld);
     aktualisiereVermittlung();
+    aktualisiereStudioUndKlo();
   }
 
   /* ---------------------------------------------------------------- Binden */
@@ -1557,6 +2270,12 @@
     if (!el || el.disabled) return;
     var ziel = el.getAttribute("data-welt-gehe");
     if (ziel) { schliessePanel(); gehe(ziel); return; }
+    var verw = el.getAttribute("data-welt-verwaltung");
+    if (verw) {
+      schliessePanel();
+      if (bruecke.verwaltung) bruecke.verwaltung(verw);
+      return;
+    }
     if (el.hasAttribute("data-welt-debug")) {
       var w = welt();
       debug = !debug;
@@ -1568,6 +2287,75 @@
     if (el.hasAttribute("data-welt-zu")) { schliessePanel(); invHinweis = ""; render(); return; }
     var vermId = el.getAttribute("data-vermittlung");
     if (vermId) { vermitteln(vermId); return; }
+    var studioJob = el.getAttribute("data-welt-studio");
+    if (studioJob) { oeffneStudio(studioJob); return; }
+    var menueId = el.getAttribute("data-welt-menue");
+    if (menueId === "toilette") { oeffneToiletteMenue(); return; }
+    var anwerbeOrt = el.getAttribute("data-welt-anwerben");
+    if (anwerbeOrt) { oeffneAnwerbung(anwerbeOrt); return; }
+    var anwerbeWahl = el.getAttribute("data-anwerbe-wahl");
+    if (anwerbeWahl) {
+      if (panel && panel.art === "anwerbung") { panel.wahl = anwerbeWahl; panel.hinweis = ""; render(); }
+      return;
+    }
+    if (el.hasAttribute("data-anwerbe-neu")) {
+      if (panel && panel.art === "anwerbung") {
+        panel.ausser = panel.aktuell || "";
+        panel.aktuell = "";
+        panel.wahl = ""; panel.hinweis = "";
+        render();
+      }
+      return;
+    }
+    var anwerbeId = el.getAttribute("data-anwerbe-hire");
+    if (anwerbeId) {
+      var awOrt = panel && panel.ort === "party" ? "party" : "cafe";
+      var aw = bruecke && bruecke.anwerben ? bruecke.anwerben(anwerbeId, awOrt) : { ok: false, grund: "unbekannt" };
+      var awText = "";
+      if (aw && aw.ok) awText = aw.text || (aw.name + " ist jetzt im Team.");
+      else if (aw && aw.grund === "geld") awText = "Zu wenig Geld: Es fehlen " + geldText(aw.preis - sJetzt().geld) + ". " + (aw.name || "Die Kandidatin") + " bleibt verfügbar.";
+      else if (aw && aw.grund === "eingestellt") awText = (aw.name || "Sie") + " ist bereits im Team.";
+      else awText = "Das hat nicht geklappt. Die Kandidatin bleibt verfügbar.";
+      if (panel && panel.art === "anwerbung") {
+        panel.hinweis = awText;
+        if (aw && aw.ok) {
+          panel.wahl = "";
+          if (awOrt === "party") { panel.ausser = anwerbeId; panel.aktuell = ""; }
+        }
+      }
+      if (!aw || !aw.ok) toast(awText, "");
+      render();
+      return;
+    }
+    var studioStart = el.getAttribute("data-welt-studio-start");
+    if (studioStart) {
+      var stTeile = studioStart.split("|");
+      var sr = bruecke && bruecke.studioStarten ? bruecke.studioStarten(stTeile[0], stTeile[1]) : { ok: false, text: "Das geht gerade nicht." };
+      var srText = sr && sr.ok ? (sr.text || "") : ((sr && (sr.spruch || sr.text)) || "Das geht gerade nicht.");
+      if (panel && panel.art === "studio") panel.hinweis = srText;
+      if (!sr || !sr.ok) toast(srText, "");
+      render();
+      return;
+    }
+    var arbeitArt = el.getAttribute("data-welt-arbeit");
+    if (arbeitArt) {
+      var aArt = arbeitArt === "extra" ? "extra" : "hand";
+      var ar = bruecke && bruecke.strassenArbeit ? bruecke.strassenArbeit(aArt) : { ok: false, grund: "unbekannt" };
+      var arText = "";
+      if (ar && ar.ok) {
+        arText = (aArt === "extra" ? "Zusatzgeschäft angeboten" : "Handjob angeboten") + " · +" + geldText(ar.betrag) + ".";
+        toast(arText, "gut");
+      } else if (ar && ar.grund === "warte") {
+        arText = "Noch nicht bereit – in " + ar.rest + " s wieder.";
+      } else if (ar && ar.grund === "keine-kondome") {
+        arText = "Ohne Kondom läuft das Zusatzgeschäft nicht. Hol dir Nachschub im Sexshop.";
+      } else {
+        arText = "Das geht gerade nicht.";
+      }
+      if (panel && panel.art === "toilette") panel.hinweis = arText;
+      render();
+      return;
+    }
     if (el.hasAttribute("data-welt-panel-zu")) { invOffen = false; invWahl = ""; kombiA = ""; invHinweis = ""; render(); return; }
     if (el.hasAttribute("data-welt-inv")) { invOffen = !invOffen; if (!invOffen) { invWahl = ""; kombiA = ""; } invHinweis = ""; render(); return; }
     var itemId = el.getAttribute("data-welt-item");
@@ -1595,6 +2383,10 @@
     if (el.hasAttribute("data-welt-item-zu")) { invWahl = ""; kombiA = ""; invHinweis = ""; render(); return; }
     var hotspotId = el.getAttribute("data-hotspot");
     if (hotspotId) { oeffneHotspot(hotspotId); return; }
+    var mitId = el.getAttribute("data-mitarbeiterin");
+    if (mitId) { oeffneMitarbeiterin(mitId); return; }
+    var gastId = el.getAttribute("data-gast");
+    if (gastId) { oeffneGast(gastId); return; }
     var figId = el.getAttribute("data-figur");
     if (figId && FIGUREN[figId]) {
       var f = FIGUREN[figId];
@@ -1608,7 +2400,7 @@
       if (!a) return;
       var res = ausfuehren(a);
       if (res && res.text) invHinweis = res.text;
-      if (res && res.ok && (a.typ === "gehe" || a.typ === "verwaltung" || a.typ === "info" || a.typ === "dialog")) return;
+      if (res && res.ok && (a.typ === "gehe" || a.typ === "verwaltung" || a.typ === "info" || a.typ === "dialog" || a.typ === "gast" || a.typ === "studio" || a.typ === "menue")) return;
       if (res && res.ok && panel && panel.art === "hotspot") {
         /* Hotspot bleibt offen, damit man mehrere Dinge tun kann. */
         if (a.typ === "kauf" || a.typ === "kondome" || a.typ === "finde" || a.typ === "kaufGebaeude") {
@@ -1714,6 +2506,8 @@
     gegenstaende: function () { return GEGENSTAENDE; },
     vermittlungAngebote: function () { return VERMITTLUNG; },
     vermitteln: vermitteln,
+    besucher: function () { return BESUCHER; },
+    besucherJetzt: function (ort) { return besucherGastDefs(ort || aktuellerOrt()).map(function (d) { return d.id; }); },
     stand: function () { return welt(); }
   });
 })();

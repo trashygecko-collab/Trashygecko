@@ -79,7 +79,6 @@
   var archivTab = "chronik";
   var uiOffen = {};
   var uiScroll = {};
-  var personalMarktFilter = "frei";
   var personalMarktSort = "standard";
   var teamFilter = "alle";
   var teamSort = "standard";
@@ -229,6 +228,17 @@
           "“. Keine Strafe, keine Nachzahlung – nur ein leerer Stuhl.", "");
       }
       speichern();
+      neuZeichnen();
+    }
+
+    var studioFertig = RL.studioPruefen(s, jetzt);
+    if (studioFertig.length) {
+      for (var sfi = 0; sfi < studioFertig.length; sfi++) {
+        toast(studioFertig[sfi].name + " abgeschlossen: " + (studioFertig[sfi].castName || "Mitarbeiterin") +
+          " · +" + RL.formatGeld(studioFertig[sfi].ertrag), "gold");
+      }
+      speichern();
+      zeichneAktionen(jetzt);
       neuZeichnen();
     }
 
@@ -464,23 +474,12 @@
         if (gehe === "personal") {
           var tf = knopf.getAttribute("data-team-filter");
           if (tf) teamFilter = tf;
-          var pf = knopf.getAttribute("data-personal-filter");
-          if (pf) { personalMarktFilter = pf; marktLimit = 9; }
         }
         zeigeBereich(gehe);
         var zielId = knopf.getAttribute("data-ziel");
         if (zielId) {
           var zielEl = document.getElementById(zielId);
           if (zielEl && zielEl.scrollIntoView) zielEl.scrollIntoView({ block: "start" });
-        }
-        return;
-      }
-      var pFilter = knopf.getAttribute("data-personal-filter");
-      if (pFilter) {
-        if (pFilter !== personalMarktFilter) {
-          personalMarktFilter = pFilter;
-          marktLimit = 9;
-          neuZeichnen();
         }
         return;
       }
@@ -995,7 +994,6 @@
       : "Kein freies Zimmer. Erst ein Zimmer bauen oder ein größeres Gebäude kaufen.", "");
     else if (r.grund === "raum-belegt") toast("Dieser Raum ist schon belegt. Wähle einen freien Platz im Grundriss.", "");
     else if (r.grund === "raum") toast("Diesen Raum gibt es nicht mehr – der Grundriss wurde geändert.", "");
-    else if (r.grund === "ruf") toast("Der Ruf reicht nicht: " + r.ab + " nötig, aktuell " + r.ruf + ". Erst gute Arbeit, dann gute Leute.", "");
     else if (r.grund === "eingestellt") toast(r.name + " arbeitet schon hier. Doppelt gibt es nicht.", "");
     else if (r.grund === "level") toast("Dafür fehlt Level " + r.ab + " bei diesem Mitarbeiter.", "");
     else if (r.grund === "gekauft") toast("Hast du schon. Doppelt hält nicht besser.", "");
@@ -1397,7 +1395,7 @@
     var eigDef = RL.eigenschaftDef(def);
     var art = charStatusArt(e);
     var raumName = e.imHaus ? (raumBezeichnung(e.raum) || "Im Zimmer") : "";
-    var statusText = art === "dreh" ? "Im Filmstudio" : (art === "haus" ? raumName : "Auf der Straße");
+    var statusText = art === "dreh" ? ("Im " + charakterBeschaeftigungName(id)) : (art === "haus" ? raumName : "Auf der Straße");
     var netto = teamNetto(e);
     var drehRest = e.imDreh ? charakterDrehRest(id) : 0;
     var strasseSatz = Math.round(e.stunde * RL.STRASSE_ANTEIL * 100) / 100;
@@ -1423,7 +1421,7 @@
         esc(RL.eigenschaftText(def)) + "</span></div>");
     }
     if (e.imDreh) {
-      teile.push("<div class='k-sperre char-hinweis-linie'>Im Filmstudio · noch <b data-char-dreh-rest='" + esc(id) +
+      teile.push("<div class='k-sperre char-hinweis-linie'>Im " + esc(charakterBeschaeftigungName(id)) + " · noch <b data-char-dreh-rest='" + esc(id) +
         "'>" + RL.formatDauer(drehRest / 1000) + "</b> · vorübergehend nicht verfügbar" +
         (e.imHaus ? " · Bett bleibt reserviert" : "") + "</div>");
     } else if (e.imHaus) {
@@ -1438,7 +1436,7 @@
     }
     teile.push("<div class='k-kauf char-aktionen'>");
     if (e.imDreh) {
-      teile.push("<button class='knopf klein' type='button' disabled>Im Dreh · nicht verfügbar</button>");
+      teile.push("<button class='knopf klein' type='button' disabled>Beschäftigt · nicht verfügbar</button>");
     } else if (e.imHaus) {
       teile.push("<button class='knopf' type='button' data-char-strasse='" + id +
         "'>Aus dem Zimmer entfernen · auf die Straße</button>");
@@ -1472,20 +1470,16 @@
   function charMarktKarte(e, freiBettName) {
     var def = e.def, id = def.id;
     var eigDef = RL.eigenschaftDef(def);
-    var gesperrt = !e.frei;
     var mw = marktWert(e);
     var strasseSatz = Math.round(zahl(e.stunde, 0) * RL.STRASSE_ANTEIL * 100) / 100;
-    var fehlt = e.fehlt || [];
     var bereichName = e.bereich ? RL.anlageDef(e.bereich).name : "";
     var teile = [];
-    teile.push("<article class='karte char-karte markt-karte" + (gesperrt ? " gesperrt" : "") +
-      "' data-char-karte='" + esc(id) + "'>");
+    teile.push("<article class='karte char-karte markt-karte' data-char-karte='" + esc(id) + "'>");
     teile.push("<div class='team-kopf'>" + portraitHtmlFuer(def, "p-avatar-gross") +
       "<div class='p-ident'><div class='k-name'>" + esc(def.name) + "</div>" +
       "<span class='k-rolle'>" + esc(def.rolle) + " · " + esc(kategorieName(charKategorie(def))) + "</span>" +
       "<div class='char-badges'>" +
       (bereichName ? "<span class='stufe-pill'>" + esc(bereichName) + "</span>" : "") +
-      (def.ruf > 0 ? "<span class='ruf-pill'>Ruf " + def.ruf + "</span>" : "") +
       (def.eigName ? "<span class='eig-pill'>" + esc(def.eigName) + "</span>" : "") + "</div></div>" +
       "<span class='preis-pill'>" + RL.formatGeld(e.preis) + "</span></div>");
     teile.push("<div class='char-kennzahlen'>" +
@@ -1499,16 +1493,12 @@
     }
     teile.push("<div class='markt-meta'><span>Filmtalent <b>" + mw.film + "</b></span>" +
       "<span>Amortisation <b>" + (isFinite(mw.amort) ? RL.formatDauer(mw.amort * 3600) : "—") + "</b></span></div>");
-    if (gesperrt) {
-      teile.push("<div class='k-sperre'>Noch gesperrt – es fehlt: <b>" + esc(fehlt.join(" · ")) + "</b></div>");
-    } else {
-      var einstieg = freiBettName
-        ? "Zimmer frei: zieht direkt in " + esc(freiBettName) + " ein."
-        : "Ein freies Zimmer ist vorhanden – zieht direkt ins Haus.";
-      teile.push("<div class='markt-einstieg'>" + einstieg + "</div>");
-      teile.push("<div class='k-kauf'><button class='knopf kauf gross' type='button' data-char-hire='" + id +
-        "' data-kosten='" + e.preis + "'>Einstellen · " + RL.formatGeld(e.preis) + "</button></div>");
-    }
+    var einstieg = freiBettName
+      ? "Zimmer frei: zieht direkt in " + esc(freiBettName) + " ein."
+      : "Kein Bett frei: arbeitet zuerst auf der Straße.";
+    teile.push("<div class='markt-einstieg'>" + einstieg + "</div>");
+    teile.push("<div class='k-kauf'><button class='knopf kauf gross' type='button' data-char-hire='" + id +
+      "' data-kosten='" + e.preis + "'>Einstellen · " + RL.formatGeld(e.preis) + "</button></div>");
     teile.push("<details class='akte' data-akte='char:" + esc(id) + "'><summary>Personalakte · Beschreibung &amp; Eigenschaften</summary>");
     teile.push("<p class='k-text'>" + esc(def.text) + "</p>");
     if (def.eigName) {
@@ -1541,7 +1531,7 @@
       teile.push("<p class='raum-picker-leer'>Noch niemand eingestellt. Stelle zuerst im Personalmarkt jemanden ein.</p>");
       teile.push("<button class='knopf kauf klein' type='button' data-gehe='personal' data-ziel='personal-markt'>Zum Personalmarkt</button>");
     } else if (!kandidaten.length) {
-      teile.push("<p class='raum-picker-leer'>Alle Mitarbeiter sind gerade im Filmstudio oder schon in diesem Raum.</p>");
+      teile.push("<p class='raum-picker-leer'>Alle Mitarbeiter sind gerade beschäftigt oder schon in diesem Raum.</p>");
     } else {
       teile.push("<div class='raum-kandidaten'>");
       for (i = 0; i < kandidaten.length; i++) {
@@ -1589,7 +1579,7 @@
         "<span>Straße <b>" + RL.formatGeld(Math.round(occupant.stunde * RL.STRASSE_ANTEIL * 100) / 100) + "/h</b></span>" +
         "<span>Gage <b>" + RL.formatGeld(occupant.gage) + "/h</b></span></div>");
       if (occupant.imDreh) {
-        teile.push("<div class='raum-dreh'>Im Filmstudio · noch <b data-char-dreh-rest='" + esc(id) + "'>" +
+        teile.push("<div class='raum-dreh'>Im " + esc(charakterBeschaeftigungName(id)) + " · noch <b data-char-dreh-rest='" + esc(id) + "'>" +
           RL.formatDauer(drehRest / 1000) + "</b> · das Bett bleibt reserviert.</div>");
       } else {
         teile.push("<div class='k-kauf raum-aktion'><button class='knopf klein' type='button' data-char-strasse='" + id +
@@ -1943,8 +1933,8 @@
       if (!liste[i].imDreh && liste[i].wartet) waiting++;
     }
     var kapFreiRaum = RL.raumName(RL.freierRaum(s));
-    var marktFrei = 0, marktGesamt = 0;
-    for (i = 0; i < markt.length; i++) if (!markt[i].hired) { marktGesamt++; if (markt[i].frei) marktFrei++; }
+    var marktGesamt = 0;
+    for (i = 0; i < markt.length; i++) if (!markt[i].hired) marktGesamt++;
     var nettoTeam = w.charakterLohn - w.gehaltStunde;
     var teile = [];
     teile.push("<div class='ux-sec' data-ux-sec='personal'>");
@@ -1954,7 +1944,7 @@
       "<div><span>Eingestellt</span><b>" + liste.length + "</b></div>" +
       "<div><span>Im Haus</span><b>" + hausN + "</b></div>" +
       "<div><span>Auf der Straße</span><b>" + street + "</b></div>" +
-      "<div><span>Im Filmstudio</span><b>" + drehN + "</b></div>" +
+      "<div><span>Im Einsatz</span><b>" + drehN + "</b></div>" +
       "<div><span>Freie Betten</span><b>" + frei + "</b></div>" +
       "<div><span>Team netto</span><b class='" + (nettoTeam < 0 ? "minus" : "plus") + "'>" + (nettoTeam < 0 ? "−" : "+") + RL.formatGeld(Math.abs(nettoTeam)) + "/h</b></div></div></section>");
     if (frei > 0 && street > 0) {
@@ -2006,30 +1996,22 @@
     /* Markt */
     teile.push("<section id='personal-markt' class='personal-sektion'>");
     teile.push("<div class='sektions-kopf'><div><span class='eyebrow'>PERSONALMARKT</span><h2>Leute einstellen</h2></div>" +
-      "<div class='sektions-summe'><b>" + marktFrei + "</b> sofort verfügbar · <b>" + marktGesamt + "</b> offen</div></div>");
+      "<div class='sektions-summe'><b>" + marktGesamt + "</b> offen</div></div>");
     teile.push("<p class='markt-hinweis'>" + (frei > 0
-      ? "<b>" + frei + (frei === 1 ? " Zimmer ist frei:" : " Zimmer sind frei:") + "</b> Neue Leute ziehen direkt in " + esc(kapFreiRaum || "ein Zimmer") + " ein. Außerdem braucht jede Person den passenden Arbeitsbereich."
-      : "<b>Alle " + kap + " Betten belegt:</b> Erst ein Zimmer bauen oder ein größeres Gebäude kaufen – ohne freies Zimmer wird niemand eingestellt.") + "</p>");
-    teile.push("<div class='filter-zeile'><div class='chips-filter' role='group' aria-label='Personalmarkt filtern'>");
+      ? "<b>" + frei + (frei === 1 ? " Zimmer ist frei:" : " Zimmer sind frei:") + "</b> Neue Leute ziehen direkt in " + esc(kapFreiRaum || "ein Zimmer") + " ein. Wer kein Bett bekommt, arbeitet zuerst auf der Straße."
+      : "<b>Kein Bett frei:</b> Neue Leute arbeiten zuerst auf der Straße und ziehen später in ein Zimmer, sobald eines frei ist. Für die Einstellung zählt nur dein Geld.") + "</p>");
     /* Kategorien zählen nur offene, nicht eingestellte Charaktere. */
-    var marktGef = [];
+    var offenM = [];
     for (i = 0; i < markt.length; i++) {
       if (markt[i].hired) continue;
       if (marktKategorie !== "alle" && charKategorie(markt[i].def) !== marktKategorie) continue;
-      marktGef.push(markt[i]);
+      offenM.push(markt[i]);
     }
-    var offenM = [], zuM = [];
-    for (i = 0; i < marktGef.length; i++) (marktGef[i].frei ? offenM : zuM).push(marktGef[i]);
-    offenM = sortiereMarkt(offenM); zuM = sortiereMarkt(zuM);
+    offenM = sortiereMarkt(offenM);
     var leerMarkt = marktKategorie !== "alle"
       ? "Keine Person in diesem Bereich gefunden. Wähle einen anderen Bereich."
       : "Alle Charaktere sind bereits eingestellt. Dein Team ist komplett.";
-    var mFilter = [["frei", "Sofort verfügbar", offenM.length], ["alle", "Alle offenen", offenM.length + zuM.length], ["gesperrt", "Gesperrt", zuM.length]];
-    for (i = 0; i < mFilter.length; i++) {
-      teile.push("<button type='button' class='filter-chip" + (personalMarktFilter === mFilter[i][0] ? " aktiv" : "") + "' data-personal-filter='" + mFilter[i][0] +
-        "' aria-pressed='" + (personalMarktFilter === mFilter[i][0] ? "true" : "false") + "'>" + mFilter[i][1] + " · " + mFilter[i][2] + "</button>");
-    }
-    teile.push("</div><div class='auswahl-zeile'>");
+    teile.push("<div class='filter-zeile'><div class='auswahl-zeile'>");
     teile.push("<select data-personal-kategorie aria-label='Personalmarkt nach Bereich filtern'>" + kategorieOptionen(marktKategorie) + "</select>");
     teile.push("<select data-personal-sort aria-label='Personalmarkt sortieren'>" +
       "<option value='standard'" + (personalMarktSort === "standard" ? " selected" : "") + ">Sortierung: Standard</option>" +
@@ -2048,39 +2030,15 @@
       return t.join("");
     }
     function mehrKnopf() {
-      var rest = personalMarktFilter === "frei" ? Math.max(0, offenM.length - marktLimit)
-        : personalMarktFilter === "gesperrt" ? Math.max(0, zuM.length - marktLimit)
-        : Math.max(0, offenM.length - marktLimit) + Math.max(0, zuM.length - marktLimit);
+      var rest = Math.max(0, offenM.length - marktLimit);
       if (rest <= 0) return "";
       return "<div class='mehr-zeile'><button type='button' class='knopf klein' data-mehr-markt='1'>Weitere anzeigen · noch " + rest + "</button></div>";
     }
-    if (personalMarktFilter === "gesperrt") {
-      if (zuM.length) {
-        teile.push("<h3 class='unter-titel'>Gesperrt · " + zuM.length + " <span>Raum, Gebäude, Ruf oder Zimmer fehlt</span></h3>");
-        teile.push(marktGrid(zuM, ""));
-        teile.push(mehrKnopf());
-      } else {
-        teile.push("<p class='film-leer'>" + (marktKategorie !== "alle"
-          ? "In diesem Bereich ist zurzeit niemand gesperrt."
-          : "Zurzeit ist niemand gesperrt. Alle offenen Leute kannst du einstellen.") + "</p>");
-      }
-    } else if (personalMarktFilter === "alle") {
-      if (offenM.length) {
-        teile.push("<h3 class='unter-titel'>Sofort verfügbar · " + offenM.length + "</h3>");
-        teile.push(marktGrid(offenM, kapFreiRaum));
-      }
-      if (zuM.length) {
-        teile.push("<details class='bereich-klapp'><summary>Gesperrt · " + zuM.length + " <span>Voraussetzung fehlt · aufklappen</span></summary><div class='klapp-inhalt'>" + marktGrid(zuM, "") + "</div></details>");
-      }
-      teile.push(mehrKnopf());
-      if (!offenM.length && !zuM.length) teile.push("<p class='film-leer'>" + leerMarkt + "</p>");
-    } else if (offenM.length) {
+    if (offenM.length) {
       teile.push(marktGrid(offenM, kapFreiRaum));
       teile.push(mehrKnopf());
-    } else if (!zuM.length) {
-      teile.push("<p class='film-leer'>" + leerMarkt + "</p>");
     } else {
-      teile.push("<p class='film-leer'>Zurzeit ist niemand sofort verfügbar. " + zuM.length + " Personen sind noch gesperrt – sieh unter „Gesperrt“ nach, welcher Raum, welches Gebäude, welcher Ruf oder welches Zimmer fehlt. <button type='button' class='knopf klein' data-personal-filter='gesperrt'>Gesperrte ansehen</button></p>");
+      teile.push("<p class='film-leer'>" + leerMarkt + "</p>");
     }
     teile.push("</section>");
 
@@ -2125,13 +2083,23 @@
   }
 
   function charakterDrehRest(id, jetzt) {
-    if (!s || !s.film || !Array.isArray(s.film.produktionen)) return 0;
-    var t = zahl(jetzt, Date.now());
-    for (var i = 0; i < s.film.produktionen.length; i++) {
-      var p = s.film.produktionen[i];
-      if (p && (p.cast === id || p.crew === id)) return Math.max(0, zahl(p.ende, 0) - t);
+    var t = zahl(jetzt, Date.now()), rest = 0;
+    if (s && s.film && Array.isArray(s.film.produktionen)) {
+      for (var i = 0; i < s.film.produktionen.length; i++) {
+        var p = s.film.produktionen[i];
+        if (p && (p.cast === id || p.crew === id)) { rest = Math.max(0, zahl(p.ende, 0) - t); break; }
+      }
     }
-    return 0;
+    var auftrag = RL.charakterStudioAuftrag ? RL.charakterStudioAuftrag(s, id) : null;
+    if (auftrag) rest = Math.max(rest, Math.max(0, zahl(auftrag.ende, 0) - t));
+    return rest;
+  }
+
+  /* Wo eine beschäftigte Person gerade arbeitet: Filmstudio (ROSA-Dreh) oder
+     der Ort ihres Studioauftrags (Fotostudio / Filmstudio). */
+  function charakterBeschaeftigungName(id) {
+    var a = RL.charakterStudioAuftrag ? RL.charakterStudioAuftrag(s, id) : null;
+    return a && a.ort ? a.ort : "Filmstudio";
   }
 
   function baueStammcrew() {
@@ -3731,8 +3699,29 @@
       speichern: speichern,
       toast: toast,
       formatGeld: RL.formatGeld,
+      formatDauer: RL.formatDauer,
       gebaeudeIndex: function () { return RL.gebaeudeIndex(s); },
       gebaeudeName: function () { return RL.gebaeudeAktuell(s).name; },
+      /* Mitarbeiterinnen, die laut Personalverwaltung auf der Straße arbeiten
+         (nicht im Haus, nicht im Filmstudio). Platznummer = Reihenfolge der
+         Frauen in CHARAKTERE, damit jede ihren festen Platz auf Straße 4 hat. */
+      strassenMitarbeiterinnen: function () {
+        var liste = RL.charakterListe(s), out = [], idx = {}, n = 0, i;
+        for (i = 0; i < RL.CHARAKTERE.length; i++) {
+          if (RL.CHARAKTERE[i].g === "w") idx[RL.CHARAKTERE[i].id] = n++;
+        }
+        for (i = 0; i < liste.length; i++) {
+          var e = liste[i];
+          if (e.def.g !== "w" || e.imHaus || e.imDreh) continue;
+          out.push({
+            id: e.def.id, name: e.def.name, rolle: e.def.rolle, text: e.def.text,
+            artName: e.def.artName || "", level: e.level, rangName: e.rangName || "",
+            platz: typeof idx[e.def.id] === "number" ? idx[e.def.id] : out.length,
+            wartet: !!e.wartet, portrait: RL.portraitFuer(s, e.def.id)
+          });
+        }
+        return out;
+      },
       status: function () {
         var w = RL.werte(s);
         return {
@@ -3774,6 +3763,114 @@
       strassenArbeit: function (art) {
         if (!gestartet) return { ok: false, grund: "laeuft-nicht" };
         return tueKlick(art === "extra" ? "extra" : "hand", null);
+      },
+      /* Lage der bestehenden Straßenarbeit (Handjob/Zusatzgeschäft) für das
+         Aktionsmenü im Bahnhofsklo: gleiche Abklingzeit, gleicher Betrag. */
+      strassenAktionLage: function () {
+        var jetzt = Date.now(), w = RL.werte(s);
+        function rest(art) { return Math.max(0, Math.ceil((zahl(s.bereit && s.bereit[art], 0) - jetzt) / 1000)); }
+        return {
+          hand: { betrag: RL.aktionsBetrag(s, "hand"), rest: rest("hand"), cd: w.cooldownHand },
+          extra: { betrag: RL.aktionsBetrag(s, "extra"), rest: rest("extra"), cd: w.cooldownExtra },
+          kondome: Math.max(0, Math.floor(zahl(s.kondome, 0))), jetzt: jetzt
+        };
+      },
+      /* Studioauftraege: Auftragsdaten, Ertrag und Personalstand für die
+         Szenen Fotostudio und Filmstudio. */
+      studioInfo: function () {
+        var jetzt = Date.now(), liste = RL.charakterListe(s), frauen = [], i;
+        for (i = 0; i < liste.length; i++) {
+          var e = liste[i];
+          if (e.def.g !== "w") continue;
+          var auftrag = RL.charakterStudioAuftrag(s, e.def.id), film = null;
+          if (e.imDreh && !auftrag && s.film && Array.isArray(s.film.produktionen)) {
+            for (var k = 0; k < s.film.produktionen.length; k++) {
+              var fp = s.film.produktionen[k];
+              if (fp && (fp.cast === e.def.id || fp.crew === e.def.id)) { film = fp; break; }
+            }
+          }
+          frauen.push({
+            id: e.def.id, name: e.def.name, rolle: e.def.rolle, level: e.level,
+            imHaus: !!e.imHaus, beschaeftigt: !!e.imDreh,
+            art: auftrag ? auftrag.art : (film ? "film" : ""),
+            beschaeftigung: auftrag ? auftrag.name : (film ? "Film-Dreh" : ""),
+            rest: auftrag ? Math.max(0, Math.ceil((zahl(auftrag.ende, 0) - jetzt) / 1000))
+              : (film ? Math.max(0, Math.ceil((zahl(film.ende, 0) - jetzt) / 1000)) : 0)
+          });
+        }
+        var auftraege = [], aktiv = RL.studioAuftraegeListe(s);
+        for (i = 0; i < aktiv.length; i++) {
+          var a = aktiv[i];
+          auftraege.push({ id: a.id, art: a.art, name: a.name, ort: a.ort, cast: a.cast,
+            castName: a.castName, start: a.start, ende: a.ende, dauer: a.dauer, ertrag: a.ertrag });
+        }
+        var defs = {};
+        for (var did in RL.STUDIO_AUFTRAEGE) {
+          if (!Object.prototype.hasOwnProperty.call(RL.STUDIO_AUFTRAEGE, did)) continue;
+          var d = RL.STUDIO_AUFTRAEGE[did];
+          defs[did] = { id: d.id, name: d.name, ort: d.ort, text: d.text, dauer: d.dauer,
+            stunden: d.stunden, ertrag: RL.studioAuftragErtrag(s, did) };
+        }
+        return { frauen: frauen, auftraege: auftraege, defs: defs, jetzt: jetzt };
+      },
+      studioStarten: function (castId, art) {
+        if (!gestartet) return { ok: false, grund: "laeuft-nicht" };
+        var r = RL.studioAuftragStarten(s, Date.now(), castId, art);
+        if (r.ok) {
+          toast(r.text, "gold");
+          speichern();
+          zeichneKopf();
+          zeichneAktionen(Date.now());
+          if (tab !== "welt") neuZeichnen();
+        }
+        return r;
+      },
+      /* Kandidatinnen fuer Café und Rotlichtviertel: Daten kommen aus dem
+         bestehenden Personalbestand (CHARAKTERE), Anzeige mit Porträt,
+         Eigenschaften und Anwerbungskosten. */
+      anwerbeInfo: function (ort, fixId, ausser) {
+        var o = ort === "party" ? "party" : "cafe";
+        var defs = [];
+        if (o === "party" && fixId) {
+          var fixDef = RL.charakterDef(fixId);
+          if (fixDef && fixDef.g === "w" && !RL.charakterHired(s, fixId)) defs = [fixDef];
+        }
+        if (!defs.length) defs = RL.charakterAnwerbeKandidaten(s, o, ausser || "");
+        var kandidaten = [], i;
+        for (i = 0; i < defs.length; i++) {
+          var def = defs[i], eigDef = RL.eigenschaftDef(def);
+          kandidaten.push({
+            id: def.id, name: def.name, rolle: def.rolle, text: def.text,
+            portrait: RL.portraitFuer(s, def.id),
+            eigName: def.eigName || (eigDef ? eigDef.name : ""),
+            eigText: RL.eigenschaftText(def),
+            eigNachteil: eigDef && eigDef.nachteil ? eigDef.nachteil : "",
+            zitat: def.zitat || "",
+            artName: def.artName || "",
+            preis: def.preis, gage: def.gage, stunde: def.stunde,
+            strasse: Math.round(def.stunde * RL.STRASSE_ANTEIL * 100) / 100,
+            film: RL.filmTalentWert(def, 1, 0, 0), level: 1,
+            bezahlbar: s.geld + 1e-9 >= def.preis
+          });
+        }
+        var pool = RL.charakterAnwerbePool(s);
+        return { ort: o, kandidaten: kandidaten, verfuegbar: pool.length, geld: s.geld, jetzt: Date.now() };
+      },
+      anwerben: function (id, ort) {
+        if (!gestartet) return { ok: false, grund: "laeuft-nicht" };
+        var o = ort === "party" ? "party" : "cafe";
+        var r = RL.charakterAnwerben(s, id, o, Date.now());
+        if (r && r.ok) {
+          var raum = r.imHaus ? RL.raumName(RL.raumVonCharakter(s, id)) : "";
+          r.text = r.name + " ist jetzt im Team – " + (r.imHaus ? "eigenes Bett in " + (raum || "einem Zimmer") : "erstmal Straße") +
+            " · " + RL.formatGeld(r.stunde) + "/h Ertrag · −" + RL.formatGeld(r.preis);
+          toast(r.text, "gold");
+          speichern();
+          zeichneKopf();
+          zeichneAktionen(Date.now());
+          if (tab === "haus" || tab === "personal" || tab === "sexshop") neuZeichnen();
+        }
+        return r;
       },
       kondomeKaufen: function () {
         var r = RL.kondomeKaufen(s, 1, Date.now());
@@ -3866,7 +3963,6 @@
     letzterSpruch = "";
     letzterRegalStand = "";
     letzterLadenTag = null;
-    personalMarktFilter = "frei";
     personalMarktSort = "standard";
     teamFilter = "alle";
     teamSort = "standard";
@@ -4250,6 +4346,8 @@
     kaufeAnlage: function (id) { var r = RL.anlageKaufen(s, id, Date.now()); if (r.ok) baueSzene(); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     kaufeStandort: function () { var r = RL.standortKaufen(s, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     filmStarten: function (castId, genreId, crewId) { var r = RL.filmStarten(s, Date.now(), castId || "", genreId || "", crewId || ""); speichern(); zeichneKopf(); neuZeichnen(); return r; },
+    studioStarten: function (castId, art) { var r = RL.studioAuftragStarten(s, Date.now(), castId, art); if (r.ok) { speichern(); zeichneKopf(); neuZeichnen(); } return r; },
+    studioFertig: function (zeit) { var r = RL.studioPruefen(s, zeit || Date.now()); if (r.length) { speichern(); zeichneKopf(); neuZeichnen(); } return r; },
     einstellen: function (id) { var r = RL.charakterEinstellen(s, id, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     zuweisen: function (id, haus) { var r = RL.charakterZuweisen(s, id, haus, Date.now()); speichern(); zeichneKopf(); neuZeichnen(); return r; },
     zuweisenRaum: function (id, raum) { var r = RL.charakterZuweisen(s, id, true, Date.now(), raum); speichern(); zeichneKopf(); neuZeichnen(); return r; },

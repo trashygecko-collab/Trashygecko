@@ -2290,7 +2290,8 @@
   }
 
   function neuerWeltStand() {
-    return { szene: "rotlichtviertel", besucht: { rotlichtviertel: true }, inventar: {}, flags: {}, debug: false, vermittlungBis: {} };
+    return { szene: "rotlichtviertel", besucht: { rotlichtviertel: true }, inventar: {}, flags: {}, debug: false,
+      vermittlungBis: {}, besucher: {}, anwerbeCafe: [] };
   }
 
   /* Die Spielwelt hält nur Szenenwahl, Besuche, Gegenstände und Flags. Alle
@@ -2326,6 +2327,28 @@
       }
     }
     w.debug = roh.debug === true;
+    /* Wechselnde Besucher je Ort und die Café-Kandidatenliste sind reine
+       Anzeige-Zustände; sie werden nur als gültige Kennungen übernommen. */
+    w.besucher = {};
+    if (roh.besucher && typeof roh.besucher === "object") {
+      for (var bo in roh.besucher) {
+        if (!Object.prototype.hasOwnProperty.call(roh.besucher, bo) || !/^(cafe|rotlichtviertel|bahnhof|bahnhofsviertel|unterfuehrung|kneipe)$/.test(bo)) continue;
+        var bl = roh.besucher[bo];
+        if (!Array.isArray(bl)) continue;
+        var blSauber = [];
+        for (var bi = 0; bi < bl.length && blSauber.length < 8; bi++) {
+          if (typeof bl[bi] === "string" && /^[a-z0-9-]{1,32}$/.test(bl[bi]) && blSauber.indexOf(bl[bi]) < 0) blSauber.push(bl[bi]);
+        }
+        if (blSauber.length) w.besucher[bo] = blSauber;
+      }
+    }
+    w.anwerbeCafe = [];
+    if (Array.isArray(roh.anwerbeCafe)) {
+      for (var ac = 0; ac < roh.anwerbeCafe.length && w.anwerbeCafe.length < 3; ac++) {
+        var acid = roh.anwerbeCafe[ac];
+        if (typeof acid === "string" && /^[a-z0-9-]{1,32}$/.test(acid) && w.anwerbeCafe.indexOf(acid) < 0) w.anwerbeCafe.push(acid);
+      }
+    }
     return w;
   }
 
@@ -2363,6 +2386,7 @@
       stammkunden: [],
       stammpunkte: 0,
       film: filmNeuerStand(),
+      studioAuftraege: [],
       filmErfahrung: {},
       stufe: 1,
       standorte: 0,
@@ -4054,7 +4078,118 @@
     { id: "kalt", name: "Frau Kalt", rolle: "Verhandlung", g: "w", av: "🧊", stufe: 5, ruf: 34, stunde: 22000, film: 0.8,
       art: "einkommen", artName: "Kalter Preis", artWert: 0.008, eig: "kalt", eigName: "Eiskalte Geschäftsfrau",
       zitat: "Freundlichkeit ist eine Währung. Ich zahle nicht in Fremdwährung.",
-      text: "Verhandelt so kalt, dass Lieferanten mit Handschuhen kommen. Hat noch nie einen Preis akzeptiert, den sie nicht selbst erfunden hat." }
+      text: "Verhandelt so kalt, dass Lieferanten mit Handschuhen kommen. Hat noch nie einen Preis akzeptiert, den sie nicht selbst erfunden hat." },
+    /* Neue Mitarbeiterinnen aus der Porträtübersicht. Jede hat ihr festes
+       Porträt (Feld `portrait`), damit es keine Doppelungen gibt und alte
+       Zufallszuordnungen der bisherigen 39 Charaktere unverändert bleiben. */
+    { id: "gina", name: "Gina", rolle: "Bardame", g: "w", av: "🍹", stufe: 2, ruf: 12, stunde: 210, film: 0.8,
+      art: "trinkgeld", artName: "Letzte Runde", artWert: 0.008,
+      zitat: "Ein Drink aufs Haus ist ein Werkzeug. Das zweite Glas ist eine Investition.",
+      text: "Hinter der Theke kennt sie jedes Stammglas und jeden, der zu viel getrunken hat. Ihr Lächeln rechnet mit.",
+      portrait: "portraits/frau-schlecht-08.webp" },
+    { id: "rita", name: "Rita", rolle: "Thekenkraft", g: "w", av: "🥃", stufe: 2, ruf: 14, stunde: 240, film: 1.0,
+      art: "wunschChance", artName: "Rote Lippen, klare Preise", artWert: 0.003,
+      zitat: "Ich verkaufe keine Getränke. Ich verkaufe den Grund, warum das nächste noch nicht reicht.",
+      text: "Verkauft an der Theke nicht nur Getränke, sondern auch die Geschichte, warum das nächste noch nicht reicht.",
+      portrait: "portraits/frau-schlecht-09.webp" },
+    { id: "sandy", name: "Sandy", rolle: "Servicekraft", g: "w", av: "🍸", stufe: 2, ruf: 12, stunde: 190, film: 0.9,
+      art: "trinkgeld", artName: "Große Frisur, große Runde", artWert: 0.006,
+      zitat: "Volumen ist alles – im Haar, im Glas und auf der Rechnung.",
+      text: "Bedient mit einer Frisur, die mehr Volumen hat als das Haushaltsbuch – und mit einem Lächeln, das die Rechnung schneller macht.",
+      portrait: "portraits/frau-schlecht-10.webp" },
+    { id: "melanie", name: "Mela", rolle: "Telefonistin", g: "w", av: "☎️", stufe: 2, ruf: 10, stunde: 170, film: 0.7,
+      art: "wunsch", artName: "Termine nach Mitternacht", artWert: 0.006,
+      zitat: "Ich habe einen Termin frei. Sag mir nicht, wofür – ich frage nicht.",
+      text: "Nimmt Anrufe entgegen, bucht Termine und vergisst nie einen Namen – besonders nicht den, der gerade nicht genannt werden soll.",
+      portrait: "portraits/frau-schlecht-11.webp" },
+    { id: "helena", name: "Helena", rolle: "Fotomodell", g: "w", av: "📸", stufe: 5, ruf: 36, stunde: 14000, film: 1.7,
+      art: "trinkgeld", artName: "Blitzlicht-Bonus", artWert: 0.009,
+      zitat: "Die Kamera liebt mich. Zum Glück ist sie nicht die Einzige, die zahlt.",
+      text: "Weiß, welche Seite der Kamera teuer aussieht, und steht immer genau auf der richtigen. Der Rest ist Licht.",
+      portrait: "portraits/frau-gut-08.webp" },
+    { id: "chiara", name: "Chiara", rolle: "Luxusbegleitung", g: "w", av: "🍾", stufe: 5, ruf: 36, stunde: 18000, film: 1.5,
+      art: "wunsch", artName: "Gute Gesellschaft", artWert: 0.009,
+      zitat: "Man merkt sich mich. Selten den Namen, immer das Lächeln.",
+      text: "Begleitet Gäste zu Empfängen und sorgt dafür, dass niemand bemerkt, wer die Rechnung unterschrieben hat.",
+      portrait: "portraits/frau-gut-09.webp" },
+    { id: "mei", name: "Mei", rolle: "Edelmasseurin", g: "w", av: "🪷", stufe: 5, ruf: 40, stunde: 22000, film: 1.4,
+      art: "cooldown", artName: "Ruhige Hände", artWert: 0.007,
+      zitat: "Der Rücken lügt nicht. Der Mund verkauft nur die Geschichte dazu.",
+      text: "Bringt jeden Rücken wieder in Form und jeden Gast dazu, den nächsten Termin gleich mitzubuchen.",
+      portrait: "portraits/frau-gut-10.webp" },
+    { id: "amara", name: "Amara", rolle: "Showtalent", g: "w", av: "🌟", stufe: 5, ruf: 42, stunde: 26000, film: 2.0,
+      art: "kunden", artName: "Publikumsliebling", artWert: 0.014,
+      zitat: "Ich bin nicht der Hauptgewinn. Ich bin der ganze Abend.",
+      text: "Betritt den Raum und alle drehen sich um. Die Gäste kommen ihretwegen – und kommen wieder.",
+      portrait: "portraits/frau-gut-11.webp" }
+  ];
+
+  /* ------------------------------------------------------- Besucher (Männer)
+     Neue Männer aus der Porträtübersicht. Sie sind ausdrücklich keine
+     Mitarbeiter und tauchen nicht im Personalmarkt oder in der Anwerbung
+     auf. Jeder Ort zeigt eine wechselnde Auswahl; die Figuren selbst
+     gehören zur Spielwelt (rotlicht-welt.js). */
+  var BESUCHER = [
+    { id: "rudi", name: "Rudi", rolle: "Stammgast", g: "m", qualitaet: "gut", ort: "cafe",
+      portrait: "portraits/mann-gut-08.webp",
+      text: "Roter Sakko, kühles Bier, feste Meinung: Im Café Lila schmeckt der Kaffee besser, wenn er nicht aus der Kaffeemaschine kommt.",
+      zitat: "Setz dich, Fremder – die nächste Runde zahl ich. Irgendwann." },
+    { id: "ole", name: "Ole", rolle: "Cocktail-Liebhaber", g: "m", qualitaet: "gut", ort: "cafe",
+      portrait: "portraits/mann-gut-09.webp",
+      text: "Trägt Leopardenmuster mit Überzeugung und bestellt jeden Abend denselben Cocktail. Die Bedienung weiß längst, dass er ihn nicht austrinkt.",
+      zitat: "Ein Cocktail ist wie ein Geschäft: viel Eis, wenig Inhalt, und trotzdem will jeder einen." },
+    { id: "marvin", name: "Marvin", rolle: "Kapuzenkind", g: "m", qualitaet: "schlecht", ort: "cafe",
+      portrait: "portraits/mann-schlecht-08.webp",
+      text: "Sitzt stundenlang mit einer Tasse Kaffee in der Ecke und nennt es Netzwerken.",
+      zitat: "Ich habe da einen Plan. Der ist noch in der Kapuze." },
+    { id: "dario", name: "Dario", rolle: "Mann fürs Grobe", g: "m", qualitaet: "gut", ort: "rotlichtviertel",
+      portrait: "portraits/mann-gut-10.webp",
+      text: "Anzug, Hut, Zigarre: Dario sieht aus, als würde die Straße ihm gehören – und als würde er die Miete dafür bar kassieren.",
+      zitat: "Die Laterne leuchtet nur, weil ich sie lasse." },
+    { id: "sascha", name: "Sascha", rolle: "Champagner-Pate", g: "m", qualitaet: "gut", ort: "rotlichtviertel",
+      portrait: "portraits/mann-gut-11.webp",
+      text: "Lila Leopard, Goldkettchen, Champagnerglas. Sascha ist nicht reich, er sieht nur aus wie eine Anzahlung.",
+      zitat: "Erfolg ist Geschmackssache. Mein Geschmack ist teuer." },
+    { id: "marek", name: "Marek", rolle: "Goth aus der Unterführung", g: "m", qualitaet: "schlecht", ort: "rotlichtviertel",
+      portrait: "portraits/mann-schlecht-09.webp",
+      text: "Weißes Make-up, schwarzer Mantel, keine Eile. Marek taucht auf, wenn die Straße leer wird und die Laterne flackert.",
+      zitat: "Die Nacht ist nicht dunkel. Sie trägt nur Schwarz." },
+    { id: "uwe", name: "Uwe", rolle: "Reisender", g: "m", qualitaet: "gut", ort: "bahnhof",
+      portrait: "portraits/mann-gut-12.webp",
+      text: "Steht mit Lederjacke am Gleis und redet mit jedem, der nicht schnell genug wegläuft.",
+      zitat: "Der Zug hat Verspätung. Ich auch. Wir verstehen uns." },
+    { id: "tobias", name: "Tobias", rolle: "Winterurlauber", g: "m", qualitaet: "gut", ort: "bahnhof",
+      portrait: "portraits/mann-gut-13.webp",
+      text: "Skibrille auf der Stirn, Winterjacke im Hochsommer: Tobias kommt gerade aus den Bergen und hat es immer noch nicht gemerkt.",
+      zitat: "In den Bergen ist es kälter. Hier auch, wenn man nicht aufpasst." },
+    { id: "timo", name: "Timo", rolle: "Skater", g: "m", qualitaet: "schlecht", ort: "bahnhof",
+      portrait: "portraits/mann-schlecht-10.webp",
+      text: "Rucksack, Hoodie, Skateboard: Timo nimmt die Rolltreppe hoch, den Aufzug runter und jede Pflanze als Rampe mit.",
+      zitat: "Ich bin nicht obdachlos, ich bin flexibel." },
+    { id: "ralle", name: "Ralle", rolle: "Kneipenprofi", g: "m", qualitaet: "schlecht", ort: "kneipe",
+      portrait: "portraits/mann-schlecht-11.webp",
+      text: "Kennt an der Eckkneipe jeden Hocker und jeden Tresen auswendig. Nach dem dritten Bier wird er ehrlich – leider.",
+      zitat: "Noch eins, dann geh ich. Das sage ich seit vier Bier." },
+    { id: "theo", name: "Theo", rolle: "Bandshirt-Rocker", g: "m", qualitaet: "schlecht", ort: "kneipe",
+      portrait: "portraits/mann-schlecht-12.webp",
+      text: "Langhaarig, bärtig, im Band-Shirt. Theo erklärt jedem, dass die Musik früher besser war, und bestellt trotzdem die Hausmarke.",
+      zitat: "Früher war alles lauter. Auch die Ausreden." },
+    { id: "deniz", name: "Deniz", rolle: "Stammtisch-Taktiker", g: "m", qualitaet: "schlecht", ort: "kneipe",
+      portrait: "portraits/mann-schlecht-13.webp",
+      text: "Sitzt am Fenster, dreht sich eine Zigarette und kommentiert jedes Fußballspiel, als würde er selbst auf dem Platz stehen.",
+      zitat: "Ich sage ja nur, wie ich es machen würde. Anstoß war vor zehn Minuten." },
+    { id: "alex", name: "Alex", rolle: "Queer-Punk", g: "m", qualitaet: "schlecht", ort: "unterfuehrung",
+      portrait: "portraits/mann-schlecht-14.webp",
+      text: "Pinkes Cheerleader-Outfit, rosa Haare, Handtasche: Alex nimmt die Unterführung als Bühne und wirft jedem, der schaut, einen Kuss zu.",
+      zitat: "Wer nicht guckt, hat selber Schuld. Wer guckt, zahlt." },
+    { id: "mika", name: "Mika", rolle: "Neon-Punk", g: "m", qualitaet: "schlecht", ort: "unterfuehrung",
+      portrait: "portraits/mann-schlecht-15.webp",
+      text: "Regenbogen-Irokeschnitt unter der Neon-Felljacke. Mika ist in der Unterführung das Bunteste zwischen den Graffitis.",
+      zitat: "Farblos war gestern. Ich bin heute." },
+    { id: "luca", name: "Luca", rolle: "Passant", g: "m", qualitaet: "schlecht", ort: "bahnhofsviertel",
+      portrait: "portraits/mann-schlecht-16.webp",
+      text: "Rosa T-Shirt, blauer Rock, weiße Strümpfe. Luca flaniert durchs Bahnhofsviertel, als hätte er persönlich für das neue Straßenbild gesorgt.",
+      zitat: "Das ist kein Rock. Das ist eine Aussage." }
   ];
 
   /* ------------------------------------------------------ Eigenschaften
@@ -5174,19 +5309,6 @@
     if (charakterBereich(def.id)) return 0;
     return Math.max(0, (ganz(def.stufe) || 1) - 2);
   }
-  function charakterFehlt(s, def) {
-    var fehlt = [], b = charakterBereich(def.id);
-    if (b) {
-      if (!anlageGebaut(s, b)) fehlt.push(anlageDef(b).name + " eingerichtet");
-    } else {
-      var gi = charakterGebaeudeIndex(def);
-      if (gebaeudeIndex(s) < gi) fehlt.push("Gebäude: " + GEBAEUDE[Math.min(GEBAEUDE.length - 1, gi)].name);
-    }
-    if (firmenRuf(s) < def.ruf) fehlt.push("Ruf " + def.ruf);
-    if (personalImHaus(s) >= personalKapazitaet(s)) fehlt.push("freies Zimmer");
-    return fehlt;
-  }
-
   function charakterLevel(s, id) {
     var c = s && s.charaktere ? s.charaktere[id] : null;
     return c ? begrenze(Math.floor(zahl(c.lvl, 1)), 1, CHARAKTERE_MAX) : 0;
@@ -5196,13 +5318,120 @@
     return !!(s && s.charaktere && s.charaktere[id]);
   }
 
-  function charakterImDreh(s, id) {
-    if (!s || !s.film || !Array.isArray(s.film.produktionen)) return false;
-    for (var i = 0; i < s.film.produktionen.length; i++) {
-      var p = s.film.produktionen[i];
-      if (p && (p.cast === id || p.crew === id)) return true;
+  /* ------------------------------------------- Studioauftraege (Fotoshooting & Filmstudio)
+     Zwei eigenstaendige Arbeitsmoeglichkeiten fuer Mitarbeiterinnen, von
+     Spielbeginn an. Ein Auftrag bindet die Frau ueber die bestehende
+     Dreh-Sperre (charakterImDreh). Die Dauer laeuft in der bestehenden
+     Zeiteinheit (1 Spielstunde = 60 Sekunden Echtzeit), der Ertrag kommt aus
+     dem vorhandenen Aktionssatz und wird aus der bestehenden Kasse gezahlt. */
+  var STUDIO_AUFTRAEGE = {
+    fotoshooting: { id: "fotoshooting", name: "Fotoshooting", ort: "Fotostudio",
+      stunden: 5, dauer: 5 * STUNDE_SEK, satz: "hand",
+      text: "Rote Wand, weiches Licht: Die Mitarbeiterin steht fuer die Aufnahmen vor der Kamera." },
+    filmstudio: { id: "filmstudio", name: "Filmstudio-Auftrag", ort: "Filmstudio",
+      stunden: 7, dauer: 7 * STUNDE_SEK, satz: "extra",
+      text: "Groessere Produktion mit Kamera, Licht und Regie: ein laengerer Dreh mit hoeherer Einnahme." }
+  };
+
+  function studioAuftragDef(id) {
+    return typeof id === "string" && Object.prototype.hasOwnProperty.call(STUDIO_AUFTRAEGE, id)
+      ? STUDIO_AUFTRAEGE[id] : null;
+  }
+  function studioAuftragErtrag(s, art) {
+    var def = studioAuftragDef(art);
+    if (!def) return 0;
+    return runde(aktionsBetrag(s, def.satz) * def.stunden);
+  }
+  function studioAuftraegeListe(s) {
+    if (!s || !Array.isArray(s.studioAuftraege)) return [];
+    var out = [];
+    for (var i = 0; i < s.studioAuftraege.length; i++) {
+      var a = s.studioAuftraege[i];
+      if (a && studioAuftragDef(a.art) && typeof a.cast === "string" && a.cast) out.push(a);
     }
-    return false;
+    return out;
+  }
+  function charakterStudioAuftrag(s, id) {
+    var liste = studioAuftraegeListe(s);
+    for (var i = 0; i < liste.length; i++) if (liste[i].cast === id) return liste[i];
+    return null;
+  }
+  function studioAuftragStarten(s, jetzt, castId, art) {
+    if (!s) return { ok: false, grund: "unbekannt" };
+    var def = studioAuftragDef(art);
+    if (!def) return { ok: false, grund: "art" };
+    var t = zahl(jetzt, Date.now());
+    var cdef = charakterDef(castId);
+    if (!cdef || !charakterHired(s, castId)) {
+      return { ok: false, grund: "cast", spruch: "Diese Mitarbeiterin ist nicht eingestellt." };
+    }
+    if (cdef.g !== "w") {
+      return { ok: false, grund: "cast", spruch: "Fuer den Studioauftrag wird eine Mitarbeiterin eingesetzt." };
+    }
+    if (charakterImDreh(s, castId)) {
+      return { ok: false, grund: "besetzt",
+        spruch: cdef.name + " ist bereits beschaeftigt und kann nicht gleichzeitig etwas anderes machen." };
+    }
+    if (!Array.isArray(s.studioAuftraege)) s.studioAuftraege = [];
+    abrechnen(s, t);
+    var dauer = Math.max(1, zahl(def.dauer, 300));
+    var auftrag = {
+      id: "s" + t.toString(36) + "-" + Math.floor(Math.random() * 1679616).toString(36),
+      art: def.id, name: def.name, ort: def.ort, cast: castId, castName: cdef.name,
+      start: t, ende: t + dauer * 1000, dauer: dauer, ertrag: studioAuftragErtrag(s, def.id)
+    };
+    s.studioAuftraege.push(auftrag);
+    chronik(s, def.name + " gestartet: " + cdef.name + " (" + formatDauer(dauer) + ", +" +
+      formatGeld(auftrag.ertrag) + " nach Abschluss)", t);
+    return { ok: true, auftrag: auftrag, text: def.name + " gestartet: " + cdef.name + " · " +
+      formatDauer(dauer) + " · +" + formatGeld(auftrag.ertrag) + " nach Abschluss." };
+  }
+  /* Abgelaufene Studioauftraege auszahlen: Der Betrag landet direkt in der
+     bestehenden Kasse (s.geld und s.gesamtEinnahmen), kein zweiter Geldtopf. */
+  function studioPruefen(s, jetzt) {
+    if (!s || !Array.isArray(s.studioAuftraege) || !s.studioAuftraege.length) return [];
+    var t = zahl(jetzt, Date.now()), fertig = [], offen = [];
+    for (var i = 0; i < s.studioAuftraege.length; i++) {
+      var a = s.studioAuftraege[i];
+      if (!a || !studioAuftragDef(a.art) || !(a.ende > 0)) continue;
+      if (t < a.ende) offen.push(a);
+      else fertig.push(a);
+    }
+    if (!fertig.length) return [];
+    abrechnen(s, t);
+    for (var k = 0; k < fertig.length; k++) {
+      var f = fertig[k];
+      var betrag = Math.max(0, zahl(f.ertrag, 0));
+      s.geld += betrag;
+      s.gesamtEinnahmen += betrag;
+      if (f.art === "filmstudio") filmErfahrungGeben(s, f.cast);
+      chronik(s, f.name + " abgeschlossen: " + (f.castName || "Mitarbeiterin") + " · +" +
+        formatGeld(betrag), t);
+    }
+    s.studioAuftraege = offen;
+    erfolgePruefen(s, t);
+    return fertig;
+  }
+  function studioSpeicher(s) {
+    var o = [], liste = s && Array.isArray(s.studioAuftraege) ? s.studioAuftraege : [];
+    for (var i = 0; i < liste.length && o.length < 12; i++) {
+      var a = liste[i];
+      if (!a || !studioAuftragDef(a.art)) continue;
+      o.push({ id: String(a.id || "s" + i), art: a.art, name: String(a.name || ""), ort: String(a.ort || ""),
+        cast: String(a.cast || ""), castName: String(a.castName || ""), start: zahl(a.start, 0),
+        ende: zahl(a.ende, 0), dauer: zahl(a.dauer, 0), ertrag: Math.max(0, zahl(a.ertrag, 0)) });
+    }
+    return o;
+  }
+
+  function charakterImDreh(s, id) {
+    if (s && s.film && Array.isArray(s.film.produktionen)) {
+      for (var i = 0; i < s.film.produktionen.length; i++) {
+        var p = s.film.produktionen[i];
+        if (p && (p.cast === id || p.crew === id)) return true;
+      }
+    }
+    return !!charakterStudioAuftrag(s, id);
   }
 
   function firmenRuf(s) {
@@ -5473,7 +5702,9 @@
   }
 
   function portraitErlaubt(def, pfad) {
-    return !!def && typeof pfad === "string" && portraitPool(def).indexOf(pfad) >= 0;
+    if (!def || typeof pfad !== "string") return false;
+    if (def.portrait) return pfad === def.portrait;
+    return portraitPool(def).indexOf(pfad) >= 0;
   }
 
   function portraitMischen(liste) {
@@ -5493,7 +5724,7 @@
         var deck = [];
         for (var i = 0; i < CHARAKTERE.length; i++) {
           var def = CHARAKTERE[i];
-          if (portraitQualitaet(def) !== qual || def.g !== g) continue;
+          if (portraitQualitaet(def) !== qual || def.g !== g || def.portrait) continue;
           if (!deck.length) deck = portraitMischen(PORTRAITS[qual][g]);
           o[def.id] = deck.pop();
         }
@@ -5512,6 +5743,10 @@
     }
     verteile("schlecht");
     verteile("gut");
+    /* Feste Porträts der neuen Charaktere kommen unverändert dazu. */
+    for (var f = 0; f < CHARAKTERE.length; f++) {
+      if (CHARAKTERE[f].portrait) o[CHARAKTERE[f].id] = CHARAKTERE[f].portrait;
+    }
     return o;
   }
 
@@ -5519,6 +5754,7 @@
     var def = charakterDef(id);
     if (!def || !s) return "";
     if (!s.portraits || typeof s.portraits !== "object") s.portraits = {};
+    if (def.portrait) { s.portraits[id] = def.portrait; return def.portrait; }
     var p = s.portraits[id];
     if (typeof p === "string" && portraitErlaubt(def, p)) return p;
     var pool = portraitPool(def);
@@ -5692,25 +5928,22 @@
     return { ok: true, level: lvl + 1, preis: preis, stunde: charakterStunde(s, def), ruf: firmenRuf(s) };
   }
 
-  /* Wer nicht eingestellt ist, steht im Markt – mit Sperrgrund, wenn Bereich,
-     Gebäude, Ruf oder ein freies Zimmer fehlen. */
+  /* Keine kuenstlichen Personalsperren: Wer nicht eingestellt ist, steht im
+     Markt und ist sofort verfuegbar. Geld ist die einzige Voraussetzung;
+     fehlt ein freies Bett, arbeitet die Person zuerst auf der Strasse. */
   function charakterMarkt(s) {
     var liste = [];
     for (var i = 0; i < CHARAKTERE.length; i++) {
       var def = CHARAKTERE[i];
       var hired = charakterHired(s, def.id);
-      var fehlt = hired ? [] : charakterFehlt(s, def);
-      var frei = !hired && !fehlt.length;
-      var grund = hired ? "eingestellt" : (fehlt.length ?
-        (fehlt[0] === "freies Zimmer" ? "zimmer" : (fehlt[0].indexOf("Ruf") === 0 ? "ruf" : "bedingung")) : "");
       liste.push({
-        def: def, hired: hired, frei: frei, grund: grund, fehlt: fehlt,
+        def: def, hired: hired, frei: !hired,
         bereich: charakterBereich(def.id), gebaeudeIndex: charakterGebaeudeIndex(def),
         preis: def.preis, gage: def.gage, stunde: def.stunde,
         level: charakterLevel(s, def.id)
       });
     }
-    /* Nach tatsächlichem Gebäude-/Bereichsbedarf und Ruf sortiert. */
+    /* Reine Anzeige-Reihenfolge nach Bereich, Ruf und Preis. */
     liste.sort(function (a, b) {
       return (a.gebaeudeIndex - b.gebaeudeIndex) || (a.def.ruf - b.def.ruf) ||
         (a.def.preis - b.def.preis) || (a.def.name < b.def.name ? -1 : 1);
@@ -5724,17 +5957,6 @@
     var def = charakterDef(id);
     if (!def) return { ok: false, grund: "unbekannt" };
     if (charakterHired(s, id)) return { ok: false, grund: "eingestellt", name: def.name };
-    var fehlt = charakterFehlt(s, def);
-    if (fehlt.length) {
-      if (fehlt[0] === "freies Zimmer") {
-        return { ok: false, grund: "zimmer", name: def.name, plaetze: personalKapazitaet(s),
-          preis: zimmerKosten(s) };
-      }
-      if (fehlt[0].indexOf("Ruf") === 0) {
-        return { ok: false, grund: "ruf", ab: def.ruf, ruf: firmenRuf(s), name: def.name };
-      }
-      return { ok: false, grund: "bedingung", fehlt: fehlt, name: def.name };
-    }
     if (s.geld + 1e-9 < def.preis) return { ok: false, grund: "geld", preis: def.preis, name: def.name };
     s.geld -= def.preis;
     s.gesamtAusgaben += def.preis;
@@ -5743,6 +5965,11 @@
       eig: String(def.eig || ""), rang: 0, rolle: "" };
     /* Bett gibt es nur, wenn wirklich eines frei ist – und dann nach Alter. */
     bettenAuffuellen(s);
+    /* Eingestellte Frauen fallen aus der gespeicherten Café-Auswahl; die
+       nächste Kandidatin wird zufällig aus allen übrigen Frauen aufgefüllt. */
+    if (s.welt && Array.isArray(s.welt.anwerbeCafe)) {
+      s.welt.anwerbeCafe = s.welt.anwerbeCafe.filter(function (x) { return x !== id; });
+    }
     var imHaus = !!s.charaktere[id].haus;
     firmenRufAendern(s, def.stufe >= 6 ? 2 : 1);
     chronik(s, "Eingestellt: " + def.name + " (" + def.rolle + ")" +
@@ -5750,6 +5977,76 @@
     erfolgePruefen(s, t);
     return { ok: true, name: def.name, preis: def.preis, gage: def.gage, stunde: def.stunde,
       imHaus: imHaus, ruf: firmenRuf(s) };
+  }
+
+  /* Anwerbung im Café und im Rotlichtviertel: dieselben Frauen wie im
+     Personalmarkt (CHARAKTERE), keine neuen Personen. Eingestellte Frauen
+     fallen ueberall aus dem Kandidatenpool; lehnt das Geld ab, bleibt die
+     Kandidatin verfuegbar. Bezahlt und eingetragen wird ueber die bestehende
+     Personalverwaltung (charakterEinstellen). */
+  function charakterAnwerbePool(s) {
+    var liste = [];
+    for (var i = 0; i < CHARAKTERE.length; i++) {
+      var def = CHARAKTERE[i];
+      if (def.g !== "w" || charakterHired(s, def.id)) continue;
+      liste.push(def);
+    }
+    liste.sort(function (a, b) { return (a.preis - b.preis) || (a.stufe - b.stufe) || (a.name < b.name ? -1 : 1); });
+    return liste;
+  }
+  function charakterAnwerbeKandidaten(s, ort, ausser) {
+    var pool = charakterAnwerbePool(s);
+    if (ort === "cafe") {
+      var w = s.welt && typeof s.welt === "object" ? s.welt : null;
+      if (!w) { w = { anwerbeCafe: [] }; s.welt = w; }
+      if (!Array.isArray(w.anwerbeCafe)) w.anwerbeCafe = [];
+      var liste = [], gesehen = {}, j;
+      for (j = 0; j < w.anwerbeCafe.length; j++) {
+        var cid = w.anwerbeCafe[j], cdef = charakterDef(cid);
+        if (!cdef || cdef.g !== "w" || gesehen[cid] || charakterHired(s, cid)) continue;
+        gesehen[cid] = true; liste.push(cdef);
+        if (liste.length >= 3) break;
+      }
+      /* Frischer Stand: die drei günstigsten Frauen. Sobald eine davon
+         eingestellt ist, wird frei zufällig aus allen übrigen Frauen
+         aufgefüllt – so kommen auch neue Gesichter ins Café. */
+      if (!w.anwerbeCafe.length) {
+        for (j = 0; j < pool.length && liste.length < 3; j++) {
+          if (gesehen[pool[j].id]) continue;
+          gesehen[pool[j].id] = true; liste.push(pool[j]);
+        }
+      }
+      if (liste.length < 3 && pool.length) {
+        var uebrig = [];
+        for (j = 0; j < pool.length; j++) if (!gesehen[pool[j].id]) uebrig.push(pool[j]);
+        while (liste.length < 3 && uebrig.length) {
+          var wahlIdx = Math.floor(Math.random() * uebrig.length);
+          var wahlDef = uebrig.splice(wahlIdx, 1)[0];
+          gesehen[wahlDef.id] = true; liste.push(wahlDef);
+        }
+      }
+      w.anwerbeCafe = [];
+      for (j = 0; j < liste.length; j++) w.anwerbeCafe.push(liste[j].id);
+      return liste;
+    }
+    if (ort === "party") {
+      if (!pool.length) return [];
+      var wahl = pool;
+      if (ausser && pool.length > 1) {
+        wahl = [];
+        for (var i = 0; i < pool.length; i++) if (pool[i].id !== ausser) wahl.push(pool[i]);
+      }
+      return [wahl[Math.floor(Math.random() * wahl.length)]];
+    }
+    return [];
+  }
+  function charakterAnwerben(s, id, ort, jetzt) {
+    var def = charakterDef(id);
+    if (!def || def.g !== "w") return { ok: false, grund: "unbekannt" };
+    if (charakterHired(s, id)) return { ok: false, grund: "eingestellt", name: def.name };
+    var r = charakterEinstellen(s, id, jetzt);
+    if (r && r.ok) r.anwerbung = ort === "cafe" ? "cafe" : (ort === "party" ? "party" : "");
+    return r;
   }
 
   /* Zimmer oder Straße: der Spieler entscheidet, ein Bett ist die Grenze.
@@ -6282,6 +6579,7 @@
       stammkunden: s.stammkunden,
       stammpunkte: s.stammpunkte,
       film: filmSpeicher(s),
+      studioAuftraege: studioSpeicher(s),
       filmErfahrung: s.filmErfahrung,
       stufe: gebaeudeAktuell(s).stufe,
       standorte: s.standorte,
@@ -6555,6 +6853,10 @@
         if (pvDef && portraitErlaubt(pvDef, o.portraits[pvId])) s.portraits[pvId] = o.portraits[pvId];
       }
     }
+    /* Feste Porträts neuer Charaktere gelten auch in alten Spielständen. */
+    for (var pn = 0; pn < CHARAKTERE.length; pn++) {
+      if (CHARAKTERE[pn].portrait) s.portraits[CHARAKTERE[pn].id] = CHARAKTERE[pn].portrait;
+    }
     /* Alte Stände ohne Bett-Flag: die zuerst Eingestellten passen ins Haus,
        der Rest arbeitet auf der Straße – nichts geht verloren. */
     var chId2;
@@ -6571,6 +6873,30 @@
       for (var feId in o.filmErfahrung) {
         if (!charakterHired(s, feId)) continue;
         s.filmErfahrung[feId] = begrenze(ganz(o.filmErfahrung[feId]), 0, 50);
+      }
+    }
+    /* Studioauftraege: nur gueltige Auftraege fuer eingestellte Mitarbeiterinnen,
+       je Frau hoechstens einer. Abgelaufene zahlt der laufende Takt aus. */
+    s.studioAuftraege = [];
+    if (Array.isArray(o.studioAuftraege)) {
+      var saBelegt = {};
+      for (var sai = 0; sai < o.studioAuftraege.length && s.studioAuftraege.length < 8; sai++) {
+        var saRoh = o.studioAuftraege[sai];
+        if (!saRoh || typeof saRoh !== "object") continue;
+        var saDef = studioAuftragDef(saRoh.art);
+        if (!saDef || typeof saRoh.cast !== "string" || !charakterHired(s, saRoh.cast)) continue;
+        var saCast = charakterDef(saRoh.cast);
+        if (!saCast || saCast.g !== "w" || saBelegt[saRoh.cast]) continue;
+        var saStart = zahl(saRoh.start, jetzt), saEnde = zahl(saRoh.ende, 0);
+        if (!(saEnde > saStart)) continue;
+        saBelegt[saRoh.cast] = true;
+        s.studioAuftraege.push({
+          id: typeof saRoh.id === "string" && saRoh.id ? saRoh.id.slice(0, 40) : "s" + sai,
+          art: saDef.id, name: saDef.name, ort: saDef.ort,
+          cast: saRoh.cast, castName: typeof saRoh.castName === "string" ? saRoh.castName.slice(0, 60) : "",
+          start: saStart, ende: saEnde, dauer: Math.max(0, zahl(saRoh.dauer, 0)),
+          ertrag: Math.max(0, zahl(saRoh.ertrag, studioAuftragErtrag(s, saDef.id)))
+        });
       }
     }
 
@@ -6914,6 +7240,7 @@
     filmRequisiteKaufen: filmRequisiteKaufen,
     filmSpeicher: filmSpeicher,
     CHARAKTERE: CHARAKTERE,
+    BESUCHER: BESUCHER,
     EIGENSCHAFTEN: EIGENSCHAFTEN,
     BEZIEHUNGEN: BEZIEHUNGEN,
     eigenschaftDef: eigenschaftDef,
@@ -6968,7 +7295,6 @@
     CHARAKTER_UPGRADES: CHARAKTER_UPGRADES,
     charakterDef: charakterDef,
     charakterBereich: charakterBereich,
-    charakterFehlt: charakterFehlt,
     PORTRAITS: PORTRAITS,
     portraitQualitaet: portraitQualitaet,
     portraitErlaubt: portraitErlaubt,
@@ -6976,9 +7302,19 @@
     charakterLevel: charakterLevel,
     charakterHired: charakterHired,
     charakterImDreh: charakterImDreh,
+    STUDIO_AUFTRAEGE: STUDIO_AUFTRAEGE,
+    studioAuftragDef: studioAuftragDef,
+    studioAuftragErtrag: studioAuftragErtrag,
+    studioAuftraegeListe: studioAuftraegeListe,
+    charakterStudioAuftrag: charakterStudioAuftrag,
+    studioAuftragStarten: studioAuftragStarten,
+    studioPruefen: studioPruefen,
     charakterListe: charakterListe,
     charakterMarkt: charakterMarkt,
     charakterEinstellen: charakterEinstellen,
+    charakterAnwerbePool: charakterAnwerbePool,
+    charakterAnwerbeKandidaten: charakterAnwerbeKandidaten,
+    charakterAnwerben: charakterAnwerben,
     charakterZuweisen: charakterZuweisen,
     personalImHaus: personalImHaus,
     charakterStunde: charakterStunde,
