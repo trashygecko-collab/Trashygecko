@@ -18,6 +18,7 @@ html[data-stil="klassisch"]{
   --knopf-bg:linear-gradient(#1b5745,#103b2e);--knopf-ink:#f1dca8;--knopf-rand:rgba(217,188,124,.48);
   --pad-bg:linear-gradient(#1a5040,#0e3328);--chip-bg:rgba(10,33,27,.78);
   --radius:14px;--overlay-bg:rgba(5,20,16,.5);
+  --steuer-bg:rgba(8,30,24,.34);--steuer-rand:rgba(241,220,168,.46);--steuer-ink:#f6e7bf;--steuer-schatten:0 2px 10px rgba(0,0,0,.16);
   --buehne-bg:
     repeating-linear-gradient(45deg,rgba(232,205,142,.035) 0 1px,transparent 1px 30px),
     repeating-linear-gradient(-45deg,rgba(232,205,142,.03) 0 1px,transparent 1px 30px),
@@ -32,6 +33,7 @@ html[data-stil="maedchen"]{
   --knopf-bg:linear-gradient(#fff,#ffe7f3);--knopf-ink:#a8326e;--knopf-rand:#f0a9d3;
   --pad-bg:rgba(255,250,253,.92);--chip-bg:rgba(255,250,253,.88);
   --radius:20px;--overlay-bg:rgba(255,241,247,.58);
+  --steuer-bg:rgba(255,250,253,.42);--steuer-rand:rgba(160,33,92,.44);--steuer-ink:#6d1b46;--steuer-schatten:0 2px 10px rgba(152,40,91,.14);
   --buehne-bg:
     radial-gradient(circle at 12% 18%,rgba(255,255,255,.85) 0 5px,transparent 6px),
     radial-gradient(circle at 88% 24%,rgba(247,160,200,.3) 0 7px,transparent 8px),
@@ -46,6 +48,7 @@ html[data-stil="buben"]{
   --knopf-bg:linear-gradient(#232b35,#11161c);--knopf-ink:#eef2f5;--knopf-rand:#3e4753;
   --pad-bg:rgba(14,18,24,.88);--chip-bg:rgba(14,18,24,.84);
   --radius:7px;--overlay-bg:rgba(3,5,8,.58);
+  --steuer-bg:rgba(10,14,20,.38);--steuer-rand:rgba(232,237,240,.38);--steuer-ink:#eef2f5;--steuer-schatten:0 2px 10px rgba(0,0,0,.2);
   --buehne-bg:
     repeating-linear-gradient(135deg,rgba(255,255,255,.028) 0 2px,transparent 2px 18px),
     linear-gradient(90deg,rgba(227,38,54,.08) 1px,transparent 1px) 0 0/54px 54px,
@@ -119,8 +122,8 @@ html[data-stil="buben"] .chip{text-transform:uppercase;letter-spacing:.05em}
 }
 .dreh-pad button{
   display:grid;place-items:center;width:var(--pad);height:var(--pad);padding:0;
-  border:1px solid var(--knopf-rand);border-radius:50%;background:var(--pad-bg);color:var(--ink);
-  cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);backdrop-filter:blur(8px);
+  border:1px solid var(--steuer-rand);border-radius:50%;background:var(--steuer-bg);color:var(--steuer-ink);
+  cursor:pointer;box-shadow:var(--steuer-schatten);backdrop-filter:blur(6px);
   transition:transform .1s ease,filter .12s ease;
 }
 html[data-stil="buben"] .dreh-pad button{border-radius:10px}
@@ -136,15 +139,15 @@ html[data-stil="buben"] .dreh-pad button{border-radius:10px}
 
 /* ------------------------------------------------------------ Zoomknöpfe */
 .zoom-pad{
-  --zpad:clamp(44px,10vw,48px);
-  position:absolute;z-index:4;right:clamp(10px,2.2vw,22px);
-  bottom:calc(clamp(10px,2.2vw,18px) + env(safe-area-inset-bottom) + 3 * clamp(44px,11vw,54px) + 19px);
+  --zpad:clamp(44px,11vw,54px);
+  position:absolute;z-index:4;left:clamp(10px,2.2vw,22px);
+  bottom:calc(clamp(10px,2.2vw,18px) + env(safe-area-inset-bottom) + 46px);
   display:flex;gap:5px;touch-action:manipulation;
 }
 .zoom-pad button{
   display:grid;place-items:center;width:var(--zpad);height:var(--zpad);padding:0;
-  border:1px solid var(--knopf-rand);border-radius:50%;background:var(--pad-bg);color:var(--ink);
-  cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);backdrop-filter:blur(8px);
+  border:1px solid var(--steuer-rand);border-radius:50%;background:var(--steuer-bg);color:var(--steuer-ink);
+  cursor:pointer;box-shadow:var(--steuer-schatten);backdrop-filter:blur(6px);
   transition:transform .1s ease,filter .12s ease,opacity .12s ease;
 }
 html[data-stil="buben"] .zoom-pad button{border-radius:10px}
@@ -159,6 +162,7 @@ html[data-stil="buben"] .zoom-pad button{border-radius:10px}
   padding:16px 14px calc(16px + env(safe-area-inset-bottom));
 }
 .start{background:var(--overlay-bg);backdrop-filter:blur(3px)}
+.start .tg-regelknopf{display:none!important}
 .start-karte,.gewonnen-karte{
   width:min(470px,100%);display:grid;gap:14px;padding:clamp(17px,3.2vw,26px);
   background:var(--flaeche);border:1px solid var(--linie);
@@ -226,9 +230,20 @@ html[data-stil="buben"] .level-knopf{border-radius:5px}
   #btnNeu{padding:7px 11px;font-size:12.5px}
   .chip{padding:6px 9px;font-size:12px}
   .chip strong{font-size:14px}
+  .start{padding:10px 12px calc(46px + env(safe-area-inset-bottom))}
+  .start-karte{gap:8px;padding:12px}
+  .start-karte h2{font-size:clamp(20px,5.2vw,25px)}
+  .start-text{font-size:13px;line-height:1.35}
+  .stufen button{min-height:42px;padding:6px 4px}
   .stufen button span{font-size:10px}
-  .level-raster{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .level-knopf{min-height:44px}
+  .level-raster{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  .level-knopf{min-height:36px}
+  .level-name{min-height:13px;font-size:11px}
+  .start-knopf{padding:11px 14px;font-size:15px}
+}
+@media (max-width:340px){
+  .level-raster{grid-template-columns:repeat(10,minmax(0,1fr))}
+  .level-knopf{min-height:34px;font-size:11.5px}
 }
 @media (max-height:540px){
   .start,.gewonnen{padding-top:8px;padding-bottom:8px}
@@ -241,4 +256,22 @@ html[data-stil="buben"] .level-knopf{border-radius:5px}
   .level-name{display:none}
   .start-knopf{padding:10px 14px}
   .gewonnen-symbol{width:42px;height:42px;font-size:21px}
+}
+
+@media (max-height:540px) and (min-width:600px) and (orientation:landscape){
+  .start{padding:6px 12px calc(6px + env(safe-area-inset-bottom)) 48px}
+  .start-karte{
+    width:min(740px,100%);grid-template-columns:minmax(0,230px) minmax(0,1fr);
+    gap:6px 14px;padding:10px 14px;align-items:start;
+  }
+  .start-karte h2{grid-column:1;grid-row:1;text-align:left;font-size:18px;line-height:1.15}
+  .start-text{grid-column:1;grid-row:2;text-align:left;font-size:12px;line-height:1.3}
+  #stilWahl{grid-column:1;grid-row:2 / span 3;align-self:center}
+  .feld:not(.level-feld){grid-column:2;grid-row:1}
+  .level-feld{grid-column:2;grid-row:2 / span 2}
+  .start-knopf{grid-column:2;grid-row:4;padding:9px 14px}
+  .level-name{display:none}
+  .stufen button{min-height:38px;padding:4px}
+  .level-raster{gap:4px}
+  .level-knopf{min-height:30px}
 }

@@ -887,7 +887,7 @@
     if (phase !== "spielt" || gesperrt || ladeAktiv || !c || c.entfernt || c.anim) return;
     if (auswahl.length === 0) {
       auswahl = [c.id];
-      Klang.spielen("holz-klick", 90);
+      Klang.spielen("mahjong-tipp", 90);
       bauePuffer();
       zeichne();
       return;
@@ -1351,6 +1351,12 @@
   }
 
   /* ------------------------------------------------------------ Initialisierung */
+  function entferneRegelknopf() {
+    if (!startEl) return;
+    var knoepfe = startEl.querySelectorAll(".tg-regelknopf");
+    for (var i = 0; i < knoepfe.length; i++) knoepfe[i].remove();
+  }
+
   function init() {
     canvas = document.getElementById("canvas");
     buehne = document.getElementById("buehne");
@@ -1474,6 +1480,11 @@
     if (window.ResizeObserver) {
       try { new ResizeObserver(anpassenGroesse).observe(buehne); } catch (e) { /* egal */ }
     }
+
+    /* Die gemeinsame Spiel-Oberfläche hängt ihren Regelknopf erst beim
+       DOMContentLoaded ein. Der gehört nicht auf diese Startseite. */
+    setTimeout(entferneRegelknopf, 0);
+    window.addEventListener("load", entferneRegelknopf);
 
     window.WuerfelMahjong = {
       zustand: zustand,
