@@ -1610,6 +1610,7 @@ function starten(konf) {
   auswahl.modus = "lokal";
   letzteAblage = null;
   sp = partieBauen(auswahl.spieler, auswahl.menschen, auswahl.stufe);
+    if (window.Kartensound) Kartensound.mischen();
   sp.stil = auswahl.stil;
   pausiert = false;
   tick = 0;

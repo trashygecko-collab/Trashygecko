@@ -233,6 +233,7 @@
     };
     if (opts.geber !== undefined) spielOpts.geber = Number(opts.geber);
     localState = R.neuesSpiel(spielOpts);
+    if (window.Kartensound) Kartensound.mischen();
     fehlerText = "";
     ergebnisGezeigt = "";
     ansicht = "spiel";

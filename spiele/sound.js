@@ -80,7 +80,36 @@
     return eintrag;
   }
 
-  function spielen(datei, staerke) {
+  var nachholListe = [];
+  var nachholBereit = false;
+
+  /* Android-WebView und strenge Browser erlauben Ton nur direkt nach einer
+     Berührung. Wird ein Klang abgelehnt (etwa aus einem Zeitgeber oder beim
+     Ziehen), wird er beim nächsten Tippen/Tastenanschlag nachgeholt. */
+  function nachholen(datei, staerke) {
+    if (stumm) return;
+    if (nachholListe.length >= 3) nachholListe.shift();
+    nachholListe.push({ datei: datei, staerke: staerke, bis: Date.now() + 1500 });
+    if (nachholBereit) return;
+    nachholBereit = true;
+    ["pointerdown", "keydown", "touchstart", "click"].forEach(function (art) {
+      try { global.addEventListener(art, nachholenSpielen, { capture: true, passive: true }); } catch (e) {}
+    });
+  }
+
+  function nachholenSpielen() {
+    if (!nachholListe.length) return;
+    var jetzt = Date.now();
+    var offen = [];
+    for (var i = 0; i < nachholListe.length; i++) {
+      if (nachholListe[i].bis >= jetzt) offen.push(nachholListe[i]);
+    }
+    nachholListe = [];
+    if (stumm) return;
+    for (var j = 0; j < offen.length; j++) spielen(offen[j].datei, offen[j].staerke, true);
+  }
+
+  function spielen(datei, staerke, ohneNachholen) {
     if (stumm) return false;
     try {
       var eintrag = plaetzeFuer(datei);
@@ -93,8 +122,15 @@
       var ergebnis = a.play();
       if (ergebnis && typeof ergebnis.catch === "function") {
         /* Ohne erlaubte Benutzeraktion lehnt der Browser ab – das ist kein
-           Fehler des Spiels, der nächste Wurf klingt dann. */
-        ergebnis.catch(function () {});
+           Fehler des Spiels; der nächste Tipp holt den Klang nach. */
+        ergebnis.catch(function (fehler) {
+          if (ohneNachholen || stumm) return;
+          var name = fehler && fehler.name ? String(fehler.name) : "";
+          var text = fehler && fehler.message ? String(fehler.message) : "";
+          if (name === "NotAllowedError" || /gesture|allowed|interact|user/i.test(text)) {
+            nachholen(datei, staerke);
+          }
+        });
       }
       return true;
     } catch (e) {
@@ -188,10 +224,10 @@
 
   global.TGSound = {
     wuerfel: wuerfel,
-    spielen: function (name) {
+    spielen: function (name, staerke) {
       var sauber = String(name || "").replace(/[^a-zA-Z0-9_-]/g, "");
       if (!sauber) return false;
-      return spielen(sauber + ".wav");
+      return spielen(sauber + ".wav", staerke);
     },
     lautstaerke: function (wert) {
       if (wert == null) return laut;
@@ -202,6 +238,7 @@
     stumm: function (an) {
       if (an == null) return stumm;
       stumm = !!an;
+      if (stumm) nachholListe = [];
       schreiben(SCHLUESSEL_STUMM, stumm ? "1" : "0");
       beschrifte();
       return stumm;

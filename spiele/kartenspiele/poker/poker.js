@@ -842,6 +842,7 @@
     ziel = 0;
     kleidungVorher = {};
     pokerNeueHand(spiel);
+    if (window.Kartensound) Kartensound.mischen();
     render();
     planenBot();
   }
@@ -861,6 +862,7 @@
       spiel.dealer = pokerNaechster(spiel, spiel.dealer);
       tick++;
       pokerNeueHand(spiel);
+    if (window.Kartensound) Kartensound.mischen();
       passOffen = spiel.modus === "lokal";
       render();
       planenBot();
@@ -888,6 +890,7 @@
       passOffen = spiel.modus === "lokal";
       kleidungVorher = {};
       pokerNeueHand(spiel);
+    if (window.Kartensound) Kartensound.mischen();
       render();
       planenBot();
       return ok();

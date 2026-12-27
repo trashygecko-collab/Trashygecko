@@ -296,7 +296,7 @@
       ziele = [];
       MOD.zeichne();
       K.bewege(vorher);
-      TG.Shell.zugFertig("", "ziehen");
+      TG.Shell.zugFertig("", "umdrehen");
       pruefeSieg();
     },
 

@@ -173,6 +173,7 @@
       namen: ["Du", "West", "Nord", "Ost"],
       stufe: konfig.stufe, ziel: Number(config.ziel || konfig.ziel), seed: config.seed
     });
+    if (window.Kartensound) Kartensound.mischen();
     online = null; onlineStand = null;
     ansicht = "spiel"; zeigeAnsicht();
     zeichne(); planen();

@@ -831,6 +831,7 @@ function neuesLokalesSpiel(){
  abdeckName=spiel.spieler[0].name;
  letzterZugSeat=-1;
  planeBot();
+ if(window.Kartensound)Kartensound.mischen();
  zeichne();
 }
 function spielerJetzt(){
@@ -1056,6 +1057,7 @@ function naechsteRundeLokal(){
  abdeckung=modus==="lokal"&&!spiel.spieler[0].bot;
  abdeckName=spiel.spieler[spiel.zug].name;
  if(!spiel.spieler[spiel.zug].bot)abdeckung=true;
+ if(window.Kartensound)Kartensound.mischen();
  zeichne(); planeBot();
 }
 function zugSatz(name){ return name==="Du"?"Du bist am Zug.":name+" ist am Zug."; }

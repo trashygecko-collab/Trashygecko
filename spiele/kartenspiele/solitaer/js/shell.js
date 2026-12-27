@@ -271,7 +271,10 @@
     K.bewege(vorher);
     Shell.stand(m.info());
     Shell.hinweis("");
-    if (window.Kartensound) Kartensound.merken(zugSchluessel());
+    if (window.Kartensound) {
+      Kartensound.merken(zugSchluessel());
+      Kartensound.mischen();
+    }
   };
 
   function optionenZeigen() {
@@ -319,7 +322,10 @@
     K.bewege(vorher);
     Shell.stand(Shell.spiel.info());
     Shell.hinweis("Neue Partie.");
-    if (window.Kartensound) Kartensound.merken(zugSchluessel());
+    if (window.Kartensound) {
+      Kartensound.merken(zugSchluessel());
+      Kartensound.mischen();
+    }
   };
 
   /* ---------------------------------------------------------------- Uhr */
@@ -406,6 +412,7 @@
     Shell.autoStoppen();
     Shell.autoInProgress = true;
     Shell.stand(Shell.spiel.info());
+    if (window.Kartensound) Kartensound.abraeumen();
     try { Shell.spiel.autoVollenden(); }
     finally { Shell.autoInProgress = false; Shell.stand(Shell.spiel.info()); }
   };
@@ -422,6 +429,7 @@
         !Shell.spiel.autoSchritt) return;
     Shell.autoInProgress = true;
     Shell.stand(Shell.spiel.info());
+    if (window.Kartensound) Kartensound.abraeumen();
     function weiter() {
       Shell.autoTimer = null;
       if (!Shell.spiel || Shell.pausiert || Shell.beendet ||
@@ -460,7 +468,12 @@
     var info = Shell.spiel.info();
     Shell.stand(info);
     if (text) Shell.hinweis(text);
-    if (window.Kartensound) Kartensound.zug(zugSchluessel(), art);
+    if (window.Kartensound) {
+      /* Beim automatischen Abräumen klingt einmal der Abräumklang; die
+         einzelnen Schritte setzen nur die Grundlinie weiter. */
+      if (Shell.autoInProgress) Kartensound.merken(zugSchluessel());
+      else Kartensound.zug(zugSchluessel(), art);
+    }
   };
 
   /* ------------------------------------------------------------- Dialoge */
@@ -764,7 +777,7 @@
       zug.aktiv = true;
       zug.geist = geistBauen(zug);
       document.body.classList.add("zieht");
-      if (window.Kartensound && typeof Kartensound.schieben === "function") Kartensound.schieben();
+      if (window.Kartensound) Kartensound.ziehen();
     }
     if (!zug.aktiv) return;
     if (zug.karten) {

@@ -340,6 +340,7 @@
   function neueRunde() {
     spiel.runde++;
     geben();
+    if (window.Kartensound) Kartensound.mischen();
     if (spiel.modus === "lokal") {
       passOffen = true;
       letzterPassSitz = -1;

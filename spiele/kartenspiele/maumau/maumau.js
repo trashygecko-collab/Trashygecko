@@ -361,6 +361,7 @@
     $("passScreen").classList.add("hidden");
     if ($("btnNeu")) $("btnNeu").textContent = "Neue Partie";
     if ($("btnStart")) $("btnStart").classList.remove("hidden");
+    if (window.Kartensound) Kartensound.mischen();
     render();
     planenBots();
   }

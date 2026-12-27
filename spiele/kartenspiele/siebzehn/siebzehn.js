@@ -648,6 +648,7 @@
     const bankName = spiel.spieler[spiel.bankSitz].name;
     spiel.note = bankName + " hat die Bank – wie viel Geld legt " +
       (bankName === "Du" ? "du" : "er") + " auf den Tisch?";
+    if (window.Kartensound) Kartensound.mischen();
     render();
     planeBot();
   }

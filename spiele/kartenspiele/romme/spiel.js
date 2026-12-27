@@ -142,6 +142,7 @@
     if (opts.seed !== undefined) spielOpts.seed = opts.seed;
     if (opts.startspieler !== undefined) spielOpts.startspieler = opts.startspieler;
     state = R.neuesSpiel(spielOpts);
+    if (window.Kartensound) Kartensound.mischen();
     auswahl = [];
     fehlerText = "";
     botNotiz = "";

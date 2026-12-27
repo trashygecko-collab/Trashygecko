@@ -337,6 +337,7 @@
       z.zuege++;
       TG.Shell.auswahl = null;
       ziele = [];
+      var vorAblage = z.ablage.length;
       folgenPruefen();
       /* Nur die bewegte Reihe messen – nicht alle 55 Karten. */
       var bewegt = {};
@@ -344,7 +345,7 @@
       var vorher = K.positionen(bewegt);
       MOD.zeichne();
       K.bewege(vorher);
-      TG.Shell.zugFertig();
+      TG.Shell.zugFertig("", z.ablage.length > vorAblage ? "abraeumen" : undefined);
       pruefeSieg();
       return true;
     },
@@ -371,10 +372,12 @@
       z.zuege++;
       TG.Shell.auswahl = null;
       ziele = [];
+      var vorAblage = z.ablage.length;
       folgenPruefen();
       /* Die zehn neuen Karten haben keine alte Position; nichts gleitet. */
       MOD.zeichne();
-      TG.Shell.zugFertig("Zehn neue Karten liegen auf dem Tisch.", "ziehen");
+      TG.Shell.zugFertig("Zehn neue Karten liegen auf dem Tisch.",
+        z.ablage.length > vorAblage ? "abraeumen" : "ablegen");
       pruefeSieg();
     },
 

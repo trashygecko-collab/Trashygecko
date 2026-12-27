@@ -478,6 +478,7 @@
     S.handOffen = S.modus !== "lokal";
     S.wahl = [];
     S.endeGemeldet = false;
+    if (window.Kartensound) Kartensound.mischen();
     planBot(650);
   }
 

@@ -937,6 +937,7 @@
     const namen = [name];
     for (let i = 0; i < spielerZahl - 1; i++) namen.push(BOT_NAMEN[i]);
     g = R.neuesSpiel({ namen, bots: namen.map((_, i) => i > 0), stufe });
+    if (window.Kartensound) Kartensound.mischen();
     modus = null; auswahl = []; swapA = null; swapZ = null; fehlerText = ""; ergebnisOffen = false;
     el.blatt.hidden = true;
     el.start.hidden = true;

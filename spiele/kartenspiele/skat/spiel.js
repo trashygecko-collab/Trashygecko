@@ -231,6 +231,7 @@
     };
     if (opts.geber !== undefined) spielOpts.geber = Number(opts.geber);
     localState = R.neuesSpiel(spielOpts);
+    if (window.Kartensound) Kartensound.mischen();
     auswahl = [];
     ansageWahl = null;
     fehlerText = "";

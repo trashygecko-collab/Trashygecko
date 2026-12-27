@@ -151,6 +151,7 @@
     if (opts.seed !== undefined) spielOpts.seed = opts.seed;
     if (opts.geber !== undefined) spielOpts.geber = opts.geber;
     state = R.neuesSpiel(spielOpts);
+    if (window.Kartensound) Kartensound.mischen();
     fehlerText = "";
     botNotiz = "";
     ergebnisGezeigt = "";

@@ -275,6 +275,7 @@
     const dran = spiel.spieler[spiel.current];
     spiel.note = dran.name + " beginnt.";
     spiel.log.push("Runde " + spiel.round + " – " + spiel.note);
+    if (window.Kartensound) Kartensound.mischen();
     auswahl = { hand: -1, tisch: -1 };
     render();
     if (spiel.modus === "lokal") zeigeUebergabe();
