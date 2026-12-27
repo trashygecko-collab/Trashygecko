@@ -264,7 +264,7 @@
       var vorher = K.positionen();
       MOD.zeichne();
       K.bewege(vorher);
-      TG.Shell.zugFertig("Neue Ablagekarte: " + K.kartenText(k) + ".");
+      TG.Shell.zugFertig("Neue Ablagekarte: " + K.kartenText(k) + ".", "ziehen");
       pruefeEnde();
     },
 

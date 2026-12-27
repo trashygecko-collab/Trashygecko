@@ -405,12 +405,12 @@
     return (Shell.modus || "") + ":" + info.zuege + ":" + info.punkte;
   }
 
-  Shell.zugFertig = function (text) {
+  Shell.zugFertig = function (text, art) {
     if (!Shell.spiel) return;
     var info = Shell.spiel.info();
     Shell.stand(info);
     if (text) Shell.hinweis(text);
-    if (window.Kartensound) Kartensound.zug(zugSchluessel());
+    if (window.Kartensound) Kartensound.zug(zugSchluessel(), art);
   };
 
   /* ------------------------------------------------------------- Dialoge */
@@ -680,6 +680,7 @@
       zug.aktiv = true;
       zug.geist = geistBauen(zug);
       document.body.classList.add("zieht");
+      if (window.Kartensound && typeof Kartensound.schieben === "function") Kartensound.schieben();
     }
     if (!zug.aktiv) return;
     if (zug.karten) {

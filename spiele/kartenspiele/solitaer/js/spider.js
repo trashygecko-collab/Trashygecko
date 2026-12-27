@@ -366,7 +366,7 @@
       folgenPruefen();
       /* Die zehn neuen Karten haben keine alte Position; nichts gleitet. */
       MOD.zeichne();
-      TG.Shell.zugFertig("Zehn neue Karten liegen auf dem Tisch.");
+      TG.Shell.zugFertig("Zehn neue Karten liegen auf dem Tisch.", "ziehen");
       pruefeSieg();
     },
 
