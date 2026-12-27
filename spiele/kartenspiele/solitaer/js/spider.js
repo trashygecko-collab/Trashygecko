@@ -10,10 +10,14 @@
   var z = null;
   var ziele = [];
   var kartenEl = new Map();
+  var endSchluessel = null;
+  var endPlan = null;
 
   var MOD = MODI.spider = {
     id: "spider",
     name: "Spider",
+    /* Spider bewegt eine Reihe per einfachem Klick, wenn genau ein Ziel passt. */
+    einfachklick: true,
     kurz: "Zwei Blätter, zehn Spalten. Absteigend anlegen, vollständige Folgen " +
       "König bis Ass in einer Farbe verschwinden. Mit fünf Nachlege-Runden.",
     vorschau: '<svg viewBox="0 0 120 84" aria-hidden="true">' +
@@ -64,6 +68,8 @@
       }
       z.stock = karten.slice(pos);
       ziele = [];
+      endSchluessel = null;
+      endPlan = null;
       MOD.zeichne();
     },
 
@@ -78,6 +84,8 @@
       z = s;
       z.sieg = false;
       ziele = [];
+      endSchluessel = null;
+      endPlan = null;
       MOD.zeichne();
     },
 
@@ -370,13 +378,18 @@
       pruefeSieg();
     },
 
-    doppelklick: function (was) {
+    /* Früher Doppelklick, jetzt ein einfacher Klick/Tipp: Hat die gegriffene
+       Reihe genau ein regelgerechtes Ziel, wird sie dorthin bewegt. Bei mehr
+       als einem Ziel bleibt der Klick die normale Auswahl. */
+    klickAblegen: function (was) {
       var folge = quelle(was);
       if (!folge || folge[0].id !== was.id) return false;
-      var ziele = MOD.zieleFuer(was);
-      if (ziele.length !== 1) return false;
-      return MOD.ablegen(was, ziele[0]);
+      var moegliche = MOD.zieleFuer(was);
+      if (moegliche.length !== 1) return false;
+      return MOD.ablegen(was, moegliche[0]);
     },
+
+    doppelklick: function (was) { return MOD.klickAblegen(was); },
 
     tipp: function () {
       if (!z) return "";
@@ -406,6 +419,38 @@
       ziele = ["t:" + bester.nach];
       MOD.markiere();
       return "Tipp: die markierte Reihe in die hervorgehobene Spalte legen.";
+    },
+
+    /* Endspiel: Nur wenn der Vorrat leer, alle Karten offen sind und eine
+       vollständige Suche einen regelgerechten Weg bis zum Sieg findet, wird
+       der Rest automatisch nacheinander abgeräumt. Ohne nachweisbare Lösung
+       bleibt alles beim Spieler. */
+    autoMoeglich: function () { return !!holeEndplan(); },
+
+    autoSchritt: function () {
+      var plan = holeEndplan();
+      if (!plan || !plan.zuege.length) return false;
+      var m = plan.zuege[0];
+      var erwartet = plan.schluessel[0];
+      var ok = MOD.ablegen({ art: "t", i: m.von, index: m.index }, "t:" + m.nach);
+      if (!ok) { endSchluessel = null; endPlan = null; return false; }
+      var jetzt = autoSchluessel();
+      if (erwartet && jetzt === erwartet && plan.zuege.length > 1) {
+        endPlan = { zuege: plan.zuege.slice(1), schluessel: plan.schluessel.slice(1) };
+        endSchluessel = jetzt;
+      } else {
+        endPlan = null;
+        endSchluessel = null;
+      }
+      return true;
+    },
+
+    autoVollenden: function () {
+      var schutz = 0;
+      while (holeEndplan() && schutz++ < 200) {
+        if (!MOD.autoSchritt()) break;
+        if (!z || z.sieg || z.ende) break;
+      }
     }
   };
 
@@ -431,23 +476,180 @@
     return s.slice(was.index);
   }
 
+  function folgePasst(karten, start) {
+    var f = karten[start].f;
+    for (var i = 0; i < 13; i++) {
+      var k = karten[start + i];
+      if (k.offen === false) return false;
+      if (k.f !== f || k.r !== 13 - i) return false;
+    }
+    return true;
+  }
+
+  /* Vollständige Folgen König bis Ass verschwinden sofort – auch mehrere
+     hintereinander, falls eine abgeräumte Folge eine weitere freilegt. */
   function folgenPruefen() {
     for (var s = 0; s < 10; s++) {
       var karten = z.t[s];
-      if (karten.length < 13) continue;
-      var start = karten.length - 13;
-      var passt = karten[start].offen && karten[start].r === 13;
-      for (var i = start; i < karten.length && passt; i++) {
-        if (!karten[i].offen) passt = false;
-        if (karten[i].f !== karten[start].f) passt = false;
-        if (karten[i].r !== 13 - (i - start)) passt = false;
+      while (karten.length >= 13 && folgePasst(karten, karten.length - 13)) {
+        var start = karten.length - 13;
+        var folge = karten.splice(start, 13);
+        z.ablage.push(folge[0].f);
+        z.punkte += 100;
+        if (karten.length && !karten[karten.length - 1].offen) karten[karten.length - 1].offen = true;
       }
-      if (!passt) continue;
-      var folge = karten.splice(start, 13);
-      z.ablage.push(folge[0].f);
-      z.punkte += 100;
-      if (karten.length && !karten[karten.length - 1].offen) karten[karten.length - 1].offen = true;
     }
+  }
+
+  /* ---------------------------------------------------- Endspiel-Löser */
+  /* Der Schlüssel beschreibt den Zustand, für den ein gefundener Plan gilt. */
+  function autoSchluessel() {
+    if (!z) return "";
+    var s = "a" + z.ablage.length + "s" + z.stock.length;
+    for (var i = 0; i < z.t.length; i++) {
+      s += "|" + z.t[i].map(function (k) {
+        return (k.offen ? "o" : "v") + ((k.r - 1) * 4 + k.f);
+      }).join(",");
+    }
+    return s;
+  }
+
+  function spaltenSchluessel(spalten, ablage) {
+    var s = "a" + ablage + "s0";
+    for (var i = 0; i < spalten.length; i++) {
+      s += "|" + spalten[i].map(function (k) {
+        return "o" + ((k.r - 1) * 4 + k.f);
+      }).join(",");
+    }
+    return s;
+  }
+
+  function folgenEntfernen(spalten) {
+    var anzahl = 0;
+    for (var i = 0; i < spalten.length; i++) {
+      var c = spalten[i];
+      while (c.length >= 13 && folgePasst(c, c.length - 13)) {
+        c.splice(c.length - 13, 13);
+        anzahl++;
+      }
+    }
+    return anzahl;
+  }
+
+  function holeEndplan() {
+    if (!z) return null;
+    var schluessel = autoSchluessel();
+    if (schluessel === endSchluessel) return endPlan;
+    endSchluessel = schluessel;
+    endPlan = sucheEndplan();
+    return endPlan;
+  }
+
+  function sucheEndplan() {
+    if (!z || z.sieg || z.ende || z.stock.length) return null;
+    var anzahl = 0;
+    for (var i = 0; i < 10; i++) {
+      for (var j = 0; j < z.t[i].length; j++) {
+        if (!z.t[i][j].offen) return null;
+        anzahl++;
+      }
+    }
+    if (!anzahl) return null;
+    var zielFolgen = 8 - z.ablage.length;
+    if (zielFolgen <= 0 || anzahl !== zielFolgen * 13 || anzahl > 26) return null;
+
+    var start = z.t.map(function (spalte) {
+      return spalte.map(function (k) { return { r: k.r, f: k.f }; });
+    });
+    var startAblage = z.ablage.length;
+    var besucht = new Set();
+    var knoten = 0, grenze = 40000, ende = Date.now() + 120;
+    var zugStapel = [];
+
+    function wirdVoll(ziel, teil) {
+      var n = ziel.length + teil.length;
+      if (n < 13) return false;
+      var ab = n - 13;
+      var erste = ab < ziel.length ? ziel[ab] : teil[ab - ziel.length];
+      var f = erste.f;
+      for (var q = 0; q < 13; q++) {
+        var pos = ab + q;
+        var c = pos < ziel.length ? ziel[pos] : teil[pos - ziel.length];
+        if (c.f !== f || c.r !== 13 - q) return false;
+      }
+      return true;
+    }
+
+    function dfs(cols, gewonnen) {
+      knoten++;
+      if (knoten > grenze) return false;
+      if ((knoten & 255) === 0 && Date.now() > ende) return false;
+      var leer = true;
+      for (var ci = 0; ci < 10; ci++) if (cols[ci].length) { leer = false; break; }
+      if (leer) return gewonnen === zielFolgen;
+      var schluessel = gewonnen + ":" + cols.map(function (c) {
+        return c.map(function (k) {
+          return String.fromCharCode(65 + (k.r - 1) * 4 + k.f);
+        }).join("");
+      }).join("/");
+      if (besucht.has(schluessel)) return false;
+      besucht.add(schluessel);
+
+      var zuege = [];
+      for (var si = 0; si < 10; si++) {
+        var src = cols[si];
+        if (!src.length) continue;
+        for (var sj = src.length - 1; sj >= 0; sj--) {
+          if (sj < src.length - 1 &&
+              !(src[sj].f === src[sj + 1].f && src[sj].r === src[sj + 1].r + 1)) break;
+          var erste = src[sj];
+          var teilLaenge = src.length - sj;
+          for (var k = 0; k < 10; k++) {
+            if (k === si) continue;
+            var dst = cols[k];
+            if (!dst.length) {
+              if (sj === 0) continue;
+            } else if (dst[dst.length - 1].r !== erste.r + 1) {
+              continue;
+            }
+            var wert = 0;
+            if (dst.length) {
+              if (dst[dst.length - 1].f === erste.f) wert += 6;
+              wert += 2;
+            }
+            if (dst.length + teilLaenge >= 13 && wirdVoll(dst, src.slice(sj))) wert += 200;
+            zuege.push({ i: si, j: sj, k: k, wert: wert });
+          }
+        }
+      }
+      zuege.sort(function (a, b) { return b.wert - a.wert; });
+      for (var z1 = 0; z1 < zuege.length; z1++) {
+        var m = zuege[z1];
+        var neu = cols.map(function (c) { return c.slice(); });
+        var teil = neu[m.i].splice(m.j);
+        neu[m.k].push.apply(neu[m.k], teil);
+        var plus = folgenEntfernen(neu);
+        zugStapel.push({ von: m.i, index: m.j, nach: m.k });
+        if (dfs(neu, gewonnen + plus)) return true;
+        zugStapel.pop();
+        if (knoten > grenze) return false;
+        if ((knoten & 255) === 0 && Date.now() > ende) return false;
+      }
+      return false;
+    }
+
+    if (!dfs(start, 0)) return null;
+    var zuege = zugStapel.slice();
+    var schluessel = [];
+    var sim = start.map(function (s) { return s.slice(); });
+    var ablage = startAblage;
+    zuege.forEach(function (m) {
+      var teil = sim[m.von].splice(m.index);
+      sim[m.nach].push.apply(sim[m.nach], teil);
+      ablage += folgenEntfernen(sim);
+      schluessel.push(spaltenSchluessel(sim, ablage));
+    });
+    return { zuege: zuege, schluessel: schluessel };
   }
 
   function pruefeSieg() {

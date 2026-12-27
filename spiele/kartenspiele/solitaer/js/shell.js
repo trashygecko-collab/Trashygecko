@@ -25,6 +25,7 @@
     laeuft: false,
     auswahl: null,
     autoInProgress: false,
+    autoTimer: null,
     pausiert: false,
     beendet: false,
     stil: "klassisch",
@@ -32,6 +33,8 @@
   };
 
   var MAX_VERLAUF = 200;
+  /* Abstand zwischen zwei automatisch abgeräumten Karten im Endspiel. */
+  var AUTO_TAKT = 120;
 
   /* Der Titel in der Kopfleiste. Fehlt das Element (etwa nach einem Umbau der
      Seite), darf das Spiel daran nicht scheitern. */
@@ -111,6 +114,7 @@
 
   Shell.pausieren = function () {
     if (!Shell.spiel || Shell.pausiert || Shell.beendet || Shell.amStart()) return false;
+    Shell.autoStoppen();
     Shell.pausiert = true;
     uhrAnhalten();
     pausenschleier();
@@ -123,6 +127,7 @@
     pausenschleier();
     taktStarten();
     Shell.stand(Shell.spiel.info());
+    Shell.endspielPruefen();
     return true;
   };
 
@@ -234,6 +239,8 @@
   Shell.starten = function (id, opt) {
     var m = TG.MODI[id];
     if (!m) return;
+    Shell.autoStoppen();
+    autoKlickVergessen();
     dialogZu();
     Shell.pausiert = false;
     Shell.beendet = false;
@@ -298,6 +305,8 @@
 
   Shell.neu = function () {
     if (!Shell.spiel) return;
+    Shell.autoStoppen();
+    autoKlickVergessen();
     Shell.pausiert = false;
     Shell.beendet = false;
     pausenschleier();
@@ -367,6 +376,8 @@
 
   Shell.zurueck = function () {
     if (Shell.pausiert) return;
+    Shell.autoStoppen();
+    autoKlickVergessen();
     if (!Shell.verlauf.length) { Shell.hinweis("Nichts mehr zum Zurücknehmen.", true); return; }
     var stand = JSON.parse(Shell.verlauf.pop());
     Shell.auswahl = null;
@@ -379,18 +390,57 @@
   };
 
   Shell.tippen = function () {
-    if (!Shell.spiel || Shell.pausiert || !Shell.spiel.tipp) return;
+    if (!Shell.spiel || Shell.pausiert || Shell.autoInProgress || !Shell.spiel.tipp) return;
     var r = Shell.spiel.tipp();
     Shell.hinweis(r || "");
     Shell.stand(Shell.spiel.info());
   };
 
+  Shell.autoStoppen = function () {
+    if (Shell.autoTimer) { clearTimeout(Shell.autoTimer); Shell.autoTimer = null; }
+    Shell.autoInProgress = false;
+  };
+
   Shell.autoBeenden = function () {
     if (!Shell.spiel || Shell.pausiert || !Shell.spiel.autoMoeglich || !Shell.spiel.autoMoeglich() || !Shell.spiel.autoVollenden) return;
+    Shell.autoStoppen();
     Shell.autoInProgress = true;
     Shell.stand(Shell.spiel.info());
     try { Shell.spiel.autoVollenden(); }
     finally { Shell.autoInProgress = false; Shell.stand(Shell.spiel.info()); }
+  };
+
+  /* Eindeutig lösbares Endspiel (nur Klondike und Spider): Sind alle Karten
+     offen und lässt sich der Rest nachweislich vollständig ablegen, räumt
+     der Rahmen die Karten nacheinander automatisch ab. Jeder Schritt ist
+     ein normaler, regelgerechter Zug des Modus; Neues Spiel, Rückgängig,
+     Menü oder Pause stoppen die Reihe sofort. */
+  Shell.endspielPruefen = function () {
+    if (!Shell.spiel || !Shell.spiel.einfachklick) return;
+    if (Shell.pausiert || Shell.beendet || Shell.autoInProgress || Shell.autoTimer) return;
+    if (!Shell.spiel.autoMoeglich || !Shell.spiel.autoMoeglich() ||
+        !Shell.spiel.autoSchritt) return;
+    Shell.autoInProgress = true;
+    Shell.stand(Shell.spiel.info());
+    function weiter() {
+      Shell.autoTimer = null;
+      if (!Shell.spiel || Shell.pausiert || Shell.beendet ||
+          !Shell.spiel.autoMoeglich() || !Shell.spiel.autoSchritt) {
+        Shell.autoStoppen();
+        if (Shell.spiel) Shell.stand(Shell.spiel.info());
+        return;
+      }
+      var ok = Shell.spiel.autoSchritt();
+      Shell.stand(Shell.spiel.info());
+      if (!ok || Shell.beendet) { Shell.autoStoppen(); return; }
+      if (Shell.spiel.autoMoeglich()) {
+        Shell.autoTimer = setTimeout(weiter, AUTO_TAKT);
+      } else {
+        Shell.autoInProgress = false;
+        Shell.stand(Shell.spiel.info());
+      }
+    }
+    Shell.autoTimer = setTimeout(weiter, AUTO_TAKT);
   };
 
   /* ------------------------------------------------------------ Auswahl */
@@ -500,6 +550,7 @@
 
   /* ---------------------------------------------------------- Menüwechsel */
   Shell.menue = function () {
+    Shell.autoStoppen();
     uhrAnhalten();
     Shell.beendet = false;
     Shell.pausiert = false;
@@ -534,11 +585,32 @@
     var ok = Shell.spiel.ablegen(was, zone);
     if (ok) Shell.hinweis("");
     Shell.stand(Shell.spiel.info());
+    if (ok) Shell.endspielPruefen();
     return ok;
   }
 
+  /* Nach einer automatischen Ablage per Klick/Tipp wird ein schneller
+     Folgeklick an derselben Stelle verworfen. So löst ein versehentlicher
+     Doppeltipp keine zweite Karte aus, auch wenn die DOM-Karte darunter
+     bereits eine andere ist. Ein Tipp auf eine andere Stelle bleibt sofort. */
+  var autoKlick = { zeit: 0, x: 0, y: 0 };
+  function autoKlickMerken(ev) {
+    if (ev && ev.clientX !== undefined) {
+      autoKlick.zeit = Date.now();
+      autoKlick.x = ev.clientX;
+      autoKlick.y = ev.clientY;
+    } else {
+      autoKlick.zeit = 0;
+    }
+  }
+  function autoKlickFolge(ev) {
+    return !!(ev && ev.clientX !== undefined && Date.now() - autoKlick.zeit < 450 &&
+      Math.abs(ev.clientX - autoKlick.x) <= 14 && Math.abs(ev.clientY - autoKlick.y) <= 14);
+  }
+  function autoKlickVergessen() { autoKlick.zeit = 0; }
+
   function brettKlick(ev) {
-    if (!Shell.spiel || Shell.pausiert) return;
+    if (!Shell.spiel || Shell.pausiert || Shell.autoInProgress) return;
     if (Shell.gezogen) { Shell.gezogen = false; return; }
     var karte = ev.target.closest("[data-art]");
     if (karte) {
@@ -558,6 +630,17 @@
           Shell.spiel.zieleFuer(aus).indexOf(zielZone) >= 0) {
         if (ablegenSauber(aus, zielZone)) return;
       }
+      /* Einfacher Klick/Tipp statt Doppelklick: Klondike legt eine passende
+         Karte auf die Ablage, Spider bewegt eine Reihe mit genau einem
+         regelgerechten Ziel. Sonst bleibt es bei der normalen Auswahl. */
+      if (Shell.spiel.klickAblegen && Shell.spiel.klickAblegen(wasVon(karte))) {
+        autoKlickMerken(ev);
+        Shell.auswahl = null;
+        Shell.hinweis("");
+        Shell.stand(Shell.spiel.info());
+        Shell.endspielPruefen();
+        return;
+      }
       /* Erst der Modus entscheidet, ob die angeklickte Karte wählbar ist.
          So kann ein ungültiger Klick die bestehende Auswahl nicht löschen. */
       Shell.spiel.waehlen(wasVon(karte));
@@ -569,6 +652,7 @@
       if (Shell.auswahl) { ablegenSauber(Shell.auswahl, zone); return; }
       Shell.spiel.zoneKlick(zone);
       Shell.stand(Shell.spiel.info());
+      Shell.endspielPruefen();
       return;
     }
     Shell.spiel.brettKlick && Shell.spiel.brettKlick(ev);
@@ -648,7 +732,7 @@
   }
 
   function ziehenStart(ev) {
-    if (!Shell.spiel || Shell.pausiert || (ev.button !== undefined && ev.button > 0)) return;
+    if (!Shell.spiel || Shell.pausiert || Shell.autoInProgress || (ev.button !== undefined && ev.button > 0)) return;
     var karte = ev.target.closest("[data-art]");
     if (!karte) return;
     /* Liegt eine Auswahl auf einer anderen Karte und ist die berührte Karte
@@ -784,12 +868,21 @@
       var ok = Shell.spiel.doppelklick(wasVon(karte));
       if (ok) { Shell.auswahl = null; Shell.hinweis(""); Shell.stand(Shell.spiel.info()); }
     }
-    /* Der erste Klick wählt sofort. Früher wartete ein 240-ms-Timer auf einen
-       möglichen Doppelklick – jede Auswahl fühlte sich dadurch verzögert an.
-       Der zweite Klick (detail 2) und dblclick erledigen weiterhin den
-       Doppelklick; der Merker verhindert, dass beide ihn zweimal auslösen. */
+    function einfachklickModus() { return !!(Shell.spiel && Shell.spiel.einfachklick); }
+    /* Der erste Klick wählt sofort bzw. legt in Klondike/Spider direkt ab.
+       Dort ist der Doppelklick ersetzt: ein schneller Folgeklick an derselben
+       Stelle wird über autoKlickFolge verworfen, damit kein Folgeschritt
+       ausgelöst wird (Browser-detail 2 allein würde nach Neues Spiel oder
+       Rückgängig auch einen beabsichtigten neuen Klick verschlucken).
+       In den übrigen Varianten erledigt der zweite Klick (detail 2) und
+       dblclick weiterhin den bisherigen Doppelklick; der Merker verhindert,
+       dass beide ihn zweimal auslösen. */
     brett.addEventListener("click", function (ev) {
       if (Shell.gezogen) { Shell.gezogen = false; return; }
+      if (einfachklickModus()) {
+        if (!autoKlickFolge(ev)) brettKlick(ev);
+        return;
+      }
       if (ev.detail >= 2) {
         doppelklickSchonAusgefuehrt = true;
         doppelklick(ev);
@@ -799,6 +892,7 @@
     });
     brett.addEventListener("dblclick", function (ev) {
       ev.preventDefault();
+      if (einfachklickModus()) { doppelklickSchonAusgefuehrt = false; return; }
       if (doppelklickSchonAusgefuehrt) { doppelklickSchonAusgefuehrt = false; return; }
       doppelklick(ev);
     });

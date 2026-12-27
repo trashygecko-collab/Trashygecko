@@ -14,6 +14,8 @@
   var MOD = MODI.klondike = {
     id: "klondike",
     name: "Klondike",
+    /* Klondike legt passende Karten per einfachem Klick auf die Ablage. */
+    einfachklick: true,
     kurz: "Das klassische Solitär: sieben Spalten, rot und schwarz absteigend, " +
       "vier Ablagen von Ass bis König. Nachziehen mit einer oder drei Karten.",
     vorschau: '<svg viewBox="0 0 120 84" aria-hidden="true">' +
@@ -298,11 +300,15 @@
       pruefeSieg();
     },
 
-    doppelklick: function (was) {
+    /* Früher Doppelklick, jetzt ein einfacher Klick/Tipp: Passt die oberste
+       Karte einer Quelle regelgerecht auf ihre Ablage, wandert sie dorthin. */
+    klickAblegen: function (was) {
       var ks = quelle(was);
       if (!ks || ks.length !== 1 || ks[0].id !== was.id || !ablagePasst(ks[0])) return false;
       return MOD.ablegen(was, "f:" + ks[0].f);
     },
+
+    doppelklick: function (was) { return MOD.klickAblegen(was); },
 
     autoMoeglich: function () { return autoPlan() !== null; },
     autoVollenden: function () {
@@ -316,6 +322,20 @@
           if (ablagePasst(k)) weiter = MOD.ablegen({ art: "t", i: i, index: s.length - 1 }, "f:" + k.f);
         }
       }
+    },
+
+    /* Ein einzelner automatischer Schritt – nur wenn autoPlan() die
+       vollständige Lösbarkeit des Endspiels nachweislich bestätigt. */
+    autoSchritt: function () {
+      if (!autoPlan()) return false;
+      for (var i = 0; i < 7; i++) {
+        var s = z.t[i]; if (!s.length) continue;
+        var k = s[s.length - 1];
+        if (k.offen && ablagePasst(k)) {
+          return MOD.ablegen({ art: "t", i: i, index: s.length - 1 }, "f:" + k.f);
+        }
+      }
+      return false;
     },
 
     tipp: function () {
