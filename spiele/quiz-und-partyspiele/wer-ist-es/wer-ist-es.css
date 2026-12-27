@@ -131,7 +131,7 @@ html[data-stil="buben"] .d-b{display:block;}
  radial-gradient(170px 150px at 8% 22%,rgba(255,225,74,.09),transparent 70%);}
 
 /* --- Rahmen --------------------------------------------------------------- */
-#app{position:relative;z-index:1;width:100%;max-width:1120px;margin:0 auto;padding:0 14px 18px;min-height:100dvh;display:flex;flex-direction:column;}
+#app{position:relative;z-index:1;width:100%;max-width:1360px;margin:0 auto;padding:0 14px 18px;min-height:100dvh;display:flex;flex-direction:column;}
 .kopf{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:8px 0 4px;width:100%;}
 .kopf-links{display:flex;align-items:center;gap:8px;min-width:0;}
 .kopf-brand{font-size:13px;font-weight:800;letter-spacing:.10em;text-transform:uppercase;color:var(--title);white-space:nowrap;}
@@ -205,7 +205,7 @@ html[data-stil="maedchen"] [data-tg-start-stil] .tg-start-stil__knoepfe button[d
 html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);background:rgba(11,11,14,.68);}
 
 /* --- Figurenauswahl ------------------------------------------------------- */
-.auswahl{align-items:center;gap:12px;max-width:920px;margin:0 auto;width:100%;padding-bottom:10px;}
+.auswahl{align-items:center;gap:12px;max-width:1080px;margin:0 auto;width:100%;padding-bottom:10px;}
 .auswahl-kopf{text-align:center;}
 .auswahl-kopf h2{margin:0;font-size:clamp(22px,5vw,34px);line-height:1.15;color:var(--title);text-shadow:0 0 24px var(--glow);}
 .auswahl-text{margin:6px auto 0;max-width:620px;font-size:13.5px;line-height:1.4;color:var(--muted);}
@@ -232,7 +232,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 .geheim-vorschau-text strong{font-size:clamp(17px,4vw,21px);color:var(--title);line-height:1.15;}
 .geheim-vorschau-eig{font-size:11.5px;line-height:1.35;color:var(--muted);}
 .geheim-knoepfe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
-.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;width:100%;}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;width:100%;}
 .board-auswahl{margin-top:2px;}
 .auswahl-hinweis{margin:0;max-width:640px;font-size:12px;line-height:1.4;color:var(--muted);text-align:center;}
 .auswahl-hinweis.fehler{color:var(--niederlage);font-weight:700;}
@@ -252,7 +252,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 .karte-bild{position:relative;display:block;width:100%;aspect-ratio:4/5;overflow:hidden;background:var(--karte-bild-bg);}
 .karte-bild img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none;user-select:none;transition:transform .14s ease,filter .14s ease,opacity .14s ease;}
 .karte-bild.bild-fehlt::before{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:var(--muted);background:var(--karte-bild-bg);}
-.karte-name{display:block;padding:5px 3px 6px;font-size:clamp(11px,1.1vw,13px);font-weight:800;line-height:1.15;color:var(--karte-name);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.karte-name{display:block;padding:6px 4px 7px;font-size:clamp(13px,1.15vw,16px);font-weight:800;line-height:1.15;color:var(--karte-name);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .karte-x{display:none;position:absolute;inset:0;align-items:center;justify-content:center;font-size:clamp(24px,4.4vw,36px);font-weight:900;color:#fff;background:rgba(6,8,10,.5);text-shadow:0 2px 6px rgba(0,0,0,.8);}
 .karte-marke,.karte-tipp{position:absolute;left:0;right:0;display:none;padding:2px 3px;font-size:9.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1.25;text-align:center;}
 .karte-marke{bottom:0;background:var(--akzent);color:var(--btn-text);}
@@ -376,7 +376,7 @@ html[data-stil="klassisch"] .ende-rolle{color:#7a5a20;}
 
 /* --- Mittelgroße Geräte --------------------------------------------------- */
 @media (min-width:820px){
- .spiel-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;align-items:start;gap:14px;}
+ .spiel-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:16px;}
  .board-bereich{order:1;}
  .seite{order:2;position:sticky;top:8px;}
  .chat-verlauf{max-height:min(38vh,340px);}
@@ -410,17 +410,17 @@ html[data-stil="klassisch"] .ende-rolle{color:#7a5a20;}
  .mk-text{font-size:12px;}
  .regel-kurz{font-size:12px;text-align:left;}
  .stil-block{max-width:100%;}
- .board{gap:7px;}
+ .board{gap:8px;}
  .figur-karte{border-radius:11px;}
- .karte-name{padding:4px 2px 5px;font-size:11.5px;}
+ .karte-name{padding:5px 3px 6px;font-size:13px;}
  .geheim-vorschau{padding:8px 10px;border-radius:15px;}
  .geheim-knoepfe{flex:1 1 100%;}
  .geheim-knoepfe .knopf{flex:1 1 140px;}
  .schleier-box{padding:18px 14px;}
 }
 @media (max-width:560px){
- .board{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
- .karte-name{font-size:12px;}
+ .board{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+ .karte-name{font-size:14px;padding:5px 3px 6px;}
  .karte-marke,.karte-tipp{font-size:8.5px;letter-spacing:.02em;}
  .spiel-layout{gap:9px;}
  .zug-leiste{padding:8px 10px;}
@@ -436,7 +436,8 @@ html[data-stil="klassisch"] .ende-rolle{color:#7a5a20;}
  .modus-karte{gap:9px;padding:8px 10px;min-height:72px;}
  .mk-bild{width:60px;}
  .figur-karte{border-radius:10px;}
- .karte-name{font-size:11px;}
+ .board{gap:6px;}
+ .karte-name{font-size:13px;}
  .antwort-knopf{min-height:50px;}
  .ende-figuren{gap:7px;}
 }

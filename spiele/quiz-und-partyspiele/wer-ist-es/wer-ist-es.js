@@ -63,30 +63,30 @@ var FIGUREN_PAKET = Object.freeze({
  bildPfad: "bilder/{id}.png",
  groesse: Object.freeze({ breite: 480, hoehe: 600 }),
  figuren: Object.freeze([
-  Object.freeze({ id: "f01", name: "Anna", haarfarbe: "braun", frisur: "lang", brille: false, bart: false, kopfbedeckung: "filzhut", augenfarbe: "grau", gesichtsform: "herz", merkmal: "pflaster" }),
-  Object.freeze({ id: "f02", name: "Bruno", haarfarbe: "blond", frisur: "lang", brille: false, bart: true, kopfbedeckung: "filzhut", augenfarbe: "gruen", gesichtsform: "eckig", merkmal: "keins" }),
-  Object.freeze({ id: "f03", name: "Clara", haarfarbe: "schwarz", frisur: "kurz", brille: true, bart: false, kopfbedeckung: "kappe", augenfarbe: "gruen", gesichtsform: "oval", merkmal: "keins" }),
-  Object.freeze({ id: "f04", name: "David", haarfarbe: "rot", frisur: "zopf", brille: false, bart: false, kopfbedeckung: "kappe", augenfarbe: "grau", gesichtsform: "rund", merkmal: "pflaster" }),
-  Object.freeze({ id: "f05", name: "Emma", haarfarbe: "blond", frisur: "dutt", brille: true, bart: false, kopfbedeckung: "keiner", augenfarbe: "blau", gesichtsform: "oval", merkmal: "keins" }),
-  Object.freeze({ id: "f06", name: "Felix", haarfarbe: "rot", frisur: "locken", brille: true, bart: false, kopfbedeckung: "keiner", augenfarbe: "braun", gesichtsform: "rund", merkmal: "sommersprossen" }),
-  Object.freeze({ id: "f07", name: "Greta", haarfarbe: "schwarz", frisur: "lang", brille: true, bart: false, kopfbedeckung: "keiner", augenfarbe: "blau", gesichtsform: "rund", merkmal: "schönheitsfleck" }),
-  Object.freeze({ id: "f08", name: "Hugo", haarfarbe: "braun", frisur: "locken", brille: false, bart: true, kopfbedeckung: "keiner", augenfarbe: "braun", gesichtsform: "oval", merkmal: "keins" }),
-  Object.freeze({ id: "f09", name: "Ida", haarfarbe: "schwarz", frisur: "zopf", brille: false, bart: false, kopfbedeckung: "keiner", augenfarbe: "blau", gesichtsform: "herz", merkmal: "keins" }),
-  Object.freeze({ id: "f10", name: "Jonas", haarfarbe: "schwarz", frisur: "lang", brille: false, bart: true, kopfbedeckung: "keiner", augenfarbe: "grau", gesichtsform: "herz", merkmal: "keins" }),
-  Object.freeze({ id: "f11", name: "Karla", haarfarbe: "rot", frisur: "dutt", brille: true, bart: true, kopfbedeckung: "filzhut", augenfarbe: "gruen", gesichtsform: "rund", merkmal: "schönheitsfleck" }),
-  Object.freeze({ id: "f12", name: "Leon", haarfarbe: "rot", frisur: "locken", brille: true, bart: true, kopfbedeckung: "kappe", augenfarbe: "braun", gesichtsform: "oval", merkmal: "keins" }),
-  Object.freeze({ id: "f13", name: "Mia", haarfarbe: "blond", frisur: "dutt", brille: true, bart: true, kopfbedeckung: "muetze", augenfarbe: "grau", gesichtsform: "herz", merkmal: "pflaster" }),
-  Object.freeze({ id: "f14", name: "Noah", haarfarbe: "braun", frisur: "zopf", brille: false, bart: false, kopfbedeckung: "keiner", augenfarbe: "braun", gesichtsform: "rund", merkmal: "schönheitsfleck" }),
-  Object.freeze({ id: "f15", name: "Olga", haarfarbe: "schwarz", frisur: "locken", brille: false, bart: false, kopfbedeckung: "keiner", augenfarbe: "braun", gesichtsform: "oval", merkmal: "sommersprossen" }),
-  Object.freeze({ id: "f16", name: "Paul", haarfarbe: "rot", frisur: "zopf", brille: false, bart: true, kopfbedeckung: "muetze", augenfarbe: "braun", gesichtsform: "eckig", merkmal: "keins" }),
-  Object.freeze({ id: "f17", name: "Quirin", haarfarbe: "braun", frisur: "locken", brille: false, bart: false, kopfbedeckung: "keiner", augenfarbe: "grau", gesichtsform: "herz", merkmal: "sommersprossen" }),
-  Object.freeze({ id: "f18", name: "Rosa", haarfarbe: "blond", frisur: "kurz", brille: true, bart: false, kopfbedeckung: "kappe", augenfarbe: "blau", gesichtsform: "eckig", merkmal: "keins" }),
-  Object.freeze({ id: "f19", name: "Sam", haarfarbe: "blond", frisur: "dutt", brille: true, bart: false, kopfbedeckung: "muetze", augenfarbe: "gruen", gesichtsform: "rund", merkmal: "sommersprossen" }),
-  Object.freeze({ id: "f20", name: "Tessa", haarfarbe: "blond", frisur: "dutt", brille: false, bart: false, kopfbedeckung: "keiner", augenfarbe: "gruen", gesichtsform: "eckig", merkmal: "schönheitsfleck" }),
-  Object.freeze({ id: "f21", name: "Udo", haarfarbe: "braun", frisur: "kurz", brille: true, bart: false, kopfbedeckung: "filzhut", augenfarbe: "blau", gesichtsform: "eckig", merkmal: "keins" }),
-  Object.freeze({ id: "f22", name: "Vera", haarfarbe: "braun", frisur: "kurz", brille: true, bart: true, kopfbedeckung: "keiner", augenfarbe: "gruen", gesichtsform: "herz", merkmal: "keins" }),
-  Object.freeze({ id: "f23", name: "Willi", haarfarbe: "rot", frisur: "kurz", brille: false, bart: false, kopfbedeckung: "keiner", augenfarbe: "blau", gesichtsform: "oval", merkmal: "keins" }),
-  Object.freeze({ id: "f24", name: "Yara", haarfarbe: "schwarz", frisur: "lang", brille: false, bart: true, kopfbedeckung: "muetze", augenfarbe: "grau", gesichtsform: "eckig", merkmal: "pflaster" })
+  Object.freeze({ id: "f01", name: "Lola", geschlecht: "frau", alter: "jung", haarfarbe: "blond", haarfarben: ["blond"], haar_gefaerbt: false, haarlaenge: "lang", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "blau", gesichtsform: "herz", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: true, blumen_im_haar: true, fliege: false, kochmuetze: false, kleidung: ["pink"], kleidung_text: "pinkes Spitzentop", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f02", name: "Gisela", geschlecht: "frau", alter: "alt", haarfarbe: "grau", haarfarben: ["grau"], haar_gefaerbt: false, haarlaenge: "mittel", haarstruktur: "lockig", frisur: "offen", glatze: false, brille: true, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "kopftuch", stirnband: false, kopftuch: true, augenfarbe: "blau", gesichtsform: "rund", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["lila","beige"], kleidung_text: "lila gemusterte Bluse, beiger Häkelumhang, lila Kopftuch", laecheln: false, grimmig: true }),
+  Object.freeze({ id: "f03", name: "Frida", geschlecht: "frau", alter: "jung", haarfarbe: "rot", haarfarben: ["rot"], haar_gefaerbt: false, haarlaenge: "lang", haarstruktur: "wellig", frisur: "zopf", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "strohhut", stirnband: false, kopftuch: false, augenfarbe: "gruen", gesichtsform: "rund", sommersprossen: true, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["blau","weiss","gelb"], kleidung_text: "blaue Latzhose, weißes Rüschenhemd, gelber Strohhut", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f04", name: "Violetta", geschlecht: "frau", alter: "jung", haarfarbe: "schwarz", haarfarben: ["schwarz","pink"], haar_gefaerbt: true, haarlaenge: "lang", haarstruktur: "lockig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "unbekannt", gesichtsform: "herz", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: true, blumen_im_haar: true, fliege: false, kochmuetze: false, kleidung: ["lila","pink"], kleidung_text: "lila Paillettenkleid, pinker Federboa", laecheln: false, grimmig: false }),
+  Object.freeze({ id: "f05", name: "Rocky", geschlecht: "mann", alter: "jung", haarfarbe: "blond", haarfarben: ["blond"], haar_gefaerbt: false, haarlaenge: "mittel", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: true, schnurrbart: false, bartform: "stoppeln", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "blau", gesichtsform: "eckig", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: true, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["weiss"], kleidung_text: "weißes Tanktop", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f06", name: "Willi", geschlecht: "mann", alter: "alt", haarfarbe: "weiss", haarfarben: ["weiss"], haar_gefaerbt: false, haarlaenge: "kurz", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "kappe", stirnband: false, kopftuch: false, augenfarbe: "unbekannt", gesichtsform: "rund", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: false, ohrringe: false, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: true, fehlende_zaehne: true, grosse_nase: true, abstehende_ohren: true, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["braun","blau","weiss"], kleidung_text: "kariertes Hemd (blau/braun/weiß), braune Weste, braune Schirmmütze", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f07", name: "Bruno", geschlecht: "mann", alter: "mittel", haarfarbe: "keine", haarfarben: [], haar_gefaerbt: false, haarlaenge: "keine", haarstruktur: "keine", frisur: "glatze", glatze: true, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: true, bartform: "schnurrbart", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "blau", gesichtsform: "rund", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: true, abstehende_ohren: false, doppelkinn: true, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["weiss","schwarz"], kleidung_text: "weißes Hemd, schwarze Hosenträger", laecheln: false, grimmig: true }),
+  Object.freeze({ id: "f08", name: "Romeo", geschlecht: "mann", alter: "mittel", haarfarbe: "schwarz", haarfarben: ["schwarz"], haar_gefaerbt: false, haarlaenge: "mittel", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: true, schnurrbart: true, bartform: "ziegenbart", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "braun", gesichtsform: "eckig", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: true, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["weiss","rot","gold"], kleidung_text: "weißes Rüschenhemd, rote Jacke mit Goldstickerei", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f09", name: "Pia", geschlecht: "frau", alter: "jung", haarfarbe: "bunt", haarfarben: ["pink","bunt"], haar_gefaerbt: true, haarlaenge: "kurz", haarstruktur: "glatt", frisur: "mohawk", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "braun", gesichtsform: "oval", sommersprossen: true, schoenheitsfleck: false, pflaster: false, piercings: ["braue","nase","lippe"], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: true, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: true, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["schwarz"], kleidung_text: "schwarze Lederjacke mit Nieten", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f10", name: "Rex", geschlecht: "mann", alter: "jung", haarfarbe: "bunt", haarfarben: ["blau","pink","bunt"], haar_gefaerbt: true, haarlaenge: "kurz", haarstruktur: "glatt", frisur: "mohawk", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: true, schnurrbart: false, bartform: "kinnbart", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "braun", gesichtsform: "eckig", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: ["nase","lippe"], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: true, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["schwarz"], kleidung_text: "schwarze Lederjacke mit Nieten", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f11", name: "Hedwig", geschlecht: "frau", alter: "mittel", haarfarbe: "braun", haarfarben: ["braun"], haar_gefaerbt: false, haarlaenge: "mittel", haarstruktur: "wellig", frisur: "dutt", glatze: false, brille: true, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "braun", gesichtsform: "oval", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: false, ringe: false, armband: false, brosche: true, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: true, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["lila","weiss"], kleidung_text: "dunkelvioletter Blazer, weißer Rüschenkragen", laecheln: false, grimmig: true }),
+  Object.freeze({ id: "f12", name: "Tobias", geschlecht: "mann", alter: "jung", haarfarbe: "braun", haarfarben: ["braun"], haar_gefaerbt: false, haarlaenge: "kurz", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: true, sonnenbrille: false, monokel: false, bart: true, schnurrbart: false, bartform: "stoppeln", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "grau", gesichtsform: "oval", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: false, ohrringe: false, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: true, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: true, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: true, kochmuetze: false, kleidung: ["blau","braun","weiss","rot"], kleidung_text: "kariertes Hemd (blau/braun/weiß), braune Strickweste, rote Fliege", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f13", name: "Sunny", geschlecht: "frau", alter: "jung", haarfarbe: "rot", haarfarben: ["rot"], haar_gefaerbt: false, haarlaenge: "lang", haarstruktur: "wellig", frisur: "zopf", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "keine", stirnband: true, kopftuch: false, augenfarbe: "gruen", gesichtsform: "oval", sommersprossen: true, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: true, fliege: false, kochmuetze: false, kleidung: ["pink","orange","lila","gelb","bunt"], kleidung_text: "bunte gemusterte Bluse (pink, orange, lila, gelb), lila gemustertes Stirnband", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f14", name: "Marius", geschlecht: "mann", alter: "mittel", haarfarbe: "braun", haarfarben: ["braun"], haar_gefaerbt: false, haarlaenge: "lang", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: true, sonnenbrille: true, monokel: false, bart: true, schnurrbart: true, bartform: "vollbart", kopfbedeckung: "keine", stirnband: true, kopftuch: false, augenfarbe: "unbekannt", gesichtsform: "rund", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["rot","orange","gelb","gruen","bunt"], kleidung_text: "bunt besticktes Hemd (rot, orange, gelb, grün), rotes gemustertes Stirnband", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f15", name: "Rosa", geschlecht: "frau", alter: "mittel", haarfarbe: "braun", haarfarben: ["braun"], haar_gefaerbt: false, haarlaenge: "mittel", haarstruktur: "lockig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "kochmuetze", stirnband: false, kopftuch: true, augenfarbe: "blau", gesichtsform: "rund", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: true, makeup: true, blumen_im_haar: false, fliege: false, kochmuetze: true, kleidung: ["weiss","rot"], kleidung_text: "weiße Kochjacke mit roten Trägern und Knöpfen, rotes gepunktetes Kopftuch, weiße Kochmütze", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f16", name: "Gustav", geschlecht: "mann", alter: "mittel", haarfarbe: "braun", haarfarben: ["braun"], haar_gefaerbt: false, haarlaenge: "kurz", haarstruktur: "lockig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: true, bartform: "schnurrbart", kopfbedeckung: "kochmuetze", stirnband: false, kopftuch: false, augenfarbe: "unbekannt", gesichtsform: "rund", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: false, ohrringe: false, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: true, abstehende_ohren: false, doppelkinn: true, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: true, kleidung: ["weiss","rot","schwarz"], kleidung_text: "weiße Kochjacke und Kochmütze, rotes Halstuch, schwarze Hosenträger", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f17", name: "Lilith", geschlecht: "frau", alter: "jung", haarfarbe: "schwarz", haarfarben: ["schwarz","lila"], haar_gefaerbt: true, haarlaenge: "lang", haarstruktur: "glatt", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "grau", gesichtsform: "oval", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: ["lippe"], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: true, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: true, blumen_im_haar: true, fliege: false, kochmuetze: false, kleidung: ["schwarz"], kleidung_text: "schwarzes Spitzenkleid", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f18", name: "Django", geschlecht: "mann", alter: "mittel", haarfarbe: "braun", haarfarben: ["braun"], haar_gefaerbt: false, haarlaenge: "lang", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: true, sonnenbrille: true, monokel: false, bart: true, schnurrbart: true, bartform: "ziegenbart", kopfbedeckung: "keine", stirnband: true, kopftuch: false, augenfarbe: "braun", gesichtsform: "eckig", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: false, armband: false, brosche: false, taetowierungen: true, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["schwarz"], kleidung_text: "schwarze Lederweste, schwarzes Hemd", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f19", name: "Cordula", geschlecht: "frau", alter: "alt", haarfarbe: "weiss", haarfarben: ["weiss"], haar_gefaerbt: false, haarlaenge: "mittel", haarstruktur: "lockig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "hut", stirnband: false, kopftuch: false, augenfarbe: "grau", gesichtsform: "rund", sommersprossen: false, schoenheitsfleck: true, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: true, ringe: true, armband: true, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: true, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["rot","schwarz"], kleidung_text: "weinroter Pelzmantel und Hut, schwarzer Spitzenhandschuh", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f20", name: "Archibald", geschlecht: "mann", alter: "alt", haarfarbe: "grau", haarfarben: ["grau"], haar_gefaerbt: false, haarlaenge: "kurz", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: true, sonnenbrille: false, monokel: true, bart: false, schnurrbart: true, bartform: "schnurrbart", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "grau", gesichtsform: "eckig", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: false, ohrringe: false, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: true, abstehende_ohren: false, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: true, kochmuetze: false, kleidung: ["schwarz","rot","weiss","gold"], kleidung_text: "dunkler Anzug mit Goldborte, weinrote Fliege und Weste, weißes Hemd", laecheln: false, grimmig: true }),
+  Object.freeze({ id: "f21", name: "Roxy", geschlecht: "frau", alter: "jung", haarfarbe: "rot", haarfarben: ["rot"], haar_gefaerbt: false, haarlaenge: "lang", haarstruktur: "lockig", frisur: "pferdeschwanz", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "kopftuch", stirnband: true, kopftuch: true, augenfarbe: "gruen", gesichtsform: "herz", sommersprossen: true, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: true, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: true, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["rot","weiss"], kleidung_text: "rotes Top mit weißen Rüschen, rotes gepunktetes Kopftuch", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f22", name: "Paul", geschlecht: "mann", alter: "mittel", haarfarbe: "braun", haarfarben: ["braun"], haar_gefaerbt: false, haarlaenge: "kurz", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: true, schnurrbart: false, bartform: "stoppeln", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "braun", gesichtsform: "oval", sommersprossen: false, schoenheitsfleck: false, pflaster: true, piercings: [], schmuck: false, ohrringe: false, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: true, abstehende_ohren: true, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["blau","weiss"], kleidung_text: "blaue Latzhose, schmutziges weißes T-Shirt", laecheln: false, grimmig: false }),
+  Object.freeze({ id: "f23", name: "Kim", geschlecht: "frau", alter: "jung", haarfarbe: "blond", haarfarben: ["blond"], haar_gefaerbt: false, haarlaenge: "lang", haarstruktur: "wellig", frisur: "pferdeschwanz", glatze: false, brille: false, sonnenbrille: false, monokel: false, bart: false, schnurrbart: false, bartform: "keine", kopfbedeckung: "kappe", stirnband: false, kopftuch: false, augenfarbe: "blau", gesichtsform: "oval", sommersprossen: false, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: true, ohrringe: true, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: false, fehlende_zaehne: false, grosse_nase: false, abstehende_ohren: false, doppelkinn: false, makeup: true, blumen_im_haar: false, fliege: false, kochmuetze: false, kleidung: ["rot","weiss"], kleidung_text: "rotes Tanktop mit weißem Rand", laecheln: true, grimmig: false }),
+  Object.freeze({ id: "f24", name: "Emil", geschlecht: "mann", alter: "jung", haarfarbe: "braun", haarfarben: ["braun"], haar_gefaerbt: false, haarlaenge: "kurz", haarstruktur: "wellig", frisur: "offen", glatze: false, brille: true, sonnenbrille: false, monokel: false, bart: true, schnurrbart: false, bartform: "stoppeln", kopfbedeckung: "keine", stirnband: false, kopftuch: false, augenfarbe: "blau", gesichtsform: "lang", sommersprossen: true, schoenheitsfleck: false, pflaster: false, piercings: [], schmuck: false, ohrringe: false, halskette: false, ringe: false, armband: false, brosche: false, taetowierungen: false, zahnluecke: true, fehlende_zaehne: false, grosse_nase: true, abstehende_ohren: true, doppelkinn: false, makeup: false, blumen_im_haar: false, fliege: true, kochmuetze: false, kleidung: ["blau","gelb","weiss","rot","schwarz"], kleidung_text: "kariertes Hemd (blau/gelb/weiß), rote Fliege, schwarze Hosenträger", laecheln: true, grimmig: false })
  ])
 });
 
@@ -104,12 +104,20 @@ var ANTWORTEN = { ja: true, nein: true, weiss_nicht: true };
 var ANTWORT_TEXT = { ja: "JA", nein: "NEIN", weiss_nicht: "WEISS NICHT", richtig: "RICHTIG", falsch: "FALSCH" };
 var FRAGE_MAX = 240;
 
-var HAAR_TEXT = { blond: "blonde Haare", braun: "braune Haare", schwarz: "schwarze Haare", rot: "rote Haare" };
-var FRISUR_TEXT = { kurz: "kurze Haare", lang: "lange Haare", locken: "Locken", dutt: "Dutt", zopf: "Zopf" };
+var GESCHLECHT_TEXT = { frau: "Frau", mann: "Mann" };
+var ALTER_TEXT = { jung: "jung", mittel: "mittelalt", alt: "alt" };
+var HAAR_TEXT = { blond: "blonde Haare", braun: "braune Haare", schwarz: "schwarze Haare", rot: "rote Haare", grau: "graue Haare", weiss: "weiße Haare", bunt: "bunte Haare" };
+var HAAR_ADJ = { blond: "blond", braun: "braun", schwarz: "schwarz", rot: "rot", grau: "grau", weiss: "weiß", bunt: "bunt" };
+var STRUKTUR_TEXT = { glatt: "glatte Haare", wellig: "wellige Haare", lockig: "Locken" };
+var LAENGE_TEXT = { kurz: "kurze Haare", mittel: "mittellange Haare", lang: "lange Haare", keine: "keine Haare" };
+var FRISUR_TEXT = { offen: "offene Haare", zopf: "Zopf", dutt: "Dutt", pferdeschwanz: "Pferdeschwanz", mohawk: "Mohawk", glatze: "Glatze" };
 var AUGEN_TEXT = { blau: "blaue Augen", braun: "braune Augen", gruen: "grüne Augen", grau: "graue Augen" };
-var GESICHT_TEXT = { oval: "ovales Gesicht", rund: "rundes Gesicht", eckig: "eckiges Gesicht", herz: "herzförmiges Gesicht" };
-var HUT_TEXT = { keiner: "keine Kopfbedeckung", muetze: "Mütze", filzhut: "Filzhut", kappe: "Kappe" };
-var MERKMAL_TEXT = { keins: "kein besonderes Merkmal", sommersprossen: "Sommersprossen", pflaster: "Pflaster", "schönheitsfleck": "Schönheitsfleck" };
+var GESICHT_TEXT = { oval: "ovales Gesicht", rund: "rundes Gesicht", eckig: "eckiges Gesicht", herz: "herzförmiges Gesicht", lang: "langes Gesicht" };
+var KOPF_TEXT = { keine: "keine Kopfbedeckung", kappe: "Kappe", muetze: "Mütze", filzhut: "Filzhut", strohhut: "Strohhut", kochmuetze: "Kochmütze", kopftuch: "Kopftuch", hut: "Hut" };
+var BART_TEXT = { keine: "kein Bart", stoppeln: "Stoppeln", schnurrbart: "Schnurrbart", kinnbart: "Kinnbart", ziegenbart: "Ziegenbart", vollbart: "Vollbart" };
+var FARBE_TEXT = { rot: "Rot", blau: "Blau", schwarz: "Schwarz", weiss: "Weiß", gelb: "Gelb", gruen: "Grün", pink: "Pink", lila: "Lila", orange: "Orange", braun: "Braun", gold: "Gold", grau: "Grau", beige: "Beige", bunt: "Bunt" };
+var FARBE_ROT_ETWAS = { rot: "etwas Rotes", blau: "etwas Blaues", schwarz: "etwas Schwarzes", weiss: "etwas Weißes", gelb: "etwas Gelbes", gruen: "etwas Grünes", pink: "etwas Pinkes", lila: "etwas Lila", orange: "etwas Orangefarbenes", braun: "etwas Braunes", gold: "etwas Goldenes", grau: "etwas Graues", beige: "etwas Beiges" };
+var PIERCING_TEXT = { braue: "Augenbrauenpiercing", nase: "Nasenpiercing", lippe: "Lippenpiercing" };
 
 function bildPfad(id) {
  return FIGUREN_PAKET.bildPfad.replace("{id}", String(id));
@@ -117,15 +125,46 @@ function bildPfad(id) {
 
 function eigenschaftenText(f) {
  if (!f) return "";
- return [
-  f.haarfarbe + " " + FRISUR_TEXT[f.frisur],
-  f.brille ? "Brille" : "keine Brille",
-  f.bart ? "Bart" : "kein Bart",
-  HUT_TEXT[f.kopfbedeckung],
-  AUGEN_TEXT[f.augenfarbe],
-  GESICHT_TEXT[f.gesichtsform],
-  MERKMAL_TEXT[f.merkmal]
- ].join(" · ");
+ var teile = [];
+ teile.push((f.alter === "alt" ? "ältere " : f.alter === "mittel" ? "mittelalte " : "junge ") + (f.geschlecht === "frau" ? "Frau" : "Mann"));
+ if (f.glatze) teile.push("Glatze");
+ else {
+  var h = HAAR_ADJ[f.haarfarbe] || f.haarfarbe;
+  if (f.haar_gefaerbt && f.haarfarbe !== "bunt") h += " gefärbt";
+  teile.push(h + ", " + (STRUKTUR_TEXT[f.haarstruktur] || "") + ", " + (LAENGE_TEXT[f.haarlaenge] || ""));
+  if (f.frisur !== "offen") teile.push(FRISUR_TEXT[f.frisur]);
+ }
+ if (f.sonnenbrille) teile.push("Sonnenbrille");
+ else if (f.brille) teile.push("Brille");
+ if (f.monokel) teile.push("Monokel");
+ if (f.bartform && f.bartform !== "keine") teile.push(BART_TEXT[f.bartform]);
+ if (f.kopfbedeckung !== "keine") teile.push(KOPF_TEXT[f.kopfbedeckung]);
+ if (f.stirnband && !f.kopftuch) teile.push("Stirnband");
+ if (f.kopftuch && f.kopfbedeckung !== "kopftuch") teile.push("Kopftuch");
+ if (f.augenfarbe !== "unbekannt") teile.push(AUGEN_TEXT[f.augenfarbe]);
+ if (f.gesichtsform) teile.push(GESICHT_TEXT[f.gesichtsform]);
+ if (f.sommersprossen) teile.push("Sommersprossen");
+ if (f.schoenheitsfleck) teile.push("Schönheitsfleck");
+ if (f.pflaster) teile.push("Pflaster");
+ if (f.piercings && f.piercings.length) teile.push("Piercings (" + f.piercings.map(function (p) { return PIERCING_TEXT[p] || p; }).join(", ") + ")");
+ if (f.ohrringe) teile.push("Ohrringe");
+ if (f.halskette) teile.push("Halskette");
+ if (f.ringe) teile.push("Ring");
+ if (f.armband) teile.push("Armband");
+ if (f.brosche) teile.push("Brosche");
+ if (f.taetowierungen) teile.push("Tattoos");
+ if (f.zahnluecke) teile.push("Zahnlücke");
+ if (f.fehlende_zaehne) teile.push("fehlende Zähne");
+ if (f.grosse_nase) teile.push("große Nase");
+ if (f.abstehende_ohren) teile.push("abstehende Ohren");
+ if (f.doppelkinn) teile.push("Doppelkinn");
+ if (f.makeup) teile.push("auffälliges Make-up");
+ if (f.blumen_im_haar) teile.push("Blumen im Haar");
+ if (f.fliege) teile.push("Fliege");
+ if (f.kleidung && f.kleidung.length) teile.push("Kleidung: " + f.kleidung.map(function (c) { return FARBE_TEXT[c] || c; }).join(", "));
+ if (f.grimmig) teile.push("grimmig");
+ else if (f.laecheln) teile.push("lächelt");
+ return teile.join(" · ");
 }
 
 /* ------------------------------------------------------------------ Zustand */
@@ -238,47 +277,149 @@ function darfAntworten(sitz) {
 }
 
 /* --------------------------------------------------------- Bot: Fragenpool */
+function hatStirnbandOderKopftuch(f) { return !!(f.stirnband || f.kopftuch); }
+function hatKopfbedeckung(f) { return f.kopfbedeckung !== "keine"; }
+function hatMuetze(f) { return f.kopfbedeckung === "muetze" || f.kopfbedeckung === "kochmuetze" || f.kopfbedeckung === "kappe"; }
+function hatHut(f) { return f.kopfbedeckung === "hut" || f.kopfbedeckung === "filzhut" || f.kopfbedeckung === "strohhut"; }
+function hatKleidung(f, farbe) { return (f.kleidung || []).indexOf(farbe) >= 0; }
+function hatHaarfarbe(f, farbe) {
+ if (farbe === "bunt") return !!(f.haar_gefaerbt || f.haarfarbe === "bunt");
+ return (f.haarfarben || []).indexOf(farbe) >= 0;
+}
+function hatPiercing(f, art) { return (f.piercings || []).indexOf(art) >= 0; }
+
 var BOT_FRAGEN = (function () {
  var einfach = [];
- function P(id, phrase, bed) { einfach.push({ id: id, phrase: phrase, text: "Hat deine Person " + phrase + "?", bed: bed, gruppe: id.split("-")[0] }); }
- P("brille", "eine Brille", function (f) { return f.brille; });
- P("bart", "einen Bart", function (f) { return f.bart; });
- P("haar-blond", "blonde Haare", function (f) { return f.haarfarbe === "blond"; });
- P("haar-braun", "braune Haare", function (f) { return f.haarfarbe === "braun"; });
- P("haar-schwarz", "schwarze Haare", function (f) { return f.haarfarbe === "schwarz"; });
- P("haar-rot", "rote Haare", function (f) { return f.haarfarbe === "rot"; });
- P("frisur-kurz", "kurze Haare", function (f) { return f.frisur === "kurz"; });
- P("frisur-lang", "lange Haare", function (f) { return f.frisur === "lang"; });
- P("frisur-locken", "Locken", function (f) { return f.frisur === "locken"; });
- P("frisur-dutt", "einen Dutt", function (f) { return f.frisur === "dutt"; });
- P("frisur-zopf", "einen Zopf", function (f) { return f.frisur === "zopf"; });
- P("hut-muetze", "eine Mütze", function (f) { return f.kopfbedeckung === "muetze"; });
- P("hut-filzhut", "einen Filzhut", function (f) { return f.kopfbedeckung === "filzhut"; });
- P("hut-kappe", "eine Kappe", function (f) { return f.kopfbedeckung === "kappe"; });
- P("hut-keiner", "keine Kopfbedeckung", function (f) { return f.kopfbedeckung === "keiner"; });
- P("augen-blau", "blaue Augen", function (f) { return f.augenfarbe === "blau"; });
- P("augen-braun", "braune Augen", function (f) { return f.augenfarbe === "braun"; });
- P("augen-gruen", "grüne Augen", function (f) { return f.augenfarbe === "gruen"; });
- P("augen-grau", "graue Augen", function (f) { return f.augenfarbe === "grau"; });
- P("gesicht-oval", "ein ovales Gesicht", function (f) { return f.gesichtsform === "oval"; });
- P("gesicht-rund", "ein rundes Gesicht", function (f) { return f.gesichtsform === "rund"; });
- P("gesicht-eckig", "ein eckiges Gesicht", function (f) { return f.gesichtsform === "eckig"; });
- P("gesicht-herz", "ein herzförmiges Gesicht", function (f) { return f.gesichtsform === "herz"; });
- P("merkmal-sommersprossen", "Sommersprossen", function (f) { return f.merkmal === "sommersprossen"; });
- P("merkmal-pflaster", "ein Pflaster", function (f) { return f.merkmal === "pflaster"; });
- P("merkmal-schoenheitsfleck", "einen Schönheitsfleck", function (f) { return f.merkmal === "schönheitsfleck"; });
- // Kombinierte Fragen für die schwere Stufe: zwei Aussagen mit "und".
+ var gesehen = {};
+ function F(id, verb, phrase, bed, gruppe, opt) {
+  if (gesehen[id]) return;
+  gesehen[id] = true;
+  var o = opt || {};
+  var frage = verb === "ist" ? "Ist deine Person " + phrase + "?" : verb === "traegt" ? "Trägt deine Person " + phrase + "?" : "Hat deine Person " + phrase + "?";
+  einfach.push({ id: id, verb: verb, phrase: phrase, text: frage, bed: bed, gruppe: gruppe, teile: 1, nichtKombinierbar: !!o.nichtKombinierbar });
+ }
+ function gibt(pred) {
+  var ja = false, nein = false;
+  for (var i = 0; i < FIGUREN.length; i++) { if (pred(FIGUREN[i])) ja = true; else nein = true; if (ja && nein) break; }
+  return ja && nein;
+ }
+ function wenn(pred, id, verb, phrase, gruppe, opt) {
+  if (gibt(pred)) F(id, verb, phrase, pred, gruppe, opt);
+ }
+
+ // Geschlecht und Alter
+ wenn(function (f) { return f.geschlecht === "frau"; }, "geschlecht-frau", "ist", "eine Frau", "geschlecht");
+ wenn(function (f) { return f.geschlecht === "mann"; }, "geschlecht-mann", "ist", "ein Mann", "geschlecht");
+ wenn(function (f) { return f.alter === "jung"; }, "alter-jung", "ist", "jung", "alter");
+ wenn(function (f) { return f.alter === "mittel"; }, "alter-mittel", "ist", "mittelalt", "alter");
+ wenn(function (f) { return f.alter === "alt"; }, "alter-alt", "ist", "alt", "alter");
+
+ // Haare
+ wenn(function (f) { return f.glatze; }, "glatze", "hat", "eine Glatze", "haare");
+ ["blond", "braun", "schwarz", "rot", "grau", "weiss", "bunt"].forEach(function (c) {
+  wenn(function (f) { return hatHaarfarbe(f, c); }, "haarfarbe-" + c, "hat", HAAR_TEXT[c], "haarfarbe");
+ });
+ wenn(function (f) { return f.haar_gefaerbt; }, "haar-gefaerbt", "hat", "gefärbte Haare", "haarfarbe");
+ wenn(function (f) { return f.haarstruktur === "glatt"; }, "haarstruktur-glatt", "hat", "glatte Haare", "haarstruktur");
+ wenn(function (f) { return f.haarstruktur === "wellig"; }, "haarstruktur-wellig", "hat", "wellige Haare", "haarstruktur");
+ wenn(function (f) { return f.haarstruktur === "lockig"; }, "haarstruktur-lockig", "hat", "Locken", "haarstruktur");
+ wenn(function (f) { return f.haarlaenge === "kurz"; }, "haarlaenge-kurz", "hat", "kurze Haare", "haarlaenge");
+ wenn(function (f) { return f.haarlaenge === "mittel"; }, "haarlaenge-mittel", "hat", "mittellange Haare", "haarlaenge");
+ wenn(function (f) { return f.haarlaenge === "lang"; }, "haarlaenge-lang", "hat", "lange Haare", "haarlaenge");
+ wenn(function (f) { return f.frisur === "zopf"; }, "frisur-zopf", "hat", "einen Zopf", "frisur");
+ wenn(function (f) { return f.frisur === "dutt"; }, "frisur-dutt", "hat", "einen Dutt", "frisur");
+ wenn(function (f) { return f.frisur === "pferdeschwanz"; }, "frisur-pferdeschwanz", "hat", "einen Pferdeschwanz", "frisur");
+ wenn(function (f) { return f.frisur === "mohawk"; }, "frisur-mohawk", "hat", "einen Mohawk", "frisur");
+ wenn(function (f) { return f.frisur === "offen"; }, "frisur-offen", "hat", "offene Haare", "frisur");
+
+ // Brille, Bart
+ wenn(function (f) { return f.brille; }, "brille", "hat", "eine Brille", "brille");
+ wenn(function (f) { return f.sonnenbrille; }, "sonnenbrille", "hat", "eine Sonnenbrille", "brille");
+ wenn(function (f) { return f.monokel; }, "monokel", "hat", "ein Monokel", "brille");
+ wenn(function (f) { return f.bart; }, "bart", "hat", "einen Bart", "bart");
+ wenn(function (f) { return f.schnurrbart; }, "schnurrbart", "hat", "einen Schnurrbart", "bart");
+ wenn(function (f) { return f.bartform === "stoppeln"; }, "bartform-stoppeln", "hat", "Stoppeln", "bart");
+ wenn(function (f) { return f.bartform === "kinnbart"; }, "bartform-kinnbart", "hat", "einen Kinnbart", "bart");
+ wenn(function (f) { return f.bartform === "ziegenbart"; }, "bartform-ziegenbart", "hat", "einen Ziegenbart", "bart");
+ wenn(function (f) { return f.bartform === "vollbart"; }, "bartform-vollbart", "hat", "einen Vollbart", "bart");
+
+ // Kopfbedeckung, Stirnband, Kopftuch
+ wenn(function (f) { return hatKopfbedeckung(f); }, "kopfbedeckung", "hat", "eine Kopfbedeckung", "kopfbedeckung");
+ wenn(function (f) { return !hatKopfbedeckung(f); }, "kopfbedeckung-keine", "hat", "keine Kopfbedeckung", "kopfbedeckung");
+ wenn(function (f) { return f.kopfbedeckung === "kappe"; }, "kopfbedeckung-kappe", "hat", "eine Kappe", "kopfbedeckung");
+ wenn(function (f) { return hatMuetze(f); }, "kopfbedeckung-muetze", "hat", "eine Mütze", "kopfbedeckung");
+ wenn(function (f) { return hatHut(f); }, "kopfbedeckung-hut", "hat", "einen Hut", "kopfbedeckung");
+ wenn(function (f) { return f.kopfbedeckung === "filzhut"; }, "kopfbedeckung-filzhut", "hat", "einen Filzhut", "kopfbedeckung");
+ wenn(function (f) { return f.kopfbedeckung === "strohhut"; }, "kopfbedeckung-strohhut", "hat", "einen Strohhut", "kopfbedeckung");
+ wenn(function (f) { return f.kopfbedeckung === "kochmuetze"; }, "kopfbedeckung-kochmuetze", "hat", "eine Kochmütze", "kopfbedeckung");
+ wenn(function (f) { return f.kopftuch; }, "kopfbedeckung-kopftuch", "hat", "ein Kopftuch", "kopfbedeckung");
+ wenn(function (f) { return f.stirnband; }, "stirnband", "hat", "ein Stirnband", "kopfbedeckung");
+ wenn(function (f) { return hatStirnbandOderKopftuch(f); }, "stirnband-oder-kopftuch", "hat", "ein Stirnband oder Kopftuch", "kopfbedeckung", { nichtKombinierbar: true });
+
+ // Augen, Gesicht, besondere Merkmale
+ ["blau", "braun", "gruen", "grau"].forEach(function (c) {
+  wenn(function (f) { return f.augenfarbe === "unbekannt" ? null : f.augenfarbe === c; }, "augenfarbe-" + c, "hat", AUGEN_TEXT[c], "augen", { nichtKombinierbar: true });
+ });
+ ["oval", "rund", "eckig", "herz", "lang"].forEach(function (c) {
+  wenn(function (f) { return f.gesichtsform === c; }, "gesichtsform-" + c, "hat", "ein " + GESICHT_TEXT[c], "gesicht");
+ });
+ wenn(function (f) { return f.sommersprossen; }, "sommersprossen", "hat", "Sommersprossen", "haut");
+ wenn(function (f) { return f.schoenheitsfleck; }, "schoenheitsfleck", "hat", "einen Schönheitsfleck", "haut");
+ wenn(function (f) { return f.pflaster; }, "pflaster", "hat", "ein Pflaster", "haut");
+ wenn(function (f) { return f.zahnluecke; }, "zahnluecke", "hat", "eine Zahnlücke", "mund");
+ wenn(function (f) { return f.fehlende_zaehne; }, "fehlende-zaehne", "hat", "fehlende Zähne", "mund");
+ wenn(function (f) { return f.grosse_nase; }, "grosse-nase", "hat", "eine große Nase", "nase");
+ wenn(function (f) { return f.abstehende_ohren; }, "abstehende-ohren", "hat", "abstehende Ohren", "ohren");
+ wenn(function (f) { return f.doppelkinn; }, "doppelkinn", "hat", "ein Doppelkinn", "kinn");
+ wenn(function (f) { return f.makeup; }, "makeup", "hat", "auffälliges Make-up", "gesicht");
+ wenn(function (f) { return f.blumen_im_haar; }, "blumen-im-haar", "hat", "Blumen im Haar", "haar");
+ wenn(function (f) { return f.fliege; }, "fliege", "hat", "eine Fliege", "kleidung");
+ wenn(function (f) { return f.kochmuetze; }, "kochmuetze", "hat", "eine Kochmütze", "kopfbedeckung");
+ wenn(function (f) { return f.laecheln; }, "laecheln", "ist", "am Lächeln", "gesicht");
+ wenn(function (f) { return f.grimmig; }, "grimmig", "ist", "grimmig", "gesicht");
+
+ // Schmuck, Piercings, Tattoos
+ wenn(function (f) { return f.schmuck; }, "schmuck", "traegt", "Schmuck", "schmuck");
+ wenn(function (f) { return f.ohrringe; }, "ohrringe", "traegt", "Ohrringe", "schmuck");
+ wenn(function (f) { return f.halskette; }, "halskette", "traegt", "eine Halskette", "schmuck");
+ wenn(function (f) { return f.ringe; }, "ringe", "traegt", "einen Ring", "schmuck");
+ wenn(function (f) { return f.armband; }, "armband", "traegt", "ein Armband", "schmuck");
+ wenn(function (f) { return f.brosche; }, "brosche", "traegt", "eine Brosche", "schmuck");
+ wenn(function (f) { return (f.piercings || []).length > 0; }, "piercings", "traegt", "Piercings", "piercing");
+ ["braue", "nase", "lippe"].forEach(function (art) {
+  wenn(function (f) { return hatPiercing(f, art); }, "piercing-" + art, "hat", "ein " + PIERCING_TEXT[art], "piercing");
+ });
+ wenn(function (f) { return f.taetowierungen; }, "taetowierungen", "hat", "Tattoos", "tattoo");
+
+ // Kleidungsfarben
+ ["rot", "blau", "schwarz", "weiss", "gelb", "gruen", "pink", "lila", "orange", "braun", "gold", "grau", "beige"].forEach(function (c) {
+  wenn(function (f) { return hatKleidung(f, c); }, "kleidung-" + c, "traegt", FARBE_ROT_ETWAS[c], "kleidung");
+ });
+ wenn(function (f) { return hatKleidung(f, "bunt"); }, "kleidung-bunt", "traegt", "bunte Kleidung", "kleidung");
+
+ // Kombinierte Fragen fuer die schwere Stufe: zwei Aussagen mit "und".
+ function satz(q) { return q.verb === "ist" ? "Ist deine Person " + q.phrase + "?" : q.verb === "traegt" ? "Trägt deine Person " + q.phrase + "?" : "Hat deine Person " + q.phrase + "?"; }
+ function kombiniere(a, b, op) {
+  if (a.verb === b.verb) {
+   if (a.verb === "ist") return "Ist deine Person " + a.phrase + " " + op + " " + b.phrase + "?";
+   if (a.verb === "traegt") return "Trägt deine Person " + a.phrase + " " + op + " " + b.phrase + "?";
+   return "Hat deine Person " + a.phrase + " " + op + " " + b.phrase + "?";
+  }
+  var zweiter = b.verb === "ist" ? (b.phrase.indexOf("ein") === 0 || b.phrase.indexOf("eine") === 0 ? "ist sie " + b.phrase : "ist sie " + b.phrase) : b.verb === "traegt" ? "trägt sie " + b.phrase : "hat sie " + b.phrase;
+  return satz(a).slice(0, -1) + " " + op + " " + zweiter + "?";
+ }
  var kombiniert = [];
- var nichtKombinieren = { "hut-keiner": true };
  for (var i = 0; i < einfach.length; i++) {
   for (var j = i + 1; j < einfach.length; j++) {
    var a = einfach[i], b = einfach[j];
    if (a.gruppe === b.gruppe) continue;
-   if (nichtKombinieren[a.id] || nichtKombinieren[b.id]) continue;
-   kombiniert.push({
-    id: a.id + "+" + b.id, phrase: "", text: "Hat deine Person " + a.phrase + " und " + b.phrase + "?",
-    bed: (function (x, y) { return function (f) { return x.bed(f) && y.bed(f); }; })(a, b),
-    teile: 2
+   if (a.nichtKombinierbar || b.nichtKombinierbar) continue;
+   ["und", "oder"].forEach(function (op) {
+    kombiniert.push({
+     id: a.id + (op === "und" ? "+" : "|") + b.id, verb: "", phrase: "", text: kombiniere(a, b, op),
+     bed: (function (x, y, o) { return o === "und" ? function (f) { return !!(x.bed(f) && y.bed(f)); } : function (f) { return !!(x.bed(f) || y.bed(f)); }; })(a, b, op),
+     teile: 2
+    });
    });
   }
  }
@@ -289,7 +430,10 @@ function botTrainiert(p, kandidaten) {
  var ja = 0;
  for (var i = 0; i < kandidaten.length; i++) {
   var f = FIGUR_NACH[kandidaten[i]];
-  if (f && p.bed(f)) ja++;
+  if (!f) continue;
+  var w = p.bed(f);
+  if (w === null || w === undefined) return { ja: 0, nein: 0 };
+  if (w) ja++;
  }
  return { ja: ja, nein: kandidaten.length - ja };
 }
@@ -312,12 +456,23 @@ function botFrageWaehlen(stufe, kandidaten, gefragt) {
   if (stufe === "schwer") {
    var n = o.ja + o.nein, pa = o.ja / n, pn = o.nein / n;
    score = -(pa * Math.log(pa) + pn * Math.log(pn));
-   if (o.p.teile === 2) score += 0.015; // bei fast gleicher Trennung die genauere Frage
+   if (o.ja === o.nein) score += 0.000001;
+   if (o.p.teile === 2) score += 0.0000005;
   } else {
    score = Math.min(o.ja, o.nein) + Math.max(o.ja, o.nein) / 1000;
   }
   if (score > beste + 1e-9) { beste = score; auswahl = [o.p]; }
   else if (Math.abs(score - beste) <= 1e-9) auswahl.push(o.p);
+ }
+ if (stufe === "mittel") {
+  var rang = [];
+  for (var m1 = 0; m1 < offen.length; m1++) {
+   var oo = offen[m1], sc = Math.min(oo.ja, oo.nein) + Math.max(oo.ja, oo.nein) / 1000;
+   rang.push({ p: oo.p, s: sc });
+  }
+  rang.sort(function (a, b) { return b.s - a.s; });
+  var spitze = rang.slice(0, Math.min(4, rang.length));
+  return spitze[zufall(spitze.length)].p;
  }
  return auswahl[zufall(auswahl.length)];
 }
@@ -329,105 +484,227 @@ function normText(s) {
   .replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
 }
 function istVerneint(t, pos) {
- var vor = t.slice(Math.max(0, pos - 26), pos);
- return /(^|\s)(kein|keine|keinen|keiner|keines|keinem|ohne)(\s+[a-z0-9]+){0,1}\s*$/.test(vor);
+ var vor = t.slice(Math.max(0, pos - 46), pos);
+ var teile = vor.split(/\b(?:und|oder|aber|sowie)\b/);
+ var seg = teile[teile.length - 1];
+ if (/(?:^|\s)(?:kein|keine|keinen|keiner|keines|keinem|keinerlei|nicht|ohne|weder)(?:\s+[a-z0-9]+){0,3}\s*$/.test(seg)) return true;
+ if (/\bnoch\s*$/.test(seg) && /\bweder\b/.test(vor)) return true;
+ return false;
 }
+var FUELLWORTE = {};
+("ist bist sind hat haben hast hatte hatten traegt tragen tragt besitzt besitzt gibt es dein deine deinem deinen deiner deines " +
+ "mein meine meinem meinen meiner seines sein seine seinem seinen seiner ihres ihre ihrem ihren ihrer euer eure eurem euren eurer " +
+ "person figur charakter spieler sie er man wir du ich ihr eine einen einem einer eines ein der die das den dem des " +
+ "und oder aber auch noch etwa vielleicht mal denn eigentlich wirklich sehr so zu mit von im in am an auf aus bei als wie ob dass " +
+ "nicht kein keine keinen keiner keines keinem keinerlei ohne weder bitte sag mir uns koennte kann darf " +
+ "beide sowohl entweder etwas welche welcher welches diesem diesen diese dieser dieses wen was wer wo da dort hier doch " +
+ "geschlecht haare haar augen haarfarbe augenfarbe gesicht nase kleidung farbe auffaellig auffaelliges auffaellige " +
+ "besondere besonders am mit ohne hat tragen").split(/\s+/).forEach(function (w) { if (w) FUELLWORTE[w] = true; });
+
+function farbeAusWort(w) {
+ if (/^blond/.test(w)) return "blond";
+ if (/^braun/.test(w) || /^bruenett/.test(w)) return "braun";
+ if (/^schwarz/.test(w)) return "schwarz";
+ if (/^weinrot/.test(w)) return "rot";
+ if (/^rot/.test(w)) return "rot";
+ if (/^grau/.test(w)) return "grau";
+ if (/^weiss/.test(w)) return "weiss";
+ if (/^gruen/.test(w)) return "gruen";
+ if (/^gelb/.test(w)) return "gelb";
+ if (/^pink/.test(w) || /^rosa/.test(w)) return "pink";
+ if (/^lila/.test(w) || /^violett/.test(w)) return "lila";
+ if (/^orange/.test(w)) return "orange";
+ if (/^gold/.test(w)) return "gold";
+ if (/^beige/.test(w)) return "beige";
+ if (/^bunt/.test(w)) return "bunt";
+ if (/^blau/.test(w)) return "blau";
+ return "";
+}
+
 function botAntwort(geheimId, frage) {
  var fig = FIGUR_NACH[geheimId];
  if (!fig) return "weiss_nicht";
  var t = normText(frage);
  if (!t) return "weiss_nicht";
- var treffer = []; // {wahr:boolean}
+ var treffer = [], belegt = [], unbekannt = false;
 
- function sammle(re, bed) {
-  var r = new RegExp(re, "g"), m;
+ function frei(a, b) {
+  for (var i = 0; i < belegt.length; i++) if (a < belegt[i][1] && b > belegt[i][0]) return false;
+  return true;
+ }
+ function pruefe(re, bed, opt) {
+  var o = opt || {}, art = o.art || "haben", r = new RegExp(re.source, re.flags.indexOf("g") >= 0 ? re.flags : re.flags + "g"), m;
   while ((m = r.exec(t)) !== null) {
-   var w = !!bed(fig, m[1] || "", m.index);
-   if (istVerneint(t, m.index)) w = !w;
-   treffer.push(w);
+   var start = m.index, ende = start + m[0].length;
+   if (!frei(start, ende)) { if (r.lastIndex === m.index) r.lastIndex++; continue; }
+   var satzAnfang = 0, trenner = /\b(?:und|oder|aber|sowie)\b/g, tm;
+   while ((tm = trenner.exec(t)) !== null && tm.index < start) satzAnfang = tm.index + tm[0].length;
+   var vor = t.slice(satzAnfang, start), vm2, verbArt = "";
+   var verbRe = /\b(ist|bist|sind|seid|war|waere|hat|haben|hast|habt|hatte|hatten|traegt|tragen|tragt|trug)\b/g;
+   while ((vm2 = verbRe.exec(vor)) !== null) verbArt = /^(ist|bist|sind|seid|war|waere)$/.test(vm2[1]) ? "sein" : "haben";
+   if (verbArt && art !== "beides" && ((verbArt === "sein") !== (art === "sein"))) { unbekannt = true; belegt.push([start, ende]); if (r.lastIndex === m.index) r.lastIndex++; continue; }
+   var wert = bed(fig, m, t);
+   if (wert === "__skip__") { belegt.push([start, ende]); if (r.lastIndex === m.index) r.lastIndex++; continue; }
+   if (wert === null || wert === undefined) { unbekannt = true; belegt.push([start, ende]); continue; }
+   wert = !!wert;
+   if (!o.ohneVerneinung && istVerneint(t, start)) wert = !wert;
+   treffer.push(wert);
+   belegt.push([start, ende]);
    if (r.lastIndex === m.index) r.lastIndex++;
   }
  }
 
- // Brille und Bart
- sammle("\\b(brille|brillen|brillentraeger|brillentraegerin)\\b", function (f) { return f.brille; });
- sammle("\\b(bart|barthaare|bartwuchs)\\b", function (f) { return f.bart; });
+ // Geschlecht, Alter
+ pruefe(/\b(frau|frauen|weiblich\w*|maedchen|madchen|weib)\b/, function (f) { return f.geschlecht === "frau"; }, { art: "sein" });
+ pruefe(/\b(mann|maenner|maennlich\w*|junge|jungen|kerl|maedchenjunge)\b/, function (f) { return f.geschlecht === "mann"; }, { art: "sein" });
+ pruefe(/\b(alt|alte|alter|altes|alten|aelter\w*|senioren?|greis\w*|betagt\w*|oma|opa)\b/, function (f) { return f.alter === "alt"; }, { art: "sein" });
+ pruefe(/\b(jung|junge|junger|junges|jungen|juengling|jugendlich\w*)\b/, function (f) { return f.alter === "jung"; }, { art: "sein" });
+ pruefe(/\b(mittelalt\w*|mittelalter\w*|mittlere[mnrs]?|erwachsen\w*)\b/, function (f) { return f.alter === "mittel"; }, { art: "sein" });
 
- // Besondere Merkmale
- sammle("\\bsommersprossen\\b", function (f) { return f.merkmal === "sommersprossen"; });
- sammle("\\bpflaster\\b", function (f) { return f.merkmal === "pflaster"; });
- sammle("\\bschoenheitsfleck(en)?\\b", function (f) { return f.merkmal === "schoenheitsfleck"; });
+ // Glatze (auch "keine Haare" ohne Verneinungs-Umdrehung)
+ pruefe(/\bkeine haare\b/, function (f) { return f.glatze; }, { ohneVerneinung: true });
+ pruefe(/\b(glatze|glatzkopf|glatzköpfig\w*|kahl\w*|kahlkopf|haarlos\w*)\b/, function (f) { return f.glatze; }, { art: "beides" });
 
- // Frisur
- sammle("\\b(locken|lockig|lockige|lockiger|lockiges)\\b", function (f) { return f.frisur === "locken"; });
- sammle("\\bdutt\\b", function (f) { return f.frisur === "dutt"; });
- sammle("\\bzopf\\b", function (f) { return f.frisur === "zopf"; });
- var haarKontext = /\b(haar|haare|haaren|frisur|schnitt)\b/.test(t);
- if (haarKontext) {
-  sammle("\\b(kurz|kurze|kurzer|kurzes|kurzen)\\b", function (f) { return f.frisur === "kurz"; });
-  sammle("\\b(lang|lange|langer|langes|langen)\\b", function (f) { return f.frisur === "lang"; });
- }
+ // Brillen
+ pruefe(/\b(sonnenbrille\w*|sonnenbrillen)\b/, function (f) { return f.sonnenbrille; });
+ pruefe(/\b(monokel\w*)\b/, function (f) { return f.monokel; });
+ pruefe(/\b(brille|brillen|brillentraeger\w*|brillenträger\w*|sehhilfe)\b/, function (f) { return f.brille; }, { art: "beides" });
+
+ // Bartformen zuerst, dann Schnurrbart, dann Bart allgemein
+ pruefe(/\b(vollbart\w*|vollbaerte|vollbärte)\b/, function (f) { return f.bartform === "vollbart"; });
+ pruefe(/\b(ziegenbart\w*|ziegenbärte)\b/, function (f) { return f.bartform === "ziegenbart"; });
+ pruefe(/\b(kinnbart\w*|kinnbärte|goatee)\b/, function (f) { return f.bartform === "kinnbart"; });
+ pruefe(/\b(stoppeln|stoppelbart\w*|dreitagebart\w*|bartstoppeln|rasurrest\w*)\b/, function (f) { return f.bartform === "stoppeln"; });
+ pruefe(/\b(schnurrbart\w*|schnurrbärte|schnauzer|schnauzbart\w*|oberlippenbart\w*|zwirbelbart\w*)\b/, function (f) { return f.schnurrbart; });
+ pruefe(/\b(bart|baerte|bärte|barthaare|bartwuchs|baertig\w*|bärtig\w*)\b/, function (f) { return f.bart; }, { art: "beides" });
 
  // Kopfbedeckung
- sammle("\\b(filzhut|hut|muetze|kappe|cap|kopfbedeckung)\\b", function (f, wort) {
-  if (wort === "filzhut") return f.kopfbedeckung === "filzhut";
-  if (wort === "muetze") return f.kopfbedeckung === "muetze";
-  if (wort === "kappe" || wort === "cap") return f.kopfbedeckung === "kappe";
-  return f.kopfbedeckung !== "keiner"; // hut / kopfbedeckung allgemein
- });
+ pruefe(/\b(kochmuetze\w*|kochmützen\w*|kochhut\w*|kochhuete|chefmuetze\w*)\b/, function (f) { return f.kochmuetze; });
+ pruefe(/\b(strohhut\w*|strohhuete|sonnenhut\w*)\b/, function (f) { return f.kopfbedeckung === "strohhut"; });
+ pruefe(/\b(filzhut\w*|filzhuete)\b/, function (f) { return f.kopfbedeckung === "filzhut"; });
+ pruefe(/\b(kopftuch\w*|kopftuecher|tuch)\b/, function (f) { return f.kopftuch; });
+ pruefe(/\b(stirnband\w*|stirnbänder\w*|bandana\w*)\b/, function (f) { return f.stirnband; });
+ pruefe(/\b(kappe\w*|kappen|cap|schirmmuetze\w*|baseballmuetze\w*|baseballkappe\w*)\b/, function (f) { return f.kopfbedeckung === "kappe"; });
+ pruefe(/\b(muetze\w*|mützen\w*|beanie)\b/, function (f) { return hatMuetze(f); });
+ pruefe(/\b(hut|huete|hüte)\b/, function (f) { return hatHut(f); });
+ pruefe(/\b(kopfbedeckung\w*|kopfbedeckungen|kopfschmuck|auf dem kopf)\b/, function (f) { return hatKopfbedeckung(f); });
+
+ // Augenfarbe (Phrase zuerst)
+ var augenRe = /\b(blau\w*|braun\w*|gruen\w*|grau\w*)\s+(augen|augenpartie)\b/;
+ var augenRe2 = /\b(augen|augenfarbe|augenpartie)\s+(?:sind\s+|ist\s+|hat\s+)?(blau\w*|braun\w*|gruen\w*|grau\w*)\b/;
+ pruefe(augenRe, function (f, m) { var c = farbeAusWort(m[1]); return ["blau","braun","gruen","grau"].indexOf(c) >= 0 ? (f.augenfarbe === "unbekannt" ? null : f.augenfarbe === c) : null; }, { art: "beides" });
+ pruefe(augenRe2, function (f, m) { var c = farbeAusWort(m[2]); return ["blau","braun","gruen","grau"].indexOf(c) >= 0 ? (f.augenfarbe === "unbekannt" ? null : f.augenfarbe === c) : null; }, { art: "beides" });
+
+ // Haarfarbe (Phrase zuerst)
+ var haarRe = /\b(blond\w*|braun\w*|bruenett\w*|schwarz\w*|rot\w*|grau\w*|weiss\w*|bunt\w*|pink\w*|rosa\w*|lila\w*|violett\w*|weinrot\w*)\s+(haare?|haaren)\b/;
+ var haarRe2 = /\b(haare?|frisur|haarfarbe)\s+(?:sind\s+|ist\s+)?(blond\w*|braun\w*|bruenett\w*|schwarz\w*|rot\w*|grau\w*|weiss\w*|bunt\w*|pink\w*|rosa\w*|lila\w*|violett\w*|weinrot\w*)\b/;
+ pruefe(haarRe, function (f, m) { var c = farbeAusWort(m[1]); return c ? hatHaarfarbe(f, c) : null; }, { art: "beides" });
+ pruefe(haarRe2, function (f, m) { var c = farbeAusWort(m[2]); return c ? hatHaarfarbe(f, c) : null; }, { art: "beides" });
+ pruefe(/\b(blond\w*|brunett\w*|rothaarig\w*|schwarzhaarig\w*|grauhaarig\w*|weisshaarig\w*|bunt\w*haarig)\b/, function (f, m) { var w = m[1]; var c = /^blond/.test(w) ? "blond" : /^brunett/.test(w) ? "braun" : /^rothaarig/.test(w) ? "rot" : /^schwarzhaarig/.test(w) ? "schwarz" : /^grauhaarig/.test(w) ? "grau" : /^weisshaarig/.test(w) ? "weiss" : "bunt"; return hatHaarfarbe(f, c); }, { art: "beides" });
+
+ // Haarstruktur, Haarlaenge, Frisur
+ pruefe(/\b(locken|lockig\w*|gelockt\w*|kraus\w*)\b/, function (f) { return f.haarstruktur === "lockig"; }, { art: "beides" });
+ pruefe(/\b(glatt\w*|glätte|glaette)\b/, function (f) { return f.haarstruktur === "glatt"; }, { art: "beides" });
+ pruefe(/\b(wellig\w*|gewellt\w*|welle\w*)\b/, function (f) { return f.haarstruktur === "wellig"; }, { art: "beides" });
+ pruefe(/\b(kurz\w*|lang\w*|mittel\s*lang\w*|mittellang\w*|schulterlang\w*)\s+(haare?|haaren|schnitt|frisur)\b/, function (f, m) { var w = m[1]; if (/^kurz/.test(w)) return f.haarlaenge === "kurz"; if (/^lang/.test(w)) return f.haarlaenge === "lang"; return f.haarlaenge === "mittel"; }, { art: "beides" });
+ pruefe(/\b(haare?|haaren|frisur)\s+(?:sind\s+|ist\s+|hat\s+)?(kurz\w*|lang\w*|mittel\s*lang\w*|mittellang\w*|schulterlang\w*)\b/, function (f, m) { var w = m[2]; if (/^kurz/.test(w)) return f.haarlaenge === "kurz"; if (/^lang/.test(w)) return f.haarlaenge === "lang"; return f.haarlaenge === "mittel"; }, { art: "beides" });
+ pruefe(/\b(zopf\w*|zoepf\w*|zöpfe|zoepfe)\b/, function (f) { return f.frisur === "zopf"; }, { art: "beides" });
+ pruefe(/\b(dutt\w*|haarknoten\w*|hochsteckfrisur\w*)\b/, function (f) { return f.frisur === "dutt"; }, { art: "beides" });
+ pruefe(/\b(pferdeschwanz\w*|pferdeschwaenze|ponytail\w*|rossschwanz\w*)\b/, function (f) { return f.frisur === "pferdeschwanz"; }, { art: "beides" });
+ pruefe(/\b(mohawk\w*|irokese\w*|irokesen)\b/, function (f) { return f.frisur === "mohawk"; }, { art: "beides" });
+ pruefe(/\b(offen\w*)\s+(haare?|haaren)\b/, function (f) { return f.frisur === "offen"; }, { art: "beides" });
+ pruefe(/\b(?:gefaerbte\w*\s+haare?|haare?\s+(?:sind\s+)?gefaerbt\w*|haar\s+gefaerbt)\b/, function (f) { return f.haar_gefaerbt; }, { art: "beides" });
 
  // Gesichtsform
- sammle("\\b(oval|ovale|ovales|ovaler|ovalen)\\b", function (f) { return f.gesichtsform === "oval"; });
- sammle("\\b(rund|runde|rundes|runder|runden)\\b", function (f) {
-  if (/\b(gesicht|form|kopf)\b/.test(t)) return f.gesichtsform === "rund";
-  return null;
- });
- sammle("\\b(eckig|eckige|eckiges|eckiger|eckigen)\\b", function (f) {
-  if (/\b(gesicht|form|kopf)\b/.test(t)) return f.gesichtsform === "eckig";
-  return null;
- });
- sammle("\\b(herzfoermig|herzfoermige|herzfoermiges|herzfoermiger|herzfoermigen)\\b", function (f) { return f.gesichtsform === "herz"; });
- sammle("\\b(herz|herzgesicht)\\b", function (f) {
-  if (/\b(gesicht|form)\b/.test(t)) return f.gesichtsform === "herz";
-  return null;
- });
+ pruefe(/\b(oval\w*|rund\w*|eckig\w*|herzfoermig\w*|herzförmig\w*|lang\w*|schmal\w*)\s+(gesicht|gesichter|gesichtsform)\b/, function (f, m) { var w = m[1]; var c = /^oval/.test(w) ? "oval" : /^rund/.test(w) ? "rund" : /^eckig/.test(w) ? "eckig" : (/^herzfoermig/.test(w) || /^herzf/.test(w)) ? "herz" : "lang"; return f.gesichtsform === c; }, { art: "beides" });
+ pruefe(/\b(gesicht|gesichtsform)\s+(?:ist\s+|hat\s+)?(oval\w*|rund\w*|eckig\w*|herzfoermig\w*|herzförmig\w*|lang\w*|schmal\w*)\b/, function (f, m) { var w = m[2]; var c = /^oval/.test(w) ? "oval" : /^rund/.test(w) ? "rund" : /^eckig/.test(w) ? "eckig" : (/^herzfoermig/.test(w) || /^herzf/.test(w)) ? "herz" : "lang"; return f.gesichtsform === c; }, { art: "beides" });
 
- // Farben: Haarfarbe oder Augenfarbe – je nach Zusammenhang.
- var farbRe = /\b(blond\w*|braun\w*|schwarz\w*|rot\w*|blau\w*|gruen\w*|grau\w*)\b/g;
- var m;
+ // Einzelmerkmale
+ pruefe(/\b(sommersprossen|sommersprossig\w*)\b/, function (f) { return f.sommersprossen; }, { art: "beides" });
+ pruefe(/\b(schoenheitsfleck\w*|schoenheitsmale?|muttermal\w*|leberfleck\w*)\b/, function (f) { return f.schoenheitsfleck; });
+ pruefe(/\b(pflaster\w*|heftpflaster\w*|wundpflaster\w*)\b/, function (f) { return f.pflaster; });
+ pruefe(/\b(zahnluecke\w*|zahnluecken|luecke\s+zwischen\s+den\s+zaehnen)\b/, function (f) { return f.zahnluecke; });
+ pruefe(/\b(fehlende\s+zaehne?|fehlende\s+zahn|fehlende\s+zaehne|zaehne\s+fehlen|keine\s+zaehne)\b/, function (f) { return f.fehlende_zaehne; }, { ohneVerneinung: true });
+ pruefe(/\b(?:auffaellig\w*\s+)?(?:dick\w*|gross\w*|fett\w*|knollig\w*|knollen\w*)\s+nase\b|\bknollennase\w*\b/, function (f) { return f.grosse_nase; });
+ pruefe(/\b(nase)\s+(?:ist\s+)?(?:dick\w*|gross\w*|fett\w*|knollig\w*)\b/, function (f) { return f.grosse_nase; });
+ pruefe(/\b(?:abstehend\w*|gross\w*)\s+ohren\b|\b(absteh\w*)\b/, function (f, m) { if (m[1] && !/ohren/.test(t)) return null; return f.abstehende_ohren; });
+ pruefe(/\b(ohren)\s+(?:sind\s+)?(?:abstehend\w*|gross\w*)\b/, function (f) { return f.abstehende_ohren; });
+ pruefe(/\b(doppelkinn\w*|doppeltes\s+kinn|doppelte[mnrs]?\s+kinn|kinnfalte\w*)\b/, function (f) { return f.doppelkinn; });
+ pruefe(/\b(?:auffaellig\w*\s+|stark\w*\s+)?(?:make\s*up|schminke\w*|geschminkt\w*)\b/, function (f) { return f.makeup; }, { art: "beides" });
+ pruefe(/\b(blumen\s+im\s+haar|blume\s+im\s+haar|blumenkranz\w*|blumen\w*\s+in\s+den\s+haaren)\b/, function (f) { return f.blumen_im_haar; });
+ pruefe(/\b(haare?|haar)\b/, function (f, m, tt) { var vor = tt.slice(0, m.index).replace(/\s+$/, ""); return /(blond\w*|braun\w*|bruenett\w*|schwarz\w*|rot\w*|weinrot\w*|grau\w*|weiss\w*|bunt\w*|pink\w*|lila\w*|lockig\w*|glatt\w*|wellig\w*|kurz\w*|lang\w*|mittel\w*|schulter\w*|gefaerbt\w*|offen\w*)$/.test(vor) ? "__skip__" : !f.glatze; }, { art: "beides" });
+ pruefe(/\b(fliege|fliegen)\b/, function (f) { return f.fliege; });
+ pruefe(/\b(laechel\w*|laeschel\w*|grins\w*|smile\w*|strahl\w*)\b/, function (f) { return f.laecheln; }, { art: "sein" });
+ pruefe(/\b(grimmig\w*|boese\w*|böse\w*|wuetend\w*|wütend\w*|vergriffen\w*|finster\w*|muerrisch\w*|mürrisch\w*|muffelig\w*|missmutig\w*|unfreundlich\w*|streng\w*)\b/, function (f) { return f.grimmig; }, { art: "sein" });
+
+ // Schmuck, Piercings, Tattoos
+ pruefe(/\b(piercing\w*|gepierct\w*|gepierst\w*)\b/, function (f) { return (f.piercings || []).length > 0; });
+ pruefe(/\b(augenbrauenpiercing\w*|brauenpiercing\w*)\b/, function (f) { return hatPiercing(f, "braue"); });
+ pruefe(/\b(nasenpiercing\w*|nasepiercing\w*|nasenring\w*|septum\w*)\b/, function (f) { return hatPiercing(f, "nase"); });
+ pruefe(/\b(lippenpiercing\w*|lippenring\w*|lippenstud\w*|lippenpiercing)\b/, function (f) { return hatPiercing(f, "lippe"); });
+ pruefe(/\b(ohrring\w*|ohrstecker\w*|ohrhaenger\w*|ohrschmuck\w*)\b/, function (f) { return f.ohrringe; });
+ pruefe(/\b(halskette\w*|halsketten|halsband\w*|kette\w*|ketten|perlenkette\w*)\b/, function (f) { return f.halskette; });
+ pruefe(/\b(ring|ringe|ringen|fingerring\w*|fingerringe)\b/, function (f) { return f.ringe; });
+ pruefe(/\b(armband\w*|armbaender\w*|armbänder\w*|bracelet\w*)\b/, function (f) { return f.armband; });
+ pruefe(/\b(brosche\w*|anstecker\w*)\b/, function (f) { return f.brosche; });
+ pruefe(/\b(schmuck\w*|schmuckstueck\w*|juwel\w*|jewel\w*)\b/, function (f) { return f.schmuck; });
+ pruefe(/\b(tattoo\w*|tatoo\w*|taetowierung\w*|taetowiert\w*|\btatowiert\w*)\b/, function (f) { return f.taetowierungen; }, { art: "beides" });
+
+ // Kleidung: "etwas Rotes", "rote Kleidung", sonst Farbe mit Kleidungskontext
+ var etwasRe = /\b(?:etwas|was)\s+(rot\w*|blau\w*|schwarz\w*|weiss\w*|gelb\w*|gruen\w*|pink\w*|rosa\w*|lila\w*|violett\w*|orange\w*|braun\w*|gold\w*|grau\w*|beige\w*|weinrot\w*|bunt\w*)\b/;
+ var kleidRe = /\b(rot\w*|blau\w*|schwarz\w*|weiss\w*|gelb\w*|gruen\w*|pink\w*|rosa\w*|lila\w*|violett\w*|orange\w*|braun\w*|gold\w*|beige\w*|weinrot\w*)\s+(kleidung|kleid|shirt|top|jacke|mantel|anzug|pullover|hemd|bluse|hose|overall|muetze|mütze|hut|schal|schleife|fliege|krawatte|sakko|weste|blazer|stola|handschuh\w*|stirnband|kopftuch)\b/;
+ var kleidRe2 = /\b(kleidung|kleid|shirt|top|jacke|mantel|anzug|pullover|hemd|bluse|hose|overall|muetze|mütze|hut|schal|schleife|fliege|krawatte|sakko|weste|blazer|stola|handschuh\w*)\s+(?:ist\s+|sind\s+)?(rot\w*|blau\w*|schwarz\w*|weiss\w*|gelb\w*|gruen\w*|pink\w*|rosa\w*|lila\w*|violett\w*|orange\w*|braun\w*|gold\w*|beige\w*|weinrot\w*)\b/;
+ pruefe(etwasRe, function (f, m) { var c = farbeAusWort(m[1]); if (!c) return null; if (c === "bunt") return hatKleidung(f, "bunt"); return hatKleidung(f, c); }, { art: "beides" });
+ pruefe(kleidRe, function (f, m) { var c = farbeAusWort(m[1]); return c ? hatKleidung(f, c) : null; }, { art: "beides" });
+ pruefe(kleidRe2, function (f, m) { var c = farbeAusWort(m[2]); return c ? hatKleidung(f, c) : null; }, { art: "beides" });
+
+ // Uebrige Farbwoerter: Haar, Augen oder Kleidung nach Zusammenhang
+ var farbRe = /\b(blond\w*|braun\w*|bruenett\w*|schwarz\w*|rot\w*|weinrot\w*|grau\w*|weiss\w*|gruen\w*|gelb\w*|pink\w*|rosa\w*|lila\w*|violett\w*|orange\w*|gold\w*|beige\w*|bunt\w*|blau\w*)\b/g, m;
  while ((m = farbRe.exec(t)) !== null) {
-  var wort = m[1];
-  var stamm = wort.indexOf("blond") === 0 ? "blond" : wort.indexOf("braun") === 0 ? "braun" :
-   wort.indexOf("schwarz") === 0 ? "schwarz" : wort.indexOf("rot") === 0 ? "rot" :
-   wort.indexOf("blau") === 0 ? "blau" : wort.indexOf("gruen") === 0 ? "gruen" : "grau";
-  var pos = m.index, umgebung = t.slice(Math.max(0, pos - 28), pos + 34);
-  var dHair = /\b(haar|haare|haaren|frisur)\b/.test(umgebung);
-  var dEye = /\b(augen|augenfarbe|augenpartie)\b/.test(umgebung);
+  var start = m.index, ende = start + m[0].length;
+  if (!frei(start, ende)) continue;
+  var w = m[1], stamm = farbeAusWort(w);
+  if (!stamm) continue;
+  var cStart = 0, cEnde = t.length, trn = /\b(?:und|oder|aber|sowie)\b/g, tx;
+  while ((tx = trn.exec(t)) !== null) { if (tx.index < start) cStart = tx.index + tx[0].length; else { cEnde = tx.index; break; } }
+  var umg = t.slice(cStart, start) + " " + t.slice(ende, cEnde);
+  var dH = /\b(haar\w*|frisur|zopf\w*|dutt\w*)\b/.test(umg);
+  var dA = /\b(augen\w*|augenfarbe|augenpartie)\b/.test(umg);
+  var dK = /\b(kleid\w*|traegt\w*|tragen|angezogen|an\s+hat|shirt|top|jacke|mantel|anzug|pullover|hemd|bluse|hose|overall|weste|blazer|stola|outfit)\b/.test(umg);
   var ziel = "";
-  if (dEye && !dHair) ziel = "augen";
-  else if (dHair && !dEye) ziel = "haar";
-  else if (dHair && dEye) {
-   // Welches Nomen steht näher an der Farbe?
-   var iA = t.indexOf("aug", Math.max(0, pos - 28));
-   var iH = t.indexOf("haar", Math.max(0, pos - 28));
-   var naeherA = iA >= 0 ? Math.abs(iA - pos) : 999;
-   var naeherH = iH >= 0 ? Math.abs(iH - pos) : 999;
-   ziel = naeherA < naeherH ? "augen" : "haar";
-  } else {
-   if (stamm === "blau" || stamm === "grau" || stamm === "gruen") ziel = "augen";
-   else ziel = "haar";
-  }
-  var w = ziel === "augen" ? (fig.augenfarbe === stamm) : (fig.haarfarbe === stamm);
-  if (istVerneint(t, pos)) w = !w;
-  treffer.push(w);
+  if (dH && !dA && !dK) ziel = "haar";
+  else if (dA && !dH && !dK) ziel = "augen";
+  else if (dK && !dH && !dA) ziel = "kleidung";
+  else if (dH && dA) { var ih = t.lastIndexOf("haar", start); var ia = t.indexOf("aug", start); ziel = (ih >= 0 && start - ih < 25) ? "haar" : "augen"; }
+  else if (/\b(haare?|haaren|frisur)\b/.test(umg)) ziel = "haar";
+  else if (/\b(augen)\b/.test(umg)) ziel = "augen";
+  else if (/\b(traegt|tragen|kleidung|angezogen)\b/.test(umg)) ziel = "kleidung";
+  else if (stamm === "blond" || stamm === "braun" || stamm === "schwarz" || stamm === "rot" || stamm === "weiss" || stamm === "grau" || stamm === "bunt" || stamm === "pink" || stamm === "lila") ziel = "haar";
+  else ziel = "augen";
+  var val = null;
+  if (ziel === "haar") val = hatHaarfarbe(fig, stamm);
+  else if (ziel === "augen") val = ["blau","braun","gruen","grau"].indexOf(stamm) >= 0 ? (fig.augenfarbe === "unbekannt" ? null : (fig.augenfarbe === stamm)) : null;
+  else val = hatKleidung(fig, stamm);
+  if (val === null || val === undefined) { unbekannt = true; belegt.push([start, ende]); continue; }
+  if (istVerneint(t, start)) val = !val;
+  treffer.push(!!val);
+  belegt.push([start, ende]);
  }
- // null-Bedingungen (Wort erkannt, aber Zusammenhang fehlt) zählen nicht.
- treffer = treffer.filter(function (w) { return w !== null && w !== undefined; });
- if (!treffer.length) return "weiss_nicht";
+
+ if (unbekannt || !treffer.length) return "weiss_nicht";
+
+ // Restliche, nicht erkannte Woerter: unbekannte Frage -> WEISS NICHT.
+ var rest = t.split("");
+ for (var i = 0; i < belegt.length; i++) for (var k = belegt[i][0]; k < belegt[i][1]; k++) rest[k] = " ";
+ var uebrig = rest.join("").split(/\s+/).filter(function (x) { return x.length > 1; });
+ for (var u = 0; u < uebrig.length; u++) {
+  if (!FUELLWORTE[uebrig[u]] && !/^\d+$/.test(uebrig[u])) return "weiss_nicht";
+ }
+
  var oder = /\boder\b/.test(t);
  var ergebnis;
- if (oder) { ergebnis = false; for (var i = 0; i < treffer.length; i++) if (treffer[i]) ergebnis = true; }
- else { ergebnis = true; for (var j = 0; j < treffer.length; j++) if (!treffer[j]) ergebnis = false; }
+ if (oder) { ergebnis = false; for (var x1 = 0; x1 < treffer.length; x1++) if (treffer[x1]) ergebnis = true; }
+ else { ergebnis = true; for (var x2 = 0; x2 < treffer.length; x2++) if (!treffer[x2]) ergebnis = false; }
  return ergebnis ? "ja" : "nein";
 }
 
