@@ -10,11 +10,73 @@
     try { return window.frameElement?.id === "spielRahmen"; } catch { return false; }
   })();
   document.documentElement.classList.toggle("tg-im-connector", imRahmen);
+  if (imRahmen) {
+    const sperre = () => Promise.reject(new DOMException("Vollbild steuert der Connector.", "NotAllowedError"));
+    for (const P of [window.Element, window.HTMLElement]) {
+      if (!P || !P.prototype) continue;
+      for (const n of ["requestFullscreen", "webkitRequestFullscreen", "mozRequestFullScreen", "msRequestFullscreen"]) {
+        if (n in P.prototype) { try { Object.defineProperty(P.prototype, n, { value: sperre, configurable: true, writable: true }); } catch (e) {} }
+      }
+    }
+  }
   const start = $("#startbildschirm,#startBildschirm,#start-bildschirm,#startSchleier,#startScreen,#startOverlay,#startbereich,#startBild,#startwahl,#einrichtung,#screenStart,#modusAuswahl,#start,#menue,#setup,#auswahl");
   const ziel = start || $(".einrichten,.startbildschirm,.arcade-start,#controls,.start-panel");
   ziel?.classList.add("tg-einstieg");
   const text = el => (el?.textContent || "").trim().replace(/\s+/g," ");
   const aus = el => el?.setAttribute("data-tg-entfaellt","");
+  const vollbildKennung = /vollbild|fullscreen|full-screen|fullBtn/i;
+  function istVollbildKnopf(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const kennung = `${el.id || ""} ${typeof el.className === "string" ? el.className : ""}`;
+    if (vollbildKennung.test(kennung) || /(?:^|\s)btnVoll(?:$|\s)/.test(kennung) || /(?:^|\s)vb(?:$|\s)/i.test(kennung)) return true;
+    const beschriftung = `${el.getAttribute("aria-label") || ""} ${el.title || ""}`;
+    if (vollbildKennung.test(beschriftung)) return true;
+    const textInhalt = text(el);
+    return /^(?:[⛶⤢⤡]\s*)?(?:vollbild|fullscreen)\b/i.test(textInhalt) || /^[⛶⤢⤡]$/.test(textInhalt);
+  }
+  function sichtbaresKind(k, tiefe = 0) {
+    if (!k || k.nodeType !== 1) return false;
+    if (k.hasAttribute("data-tg-entfaellt") || k.hasAttribute("data-tg-vb-aus") || k.hasAttribute("data-tg-huelle") || k.hasAttribute("data-tg-vollbild-aus") || k.hidden) return false;
+    const s = getComputedStyle(k);
+    if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0") return false;
+    const r = k.getBoundingClientRect();
+    if (r.width > 0.5 && r.height > 0.5) return true;
+    if (Array.from(k.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())) return true;
+    if (tiefe >= 6) return false;
+    return Array.from(k.children).some(c => sichtbaresKind(c, tiefe + 1));
+  }
+  function huellePruefen(el) {
+    let h = el.parentElement, tiefe = 0;
+    while (h && h !== document.body && h !== document.documentElement && tiefe < 3 && !h.matches?.("main,#app,.tg-einstieg")) {
+      const kinder = Array.from(h.children).filter(sichtbaresKind);
+      const eigenerText = Array.from(h.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
+      if (kinder.length || eigenerText) break;
+      h.setAttribute("data-tg-entfaellt","");
+      h.setAttribute("data-tg-vb-aus","1");
+      h.setAttribute("data-tg-huelle","1");
+      h = h.parentElement;
+      tiefe++;
+    }
+  }
+  function huellenAktualisieren() {
+    if (!imRahmen) return;
+    alle('[data-tg-huelle="1"]').forEach(h => {
+      const kinder = Array.from(h.children).filter(sichtbaresKind);
+      const eigenerText = Array.from(h.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
+      if (kinder.length || eigenerText) {
+        h.removeAttribute("data-tg-entfaellt");
+        h.removeAttribute("data-tg-vb-aus");
+        h.removeAttribute("data-tg-huelle");
+      }
+    });
+    alle('[data-tg-vollbild-aus="1"]').forEach(huellePruefen);
+  }
+  let huelleGeplant = false;
+  function huelleSpater() {
+    if (huelleGeplant || !imRahmen) return;
+    huelleGeplant = true;
+    setTimeout(() => { huelleGeplant = false; huellenAktualisieren(); }, 80);
+  }
   const neu = (tag, inhalt) => {
     const el = document.createElement(tag);
     el.textContent = inhalt;
@@ -25,6 +87,12 @@
   // haben eine andere Bedeutung und bleiben bedienbar.
   const navigation = /^(?:zum start(?: zurück)?|zurück zum (?:start|menü|spielmenü|hauptmenü|connector)|startseite|menü|hauptmenü|spielmenü|zur spielauswahl|zurück zur (?:übersicht|spielauswahl|spielhalle)|zur spieleübersicht|online (?:im|über den) connector(?: spielen)?|mitspieler im connector einladen|zurück zum startbildschirm|zurück zur startseite|zum menü|alle spiele|modi)$/i;
   function pruefeKnopf(el) {
+    if (imRahmen && istVollbildKnopf(el)) {
+      aus(el);
+      el.setAttribute("data-tg-vollbild-aus","1");
+      huellePruefen(el);
+      return;
+    }
     const titel = (text(el) || el.getAttribute("aria-label") || el.title || "").replace(/^[←‹◀☰⏸▶\s]+/u,"").trim();
     if (imRahmen && (["btnZurueck","verlassen"].includes(el.id) || navigation.test(titel) || /^(online (im|über den) connector|online gegen mitspieler)/i.test(titel))) aus(el);
     if (/^(pause|pausieren|spiel pausieren)(?:\s*\(p\))?$/i.test(titel)) aus(el);
@@ -41,9 +109,11 @@
   new MutationObserver(liste => {
     for (const m of liste) {
       if (m.target.matches?.("button,a,[role=button]")) pruefeKnopf(m.target);
+      if (m.type === "attributes") { huelleSpater(); continue; }
       for (const el of m.addedNodes) if (el.nodeType === 1 && (el.children.length || el.matches("button,a,[role=button]"))) knoepfe(el);
     }
-  }).observe(document.body,{subtree:true,childList:true});
+    huelleSpater();
+  }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["aria-label","title","class","id"]});
   if (imRahmen) {
     // Einige Spiele blenden die eigene Stilwahl aus, sobald sie eine
     // Vorgabe des Rahmens erkennen. In der Startansicht bleibt sie verfügbar.

@@ -1445,8 +1445,14 @@ function imVollbild(){
  return !!(document.fullscreenElement||document.webkitFullscreenElement);
 }
 const fsWord=document.getElementById("fsWord");
+const fsIcon=document.getElementById("fsIcon");
 function zeigeVollbild(){
- fsWord.textContent=imVollbild()?"Vollbild schließen":"Vollbild";
+ const an=imVollbild();
+ fsWord.textContent=an?"Vollbild schließen":"Vollbild";
+ if(fsIcon)fsIcon.textContent=an?"⤡":"⛶";
+ fullscreenBtn.title=an?"Vollbild schließen":"Vollbild ein/aus";
+ fullscreenBtn.setAttribute("aria-label",an?"Vollbild schließen":"Vollbild");
+ fullscreenBtn.setAttribute("aria-pressed",an?"true":"false");
 }
 fullscreenBtn.addEventListener("click",()=>{
  // Nicht auf das Promise warten: manche Browser antworten nie, dann wirkt der
@@ -11974,20 +11980,24 @@ const spielVoll=document.getElementById("spielVoll");
 function spielVollbildUmschalten(){
  const seite=document.documentElement;
  try{
-  if(document.fullscreenElement){
-   const aus=document.exitFullscreen();
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+   const aus=document.exitFullscreen?document.exitFullscreen()
+    :(document.webkitExitFullscreen?document.webkitExitFullscreen():null);
    if(aus&&aus.catch)aus.catch(()=>{});
-  }else if(seite.requestFullscreen){
-   const an=seite.requestFullscreen();
+  }else{
+   const an=seite.requestFullscreen?seite.requestFullscreen()
+    :(seite.webkitRequestFullscreen?seite.webkitRequestFullscreen():null);
    if(an&&an.catch)an.catch(()=>{});
   }
  }catch(e){}
 }
 function zeigeSpielVoll(){
- const text=document.fullscreenElement||document.webkitFullscreenElement
-  ?"Vollbild schließen":"Vollbild";
+ const an=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ const text=an?"Vollbild schließen":"Vollbild";
+ spielVoll.textContent=an?"⤡":"⛶";
  spielVoll.title=text;
  spielVoll.setAttribute("aria-label",text);
+ spielVoll.setAttribute("aria-pressed",an?"true":"false");
 }
 spielVoll.addEventListener("click",spielVollbildUmschalten);
 document.addEventListener("fullscreenchange",zeigeSpielVoll);
@@ -12031,6 +12041,96 @@ function spielTonInRahmenAnwenden(){
 }
 // Doppelte Navigation und eigene Tonanzeigen im Spielrahmen ausblenden:
 // Die Steuerleiste oben ist die einzige Stelle dafür.
+const TG_VOLLBILD_AUSWAHL="#btnVollbild,#knopfVollbild,#vollbildKnopf,#vollbild,#btnVoll,#fullBtn,#fullscreenBtn,#fullscreen-button,#fullscreen-btn,#spiel-vollbild,#pause-vollbild,.arcade-vollbild,.vollbild-knopf,.vollbildKnopf,.knopf--vollbild,.vollbild,.vb,button[id*=\"vollbild\" i],button[class*=\"vollbild\" i],button[title*=\"vollbild\" i],button[aria-label*=\"vollbild\" i],button[id*=\"fullscreen\" i],button[class*=\"fullscreen\" i],button[title*=\"fullscreen\" i],button[aria-label*=\"fullscreen\" i],[role=\"button\"][id*=\"vollbild\" i],[role=\"button\"][aria-label*=\"vollbild\" i],[role=\"button\"][title*=\"vollbild\" i],[role=\"button\"][id*=\"fullscreen\" i],[role=\"button\"][aria-label*=\"fullscreen\" i],[role=\"button\"][title*=\"fullscreen\" i]";
+const TG_RAHMEN_STIL="#tgZurueck,.tg-zurueck,[data-tg-zurueck],.tg-ton-schalter,#btnTon,#ton,#tonKnopf,#soundKnopf,"+TG_VOLLBILD_AUSWAHL+",[data-tg-vb-aus]{display:none!important}";
+function rahmenHuelleSichtbar(d,k,tiefe){
+ if(!k||k.nodeType!==1)return false;
+ if(k.hasAttribute("data-tg-entfaellt")||k.hasAttribute("data-tg-vb-aus")||k.hasAttribute("data-tg-huelle")||k.hasAttribute("data-tg-vollbild-aus")||k.hidden)return false;
+ const s=d.defaultView.getComputedStyle(k);
+ if(s.display==="none"||s.visibility==="hidden"||s.opacity==="0")return false;
+ const r=k.getBoundingClientRect();
+ if(r.width>0.5&&r.height>0.5)return true;
+ if(Array.from(k.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()))return true;
+ if((tiefe||0)>=6)return false;
+ return Array.from(k.children).some(c=>rahmenHuelleSichtbar(d,c,(tiefe||0)+1));
+}
+function rahmenHuellePruefen(d,el){
+ let h=el.parentElement,tiefe=0;
+ while(h&&h!==d.body&&h!==d.documentElement&&tiefe<3&&!h.matches(".tg-einstieg,main,#app")){
+  const kinder=Array.from(h.children).filter(k=>rahmenHuelleSichtbar(d,k));
+  const eigenerText=Array.from(h.childNodes).some(n=>n.nodeType===3&&n.textContent.trim());
+  if(kinder.length||eigenerText)break;
+  h.setAttribute("data-tg-entfaellt","");
+  h.setAttribute("data-tg-vb-aus","1");
+  h.setAttribute("data-tg-huelle","1");
+  h=h.parentElement;
+  tiefe++;
+ }
+}
+function rahmenHuellenAktualisieren(d){
+ if(!d||!d.querySelectorAll)return;
+ try{
+  d.querySelectorAll('[data-tg-huelle="1"]').forEach(h=>{
+   const kinder=Array.from(h.children).filter(k=>rahmenHuelleSichtbar(d,k));
+   const eigenerText=Array.from(h.childNodes).some(n=>n.nodeType===3&&n.textContent.trim());
+   if(kinder.length||eigenerText){
+    h.removeAttribute("data-tg-entfaellt");
+    h.removeAttribute("data-tg-vb-aus");
+    h.removeAttribute("data-tg-huelle");
+   }
+  });
+  d.querySelectorAll('[data-tg-vollbild-aus="1"]').forEach(el=>rahmenHuellePruefen(d,el));
+ }catch(e){}
+}
+function rahmenVollbildSperren(d){
+ try{
+  const w=d.defaultView; if(!w||w.__tgVollbildGesperrt)return;
+  const sperre=()=>w.Promise.reject(new w.DOMException("Vollbild steuert der Connector.","NotAllowedError"));
+  [w.Element,w.HTMLElement].forEach(P=>{
+   if(!P||!P.prototype)return;
+   ["requestFullscreen","webkitRequestFullscreen","mozRequestFullScreen","msRequestFullscreen"].forEach(n=>{
+    if(n in P.prototype){ try{ Object.defineProperty(P.prototype,n,{value:sperre,configurable:true,writable:true}); }catch(e){} }
+   });
+  });
+  w.__tgVollbildGesperrt=true;
+ }catch(e){}
+}
+function rahmenVollbildAusblenden(d){
+ if(!d||!d.querySelectorAll)return;
+ rahmenVollbildSperren(d);
+ const verstecken=el=>{
+  if(!el||el.nodeType!==1||el.getAttribute("data-tg-vollbild-aus")==="1")return;
+  el.style.setProperty("display","none","important");
+  el.setAttribute("data-tg-vb-aus","1");
+  el.setAttribute("data-tg-vollbild-aus","1");
+  rahmenHuellePruefen(d,el);
+ };
+ try{ d.querySelectorAll(TG_VOLLBILD_AUSWAHL).forEach(verstecken); }catch(e){}
+ try{
+  d.querySelectorAll("button,a,[role=button]").forEach(el=>{
+   if(el.getAttribute("data-tg-vollbild-aus")==="1")return;
+   const inhalt=(el.textContent||"").trim().replace(/\s+/g," ");
+   const beschriftung=(el.getAttribute("aria-label")||"")+" "+(el.title||"");
+   if(/^(?:[⛶⤢⤡]\s*)?(?:vollbild|fullscreen)\b/i.test(inhalt)||/vollbild|fullscreen/i.test(beschriftung)||/^[⛶⤢⤡]$/.test(inhalt))verstecken(el);
+  });
+ }catch(e){}
+ rahmenHuellenAktualisieren(d);
+}
+function rahmenVollbildWaechter(d){
+ const w=d&&d.defaultView;
+ if(!w||!d.documentElement||w.__tgVollbildWaechter)return;
+ let geplant=false;
+ const pruefen=()=>{
+  if(geplant)return;
+  geplant=true;
+  setTimeout(()=>{ geplant=false; try{ if(d.documentElement){ if(!d.getElementById("tg-rahmen-steuerung")){ const stil=d.createElement("style"); stil.id="tg-rahmen-steuerung"; stil.textContent=TG_RAHMEN_STIL; (d.head||d.documentElement).appendChild(stil); } rahmenVollbildAusblenden(d); } }catch(e){} },80);
+ };
+ try{
+  const beob=new w.MutationObserver(pruefen);
+  beob.observe(d.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["aria-label","title","class","id"]});
+  w.__tgVollbildWaechter=beob;
+ }catch(e){}
+}
 function spielRahmenAufraeumen(){
  const rahmen=document.getElementById("spielRahmen");
  if(!rahmen)return;
@@ -12043,12 +12143,13 @@ function spielRahmenAufraeumen(){
   pfad=w.location.pathname||"";
  }catch(e){ return; }
  try{
-  if(!d.getElementById("tg-rahmen-steuerung")){
-   const stil=d.createElement("style");
+  let stil=d.getElementById("tg-rahmen-steuerung");
+  if(!stil){
+   stil=d.createElement("style");
    stil.id="tg-rahmen-steuerung";
-   stil.textContent="#tgZurueck,.tg-zurueck,[data-tg-zurueck],.tg-ton-schalter,#btnTon,#ton,#tonKnopf,#soundKnopf{display:none!important}";
    (d.head||d.documentElement).appendChild(stil);
   }
+  if(stil.textContent!==TG_RAHMEN_STIL)stil.textContent=TG_RAHMEN_STIL;
  }catch(e){}
  try{
   d.querySelectorAll("#tgZurueck,.tg-zurueck,[data-tg-zurueck],.tg-ton-schalter,#btnTon,#ton,#tonKnopf,#soundKnopf").forEach(el=>el.style.setProperty("display","none","important"));
@@ -12074,6 +12175,8 @@ function spielRahmenAufraeumen(){
    try{ d.querySelectorAll(sel).forEach(el=>el.style.setProperty("display","none","important")); }catch(e){}
   });
  }catch(e){}
+ rahmenVollbildAusblenden(d);
+ rahmenVollbildWaechter(d);
  spielTonInRahmenAnwenden();
 }
 if(spielTon){

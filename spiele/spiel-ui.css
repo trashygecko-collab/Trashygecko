@@ -1,6 +1,7 @@
 /* Gemeinsame Oberfläche. Die Spielknoten bleiben für Ereignisse und den Spielvertrag erhalten. */
 html body :is(#btnPause,#pauseKnopf,#pauseBtn,#knopfPause,#pause-button,#mobilePause,#pauseButton):not([data-tg-weiter]),
 html body [data-tg-entfaellt],
+html.tg-im-connector body :is(#btnVollbild,#knopfVollbild,#vollbildKnopf,#vollbild,#btnVoll,#fullBtn,#fullscreenBtn,#fullscreen-button,#fullscreen-btn,#spiel-vollbild,#pause-vollbild,.arcade-vollbild,.vollbild-knopf,.vollbildKnopf,.knopf--vollbild,.vollbild,.vb,button[id*="vollbild" i],button[class*="vollbild" i],button[title*="vollbild" i],button[aria-label*="vollbild" i],button[id*="fullscreen" i],button[class*="fullscreen" i],button[title*="fullscreen" i],button[aria-label*="fullscreen" i],[role=button][id*="vollbild" i],[role=button][aria-label*="vollbild" i],[role=button][title*="vollbild" i],[role=button][id*="fullscreen" i],[role=button][aria-label*="fullscreen" i],[role=button][title*="fullscreen" i]),
 html.tg-im-connector body :is(#tgZurueck,[data-tg-zurueck],.tg-zurueck,.tg-ton-schalter,#btnZumStart,#zurStartBtn,#knopfStart,#btnStartseite,#startseiteKnopf,#btnStartbildschirm,#btnMenue,#menueKnopf,#btnMenu,#btnPauseMenue,#pauseMenue,#pauseStart,#btnPauseStart,#pause-start,#pauseMenuButton,#btnEndStart,#btnOnline,a[href*="spiele.html"],a[href^="/connector"],[data-modus="online"],[data-mode="online"]),
 html.tg-im-connector body .tg-einstieg :is(h1,#startTitel,.start-titel,.arcade-start__titel,.logo-zeichen),
 html.tg-im-connector body :is(#kopfTitel,h1.rahmen-titel,#gameTitle),
