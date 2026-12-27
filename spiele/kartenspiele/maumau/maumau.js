@@ -149,7 +149,7 @@
   function setzeStilWert(wert, extern) {
     const neu = STILE.indexOf(wert) >= 0 ? wert : "normal";
     stil = neu;
-    if (extern) stilExtern = true;
+    if (extern) stilExtern = !imConnectorRahmen();
     document.documentElement.dataset.stil = neu;
     document.documentElement.style.colorScheme = neu === "buben" ? "dark" : "light";
     document.querySelectorAll("#stilWahl button[data-stil]").forEach(b => {
@@ -1209,7 +1209,7 @@
       if (!Array.isArray(konfig.namen)) return fehler("namen-muessen-liste-sein");
       namen = konfig.namen.slice(0, 4).map(n => typeof n === "string" ? n : "");
     }
-    if (konfig.stil !== undefined) stilExtern = true;
+    if (konfig.stil !== undefined) stilExtern = !imConnectorRahmen();
     onlineBeenden();
 
     modus = neuerModus;

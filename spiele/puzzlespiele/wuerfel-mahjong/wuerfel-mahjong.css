@@ -134,6 +134,25 @@ html[data-stil="buben"] .dreh-pad button{border-radius:10px}
 .dreh-pad .p-rechts{grid-area:2/3}
 .dreh-pad .p-unten{grid-area:3/2}
 
+/* ------------------------------------------------------------ Zoomknöpfe */
+.zoom-pad{
+  --zpad:clamp(44px,10vw,48px);
+  position:absolute;z-index:4;right:clamp(10px,2.2vw,22px);
+  bottom:calc(clamp(10px,2.2vw,18px) + env(safe-area-inset-bottom) + 3 * clamp(44px,11vw,54px) + 19px);
+  display:flex;gap:5px;touch-action:manipulation;
+}
+.zoom-pad button{
+  display:grid;place-items:center;width:var(--zpad);height:var(--zpad);padding:0;
+  border:1px solid var(--knopf-rand);border-radius:50%;background:var(--pad-bg);color:var(--ink);
+  cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);backdrop-filter:blur(8px);
+  transition:transform .1s ease,filter .12s ease,opacity .12s ease;
+}
+html[data-stil="buben"] .zoom-pad button{border-radius:10px}
+.zoom-pad button:hover:not(:disabled){filter:brightness(1.12)}
+.zoom-pad button:active:not(:disabled){transform:scale(.93)}
+.zoom-pad button:disabled{opacity:.45;cursor:default}
+.zoom-pad svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
 /* ------------------------------------------------------------ Start / Sieg */
 .start,.gewonnen{
   position:absolute;inset:0;z-index:6;display:grid;place-items:center;overflow:auto;
@@ -173,6 +192,21 @@ html[data-stil="buben"] .stufen button{border-radius:6px}
   box-shadow:0 4px 14px rgba(0,0,0,.16);
 }
 .stufen button[aria-pressed="true"] span{color:var(--akzent-ink);opacity:.86}
+.level-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.level-stand{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.level-raster{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.level-knopf{
+  display:grid;place-items:center;min-height:38px;padding:0;border:1px solid var(--knopf-rand);border-radius:9px;
+  background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;
+  cursor:pointer;transition:border-color .12s,background .12s,opacity .12s;
+}
+html[data-stil="buben"] .level-knopf{border-radius:5px}
+.level-knopf:hover:not(:disabled){border-color:var(--akzent)}
+.level-knopf[aria-pressed="true"]{border-color:var(--akzent);background:var(--akzent);color:var(--akzent-ink);box-shadow:0 3px 10px rgba(0,0,0,.14)}
+.level-knopf.erledigt:not([aria-pressed="true"]){border-color:var(--akzent);color:var(--titel)}
+.level-knopf:disabled{opacity:.32;cursor:default}
+.level-name{margin:0;min-height:15px;font-size:11.5px;color:var(--muted);text-align:center}
+.gewonnen-level{margin:0;font-size:12.5px;color:var(--muted);text-align:center}
 .start-knopf{width:100%;padding:13px 18px;font-size:16px;letter-spacing:.03em}
 .fehler{margin:0;padding:9px 11px;border-radius:10px;background:rgba(180,40,50,.16);border:1px solid rgba(220,80,90,.55);color:var(--ink);font-size:13.5px;text-align:center}
 .fehler.banner{position:absolute;z-index:5;top:60px;left:50%;transform:translateX(-50%);width:min(430px,calc(100% - 28px))}
@@ -193,6 +227,8 @@ html[data-stil="buben"] .stufen button{border-radius:6px}
   .chip{padding:6px 9px;font-size:12px}
   .chip strong{font-size:14px}
   .stufen button span{font-size:10px}
+  .level-raster{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .level-knopf{min-height:44px}
 }
 @media (max-height:540px){
   .start,.gewonnen{padding-top:8px;padding-bottom:8px}
@@ -200,6 +236,9 @@ html[data-stil="buben"] .stufen button{border-radius:6px}
   .start-karte h2,.gewonnen-karte h2{font-size:21px}
   .start-text{font-size:13.5px;line-height:1.35}
   .stufen button{min-height:44px;padding:5px}
+  .level-raster{grid-template-columns:repeat(10,minmax(0,1fr))}
+  .level-knopf{min-height:36px}
+  .level-name{display:none}
   .start-knopf{padding:10px 14px}
   .gewonnen-symbol{width:42px;height:42px;font-size:21px}
 }

@@ -1,0 +1,41 @@
+/* Gemeinsame Oberfläche. Die Spielknoten bleiben für Ereignisse und den Spielvertrag erhalten. */
+html body :is(#btnPause,#pauseKnopf,#pauseBtn,#knopfPause,#pause-button,#mobilePause,#pauseButton):not([data-tg-weiter]),
+html body [data-tg-entfaellt],
+html.tg-im-connector body :is(#tgZurueck,[data-tg-zurueck],.tg-zurueck,.tg-ton-schalter,#btnZumStart,#zurStartBtn,#knopfStart,#btnStartseite,#startseiteKnopf,#btnStartbildschirm,#btnMenue,#menueKnopf,#btnMenu,#btnPauseMenue,#pauseMenue,#pauseStart,#btnPauseStart,#pause-start,#pauseMenuButton,#btnEndStart,#btnOnline,a[href*="spiele.html"],a[href^="/connector"],[data-modus="online"],[data-mode="online"]),
+html.tg-im-connector body .tg-einstieg :is(h1,#startTitel,.start-titel,.arcade-start__titel,.logo-zeichen),
+html.tg-im-connector body :is(#kopfTitel,h1.rahmen-titel,#gameTitle),
+html body .tg-einstieg :is(.startSzene,.startInfo,.start-szene,.start-bild,.start-grafik,.startvorschau,.startvorschaufuss,.start-infos,.startinfos,.startinfo,.start-info,.kurzRegeln,.regeln-kurz,.fs-kurzregeln,.startmarke,.start-dach,.startunter,.starttext,.starthinweis,.start-hinweis,.start-unter,.start-unterzeile,.start-untertitel,.start-intro,.start-online-hinweis,.start-fuss,.startFuss,.startfuss,.untertitel,.kicker,.marke,.augenbraue,.eyebrow,.arcade-start__unterzeile,.arcade-start__infos,.arcade-start__text,.gaense-start-text,.gaense-online-hinweis,.gr-start-text,.gr-stil-vorschau,.hero-art,.fs-unter,.onlineStartHinweis,.startText>.infos,.startText>.vorschau,.startText>.intro,.startText>.unter,.startText>p,.schmuck,.start-badge,#startUntertitel,#startMarke,#startIntro,#startAugenbraue,#startUnter,#spielerzahlText,#stufeText,#varianteText,#anzahlHinweis,#artHinweis,#spielerText,#menueHinweis,#zielHinweis,#modusTipp,#startRekord,#startBestzeit):not(:has(button,input,select,a,summary)),
+html body .tg-einstieg :is(p.startText,p.start-text,p.unter,p.unterzeile,p.intro,p.kurz,p.fuss,p.fussnote,p.start-hilfe,p.regel-kurz,p.rahmen-untertitel,p.hilfe):not(:has(button,input,select,a)),
+html body .tg-einstieg :is(.start-vorschau,.vorschau,.vorschau-wrap,[aria-hidden="true"].szene):not(:has(button,input,select)):not(button),
+html body .tg-einstieg button small {display:none!important}
+
+html body .tg-einstieg :is(.startraster,.startKarte:has(.startWahl)),
+html body #start.tg-einstieg:has(>.startSeite){
+ grid-template-columns:minmax(0,1fr)!important;gap:12px!important;
+ max-width:min(100%,560px);margin-inline:auto
+}
+html body .tg-einstieg .startWahl{gap:12px;min-width:0}
+html body .tg-einstieg .startKarte:has(.startWahl){padding:clamp(12px,3vw,26px)}
+html body .tg-einstieg .startText:has(h1){text-align:center}
+html.tg-im-connector body .tg-einstieg .startText:has(h1):not(:has(button,select,input,a)){display:none!important}
+html body .tg-einstieg h1{font-size:clamp(22px,4vw,36px);line-height:1.15;margin:0 auto 10px}
+html body .tg-einstieg .startWahl button{min-height:42px}
+html body .tg-einstieg :is(.startSeite,.startoptionen){min-width:0;width:100%}
+html body button.tg-regelknopf,html body dialog.tg-spieldialog button.tg-dialogaktion{
+ display:block;width:100%;min-height:42px;margin:6px auto;padding:9px 14px;
+ font:600 15px/1.3 system-ui;letter-spacing:normal;color:inherit;
+ background:rgba(127,127,127,.13);border:1px solid currentColor;border-radius:10px;cursor:pointer
+}
+html body dialog.tg-spieldialog{
+ position:fixed;inset:0;box-sizing:border-box;margin:auto;padding:20px;
+ width:min(440px,92vw);max-height:88dvh;overflow:auto;border:1px solid #ffffff55;
+ border-radius:16px;background:#102e27;color:#fff4d9;font:16px/1.5 system-ui;text-align:left;
+ box-shadow:0 12px 48px #0005
+}
+html body dialog.tg-spieldialog:not([open]){display:none!important}
+html body dialog.tg-spieldialog::backdrop{background:#071510db}
+html[data-stil=maedchen] body dialog.tg-spieldialog{background:#fff1f6;color:#4a1734}
+html[data-stil=buben] body dialog.tg-spieldialog{background:#22262c;color:#f4f6fb}
+html body dialog.tg-spieldialog p{font:inherit;color:inherit;margin:0 0 16px;white-space:pre-line}
+html body dialog.tg-spieldialog h2{color:inherit;margin:0 0 12px;font:700 21px system-ui}
+@media(max-height:520px){html body .tg-einstieg .startWahl{gap:6px}}

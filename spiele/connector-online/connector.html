@@ -1262,7 +1262,7 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <!-- Rechte Spalte: Spieleübersicht, beim Spielen das Spielfeld. -->
 <section id="rechteSpalte" aria-label="Spiele">
 <div id="rechtsKopf">
- <button type="button" id="zurueckUebersicht" aria-label="Zurück zum Connector" title="Spiel schließen und zurück zum Connector">‹ <span class="zurueck-wort">Zurück zum Connector</span></button>
+ <button type="button" id="zurueckUebersicht" aria-label="Zurück zur Spielstartseite oder Spielauswahl" title="Zurück zur Spielstartseite oder Spielauswahl">‹ <span class="zurueck-wort">Zurück</span></button>
  <span id="rechtsTitel">Spiele</span>
  <button type="button" id="losKnopf" hidden>LOS</button>
  <button type="button" id="spielTon" title="Ton ausschalten" aria-label="Ton ausschalten" aria-pressed="true">
@@ -11900,15 +11900,18 @@ griff.addEventListener("keydown",e=>{
 // Das X im Rahmenkopf schließt nur das Brett. Die Partie bleibt am Server
 // stehen (siehe spielSchliessen) – nachfragen muss hier nichts mehr.
 document.getElementById("spielZu").addEventListener("click",spielSchliessen);
-// Zurück zum Connector: Hat das Spiel den Rückweg (zurueck.js), übernimmt
-// sein tgZurueck() – genau wie bisher der Knopf im Spiel. Sonst wird der
-// Rahmen geschlossen.
+// Zurück wechselt die Ansicht. Das separate × schließt weiterhin direkt.
 function zurueckZumConnector(){
  const rahmen=document.getElementById("spielRahmen");
- try{
-  const w=rahmen&&rahmen.contentWindow;
-  if(w&&typeof w.tgZurueck==="function"){ w.tgZurueck(); return; }
- }catch(e){}
+ let ui;
+ try{ ui=rahmen.contentWindow.TGSpielUI; }catch(e){ /* fremde Seite */ }
+ if(ui){
+  const online=onlineModusAktiv();
+  if(!ui.amStart()){
+   ui.zurStartseite(online);
+   return;
+  }
+ }
  spielSchliessen();
 }
 document.getElementById("zurueckUebersicht").addEventListener("click",zurueckZumConnector);

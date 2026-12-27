@@ -7,15 +7,22 @@
   "use strict";
 
   /* ------------------------------------------------------------ Daten */
+  var Level = window.WuerfelMahjongLevels;
+  var NIVEAU = Level ? Level.NIVEAU : 0;
+  var FORTSCHRITT_KEY = "tg-wuerfel-mahjong-fortschritt";
   var STUFEN = {
-    leicht: { n: 3, label: "3×3×3", steine: 26, paare: 13 },
-    mittel: { n: 4, label: "4×4×4", steine: 56, paare: 28 },
-    schwer: { n: 5, label: "5×5×5", steine: 98, paare: 49 }
+    leicht: { n: 3, label: "3×3×3" },
+    mittel: { n: 4, label: "4×4×4" },
+    schwer: { n: 5, label: "5×5×5" }
   };
   var STILNAMEN = ["klassisch", "maedchen", "buben"];
-  var ATLAS = 1024, ZELLE = 200, OFFSET = 12;
+  var MOTIVORDNER = { klassisch: "normal", maedchen: "maedchen", buben: "buben" };
+  var MOTIVE = Level ? Level.MOTIVE : 50;
+  var ATLAS = 2048, ZELLE = 256, OFFSET = 0, SPALTEN = 8;
   var KANTE = 0.43;                    // halbe Kantenlänge eines kleinen Würfels
   var FOV = 34 * Math.PI / 180;        // senkrechtes Blickfeld
+  var ZOOM_MIN = 0.65, ZOOM_MAX = 1.5;  // Zoomfaktor: 1 = Standardansicht, größer = näher
+  var ZOOM_SCHRITT = 1.15;              // Schritt je Knopfdruck
   var THEMEN = {
     klassisch: {
       oben: "#fff8e7", unten: "#e9d6a6", rahmen: "#1b5242", rahmen2: "#11382c",
@@ -33,26 +40,28 @@
 
   /* ------------------------------------------------------------ DOM */
   var canvas, buehne, startEl, gewonnenEl, btnStart, btnNeu, btnWinNeu, btnWinStufe;
-  var paareEl, steineEl, stufeChipEl, anzeigeEl, drehPadEl, ladefehlerEl, fehlerBannerEl;
-  var gewonnenTextEl, stilWahlEl;
+  var paareEl, steineEl, stufeChipEl, levelChipEl, anzeigeEl, drehPadEl, zoomPadEl, ladefehlerEl, fehlerBannerEl;
+  var gewonnenTextEl, gewonnenLevelEl, stilWahlEl;
+  var levelRasterEl, levelStandEl, levelNameEl, levelKnoepfe = [];
 
   /* ------------------------------------------------------------ Zustand */
   var gl = null, program = null, vbo = null, ibo = null;
   var uProjLoc = null, uRotLoc = null, uDistLoc = null, uAtlasLoc = null, uAkzentLoc = null;
   var projMatrix = new Float32Array(16);
-  var aspect = 1, camDist = 16, idxCount = 0;
+  var aspect = 1, camDist = 16, camDistBasis = 16, zoom = 1, idxCount = 0;
   var rafId = null, letzteZeit = 0;
 
   var q = [1, 0, 0, 0];                // aktuelle Würfelrotation (w,x,y,z)
   var startQ = [1, 0, 0, 0];           // Ausgangsansicht
   var zielQ = null;                    // Ziel einer Knopfdrehung
   var omegaYaw = 0, omegaPitch = 0;    // Nachlauf nach dem Wischen
-  var drag = null;
+  var drag = null, pinch = null, zeiger = {};
   var steine = [], steinById = [], auswahl = [];
   var paareGesamt = 0, paareGefunden = 0, steineGesamt = 0, steineUebrig = 0, nAktuell = 3;
   var entfernen = null, fehlPaar = null, gesperrt = false;
   var phase = "start";
   var stil = "klassisch", geladenerStil = null, stufeKey = "leicht";
+  var levelAktuell = 1, fortschritt = null;
   var atlas = null, bilderAktiv = null, ladeAktiv = false, ladeToken = 0;
 
   /* ------------------------------------------------------------ Klang */
@@ -213,10 +222,10 @@
     "  vec3 w = (uRot * vec4(p, 1.0)).xyz;",
     "  vec3 nw = (uRot * vec4(n, 0.0)).xyz;",
     "  gl_Position = uProj * vec4(w.x, w.y, w.z - uDist, 1.0);",
-    "  float col = mod(aCell, 5.0);",
-    "  float row = floor(aCell / 5.0);",
-    "  vAtlas = vec2((12.0 + (col + aUv.x) * 200.0) / 1024.0,",
-    "                (12.0 + (row + (1.0 - aUv.y)) * 200.0) / 1024.0);",
+    "  float col = mod(aCell, " + SPALTEN.toFixed(1) + ");",
+    "  float row = floor(aCell / " + SPALTEN.toFixed(1) + ");",
+    "  vAtlas = vec2(((col + aUv.x) * " + ZELLE.toFixed(1) + ") / " + ATLAS.toFixed(1) + ",",
+    "                ((row + (1.0 - aUv.y)) * " + ZELLE.toFixed(1) + ") / " + ATLAS.toFixed(1) + ");",
     "  vec3 L = normalize(vec3(-0.35, 0.60, 0.72));",
     "  vLicht = 0.66 + 0.34 * max(dot(nw, L), 0.0);",
     "  vSel = aSel;",
@@ -438,8 +447,11 @@
     if (!ctx) throw new Error("2D-Zeichenfläche fehlt");
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    for (var i = 0; i < 25; i++) {
-      var col = i % 5, row = Math.floor(i / 5);
+    // Unbenutzte Atlasfelder in Rahmenfarbe füllen, damit Mipmaps nicht ins Leere saumen.
+    ctx.fillStyle = THEMEN[stilName].rahmen;
+    ctx.fillRect(0, 0, ATLAS, ATLAS);
+    for (var i = 0; i < bilder.length && i < SPALTEN * SPALTEN; i++) {
+      var col = i % SPALTEN, row = Math.floor(i / SPALTEN);
       zeichneKachel(ctx, OFFSET + col * ZELLE, OFFSET + row * ZELLE, ZELLE, stilName, bilder[i]);
     }
     var tex = gl.createTexture();
@@ -469,9 +481,12 @@
     if (ladeAktiv || !atlas || atlas.stil !== stil) {
       btnStart.disabled = true;
       btnStart.textContent = "Motive werden geladen …";
+    } else if (!Level) {
+      btnStart.disabled = true;
+      btnStart.textContent = "Level fehlen";
     } else {
       btnStart.disabled = false;
-      btnStart.textContent = "Würfel starten";
+      btnStart.textContent = "Level " + levelAktuell + " starten";
     }
   }
   function zeigeFehler(text) {
@@ -490,7 +505,7 @@
       versteckeFehler();
       setzeStartKnopf();
       var bilder = [];
-      var offen = 25;
+      var offen = MOTIVE;
       var fertig = false;
       function fehlschlag() {
         if (token !== ladeToken || fertig) return;
@@ -526,13 +541,14 @@
           resolve(true);
         }
       }
-      for (var i = 1; i <= 25; i++) {
+      var ordner = MOTIVORDNER[name] || name;
+      for (var i = 1; i <= MOTIVE; i++) {
         (function (nr) {
           var img = new Image();
           img.decoding = "async";
           img.onload = einsFertig;
           img.onerror = fehlschlag;
-          img.src = "motive/" + encodeURIComponent(name) + "/" + (nr < 10 ? "0" + nr : String(nr)) + ".webp";
+          img.src = "motive/" + encodeURIComponent(ordner) + "/" + (nr < 10 ? "0" + nr : String(nr)) + ".png";
           bilder.push(img);
         }(i));
       }
@@ -540,49 +556,11 @@
   }
 
   /* ------------------------------------------------------------ Runde */
-  function erzeugeSteine(n) {
-    var liste = [];
-    var m = (n - 1) / 2;
-    var id = 0;
-    for (var x = 0; x < n; x++) {
-      for (var y = 0; y < n; y++) {
-        for (var z = 0; z < n; z++) {
-          if (x > 0 && x < n - 1 && y > 0 && y < n - 1 && z > 0 && z < n - 1) continue;
-          liste.push({
-            id: id++, ix: x, iy: y, iz: z,
-            cx: x - m, cy: y - m, cz: z - m,
-            motiv: 0, entfernt: false, anim: false, flash: 0,
-            animScale: 1, animSpin: 0, animRise: 0
-          });
-        }
-      }
-    }
-    return liste;
-  }
-  function motivPaare(anzahl) {
-    var alle = [];
-    for (var i = 0; i < 25; i++) alle.push(i);
-    mischen(alle);
-    var liste = [];
-    if (anzahl <= 25) {
-      for (i = 0; i < anzahl; i++) liste.push(alle[i]);
-    } else {
-      liste = alle.slice();
-      var rest = anzahl - 25;
-      while (rest > 0) {
-        var extra = mischen(alle.slice());
-        for (var j = 0; j < extra.length && rest > 0; j++) {
-          liste.push(extra[j]);
-          rest--;
-        }
-      }
-    }
-    return liste;
-  }
   function aktualisiereAnzeige() {
     if (paareEl) paareEl.textContent = paareGefunden + " / " + paareGesamt;
     if (steineEl) steineEl.textContent = String(steineUebrig);
     if (stufeChipEl) stufeChipEl.textContent = STUFEN[stufeKey].label;
+    if (levelChipEl) levelChipEl.textContent = levelAktuell + " / " + NIVEAU;
     canvas.setAttribute("aria-label", "Drehbarer 3D-Würfel mit " + steineUebrig + " Tiersteinen");
   }
   function stoppeLauf() {
@@ -590,24 +568,31 @@
     letzteZeit = 0;
   }
   function beginneRunde() {
-    if (!gl || !atlas || atlas.stil !== stil || ladeAktiv) return;
+    if (!gl || !atlas || atlas.stil !== stil || ladeAktiv || !Level) return;
     stoppeLauf();
     var s = STUFEN[stufeKey];
+    var f = fortschritt[stufeKey];
+    levelAktuell = Math.max(1, Math.min(f.frei, f.aktuell || 1));
+    f.aktuell = levelAktuell;
+    fortschrittMerken();
+    var v = Level.verteilung(stufeKey, levelAktuell);
+    if (!v) { zeigeFehler("Das Level konnte nicht erzeugt werden."); return; }
     nAktuell = s.n;
-    var roh = erzeugeSteine(nAktuell);
-    var paare = roh.length / 2;
-    var paareMotive = motivPaare(paare);
-    var steinMotive = [];
-    for (var p = 0; p < paareMotive.length; p++) steinMotive.push(paareMotive[p], paareMotive[p]);
-    mischen(steinMotive);
+    var mitte = (nAktuell - 1) / 2;
+    var roh = [];
     steinById = [];
-    for (var i = 0; i < roh.length; i++) {
-      var c = roh[i];
-      c.motiv = steinMotive[i];
-      c.entfernt = false; c.anim = false; c.flash = 0;
-      c.animScale = 1; c.animSpin = 0; c.animRise = 0;
-      steinById[c.id] = c;
+    for (var qs = 0; qs < v.steine.length; qs++) {
+      var vs = v.steine[qs];
+      var ns = {
+        id: vs.id, ix: vs.ix, iy: vs.iy, iz: vs.iz,
+        cx: vs.ix - mitte, cy: vs.iy - mitte, cz: vs.iz - mitte,
+        motiv: vs.motiv, entfernt: false, anim: false, flash: 0,
+        animScale: 1, animSpin: 0, animRise: 0
+      };
+      roh.push(ns);
+      steinById[ns.id] = ns;
     }
+    var paare = roh.length / 2;
     steine = roh;
     steineGesamt = roh.length;
     steineUebrig = roh.length;
@@ -621,11 +606,15 @@
     omegaYaw = 0; omegaPitch = 0;
     zielQ = null;
     q = startQ.slice();
+    pinch = null;
+    zeiger = {};
+    setzeZoom(1);
     phase = "spielt";
     startEl.hidden = true;
     gewonnenEl.hidden = true;
     anzeigeEl.hidden = false;
     drehPadEl.hidden = false;
+    zoomPadEl.hidden = false;
     btnNeu.hidden = false;
     aktualisiereAnzeige();
     bauePuffer();
@@ -644,6 +633,9 @@
     drag = null;
     zielQ = null;
     omegaYaw = 0; omegaPitch = 0;
+    pinch = null;
+    zeiger = {};
+    setzeZoom(1);
     idxCount = 0;
     if (gl) {
       gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
@@ -654,19 +646,36 @@
     zeichne();
     anzeigeEl.hidden = true;
     drehPadEl.hidden = true;
+    zoomPadEl.hidden = true;
     btnNeu.hidden = true;
     gewonnenEl.hidden = true;
     startEl.hidden = false;
     versteckeFehler();
+    levelAusFortschritt();
+    levelUiAktualisieren();
     setzeStartKnopf();
   }
   function rundeGewonnen() {
     phase = "gewonnen";
     gesperrt = false;
     auswahl = [];
+    var f = fortschritt[stufeKey];
+    var naechstes = levelAktuell < NIVEAU ? levelAktuell + 1 : 0;
+    if (naechstes) {
+      if (naechstes > f.frei) f.frei = Math.min(NIVEAU, naechstes);
+      f.aktuell = naechstes;
+    } else {
+      f.aktuell = levelAktuell;
+    }
+    fortschrittMerken();
     if (gewonnenTextEl) {
       gewonnenTextEl.textContent = "Alle " + paareGesamt + " Paare gefunden – " + steineGesamt + " Steine entfernt.";
     }
+    if (gewonnenLevelEl) {
+      gewonnenLevelEl.textContent = "Level " + levelAktuell + " von " + NIVEAU + " geschafft – " +
+        (naechstes ? "Level " + naechstes + " ist frei." : "alle Level dieser Stufe geschafft!");
+    }
+    if (btnWinNeu) btnWinNeu.textContent = naechstes ? "Nächstes Level" : "Zur Levelauswahl";
     gewonnenEl.hidden = false;
     Klang.spielen("arcade-sieg", 250);
     try { btnWinNeu.focus({ preventScroll: true }); } catch (e) { /* egal */ }
@@ -729,7 +738,8 @@
     var halfY = FOV / 2;
     var halfX = Math.atan(Math.tan(halfY) * aspect);
     var minHalf = Math.min(halfY, halfX);
-    camDist = (radius / Math.max(0.08, Math.sin(minHalf))) * 1.06;
+    camDistBasis = (radius / Math.max(0.08, Math.sin(minHalf))) * 1.06;
+    camDist = camDistBasis / zoom;
     zeichne();
   }
 
@@ -754,6 +764,30 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
     gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_SHORT, 0);
+  }
+
+  /* ------------------------------------------------------------ Zoom */
+  function zoomBegrenzen(z) {
+    z = Number(z);
+    if (!isFinite(z)) return zoom;
+    return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+  }
+  function zoomKnopfStand() {
+    if (!zoomPadEl) return;
+    var rein = zoomPadEl.querySelector('[data-zoom="rein"]');
+    var raus = zoomPadEl.querySelector('[data-zoom="raus"]');
+    if (rein) rein.disabled = zoom >= ZOOM_MAX - 0.001;
+    if (raus) raus.disabled = zoom <= ZOOM_MIN + 0.001;
+  }
+  function setzeZoom(z) {
+    var neu = zoomBegrenzen(z);
+    zoom = neu;
+    camDist = camDistBasis / zoom;
+    zoomKnopfStand();
+    zeichne();
+  }
+  function zoomUm(faktor) {
+    setzeZoom(zoom * faktor);
   }
 
   /* ------------------------------------------------------------ Animation */
@@ -853,7 +887,7 @@
     if (phase !== "spielt" || gesperrt || ladeAktiv || !c || c.entfernt || c.anim) return;
     if (auswahl.length === 0) {
       auswahl = [c.id];
-      Klang.spielen("bejeweled-select", 40);
+      Klang.spielen("holz-klick", 90);
       bauePuffer();
       zeichne();
       return;
@@ -1002,6 +1036,7 @@
     if (dir === "reset") {
       omegaYaw = 0; omegaPitch = 0;
       zielQ = startQ.slice();
+      setzeZoom(1);
       anstossen();
       return;
     }
@@ -1022,6 +1057,31 @@
   function zeigerRunter(e) {
     if (phase !== "spielt") return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    zeiger[e.pointerId] = { x: e.clientX, y: e.clientY };
+    var ids = Object.keys(zeiger);
+    if (!pinch && ids.length === 2) {
+      /* Zwei Finger: Pinch-Zoom. Eine laufende Drehung wird pausiert, damit
+         das Zoomen die Drehung nicht verstellt. */
+      drag = null;
+      omegaYaw = 0; omegaPitch = 0;
+      var pa = zeiger[ids[0]], pb = zeiger[ids[1]];
+      pinch = {
+        ids: [Number(ids[0]), Number(ids[1])],
+        d0: Math.max(1, Math.hypot(pb.x - pa.x, pb.y - pa.y)),
+        zoom0: zoom
+      };
+      for (var pk = 0; pk < pinch.ids.length; pk++) {
+        try { canvas.setPointerCapture(pinch.ids[pk]); } catch (err) { /* egal */ }
+      }
+      try { canvas.focus({ preventScroll: true }); } catch (err2) { /* egal */ }
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+    if (pinch) {
+      try { canvas.setPointerCapture(e.pointerId); } catch (err4) { /* egal */ }
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
     if (drag) return;
     drag = {
       id: e.pointerId, x: e.clientX, y: e.clientY,
@@ -1035,6 +1095,18 @@
     if (e.cancelable) e.preventDefault();
   }
   function zeigerBewegt(e) {
+    if (zeiger[e.pointerId]) { zeiger[e.pointerId].x = e.clientX; zeiger[e.pointerId].y = e.clientY; }
+    if (pinch) {
+      if (pinch.ids.indexOf(e.pointerId) >= 0) {
+        var qa = zeiger[pinch.ids[0]], qb = zeiger[pinch.ids[1]];
+        if (qa && qb) {
+          var d = Math.hypot(qb.x - qa.x, qb.y - qa.y);
+          setzeZoom(pinch.zoom0 * (d / pinch.d0));
+        }
+        if (e.cancelable) e.preventDefault();
+      }
+      return;
+    }
     if (!drag || drag.id !== e.pointerId) return;
     var dx = e.clientX - drag.x;
     var dy = e.clientY - drag.y;
@@ -1059,6 +1131,16 @@
     if (e.cancelable) e.preventDefault();
   }
   function zeigerHoch(e) {
+    delete zeiger[e.pointerId];
+    if (pinch) {
+      if (pinch.ids.indexOf(e.pointerId) >= 0) {
+        pinch = null;
+        drag = null;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* egal */ }
+        if (e.cancelable) e.preventDefault();
+      }
+      return;
+    }
     if (!drag || drag.id !== e.pointerId) return;
     var d = drag;
     drag = null;
@@ -1078,10 +1160,22 @@
     }
   }
   function zeigerAbbruch(e) {
-    if (drag && drag.id === e.pointerId) {
+    delete zeiger[e.pointerId];
+    if (pinch && pinch.ids.indexOf(e.pointerId) >= 0) {
+      pinch = null;
       drag = null;
-      try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* egal */ }
     }
+    if (drag && drag.id === e.pointerId) drag = null;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* egal */ }
+  }
+  function zeigerRad(e) {
+    if (phase !== "spielt") return;
+    if (e.cancelable) e.preventDefault();
+    var delta = e.deltaY;
+    if (e.deltaMode === 1) delta *= 16;
+    else if (e.deltaMode === 2) delta *= (canvas.clientHeight || 800);
+    delta = Math.max(-600, Math.min(600, delta));
+    setzeZoom(zoom * Math.exp(-delta * 0.0015));
   }
 
   function tastatur(e) {
@@ -1116,6 +1210,104 @@
     }
   }
 
+  /* ------------------------------------------------------------ Fortschritt / Level */
+  function fortschrittStandard() {
+    var o = {};
+    for (var k in STUFEN) if (STUFEN.hasOwnProperty(k)) o[k] = { frei: 1, aktuell: 1 };
+    return o;
+  }
+  function fortschrittLaden() {
+    fortschritt = fortschrittStandard();
+    var roh = null;
+    try { roh = JSON.parse(localStorage.getItem(FORTSCHRITT_KEY) || "null"); } catch (e) { roh = null; }
+    if (!roh || typeof roh !== "object") return;
+    for (var k in fortschritt) {
+      if (!fortschritt.hasOwnProperty(k)) continue;
+      var d = roh[k];
+      if (!d || typeof d !== "object") continue;
+      var frei = Math.round(Number(d.frei)), akt = Math.round(Number(d.aktuell));
+      if (!isFinite(frei)) frei = 1;
+      if (NIVEAU > 0) frei = Math.max(1, Math.min(NIVEAU, frei));
+      if (!isFinite(akt)) akt = 1;
+      akt = Math.max(1, Math.min(frei, akt));
+      fortschritt[k] = { frei: frei, aktuell: akt };
+    }
+  }
+  function fortschrittMerken() {
+    try { localStorage.setItem(FORTSCHRITT_KEY, JSON.stringify(fortschritt)); } catch (e) { /* egal */ }
+  }
+  function levelAusFortschritt() {
+    if (!fortschritt) return;
+    var f = fortschritt[stufeKey];
+    if (!f) return;
+    levelAktuell = Math.max(1, Math.min(f.frei, f.aktuell || 1));
+    f.aktuell = levelAktuell;
+  }
+  function stufeWechseln(key) {
+    if (!STUFEN[key] || key === stufeKey) return;
+    stufeKey = key;
+    stufeMerken();
+    stufenAktualisieren();
+    levelAusFortschritt();
+    levelUiAktualisieren();
+    setzeStartKnopf();
+  }
+  function levelWaehlen(nr) {
+    if (phase !== "start" || !fortschritt) return false;
+    var f = fortschritt[stufeKey];
+    nr = Math.round(Number(nr));
+    if (!(nr >= 1 && nr <= NIVEAU) || nr > f.frei) return false;
+    f.aktuell = nr;
+    levelAktuell = nr;
+    fortschrittMerken();
+    levelUiAktualisieren();
+    setzeStartKnopf();
+    return true;
+  }
+  function levelRasterBauen() {
+    if (!levelRasterEl) return;
+    levelRasterEl.innerHTML = "";
+    levelKnoepfe = [];
+    if (!Level) return;
+    for (var l = 1; l <= NIVEAU; l++) {
+      (function (nr) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "level-knopf";
+        b.dataset.level = String(nr);
+        b.textContent = String(nr);
+        b.addEventListener("click", function () {
+          if (phase !== "start") return;
+          levelWaehlen(nr);
+        });
+        levelRasterEl.appendChild(b);
+        levelKnoepfe.push(b);
+      }(l));
+    }
+  }
+  function levelUiAktualisieren() {
+    if (!Level || !fortschritt) return;
+    var f = fortschritt[stufeKey];
+    if (!f) return;
+    levelAktuell = Math.max(1, Math.min(f.frei, levelAktuell || 1));
+    if (levelStandEl) levelStandEl.textContent = "Level " + levelAktuell + " von " + NIVEAU;
+    if (levelNameEl) {
+      var z = Level.zellen(stufeKey, levelAktuell);
+      levelNameEl.textContent = Level.formName(stufeKey, levelAktuell) + " · " + z.length + " Steine";
+    }
+    for (var i = 0; i < levelKnoepfe.length; i++) {
+      var b = levelKnoepfe[i], nr = Number(b.dataset.level), offen = nr <= f.frei;
+      var name = Level.formName(stufeKey, nr);
+      b.disabled = !offen;
+      b.classList.toggle("gesperrt", !offen);
+      b.classList.toggle("erledigt", nr < f.frei);
+      b.setAttribute("aria-pressed", nr === levelAktuell ? "true" : "false");
+      b.setAttribute("aria-label", "Level " + nr + ": " + name + (offen ? "" : " (gesperrt)"));
+      b.title = "Level " + nr + ": " + name + (offen ? "" : " – noch gesperrt");
+    }
+    if (levelChipEl) levelChipEl.textContent = levelAktuell + " / " + NIVEAU;
+  }
+
   /* ------------------------------------------------------------ API für Prüfungen */
   function zustand() {
     var drehLaeuft = !!zielQ || Math.abs(omegaYaw) > 0.02 || Math.abs(omegaPitch) > 0.02;
@@ -1126,6 +1318,11 @@
       geladen: !!(atlas && atlas.stil === stil && !ladeAktiv),
       laedt: ladeAktiv,
       stufe: stufeKey,
+      level: levelAktuell,
+      levelMax: NIVEAU,
+      levelName: Level ? Level.formName(stufeKey, levelAktuell) : "",
+      levelForm: Level ? Level.formArt(stufeKey, levelAktuell) : "",
+      fortschritt: fortschritt ? JSON.parse(JSON.stringify(fortschritt)) : {},
       n: nAktuell,
       steineGesamt: steineGesamt,
       steineUebrig: steineUebrig,
@@ -1134,10 +1331,16 @@
       auswahl: auswahl.slice(),
       gesperrt: gesperrt,
       drehLaeuft: drehLaeuft,
+      zoom: zoom,
+      zoomMin: ZOOM_MIN,
+      zoomMax: ZOOM_MAX,
+      camDist: camDist,
+      camDistBasis: camDistBasis,
+      pinchAktiv: !!pinch,
       rotation: q.slice(),
       sichtbareSeiten: sichtbareSeiten(),
       bildQuelle: (bilderAktiv && bilderAktiv[0]) ? (bilderAktiv[0].currentSrc || bilderAktiv[0].src) : "",
-      bilderGeladen: !!(bilderAktiv && bilderAktiv.length === 25),
+      bilderGeladen: !!(bilderAktiv && bilderAktiv.length === MOTIVE),
       steine: steine.map(function (c) {
         return {
           id: c.id, ix: c.ix, iy: c.iy, iz: c.iz, cx: c.cx, cy: c.cy, cz: c.cz,
@@ -1160,15 +1363,25 @@
     paareEl = document.getElementById("paare");
     steineEl = document.getElementById("steine");
     stufeChipEl = document.getElementById("stufeChip");
+    levelChipEl = document.getElementById("levelChip");
+    levelRasterEl = document.getElementById("levelRaster");
+    levelStandEl = document.getElementById("levelStand");
+    levelNameEl = document.getElementById("levelName");
     anzeigeEl = document.getElementById("anzeige");
     drehPadEl = document.getElementById("drehPad");
+    zoomPadEl = document.getElementById("zoomPad");
     ladefehlerEl = document.getElementById("ladefehler");
     fehlerBannerEl = document.getElementById("fehlerBanner");
     gewonnenTextEl = document.getElementById("gewonnenText");
+    gewonnenLevelEl = document.getElementById("gewonnenLevel");
     stilWahlEl = document.getElementById("stilWahl");
 
+    fortschrittLaden();
     stufeLesen();
     stufenAktualisieren();
+    levelRasterBauen();
+    levelAusFortschritt();
+    levelUiAktualisieren();
     startQ = startOrientierung();
     q = startQ.slice();
 
@@ -1196,19 +1409,29 @@
       beginneRunde();
     });
     btnNeu.addEventListener("click", function () {
-      if (phase === "spielt" || phase === "gewonnen") beginneRunde();
+      if (phase !== "spielt" || !fortschritt) return;
+      fortschritt[stufeKey].aktuell = levelAktuell;
+      fortschrittMerken();
+      beginneRunde();
     });
-    btnWinNeu.addEventListener("click", function () { beginneRunde(); });
+    btnWinNeu.addEventListener("click", function () {
+      if (phase === "gewonnen") {
+        if (levelAktuell < NIVEAU) {
+          levelAusFortschritt();
+          beginneRunde();
+        } else {
+          zeigeStart();
+        }
+      } else {
+        beginneRunde();
+      }
+    });
     btnWinStufe.addEventListener("click", function () { zeigeStart(); });
 
     var stufenKnoepfe = document.querySelectorAll("#stufen button");
     for (var i = 0; i < stufenKnoepfe.length; i++) {
       stufenKnoepfe[i].addEventListener("click", function (ev) {
-        var key = ev.currentTarget.dataset.stufe;
-        if (!STUFEN[key]) return;
-        stufeKey = key;
-        stufeMerken();
-        stufenAktualisieren();
+        stufeWechseln(ev.currentTarget.dataset.stufe);
       });
     }
 
@@ -1230,10 +1453,21 @@
       });
     }
 
+    var zoomKnoepfe = zoomPadEl.querySelectorAll("button[data-zoom]");
+    for (var zk = 0; zk < zoomKnoepfe.length; zk++) {
+      zoomKnoepfe[zk].addEventListener("click", function (ev) {
+        if (phase !== "spielt") return;
+        zoomUm(ev.currentTarget.dataset.zoom === "rein" ? ZOOM_SCHRITT : 1 / ZOOM_SCHRITT);
+      });
+    }
+    zoomKnopfStand();
+
     canvas.addEventListener("pointerdown", zeigerRunter);
     canvas.addEventListener("pointermove", zeigerBewegt);
     canvas.addEventListener("pointerup", zeigerHoch);
     canvas.addEventListener("pointercancel", zeigerAbbruch);
+    canvas.addEventListener("wheel", zeigerRad, { passive: false });
+    window.addEventListener("blur", function () { pinch = null; drag = null; zeiger = {}; });
     window.addEventListener("keydown", tastatur);
     window.addEventListener("resize", anpassenGroesse);
     window.addEventListener("orientationchange", function () { setTimeout(anpassenGroesse, 120); });
@@ -1260,10 +1494,10 @@
         if (STILNAMEN.indexOf(name) >= 0 && window.TGStil) window.TGStil.setze(name);
       },
       stufeWaehlen: function (key) {
-        if (!STUFEN[key]) return;
-        stufeKey = key;
-        stufeMerken();
-        stufenAktualisieren();
+        stufeWechseln(key);
+      },
+      levelWaehlen: function (nr) {
+        return levelWaehlen(nr);
       }
     };
   }

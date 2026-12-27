@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="wuerfel-mahjong.css">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="WuerfelMahjong"></script>
 </head>
 <body>
 <div id="app">
@@ -26,6 +28,7 @@
     <div class="anzeige" id="anzeige" hidden aria-live="polite">
       <div class="chip"><span class="chip-label">Paare</span><strong id="paare">0 / 13</strong></div>
       <div class="chip"><span class="chip-label">Steine</span><strong id="steine">26</strong></div>
+      <div class="chip chip-level"><span class="chip-label">Level</span><strong id="levelChip">1 / 30</strong></div>
       <div class="chip chip-stufe" id="stufeChip">3×3×3</div>
     </div>
 
@@ -47,6 +50,15 @@
       </button>
     </div>
 
+    <div class="zoom-pad" id="zoomPad" role="group" aria-label="Zoom" hidden>
+      <button type="button" class="z-raus" data-zoom="raus" aria-label="Herauszoomen" title="Herauszoomen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg>
+      </button>
+      <button type="button" class="z-rein" data-zoom="rein" aria-label="Näher heranzoomen" title="Näher heranzoomen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>
+      </button>
+    </div>
+
     <section class="start" id="start" aria-labelledby="startTitel">
       <div class="start-karte">
         <h2 id="startTitel">Tierpaare im Würfel finden</h2>
@@ -57,10 +69,19 @@
         <div class="feld">
           <span class="feld-titel" id="stufenTitel">Würfelgröße</span>
           <div class="stufen" id="stufen" role="group" aria-labelledby="stufenTitel">
-            <button type="button" data-stufe="leicht" aria-pressed="true"><b>Leicht</b><span>3×3×3 · 26 Steine</span></button>
-            <button type="button" data-stufe="mittel" aria-pressed="false"><b>Mittel</b><span>4×4×4 · 56 Steine</span></button>
-            <button type="button" data-stufe="schwer" aria-pressed="false"><b>Schwer</b><span>5×5×5 · 98 Steine</span></button>
+            <button type="button" data-stufe="leicht" aria-pressed="true"><b>Leicht</b><span>3×3×3 · 30 Level</span></button>
+            <button type="button" data-stufe="mittel" aria-pressed="false"><b>Mittel</b><span>4×4×4 · 30 Level</span></button>
+            <button type="button" data-stufe="schwer" aria-pressed="false"><b>Schwer</b><span>5×5×5 · 30 Level</span></button>
           </div>
+        </div>
+
+        <div class="feld level-feld">
+          <div class="level-kopf">
+            <span class="feld-titel" id="levelTitel">Level</span>
+            <span class="level-stand" id="levelStand">Level 1 von 30</span>
+          </div>
+          <div class="level-raster" id="levelRaster" role="group" aria-labelledby="levelTitel"></div>
+          <p class="level-name" id="levelName"></p>
         </div>
 
         <button type="button" class="knopf haupt start-knopf" id="btnStart" disabled>Motive werden geladen …</button>
@@ -73,14 +94,16 @@
         <span class="gewonnen-symbol" aria-hidden="true">★</span>
         <h2 id="gewonnenTitel">Alle Paare gefunden!</h2>
         <p id="gewonnenText">Geschafft – der Würfel ist leer.</p>
+        <p class="gewonnen-level" id="gewonnenLevel"></p>
         <div class="gewonnen-knoepfe">
-          <button type="button" class="knopf haupt" id="btnWinNeu">Neue Runde</button>
-          <button type="button" class="knopf" id="btnWinStufe">Andere Größe</button>
+          <button type="button" class="knopf haupt" id="btnWinNeu">Nächstes Level</button>
+          <button type="button" class="knopf" id="btnWinStufe">Levelauswahl</button>
         </div>
       </div>
     </section>
   </main>
 </div>
+<script src="wuerfel-mahjong-levels.js"></script>
 <script src="wuerfel-mahjong.js"></script>
 </body>
 </html>
