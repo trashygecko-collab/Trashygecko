@@ -249,6 +249,9 @@ var lobbySpiele = []lobbySpielEintrag{
 	{"invaders", func(r *Room) bool {
 		return r.Invaders != nil && lobbyStatus(r.Invaders.Status, "spiel")
 	}, ""},
+	{"arkanoid", func(r *Room) bool {
+		return r.Arkanoid != nil && lobbyStatus(r.Arkanoid.Status, "spiel")
+	}, ""},
 	{"voigtzone", func(r *Room) bool {
 		return r.Voigt != nil && lobbyStatus(r.Voigt.Status, "spiel")
 	}, ""},

@@ -311,6 +311,7 @@ type Room struct {
 	Frogger         *FroggerGame      // Frogger (Online-Koop)
 	Pacman          *PacmanGame       // Pac-Man (Online-Koop)
 	Invaders        *InvadersGame     // Space Invaders (Online-Koop)
+	Arkanoid        *ArkanoidGame     // Arkanoid (Online-Koop)
 	Voigt           *VoigtGame        // Voigt Zone (Online-Koop)
 	GeckoShooter    *GeckoShooterGame // Gecko Shooter (Online-Koop)
 	GeckoWars       *GeckoWarsGame    // Gecko Wars (Online-Duell)

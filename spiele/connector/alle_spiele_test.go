@@ -211,6 +211,13 @@ func TestJedesAngeboteneSpielZuZweit(t *testing.T) {
 				t.Logf("airhockey: Echtzeit-Spiel, Zugprüfung in airhockey_test.go")
 				return
 			}
+			if s.API == "arkanoid" {
+				// Echtzeit-Koop: Der Gastgeber führt die Simulation, der Gast
+				// zeichnet seinen Stand. Geprüft im Browsertest mit zwei
+				// unabhängigen Sitzungen.
+				t.Logf("arkanoid: Echtzeit-Koop, Zugprüfung im Browsertest")
+				return
+			}
 			wer, aktion := mpZugPruefen(t, s, code, ids)
 			if wer == "" || aktion == "" {
 				t.Fatalf("Zug ohne Spieler oder Aktion")
@@ -231,8 +238,8 @@ func spielerZahl(spiel map[string]any) int {
 
 func TestRegisterDecktAlleSpieleAb(t *testing.T) {
 	r := registerLesen(t)
-	if len(r.Spiele) != 92 {
-		t.Errorf("%d Spiele in der Verwaltung, erwartet 92", len(r.Spiele))
+	if len(r.Spiele) != 93 {
+		t.Errorf("%d Spiele in der Verwaltung, erwartet 93", len(r.Spiele))
 	}
 	for _, s := range r.Spiele {
 		if s.API == "" {

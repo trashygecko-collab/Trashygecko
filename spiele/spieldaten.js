@@ -126,7 +126,7 @@ window.TGSpieldaten = (function () {
     ["Wer ist es?", "quiz-und-partyspiele/wer-ist-es/wer-ist-es.html", "quiz", "solo lokal zwei computer", "wer ist es ratespiel figuren raten geheim fragen ausschliessen duell"],
 
     /* --- Arcade und Geschicklichkeit ----------------------------------- */
-    ["Arkanoid", "arcade/arkanoid/arkanoid.html", "arcade", "solo highscore", "breakout schlaeger"],
+    ["Arkanoid", "arcade/arkanoid/arkanoid.html", "arcade", "solo lokal zwei highscore online", "breakout schlaeger koop"],
     ["Bubble Shooter", "arcade/bubbleshooter/bubbleshooter.html", "arcade", "solo lokal zwei highscore", "blasen"],
     ["Flappy Bird", "arcade/flappybird/flappybird.html", "arcade", "solo highscore", "flappy"],
     ["Frogger", "arcade/frogger/frogger.html", "arcade", "solo lokal zwei highscore", "frosch"],
@@ -245,7 +245,7 @@ window.TGSpieldaten = (function () {
     "quiz-und-partyspiele/quizshow/quizshow.html": "Vier Antworten, schnelle Finger – Wissen ist nicht gefragt.",
     "quiz-und-partyspiele/wer-ist-es/wer-ist-es.html": "Fragen stellen, Figuren ausschließen, geheim raten – gegen den Bot, zu zweit am Gerät oder online.",
 
-    "arcade/arkanoid/arkanoid.html": "Mit dem Schläger den Ball halten und Steine abbrechen.",
+    "arcade/arkanoid/arkanoid.html": "Mit dem Schläger den Ball halten und Steine abbrechen – allein oder zu zweit, auch online.",
     "arcade/bubbleshooter/bubbleshooter.html": "Blasen schießen und gleiche Farben sprengen.",
     "arcade/flappybird/flappybird.html": "Durch die Lücken flattern, so weit es geht.",
     "arcade/frogger/frogger.html": "Über Straße und Fluss nach Hause.",

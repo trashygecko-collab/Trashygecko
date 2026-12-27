@@ -3010,6 +3010,7 @@ let currentFlappyBirdGame=null;
 let currentFroggerGame=null;
 let currentPacmanGame=null;
 let currentInvadersGame=null;
+let currentArkanoidGame=null;
 let currentVoigtGame=null;
 let currentGeckoShooterGame=null;
 let currentGeckoWarsGame=null;
@@ -3280,7 +3281,7 @@ const SPIEL_ABFRAGEN={
  shipcrew:()=>BRUECKE_SHIPCREW.refresh(),
  schach:refreshSchach, chicago:()=>BRUECKE_CHICAGO.refresh(), go:()=>BRUECKE_GO.refresh(), backgammon:()=>BRUECKE_BACKGAMMON.refresh(),
  maumau:()=>BRUECKE_MAUMAU.refresh(), siebzehn:()=>BRUECKE_SIEBZEHN.refresh(),
- schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, airhockey:refreshAirHockey, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, flappybird:refreshFlappyBird, frogger:refreshFrogger, pacman:refreshPacman, invaders:refreshInvaders, voigtzone:refreshVoigtZone, geckoshooter:refreshGeckoShooter, geckowars:refreshGeckoWars, c64:refreshC64, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
+ schiffe:()=>BRUECKE_SCHIFFE.refresh(), pong:refreshPong, airhockey:refreshAirHockey, geckovolley:refreshGeckoVolley, geckoreborn:refreshGeckoReborn, geckorunner:refreshGeckoRunner, flappybird:refreshFlappyBird, frogger:refreshFrogger, pacman:refreshPacman, invaders:refreshInvaders, arkanoid:refreshArkanoid, voigtzone:refreshVoigtZone, geckoshooter:refreshGeckoShooter, geckowars:refreshGeckoWars, c64:refreshC64, tron:refreshTron, bomberman:refreshBomberman, bubble:refreshBubble, snake:refreshSnake,
  poker:()=>BRUECKE_POKER.refresh(),
  uno:()=>BRUECKE_UNO.refresh(), romme:()=>BRUECKE_ROMME.refresh(), canasta:()=>BRUECKE_CANASTA.refresh(), bridge:()=>BRUECKE_BRIDGE.refresh(), watten:()=>BRUECKE_WATTEN.refresh(), binokel:()=>BRUECKE_BINOKEL.refresh(), cabo:()=>BRUECKE_CABO.refresh(), gaigel:()=>BRUECKE_GAIGEL.refresh(), skat:()=>BRUECKE_SKAT.refresh(), schafkopf:()=>BRUECKE_SCHAFKOPF.refresh(), doppelkopf:()=>BRUECKE_DOPPELKOPF.refresh(), schwimmen:()=>BRUECKE_SCHWIMMEN.refresh(), maexchen:()=>BRUECKE_MAEXCHEN.refresh(), arschloch:()=>BRUECKE_ARSCHLOCH.refresh(),
  einsxeins:refreshEinsxeins, sechsundsechzig:()=>BRUECKE_SECHSUNDSECHZIG.refresh(), galgen:refreshGalgen, ssp:()=>BRUECKE_SSP.refresh(), kopfoderzahl:()=>BRUECKE_KOPFODERZAHL.refresh(), weristes:()=>BRUECKE_WERISTES.refresh(), sos:()=>BRUECKE_SOS.refresh(),
@@ -4037,6 +4038,46 @@ async function refreshInvaders(players){
  if(game.status==="ergebnis"){
   tttStatus("Space Invaders beendet – "+(game.text||"Partie vorbei."),"invaders");
   if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("invaders"),null,"online"));
+ }
+}
+
+// Arkanoid: Koop zu zweit auf einem Feld. Der Gastgeber führt die gemeinsame
+// Simulation für beide Schläger, Bälle, Steine, Extras, Punkte und Leben;
+// die Brücke im Spielrahmen tauscht Zustände und Eingaben über den Kanal.
+async function refreshArkanoid(players){
+ let game=null;
+ try{
+  const response=await fetch("/api/arkanoid?room="+encodeURIComponent(activeRoom)+"&id="+encodeURIComponent(sessionID),{cache:"no-store"});
+  if(!response.ok)throw Error();
+  game=(await response.json()).game;
+ }catch(e){
+  return;
+ }
+ currentArkanoidGame=game;
+ if(!game)return;
+ const meiner=game.hostId===sessionID||game.guestId===sessionID;
+ const namen=game.hostName+(game.guestName?" und "+game.guestName:"");
+ if(game.status==="invited"){
+  tttStatus("Arkanoid: "+namen+(game.guestName?" – Tisch bereit. Jeder steuert einen Schläger auf demselben Feld.":" – sucht noch einen Mitspieler."),"arkanoid");
+  if(meiner){
+   addStatusButton("Spiel öffnen",()=>openGame(gamePath("arkanoid"),null,"online"));
+  }else{
+   addStatusButton("Mitspielen",async()=>{
+    if(await gameApiAction("arkanoid","join")){
+     openGame(gamePath("arkanoid"),null,"online");
+    }
+   });
+  }
+  return;
+ }
+ if(game.status==="spiel"){
+  tttStatus("Arkanoid läuft – "+namen+" zerlegen gemeinsam die Steine.","arkanoid");
+  if(meiner)addStatusButton("Zum Spiel",()=>openGame(gamePath("arkanoid"),null,"online"));
+  return;
+ }
+ if(game.status==="ergebnis"){
+  tttStatus("Arkanoid beendet – "+(game.text||"Partie vorbei."),"arkanoid");
+  if(meiner)addStatusButton("Zum Ergebnis",()=>openGame(gamePath("arkanoid"),null,"online"));
  }
 }
 
@@ -12130,6 +12171,7 @@ zentraleAufbau();
 <script src="/spiele/frogger-bruecke.js"></script>
 <script src="/spiele/pacman-bruecke.js"></script>
 <script src="/spiele/invaders-bruecke.js"></script>
+<script src="/spiele/arkanoid-bruecke.js"></script>
 <script src="/spiele/voigtzone-bruecke.js"></script>
 <script src="/spiele/geckoshooter-bruecke.js"></script>
 </body>

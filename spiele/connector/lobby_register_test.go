@@ -65,7 +65,7 @@ var lobbyNeuListe = []string{
 	"labyrinth", "mastermind", "memory", "risiko", "tetris", "einsxeins",
 	"pig", "ferkelspiel", "doodlejump", "bingo", "domino", "schlangen",
 	"gaensespiel", "pong", "geckovolley", "geckoreborn", "geckorunner",
-	"flappybird", "frogger", "pacman", "invaders", "voigtzone", "geckoshooter",
+	"flappybird", "frogger", "pacman", "invaders", "arkanoid", "voigtzone", "geckoshooter",
 	"bubble", "galgen", "wortsuche", "tron", "bomberman", "snake",
 	"schiffe", "siebzehn", "quizshow",
 }
@@ -151,8 +151,8 @@ func TestLobbySpieleAusRegister(t *testing.T) {
 	if len(lobbyAltListe) != 41 {
 		t.Fatalf("alte Lobbyliste hat %d Spiele, erwartet 41", len(lobbyAltListe))
 	}
-	if len(lobbyNeuListe) != 46 {
-		t.Fatalf("neue Lobbyliste hat %d Spiele, erwartet 46", len(lobbyNeuListe))
+	if len(lobbyNeuListe) != 47 {
+		t.Fatalf("neue Lobbyliste hat %d Spiele, erwartet 47", len(lobbyNeuListe))
 	}
 	gesucht := len(lobbyAltListe) + len(lobbyNeuListe) + len(lobbyZusatzListe)
 	if len(lobbySpiele) != gesucht {

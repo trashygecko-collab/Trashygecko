@@ -73,6 +73,7 @@ var spielFeld = map[string]string{
 	"frogger":          "Frogger",
 	"pacman":           "Pacman",
 	"invaders":         "Invaders",
+	"arkanoid":         "Arkanoid",
 	"voigtzone":        "Voigt",
 	"geckoshooter":     "GeckoShooter",
 	"geckowars":        "GeckoWars",

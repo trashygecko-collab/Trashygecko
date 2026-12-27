@@ -123,7 +123,7 @@ func TestEchtzeitProfilBleibtBewusst(t *testing.T) {
 	erwartet := map[string]bool{
 		"pong": true, "airhockey": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true,
 		"bomberman": true, "bubble": true, "snake": true, "schlangen": true,
-		"doodlejump": true, "bejeweled": true, "flappybird": true, "frogger": true, "pacman": true, "invaders": true, "voigtzone": true, "geckoshooter": true,
+		"doodlejump": true, "bejeweled": true, "flappybird": true, "frogger": true, "pacman": true, "invaders": true, "voigtzone": true, "geckoshooter": true, "arkanoid": true,
 	}
 	liste, err := vertraege()
 	if err != nil {

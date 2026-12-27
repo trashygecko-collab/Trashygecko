@@ -216,6 +216,8 @@ window.TGMultiplayer = {
       "text": "Pac-Man: gemeinsam alle Punkte fressen – im Online-Koop laufen zwei Pac-Man durch ein Labyrinth, die Geister gefährden beide." },
     { "id": "invaders", "name": "Space Invaders", "kat": "weitere", "pfad": "/spiele/arcade/invaders/invaders.html", "api": "invaders", "fensterApi": "SpaceInvaders", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Space Invaders: eine Alien-Invasion gemeinsam abwehren – im Online-Koop verteidigen zwei Geschütztürme dasselbe Feld." },
+    { "id": "arkanoid", "name": "Arkanoid", "kat": "weitere", "pfad": "/spiele/arcade/arkanoid/arkanoid.html", "api": "arkanoid", "fensterApi": "Arkanoid", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
+      "text": "Arkanoid: Steine zerlegen und den Ball gemeinsam halten – im Online-Koop steuern zwei Spieler je einen Schläger auf demselben Feld." },
     { "id": "voigtzone", "name": "Voigt Zone", "kat": "weitere", "pfad": "/spiele/arcade/zone/voigtzone.html", "api": "voigtzone", "fensterApi": "VoigtZone", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",
       "text": "Voigt Zone: gemeinsam Linien ziehen und Flächen abgrenzen – im Online-Koop teilen sich zwei Figuren ein Feld, die Gegner bleiben für beide aktiv." },
     { "id": "geckoshooter", "name": "Gecko Shooter", "kat": "weitere", "pfad": "/spiele/arcade/gecko-shooter/gecko-shooter.html", "api": "geckoshooter", "fensterApi": "GeckoShooter", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch",

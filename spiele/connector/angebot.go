@@ -173,6 +173,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Invaders; g != nil {
 			return g.Status, true
 		}
+	case "arkanoid":
+		if g := r.Arkanoid; g != nil {
+			return g.Status, true
+		}
 	case "voigtzone":
 		if g := r.Voigt; g != nil {
 			return g.Status, true

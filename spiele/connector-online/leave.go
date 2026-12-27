@@ -781,6 +781,14 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Invaders = nil }),
+		ohneSitz("Arkanoid",
+			func() []string {
+				if g := r.Arkanoid; g != nil {
+					return g.Spieler()
+				}
+				return nil
+			},
+			func() { r.Arkanoid = nil }),
 		ohneSitz("Voigt Zone",
 			func() []string {
 				if g := r.Voigt; g != nil {
@@ -1581,6 +1589,13 @@ func (r *Room) aktivesSpiel(id string) string {
 			}
 		}
 	}
+	if g := r.Arkanoid; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
+		for _, p := range g.Spieler() {
+			if p == id {
+				return "arkanoid"
+			}
+		}
+	}
 	if g := r.Voigt; g != nil && (g.Status == "spiel" || g.Status == "ergebnis") {
 		for _, p := range g.Spieler() {
 			if p == id {
@@ -1889,6 +1904,12 @@ func (r *Room) playerInGame(id string) bool {
 		},
 		func() []string {
 			if g := r.Invaders; g != nil {
+				return g.Spieler()
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.Arkanoid; g != nil {
 				return g.Spieler()
 			}
 			return nil

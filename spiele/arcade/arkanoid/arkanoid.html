@@ -178,7 +178,7 @@ body[data-stil="buben"] .level-schleier{background:#020507e8}
 .touch-steuerung::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:1px;background:var(--line);opacity:.75}
 .touch-hinweis{position:relative;padding:0 10px;background:var(--panel);color:var(--gold);font-size:11px;line-height:1.2;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 @media(pointer:coarse){
- body[data-modus="solo"] .touch-steuerung{display:flex}
+ body[data-modus="solo"] .touch-steuerung,body[data-modus="online"] .touch-steuerung{display:flex}
 }
 @media(max-height:700px){
  .spielstapel{gap:4px}
@@ -1383,6 +1383,13 @@ let hinweisTimer = null;
 let hgTopf = null, hgStil = null;
 let feldDpr = 0, startDpr = 0;
 let bereit = false;
+let letzteMeldungDaten = null;   // zuletzt gezeigte Meldung (für den Online-Stand)
+let online = {
+ aktiv: false, rolle: "", eigeneName: "", partnerName: "",
+ game: null, du: "", status: "", runde: 0, kanalBereit: false, partnerOnline: false, weg: false,
+ gastX: null, overlayKey: "", lokalBewegt: false, letzteLokaleBewegung: 0, letzteXSende: 0,
+ sofortStand: false, keyframeFaellig: false, letzterStand: 0, letztesKeyframe: 0, letztePartnerZeit: 0
+};
 
 function fortschrittSpeichern() {
  try {
@@ -1414,6 +1421,16 @@ function markiereLevelGeschafft(nummer) {
 const rnd = Math.random;
 const FEINZEIGER = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
 function standardHinweis() {
+ if (modus === "online") {
+  if (online.rolle === "host") {
+   return FEINZEIGER
+    ? "Du steuerst den oberen Schläger · Ziehen bewegt · Tippen startet den Ball"
+    : "Du (oben, Spieler 1): A/D oder ←/→ · Leertaste startet · X schießt · P pausiert";
+  }
+  return FEINZEIGER
+   ? "Du steuerst den unteren Schläger · Ziehen bewegt · Tippen startet den Ball"
+   : "Du (unten, Spieler 2): ←/→ oder A/D · Leertaste startet · X schießt · P pausiert";
+ }
  if (modus === "zweit") {
   return FEINZEIGER
    ? "Zwei Finger ziehen je einen Schläger · Tippen startet den Ball · Kanonen feuern automatisch mit"
@@ -1493,8 +1510,16 @@ const STEUER_ZWEIT = [
  '<div><span class="taste">Esc</span> Vollbild verlassen</div>'
 ].join("");
 
+const STEUER_ONLINE = [
+ '<div><span class="taste">A</span><span class="taste">D</span> Spieler 1 oben (Gastgeber)</div>',
+ '<div><span class="taste">←</span><span class="taste">→</span> Spieler 2 unten (Gast)</div>',
+ '<div><span class="taste">Leer</span> Ball starten / Aktion</div>',
+ '<div><span class="taste">X</span> Kanonen feuern</div>',
+ '<div><span class="taste">P</span> Pause</div>'
+].join("");
+
 function modusSetzen(neu) {
- if (neu !== "solo" && neu !== "zweit") return;
+ if (neu !== "solo" && neu !== "zweit" && neu !== "online") return;
  modus = neu;
  document.body.dataset.modus = neu;
  document.querySelectorAll("#modus-knoepfe [data-modus]").forEach(knopf => {
@@ -1502,13 +1527,15 @@ function modusSetzen(neu) {
   knopf.setAttribute("aria-pressed", an ? "true" : "false");
  });
  const text = $("modusText");
- if (text) text.textContent = neu === "zweit"
+ if (text) text.textContent = neu === "online"
+  ? "Online-Koop auf einem Feld: Spieler 1 steuert oben, Spieler 2 unten. Punkte, Leben und Level teilen sich beide. Der Gastgeber führt die Simulation."
+  : neu === "zweit"
   ? (FEINZEIGER
    ? "Spieler 1 oben, Spieler 2 unten – am Handy zieht jeder Finger seinen Schläger. Punkte und Leben teilen sich beide."
    : "Gemeinsam auf einem Feld: Spieler 1 steuert den oberen Schläger (A/D), Spieler 2 den unteren (←/→). Punkte und Leben teilen sich beide.")
   : "Ein Schläger, ein Ball, ein Ziel wie bisher.";
  const raster = $("steuerRaster");
- if (raster) raster.innerHTML = neu === "zweit" ? STEUER_ZWEIT : STEUER_SOLO;
+ if (raster) raster.innerHTML = neu === "online" ? STEUER_ONLINE : (neu === "zweit" ? STEUER_ZWEIT : STEUER_SOLO);
  eingabe = { links: false, rechts: false };
  eingabeOben = { links: false, rechts: false };
  zeiger.clear();
@@ -1723,7 +1750,7 @@ function levelAufbau(nummer) {
  powerZeigen();
 }
 function neuerBall() {
- const haelt = modus === "zweit" ? "oben" : "unten";
+ const haelt = zweiSchlaeger() ? "oben" : "unten";
  const trag = haelt === "oben" ? schlaegerOben : schlaeger;
  bälle = [{ x: trag.x, y: schlaegerY(trag) - BALL_R - 4, vx: 0, vy: 0, r: BALL_R, fest: true, geschnitten: 0, haelt: haelt }];
  fangBall = null;
@@ -1801,12 +1828,15 @@ function schlaegerBreiteSetzen() {
  schlaegerOben.w = w;
 }
 
+function zweiSchlaeger() {
+ return modus === "zweit" || modus === "online";
+}
 // Schläger, die in der laufenden Partie mitspielen: allein der untere, zu zweit beide.
 function schlaegerPaar() {
- return modus === "zweit" ? [schlaeger, schlaegerOben] : [schlaeger];
+ return zweiSchlaeger() ? [schlaeger, schlaegerOben] : [schlaeger];
 }
 function schlaegerY(p) {
- return modus === "zweit" && p === schlaegerOben ? Y_OBEN : Y_SCHLAEGER;
+ return zweiSchlaeger() && p === schlaegerOben ? Y_OBEN : Y_SCHLAEGER;
 }
 
 function tempoFaktor() {
@@ -2059,19 +2089,28 @@ function update(dt) {
  tick++;
 
  const tempo = 570 * dt;
- if (modus === "zweit") {
+ const hostOnline = online.aktiv && modus === "online" && online.rolle === "host";
+ if (zweiSchlaeger() && (!online.aktiv || hostOnline)) {
   if (eingabeOben.links) schlaegerOben.x -= tempo;
   if (eingabeOben.rechts) schlaegerOben.x += tempo;
   schlaegerOben.x = Math.max(schlaegerOben.w / 2, Math.min(W - schlaegerOben.w / 2, schlaegerOben.x));
  }
- let ziel = null;
- if (eingabe.links) ziel = (ziel === null ? schlaeger.x : ziel) - tempo;
- if (eingabe.rechts) ziel = (ziel === null ? schlaeger.x : ziel) + tempo;
- if (ziel !== null) schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, ziel));
- schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, schlaeger.x));
+ if (hostOnline) {
+  // Der Gast schickt die Zielposition seines unteren Schlägers; der Gastgeber
+  // setzt sie vor der Ballprüfung, damit es nur eine Simulation gibt.
+  if (typeof online.gastX === "number" && isFinite(online.gastX)) {
+   schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, online.gastX));
+  }
+ } else {
+  let ziel = null;
+  if (eingabe.links) ziel = (ziel === null ? schlaeger.x : ziel) - tempo;
+  if (eingabe.rechts) ziel = (ziel === null ? schlaeger.x : ziel) + tempo;
+  if (ziel !== null) schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, ziel));
+  schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, schlaeger.x));
+ }
 
  schweifAlter = schweifSchritt(schlaeger.x, schweif, schweifAlter, dt);
- if (modus === "zweit") schweifAlterOben = schweifSchritt(schlaegerOben.x, schweifOben, schweifAlterOben, dt);
+ if (zweiSchlaeger()) schweifAlterOben = schweifSchritt(schlaegerOben.x, schweifOben, schweifAlterOben, dt);
 
  for (let i = aktivePower.length - 1; i >= 0; i--) {
   aktivePower[i].rest -= dt;
@@ -2123,7 +2162,7 @@ function update(dt) {
  for (let bi = bälle.length - 1; bi >= 0; bi--) {
   const b = bälle[bi];
   if (b.fest) {
-   const trag = modus === "zweit" && b.haelt === "oben" ? schlaegerOben : schlaeger;
+   const trag = zweiSchlaeger() && b.haelt === "oben" ? schlaegerOben : schlaeger;
    b.x = trag.x;
    b.y = schlaegerY(trag) - BALL_R - 4;
    continue;
@@ -2140,7 +2179,7 @@ function update(dt) {
    if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
    if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); }
 
-   if (modus === "zweit" && b.vy > 0 && b.y + b.r > Y_OBEN && b.y - b.r < Y_OBEN + SCHLAEGER_H &&
+   if (zweiSchlaeger() && b.vy > 0 && b.y + b.r > Y_OBEN && b.y - b.r < Y_OBEN + SCHLAEGER_H &&
     b.x > schlaegerOben.x - schlaegerOben.w / 2 - b.r && b.x < schlaegerOben.x + schlaegerOben.w / 2 + b.r) {
     schlaegerTreffer(b, schlaegerOben, Y_OBEN, "oben");
    }
@@ -2256,6 +2295,7 @@ function naechstesLevel() {
 
 function spielVerloren() {
  zustand = "ende";
+ if (online.aktiv && online.rolle === "host") online.keyframeFaellig = true;
  rekordPruefen();
  meldeEnde("verloren");
  zeigeMeldung(
@@ -2271,6 +2311,7 @@ function spielGewonnen() {
  punkte += 1000;
  $("punkte").textContent = punkte;
  zustand = "gewonnen";
+ if (online.aktiv && online.rolle === "host") online.keyframeFaellig = true;
  rekordPruefen();
  markiereLevelGeschafft(level);
  levelAuswahlAktualisieren();
@@ -2295,14 +2336,17 @@ function meldeEnde(grund) {
 /* ---------------------------------------------------------------- Meldungen */
 
 function zeigeMeldung(titel, text, knopf, zweit, werte) {
+ const werteListe = (werte || []).map(eintrag => [String(eintrag[0]), String(eintrag[1])]);
+ letzteMeldungDaten = { titel: titel, text: text, knopf: knopf || "", zweit: zweit || "", werte: werteListe };
  $("meldungTitel").textContent = titel;
  $("meldungText").textContent = text;
- $("meldungKnopf").textContent = knopf;
- $("meldungZweit").textContent = zweit || "Zum Start";
+ $("meldungKnopf").textContent = knopf || "";
+ $("meldungKnopf").hidden = false;
+ $("meldungZweit").textContent = (online.aktiv && zweit === "Zum Start") ? "Verlassen" : (zweit || "Zum Start");
  $("meldungZweit").hidden = !zweit;
  const liste = $("meldungWerte");
  liste.innerHTML = "";
- (werte || []).forEach(([was, wert]) => {
+ werteListe.forEach(([was, wert]) => {
   const li = document.createElement("li");
   const b = document.createElement("b");
   const s = document.createElement("span");
@@ -2315,6 +2359,11 @@ function zeigeMeldung(titel, text, knopf, zweit, werte) {
 }
 
 function pauseSpiel(manuell) {
+ if (online.aktiv && online.rolle === "guest") {
+  if (zustand !== "laeuft") return false;
+  onlineEingabeSenden({ a: "pause" });
+  return true;
+ }
  if (zustand !== "laeuft") return false;
  zustand = "pause";
  $("btnPause").textContent = "Weiter";
@@ -2324,17 +2373,24 @@ function pauseSpiel(manuell) {
   "Weiterspielen", "Zum Start",
   [["Punkte", punkte], ["Level", level], ["Leben", leben]]
  );
+ if (online.aktiv) onlineSchnellStand();
  if (manuell) window.dispatchEvent(new CustomEvent("arkanoid:pausiert", { detail: { tick: tick } }));
  return true;
 }
 
 function resumeSpiel(manuell) {
+ if (online.aktiv && online.rolle === "guest") {
+  if (zustand !== "pause") return false;
+  onlineEingabeSenden({ a: "weiter" });
+  return true;
+ }
  if (zustand !== "pause") return false;
  $("meldung").hidden = true;
  zustand = "laeuft";
  $("btnPause").textContent = "Pause";
  letzteZeit = performance.now();
  canvas.focus({ preventScroll: true });
+ if (online.aktiv) onlineSchnellStand();
  if (manuell) window.dispatchEvent(new CustomEvent("arkanoid:weiter", { detail: { tick: tick } }));
  return true;
 }
@@ -2354,6 +2410,23 @@ function weiterAktion() {
 }
 
 function meldungBestaetigen(zweit) {
+ if (online.aktiv) {
+  if (zweit) { onlineVerlassen(); return; }
+  if (online.rolle === "guest") {
+   if (zustand === "pause" || zustand === "meldung" || zustand === "level") { onlineEingabeSenden({ a: "weiter" }); return; }
+   if (zustand === "ende" || zustand === "gewonnen") { onlineNochmal(); return; }
+   return;
+  }
+  if (zustand === "warte") {
+   if (online.rolle === "host" && onlineHatPartner()) onlineStartenAuffordern();
+   return;
+  }
+  if (zustand === "ende" || zustand === "gewonnen") { onlineNochmal(); return; }
+  if (zustand === "pause") { resumeSpiel(true); return; }
+  if (zustand === "level") { naechstesLevel(); onlineSchnellStand(); return; }
+  if (zustand === "meldung") { weiterAktion(); onlineSchnellStand(); return; }
+  return;
+ }
  if (zustand === "ende" || zustand === "gewonnen") {
   if (zweit) startbildschirm();
   else partieStarten(levelWahl);
@@ -2376,6 +2449,20 @@ function meldungBestaetigen(zweit) {
 }
 
 function primaerAktion() {
+ if (online.aktiv) {
+  if (online.rolle === "guest") {
+   if (zustand === "laeuft") { onlineEingabeSenden({ a: "ball" }); return; }
+   if (zustand === "pause" || zustand === "meldung" || zustand === "level") { onlineEingabeSenden({ a: "weiter" }); return; }
+   if (zustand === "ende" || zustand === "gewonnen") { onlineNochmal(); return; }
+   return;
+  }
+  if (zustand === "warte") {
+   if (online.rolle === "host" && onlineHatPartner()) onlineStartenAuffordern();
+   return;
+  }
+  if (zustand === "ende" || zustand === "gewonnen") { onlineNochmal(); return; }
+  if (zustand === "pause" || zustand === "meldung" || zustand === "level") { weiterAktion(); onlineSchnellStand(); return; }
+ }
  if (zustand === "start") { partieStarten(1); return; }
  if (zustand === "laeuft") {
   if (ballLoslassen()) return;
@@ -2615,7 +2702,7 @@ function zeichne() {
  if (hatPower("G")) schildZeichnen(t);
  schussGluehen(ctx);
  st.laser(ctx, schuesse);
- if (modus === "zweit") {
+ if (zweiSchlaeger()) {
   const merk = schweif;
   schweif = schweifOben;
   ctx.save();
@@ -2626,7 +2713,7 @@ function zeichne() {
  }
  st.schlaeger(ctx, schlaeger.x, schlaeger.w, t);
  kanonenZeichnen(t, schlaeger, 0);
- if (modus === "zweit") {
+ if (zweiSchlaeger()) {
   kanonenZeichnen(t, schlaegerOben, Y_OBEN - Y_SCHLAEGER);
   spielerMarkenZeichnen();
  }
@@ -2654,6 +2741,695 @@ function spielerMarkenZeichnen() {
   ctx.fillText(eintrag[0], mx, my + 0.5);
  }
  ctx.restore();
+}
+
+
+/* ---------------------------------------------------------------- Online-Koop */
+
+function onlineHatPartner() {
+ const g = online.game;
+ if (g && (g.guestId || g.guestName)) return true;
+ return !!online.partnerName;
+}
+
+function onlinePartnerName() {
+ const g = online.game;
+ if (!g) return online.partnerName || "";
+ if (online.rolle === "host") return g.guestName || online.partnerName || "";
+ return g.hostName || online.partnerName || "";
+}
+
+function onlineEigenerName() {
+ const g = online.game;
+ if (online.rolle === "host") return (g && g.hostName) || online.eigeneName || "Spieler 1";
+ return (g && g.guestName) || online.eigeneName || "Spieler 2";
+}
+
+function onlineRundeLeeren() {
+ bälle = [];
+ steine = [];
+ powerUps = [];
+ schuesse = [];
+ aktivePower = [];
+ fangBall = null;
+ funken = [];
+ ringe = [];
+ schweif = [];
+ schweifOben = [];
+ schweifAlter = 0;
+ schweifAlterOben = 0;
+ letzterTempoFaktor = 1;
+ letzteMeldungDaten = null;
+ online.overlayKey = "";
+ online.gastX = null;
+ online.sofortStand = true;
+ online.keyframeFaellig = true;
+}
+
+function onlineStarten(konfig) {
+ const k = istObjekt(konfig) ? konfig : {};
+ online.aktiv = true;
+ online.weg = false;
+ online.rolle = k.rolle === "guest" ? "guest" : (k.rolle === "host" ? "host" : "");
+ online.eigeneName = k.eigeneName || "";
+ online.partnerName = k.partnerName || "";
+ online.game = null;
+ online.du = online.rolle;
+ online.status = "invited";
+ online.runde = 0;
+ online.kanalBereit = false;
+ online.partnerOnline = false;
+ online.gastX = null;
+ online.lokalBewegt = false;
+ online.letzteLokaleBewegung = 0;
+ online.letzteXSende = 0;
+ online.letzterStand = 0;
+ online.letztesKeyframe = 0;
+ online.letztePartnerZeit = 0;
+ online.sofortStand = false;
+ online.keyframeFaellig = false;
+ const logo = document.querySelector(".kopf .logo");
+ if (logo) logo.hidden = false;
+ bedienZeiger = null;
+ modusSetzen("online");
+ level = 1;
+ levelWahl = 1;
+ punkte = 0;
+ leben = stufenConfig().leben;
+ level = 1;
+ tick = 0;
+ ticker = 0;
+ endeGemeldet = false;
+ schlaeger = { x: W / 2, w: stufenConfig().paddle };
+ schlaegerOben = { x: W / 2, w: stufenConfig().paddle };
+ onlineRundeLeeren();
+ zustand = "warte";
+ $("startbereich").hidden = true;
+ $("spielbereich").hidden = false;
+ $("fuss").hidden = false;
+ $("hud").hidden = false;
+ $("btnPause").hidden = true;
+ $("btnNeu").hidden = true;
+ $("btnLaser").hidden = true;
+ $("meldung").hidden = true;
+ $("levelSchleier").hidden = true;
+ setzeHud();
+ powerZeigen();
+ zeigeOnlineLobby();
+ requestAnimationFrame(passeFeld);
+ if (online.rolle === "guest") setTimeout(() => onlineEingabeXAktuell(true), 50);
+}
+
+function zeigeOnlineLobby() {
+ if (!online.aktiv || online.weg) return;
+ const hostName = (online.game && online.game.hostName) || (online.rolle === "host" ? online.eigeneName : online.partnerName) || "Spieler 1";
+ const gastName = (online.game && online.game.guestName) || (online.rolle === "guest" ? online.eigeneName : online.partnerName) || "";
+ let titel = "Arkanoid zu zweit";
+ let text, knopf = "", zweit = "Verlassen", key;
+ if (online.rolle === "host") {
+  if (gastName) {
+   text = "Mitspieler: " + gastName + ". Ihr steuert je einen Schläger auf demselben Feld: oben " + hostName + ", unten " + gastName + ". Punkte, Leben und Level teilen sich beide.";
+   knopf = "Spiel starten";
+   key = "lobby-host:" + hostName + ":" + gastName;
+  } else {
+   text = "Warte auf Spieler 2 … Teilt den Raum-Code, damit jemand beitritt. Du steuerst den oberen Schläger, dein Mitspieler den unteren.";
+   key = "lobby-host-warten:" + hostName;
+  }
+ } else {
+  text = "Warte auf den Gastgeber " + hostName + " … Sobald die Partie startet, steuerst du den unteren Schläger.";
+  key = "lobby-gast:" + hostName;
+ }
+ if (online.overlayKey === key) return;
+ online.overlayKey = key;
+ zustand = "warte";
+ $("btnPause").hidden = true;
+ $("btnNeu").hidden = true;
+ $("btnLaser").hidden = true;
+ $("meldungZweit").hidden = false;
+ zeigeMeldung(titel, text, knopf, zweit, []);
+ $("meldungKnopf").hidden = !knopf;
+}
+
+function onlineStartenAuffordern() {
+ if (!online.aktiv || online.rolle !== "host") return;
+ if (!onlineHatPartner()) return;
+ window.dispatchEvent(new CustomEvent("arkanoid:onlineStarten"));
+}
+
+function onlineNochmal() {
+ if (!online.aktiv) return;
+ window.dispatchEvent(new CustomEvent("arkanoid:onlineNochmal"));
+}
+
+function onlineVerlassen() {
+ if (!online.aktiv) return;
+ window.dispatchEvent(new CustomEvent("arkanoid:onlineVerlassen"));
+ online.weg = true;
+ zustand = "warte";
+ online.overlayKey = "verlassen";
+ $("btnPause").hidden = true;
+ $("btnLaser").hidden = true;
+ zeigeMeldung("Arkanoid zu zweit", "Du hast die Partie verlassen.", "", "", []);
+ $("meldungKnopf").hidden = true;
+ $("meldungZweit").hidden = true;
+}
+
+function onlineWegEmpfang(text) {
+ if (!online.aktiv) return;
+ online.weg = true;
+ zustand = "warte";
+ online.overlayKey = "weg:" + String(text || "");
+ $("btnPause").hidden = true;
+ $("btnLaser").hidden = true;
+ $("btnNeu").hidden = true;
+ onlineRundeLeeren();
+ steine = [];
+ bälle = [];
+ setzeHud();
+ powerZeigen();
+ zeigeMeldung("Arkanoid zu zweit", text || "Die Partie ist im Raum nicht mehr erreichbar.", "", "", []);
+ $("meldungKnopf").hidden = true;
+ $("meldungZweit").hidden = true;
+}
+
+function onlineSchnellStand() {
+ if (!online.aktiv || online.rolle !== "host") return;
+ online.sofortStand = true;
+ online.keyframeFaellig = true;
+}
+
+function onlineEingabeSenden(daten) {
+ if (!online.aktiv) return;
+ window.dispatchEvent(new CustomEvent("arkanoid:onlineEingabe", { detail: daten || {} }));
+}
+
+function onlineEingabeXAktuell(sofort) {
+ if (!online.aktiv || online.rolle !== "guest") return;
+ const jetzt = performance.now();
+ online.lokalBewegt = true;
+ online.letzteLokaleBewegung = jetzt;
+ if (!sofort && jetzt - (online.letzteXSende || 0) < 16) return;
+ online.letzteXSende = jetzt;
+ onlineEingabeSenden({ x: Math.round(schlaeger.x * 10) / 10 });
+}
+
+function onlineStandEmpfang(d) {
+ if (!online.aktiv || online.weg) return;
+ const g = d.game || null;
+ if (!g) {
+  if (online.status === "spiel" || online.status === "ergebnis") onlineWegEmpfang("Die Partie ist im Raum nicht mehr erreichbar.");
+  return;
+ }
+ if (online.game && online.game.id === g.id && (Number(g.rev) || 0) < (Number(online.game.rev) || 0)) return;
+ online.game = g;
+ if (d.du === "host" || d.du === "guest") {
+  online.du = d.du;
+  if (online.rolle !== d.du) online.rolle = d.du;
+ }
+ if (online.rolle === "host") online.eigeneName = g.hostName || online.eigeneName;
+ else if (online.rolle === "guest") online.eigeneName = g.guestName || online.eigeneName;
+ online.partnerName = onlinePartnerName();
+ online.status = g.status || online.status;
+ if (Array.isArray(g.spieler)) {
+  for (const s of g.spieler) {
+   if (!s) continue;
+   if (s.rolle === online.rolle) online.partnerOnline = false;
+   else online.partnerOnline = !!s.online;
+  }
+ }
+ if (g.status === "invited") {
+  if (!online.kanalBereit || zustand === "warte") zeigeOnlineLobby();
+  else if (online.rolle === "host" && zustand === "warte") zeigeOnlineLobby();
+  return;
+ }
+ if (g.status === "spiel") {
+  if (online.rolle === "host") {
+   // Der Gastgeber startet die Runde erst mit dem Kanal-Handschlag (oder z),
+   // damit ein Schlüsselbild nach Neuladen nicht überschrieben wird.
+   if (!online.kanalBereit && zustand === "warte") zeigeOnlineWartend();
+  } else if (zustand === "warte" && online.kanalBereit) {
+   zeigeOnlineWartend();
+  }
+  return;
+ }
+ if (g.status === "ergebnis") {
+  if (online.rolle === "guest" && zustand === "warte") zeigeOnlineWartend();
+  else if (zustand === "warte" && !online.kanalBereit) zeigeOnlineWartend();
+ }
+}
+
+function zeigeOnlineWartend() {
+ if (!online.aktiv || online.weg) return;
+ if (online.overlayKey === "wartend") return;
+ online.overlayKey = "wartend";
+ zustand = "warte";
+ $("btnPause").hidden = true;
+ $("btnNeu").hidden = true;
+ $("btnLaser").hidden = true;
+ zeigeMeldung("Arkanoid zu zweit", "Verbinde mit der Partie …", "", "Verlassen", []);
+ $("meldungKnopf").hidden = true;
+}
+
+function starteOnlineRunde(levelStart) {
+ if (!online.aktiv || online.rolle !== "host") return;
+ const start = Number.isInteger(levelStart) && levelStart >= 1 && levelStart <= LEVEL_ANZAHL ? levelStart : 1;
+ online.weg = false;
+ online.status = "spiel";
+ onlineRundeLeeren();
+ partieStarten(start);
+ $("btnNeu").hidden = true;
+ $("btnPause").hidden = false;
+ $("btnLaser").hidden = !hatLaser();
+ online.sofortStand = true;
+ online.keyframeFaellig = true;
+ online.letzterStand = 0;
+ online.letztesKeyframe = 0;
+ online.overlayKey = "";
+ sendeOnlineKeyframe();
+ sendeOnlineStand();
+}
+
+function starteGastWarten() {
+ online.weg = false;
+ zustand = "warte";
+ onlineRundeLeeren();
+ online.overlayKey = "gast-wartet";
+ $("btnPause").hidden = true;
+ $("btnNeu").hidden = true;
+ $("btnLaser").hidden = true;
+ zeigeMeldung("Arkanoid zu zweit", "Level wird aufgebaut …", "", "Verlassen", []);
+ $("meldungKnopf").hidden = true;
+}
+
+function runden2(wert) {
+ return Math.round(wert * 100) / 100;
+}
+function runden1(wert) {
+ return Math.round(wert * 10) / 10;
+}
+
+function onlineSchnappbar() {
+ const belegung = [];
+ for (let r = 0; r < REIHEN_MAX; r++) belegung.push(new Array(SPALTEN).fill("0"));
+ for (const st of steine) {
+  const c = Math.round((st.x - RAND) / (STEIN_W + FUGEN));
+  const r = Math.round((st.y - 56) / (STEIN_H + FUGEN));
+  if (r >= 0 && r < REIHEN_MAX && c >= 0 && c < SPALTEN) {
+   belegung[r][c] = st.power ? "P" : String(Math.max(1, Math.min(3, Math.floor(st.treffer) || 1)));
+  }
+ }
+ const grid = belegung.map(zeile => zeile.join("")).join("");
+ const ov = (zustand !== "laeuft" && zustand !== "warte" && letzteMeldungDaten)
+  ? {
+   ti: letzteMeldungDaten.titel || "",
+   te: letzteMeldungDaten.text || "",
+   kn: letzteMeldungDaten.knopf || "",
+   zw: letzteMeldungDaten.zweit || "",
+   we: letzteMeldungDaten.werte || []
+  }
+  : null;
+ return {
+  t: "s", runde: online.runde,
+  ph: zustand, lv: level, sc: punkte, li: leben, st: stilWahl,
+  pa: [runden2(schlaegerOben.x), schlaegerOben.w],
+  pb: [runden2(schlaeger.x), schlaeger.w],
+  b: bälle.map(b => [
+   runden2(b.x), runden2(b.y), runden1(b.vx), runden1(b.vy),
+   b.fest ? 1 : 0, b.haelt === "oben" ? 1 : (b.haelt === "unten" ? 2 : 0)
+  ]),
+  g: grid,
+  pu: powerUps.map(p => [runden2(p.x), runden2(p.y), p.art]),
+  sh: schuesse.map(s => [runden2(s.x), runden2(s.y)]),
+  ap: aktivePower.map(p => [p.art, Math.round(p.rest * 10) / 10]),
+  ov: ov,
+  et: (zustand === "ende" || zustand === "gewonnen")
+   ? ((letzteMeldungDaten && letzteMeldungDaten.text) || (zustand === "gewonnen" ? "Gewonnen" : "Game Over"))
+   : "",
+  eo: zustand === "gewonnen"
+ };
+}
+
+function sendeOnlineStand() {
+ if (!online.aktiv || online.rolle !== "host" || online.status !== "spiel" || online.weg) return;
+ if (zustand === "warte" || !online.kanalBereit) return;
+ window.dispatchEvent(new CustomEvent("arkanoid:onlineSync", { detail: onlineSchnappbar() }));
+ online.letzterStand = performance.now();
+ online.sofortStand = false;
+}
+
+function onlineKeyframeDaten() {
+ return {
+  v: 1, runde: online.runde, zustand: zustand, level: level, levelWahl: levelWahl,
+  punkte: punkte, leben: leben, tick: tick, ticker: ticker,
+  stil: stilWahl, stufe: stufeWahl,
+  so: { x: schlaegerOben.x, w: schlaegerOben.w },
+  su: { x: schlaeger.x, w: schlaeger.w },
+  b: bälle.map(b => ({
+   x: b.x, y: b.y, vx: b.vx, vy: b.vy, r: b.r, fest: !!b.fest,
+   haelt: b.haelt || "", geschnitten: b.geschnitten || 0
+  })),
+  st: steine.map(st => ({
+   r: st.reihe, t: st.treffer, m: st.maxTreffer, p: st.power ? 1 : 0,
+   x: st.x, y: st.y, w: st.w, h: st.h, punkt: st.punkte
+  })),
+  pu: powerUps.map(p => ({ x: p.x, y: p.y, art: p.art })),
+  sh: schuesse.map(s => ({ x: s.x, y: s.y, vy: s.vy })),
+  ap: aktivePower.map(p => ({ art: p.art, rest: p.rest })),
+  ltf: letzterTempoFaktor,
+  gastX: online.gastX,
+  meldung: letzteMeldungDaten ? {
+   titel: letzteMeldungDaten.titel, text: letzteMeldungDaten.text,
+   knopf: letzteMeldungDaten.knopf, zweit: letzteMeldungDaten.zweit,
+   werte: letzteMeldungDaten.werte
+  } : null
+ };
+}
+
+function sendeOnlineKeyframe() {
+ if (!online.aktiv || online.rolle !== "host" || online.weg) return;
+ if (online.status !== "spiel" && online.status !== "ergebnis") return;
+ if (!online.kanalBereit) return;
+ if (zustand === "warte") return;
+ window.dispatchEvent(new CustomEvent("arkanoid:onlineKeyframe", { detail: onlineKeyframeDaten() }));
+ online.letztesKeyframe = performance.now();
+ online.keyframeFaellig = false;
+}
+
+function zustandGueltig(ph) {
+ return ["laeuft", "pause", "meldung", "level", "ende", "gewonnen"].includes(ph);
+}
+
+function onlineZeigeOverlayAusDaten(daten) {
+ if (!daten || typeof daten !== "object") return;
+ const titel = daten.titel !== undefined ? daten.titel : (daten.ti || "");
+ const text = daten.text !== undefined ? daten.text : (daten.te || "");
+ const knopf = daten.knopf !== undefined ? daten.knopf : (daten.kn || "");
+ const zweit = daten.zweit !== undefined ? daten.zweit : (daten.zw || "");
+ const werte = Array.isArray(daten.werte) ? daten.werte : (Array.isArray(daten.we) ? daten.we : []);
+ const key = "ov:" + JSON.stringify([titel, text, knopf, zweit, werte]);
+ if (online.overlayKey === key && !$("meldung").hidden) return;
+ online.overlayKey = key;
+ zeigeMeldung(titel, text, knopf, zweit, werte);
+ if (!knopf) $("meldungKnopf").hidden = true;
+}
+
+function onlineSchlaegerUebernehmen(p, x, w) {
+ if (!p) return;
+ if (Number.isFinite(w) && w > 0) p.w = w;
+ if (Number.isFinite(x)) p.x = Math.max(p.w / 2, Math.min(W - p.w / 2, x));
+}
+
+function onlineApplySnapshot(s) {
+ if (!online.aktiv || online.rolle !== "guest") return;
+ if (!s || typeof s !== "object") return;
+ if (online.weg) return;
+ online.kanalBereit = true;
+ if (s.st && STILE[s.st] && s.st !== stilWahl) stilSetzen(s.st, { extern: true, speichern: false });
+ level = Math.max(1, Math.min(LEVEL_ANZAHL, Number(s.lv) || 1));
+ levelWahl = level;
+ punkte = Math.max(0, Number(s.sc) || 0);
+ leben = Math.max(0, Number(s.li) || 0);
+ const pa = Array.isArray(s.pa) ? s.pa : [W / 2, stufenConfig().paddle];
+ const pb = Array.isArray(s.pb) ? s.pb : [W / 2, stufenConfig().paddle];
+ onlineSchlaegerUebernehmen(schlaegerOben, Number(pa[0]), Number(pa[1]));
+ onlineSchlaegerUebernehmen(schlaeger, Number(pb[0]), Number(pb[1]));
+ // Eigene Bewegung des Gastes bleibt kurz vorn, danach gilt der Stand des Gastgebers.
+ const jetzt = performance.now();
+ const frischBewegt = online.lokalBewegt && (jetzt - (online.letzteLokaleBewegung || 0) < 280);
+ if (frischBewegt) {
+  schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, schlaeger.x));
+  onlineEingabeXAktuell(false);
+ } else {
+  schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, Number(pb[0]) || W / 2));
+ }
+ // Steine aus dem 70-Zeichen-Raster aufbauen
+ const grid = typeof s.g === "string" ? s.g : "";
+ const def = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, level - 1))];
+ const neueSteine = [];
+ let pos = 0;
+ for (let r = 0; r < REIHEN_MAX; r++) {
+  for (let c = 0; c < SPALTEN; c++) {
+   const ch = grid[pos++] || "0";
+   if (ch === "0") continue;
+   const power = ch === "P" || ch === "p";
+   let treffer = 1;
+   if (!power) treffer = Math.max(1, Math.min(3, Number(ch) || 1));
+   const maxAusLevel = def && def.rows && def.rows[r] && def.rows[r][c] && def.rows[r][c] !== "0"
+    ? (def.rows[r][c] === "3" ? 3 : (def.rows[r][c] === "2" ? 2 : 1))
+    : treffer;
+   const maxTreffer = power ? 1 : Math.max(treffer, maxAusLevel);
+   neueSteine.push({
+    x: RAND + c * (STEIN_W + FUGEN),
+    y: 56 + r * (STEIN_H + FUGEN),
+    w: STEIN_W, h: STEIN_H,
+    reihe: r, treffer: treffer, maxTreffer: maxTreffer, power: power,
+    blitz: 0, riss: 0,
+    punkte: Math.max(10, (REIHEN_MAX - r) * 10) * maxTreffer + (power ? 40 : 0)
+   });
+  }
+ }
+ steine = neueSteine;
+ bälle = (Array.isArray(s.b) ? s.b : []).map(a => ({
+  x: Number(a[0]) || 0, y: Number(a[1]) || 0,
+  vx: Number(a[2]) || 0, vy: Number(a[3]) || 0, r: BALL_R,
+  fest: !!a[4], haelt: a[5] === 1 ? "oben" : (a[5] === 2 ? "unten" : ""),
+  geschnitten: 0
+ }));
+ powerUps = (Array.isArray(s.pu) ? s.pu : []).map(a => ({ x: Number(a[0]) || 0, y: Number(a[1]) || 0, art: a[2] }));
+ schuesse = (Array.isArray(s.sh) ? s.sh : []).map(a => ({ x: Number(a[0]) || 0, y: Number(a[1]) || 0, vy: -900 }));
+ aktivePower = (Array.isArray(s.ap) ? s.ap : []).map(a => ({ art: a[0], rest: Number(a[1]) || 0 }));
+ fangBall = bälle.find(b => b.fest && b.haelt) || null;
+ letzterTempoFaktor = 1;
+ const ph = zustandGueltig(s.ph) ? s.ph : "laeuft";
+ zustand = ph;
+ if (ph === "laeuft") {
+  $("meldung").hidden = true;
+  online.overlayKey = "";
+ } else if (s.ov) {
+  onlineZeigeOverlayAusDaten(s.ov);
+ }
+ $("btnPause").hidden = false;
+ $("btnNeu").hidden = true;
+ $("btnPause").textContent = zustand === "pause" ? "Weiter" : "Pause";
+ setzeHud();
+ powerZeigen();
+}
+
+function onlineKeyframeLaden(k) {
+ if (!online.aktiv || online.rolle !== "host") return false;
+ if (!istObjekt(k) || !zustandGueltig(k.zustand)) return false;
+ online.weg = false;
+ if (k.stil && STILE[k.stil]) stilSetzen(k.stil, { extern: true, speichern: false });
+ if (k.stufe && STUFEN[k.stufe]) stufeSetzen(k.stufe, { speichern: false });
+ level = Math.max(1, Math.min(LEVEL_ANZAHL, Number(k.level) || 1));
+ levelWahl = Math.max(1, Math.min(LEVEL_ANZAHL, Number(k.levelWahl) || level));
+ punkte = Math.max(0, Number(k.punkte) || 0);
+ leben = Math.max(0, Number(k.leben) || 0);
+ tick = Number(k.tick) || 0;
+ ticker = Number(k.ticker) || 0;
+ endeGemeldet = zustand === "ende" || zustand === "gewonnen";
+ schlaegerOben = { x: W / 2, w: stufenConfig().paddle };
+ schlaeger = { x: W / 2, w: stufenConfig().paddle };
+ onlineSchlaegerUebernehmen(schlaegerOben, Number(k.so && k.so.x), Number(k.so && k.so.w));
+ onlineSchlaegerUebernehmen(schlaeger, Number(k.su && k.su.x), Number(k.su && k.su.w));
+ steine = (Array.isArray(k.st) ? k.st : []).map(st => ({
+  x: Number(st.x), y: Number(st.y), w: Number(st.w) || STEIN_W, h: Number(st.h) || STEIN_H,
+  reihe: Number(st.r) || 0, treffer: Math.max(1, Number(st.t) || 1), maxTreffer: Math.max(1, Number(st.m) || 1),
+  power: !!st.p, blitz: 0, riss: 0, punkte: Number(st.punkt) || 10
+ }));
+ bälle = (Array.isArray(k.b) ? k.b : []).map(b => ({
+  x: Number(b.x) || 0, y: Number(b.y) || 0, vx: Number(b.vx) || 0, vy: Number(b.vy) || 0,
+  r: Number(b.r) || BALL_R, fest: !!b.fest, haelt: b.haelt || "", geschnitten: Number(b.geschnitten) || 0
+ }));
+ powerUps = (Array.isArray(k.pu) ? k.pu : []).map(p => ({ x: Number(p.x) || 0, y: Number(p.y) || 0, art: p.art }));
+ schuesse = (Array.isArray(k.sh) ? k.sh : []).map(s => ({ x: Number(s.x) || 0, y: Number(s.y) || 0, vy: Number(s.vy) || -900 }));
+ aktivePower = (Array.isArray(k.ap) ? k.ap : []).map(p => ({ art: p.art, rest: Number(p.rest) || 0 }));
+ fangBall = bälle.find(b => b.fest && b.haelt) || null;
+ letzterTempoFaktor = Number(k.ltf) || 1;
+ online.gastX = typeof k.gastX === "number" && isFinite(k.gastX) ? k.gastX : null;
+ if (online.gastX !== null) schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, online.gastX));
+ schweif = [];
+ schweifOben = [];
+ schweifAlter = 0;
+ schweifAlterOben = 0;
+ funken = [];
+ ringe = [];
+ zustand = k.zustand;
+ letzteMeldungDaten = k.meldung && typeof k.meldung === "object" ? k.meldung : null;
+ online.overlayKey = "";
+ $("startbereich").hidden = true;
+ $("spielbereich").hidden = false;
+ $("fuss").hidden = false;
+ $("hud").hidden = false;
+ $("btnNeu").hidden = true;
+ $("btnPause").hidden = false;
+ $("btnPause").textContent = zustand === "pause" ? "Weiter" : "Pause";
+ if (zustand === "laeuft") {
+  $("meldung").hidden = true;
+ } else if (letzteMeldungDaten) {
+  zeigeMeldung(letzteMeldungDaten.titel, letzteMeldungDaten.text, letzteMeldungDaten.knopf, letzteMeldungDaten.zweit, letzteMeldungDaten.werte);
+  if (!letzteMeldungDaten.knopf) $("meldungKnopf").hidden = true;
+ }
+ setzeHud();
+ powerZeigen();
+ letzteZeit = performance.now();
+ requestAnimationFrame(passeFeld);
+ online.sofortStand = true;
+ online.keyframeFaellig = true;
+ online.letzterStand = 0;
+ online.letztesKeyframe = 0;
+ return true;
+}
+
+function onlineGastEingabe(d) {
+ if (!online.aktiv || online.rolle !== "host" || online.weg) return;
+ if (typeof d.x === "number" && isFinite(d.x)) {
+  online.gastX = d.x;
+  if (online.status === "spiel" && zustand !== "warte") {
+   schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, d.x));
+  }
+ }
+ const a = typeof d.a === "string" ? d.a : "";
+ if (!a || online.status !== "spiel") return;
+ if (a === "feuer") {
+  feuer();
+ } else if (a === "ball") {
+  if (zustand === "laeuft") {
+   if (!ballLoslassen()) { if (hatLaser()) feuer(); }
+   onlineSchnellStand();
+  }
+ } else if (a === "weiter") {
+  if (zustand === "pause" || zustand === "meldung" || zustand === "level") { weiterAktion(); onlineSchnellStand(); }
+ } else if (a === "pause") {
+  if (zustand === "laeuft") pauseSpiel(true);
+  else if (zustand === "pause") resumeSpiel(true);
+ }
+}
+
+function kHatErgebnis(k) {
+ return !!(k && istObjekt(k) && (k.zustand === "ende" || k.zustand === "gewonnen"));
+}
+
+function onlineKanalEmpfang(d) {
+ if (!istObjekt(d)) return;
+ if (d.t === "hb") { online.kanalBereit = true; return; }
+ online.kanalBereit = true;
+ if (d.t === "p") {
+  online.partnerOnline = !!d.on;
+  if (d.on) online.letztePartnerZeit = performance.now();
+  if (online.rolle === "host" && zustand === "warte" && online.status === "invited") zeigeOnlineLobby();
+  if (online.rolle === "guest" && online.partnerName) online.partnerOnline = true;
+  if (online.status === "spiel" && online.rolle === "host" && !d.on) {
+   hinweisZeigen("Mitspieler ist kurz getrennt – die Partie läuft weiter.", 2600);
+  }
+  return;
+ }
+ if (d.t === "h") {
+  if (d.r === "host" || d.r === "guest") online.rolle = d.r;
+  online.runde = Number(d.runde) || 0;
+  online.status = d.st || online.status;
+  online.partnerOnline = !!d.po;
+  if (d.hostName || d.guestName) {
+   online.game = online.game || {};
+   if (d.hostName) online.game.hostName = d.hostName;
+   if (d.guestName) online.game.guestName = d.guestName;
+   online.eigeneName = online.rolle === "host" ? (d.hostName || online.eigeneName) : (d.guestName || online.eigeneName);
+   online.partnerName = online.rolle === "host" ? (d.guestName || "") : (d.hostName || "");
+  }
+  if (online.rolle === "host") {
+   if (d.st === "spiel") {
+    if (d.k && onlineKeyframeLaden(d.k)) {
+     online.kanalBereit = true;
+     online.letzterStand = 0;
+     online.letztesKeyframe = 0;
+     if (d.i) onlineGastEingabe(d.i);
+     sendeOnlineStand();
+     sendeOnlineKeyframe();
+    } else {
+     online.kanalBereit = true;
+     starteOnlineRunde(level);
+    }
+   } else if (d.st === "ergebnis") {
+    if (d.k && kHatErgebnis(d.k)) onlineKeyframeLaden(d.k);
+    if (d.i) onlineGastEingabe(d.i);
+    if (zustand === "warte" || (d.k && kHatErgebnis(d.k) && zustand === "laeuft")) {
+     zustand = "ende";
+     letzteMeldungDaten = letzteMeldungDaten || { titel: "Game Over", text: "Die Partie ist beendet.", knopf: "Nochmal", zweit: "Zum Start", werte: [] };
+     zeigeMeldung(letzteMeldungDaten.titel, letzteMeldungDaten.text, letzteMeldungDaten.knopf || "Nochmal", letzteMeldungDaten.zweit || "Zum Start", letzteMeldungDaten.werte || []);
+     $("btnPause").hidden = false;
+     $("btnNeu").hidden = true;
+     $("btnPause").textContent = "Pause";
+    }
+    if (zustand === "warte") zeigeOnlineLobby();
+   } else {
+    zeigeOnlineLobby();
+   }
+  } else if (online.rolle === "guest") {
+   if (d.s) {
+    onlineApplySnapshot(d.s);
+    online.status = d.st || online.status;
+   } else if (d.st === "invited") {
+    zeigeOnlineLobby();
+   } else {
+    zeigeOnlineWartend();
+   }
+   onlineEingabeXAktuell(true);
+  }
+  return;
+ }
+ if (d.t === "z") {
+  online.runde = Number(d.runde) || online.runde;
+  online.status = d.status || "spiel";
+  if (online.rolle === "host") {
+   starteOnlineRunde(1);
+  } else if (online.rolle === "guest") {
+   starteGastWarten();
+   onlineEingabeXAktuell(true);
+  }
+  return;
+ }
+ if (d.t === "s") {
+  if (online.rolle === "guest") onlineApplySnapshot(d);
+  return;
+ }
+ if (d.t === "i") {
+  if (online.rolle === "host") onlineGastEingabe(d);
+  return;
+ }
+ if (d.t === "e") {
+  onlineWegEmpfang(d.text || "Die Partie wurde beendet.");
+ }
+}
+
+function onlineTakt(dt) {
+ if (!online.aktiv) return;
+ if (online.rolle === "host") {
+  if (online.weg || !online.kanalBereit || zustand === "warte") return;
+  if (online.status !== "spiel" && online.status !== "ergebnis") return;
+  const jetzt = performance.now();
+  if (online.keyframeFaellig || (online.status === "spiel" && jetzt - online.letztesKeyframe >= 1200)) sendeOnlineKeyframe();
+  if (online.status === "spiel" && (online.sofortStand || jetzt - online.letzterStand >= 33)) sendeOnlineStand();
+  return;
+ }
+ if (online.rolle === "guest") {
+  if (online.weg) return;
+  // Der Gast bewegt seinen unteren Schläger sofort selbst und schickt das Ziel.
+  if (zustand === "laeuft") {
+   const tempo = 570 * dt;
+   let bewegt = false;
+   if (eingabe.links) { schlaeger.x = Math.max(schlaeger.w / 2, schlaeger.x - tempo); bewegt = true; }
+   if (eingabe.rechts) { schlaeger.x = Math.min(W - schlaeger.w / 2, schlaeger.x + tempo); bewegt = true; }
+   if (bewegt) onlineEingabeXAktuell(false);
+   const jetzt = performance.now();
+   if (jetzt - (online.letzteXSende || 0) >= 350) {
+    online.letzteXSende = jetzt;
+    onlineEingabeSenden({ x: Math.round(schlaeger.x * 10) / 10 });
+   }
+  }
+  schweifAlter = schweifSchritt(schlaeger.x, schweif, schweifAlter, dt);
+  schweifAlterOben = schweifSchritt(schlaegerOben.x, schweifOben, schweifAlterOben, dt);
+  steine.forEach(st => { if (st.blitz > 0) st.blitz = Math.max(0, st.blitz - dt * 5); });
+ }
 }
 
 /* ---------------------------------------------------------------- Startvorschau */
@@ -2801,6 +3577,36 @@ function bewegeUm(menge) {
  schlaeger.x = Math.max(schlaeger.w / 2, Math.min(W - schlaeger.w / 2, schlaeger.x + menge));
 }
 
+function eigenerSchlaeger() {
+ if (online.aktiv && modus === "online" && online.rolle === "host") return schlaegerOben;
+ return schlaeger;
+}
+
+function setzeEigenenSchlaeger(clientX) {
+ const r = canvas.getBoundingClientRect();
+ if (!r.width) return;
+ const x = (clientX - r.left) / r.width * W;
+ const p = eigenerSchlaeger();
+ p.x = Math.max(p.w / 2, Math.min(W - p.w / 2, x));
+}
+
+function setzeEigenenSchlaegerImBedienfeld(clientX) {
+ const touch = $("touchSteuerung");
+ const r = touch ? touch.getBoundingClientRect() : null;
+ if (!r || !r.width) return;
+ const x = (clientX - r.left) / r.width * W;
+ const p = eigenerSchlaeger();
+ p.x = Math.max(p.w / 2, Math.min(W - p.w / 2, x));
+}
+
+function feuerAktion() {
+ if (online.aktiv && online.rolle === "guest") {
+  if (zustand === "laeuft") onlineEingabeSenden({ a: "feuer" });
+  return false;
+ }
+ return feuer();
+}
+
 function zeigerBelegen(e) {
  const r = canvas.getBoundingClientRect();
  if (!r.width) return null;
@@ -2827,7 +3633,11 @@ canvas.addEventListener("pointerdown", e => {
   e.preventDefault();
   return;
  }
- if (modus === "zweit") {
+ if (modus === "online") {
+  setzeEigenenSchlaeger(e.clientX);
+  onlineEingabeXAktuell();
+  try { canvas.setPointerCapture(e.pointerId); } catch (fehler) { }
+ } else if (modus === "zweit") {
   // Jeder Finger bewegt seinen eigenen Schläger; der zweite Finger übernimmt den freien.
   const z = zeigerBelegen(e);
   if (z) {
@@ -2839,13 +3649,21 @@ canvas.addEventListener("pointerdown", e => {
  }
  canvas.focus({ preventScroll: true });
  if (zustand === "laeuft") {
-  if (!ballLoslassen()) feuer();
+  if (online.aktiv) {
+   if (online.rolle === "guest") onlineEingabeSenden({ a: "ball" });
+   else if (!ballLoslassen()) feuer();
+  } else if (!ballLoslassen()) feuer();
  }
  e.preventDefault();
 });
 
 canvas.addEventListener("pointermove", e => {
  if (zustand === "start") return;
+ if (modus === "online") {
+  setzeEigenenSchlaeger(e.clientX);
+  onlineEingabeXAktuell();
+  return;
+ }
  if (modus === "zweit") {
   const z = zeiger.get(e.pointerId);
   if (!z) return;
@@ -2864,8 +3682,21 @@ canvas.addEventListener("contextmenu", e => e.preventDefault());
 const touchFeld = $("touchSteuerung");
 if (touchFeld) {
  touchFeld.addEventListener("pointerdown", e => {
-  if (modus !== "solo" || zustand !== "laeuft") return;
   tonBereit();
+  if (modus === "online") {
+   if (zustand === "warte" || zustand === "ende" || zustand === "gewonnen") { meldungBestaetigen(false); e.preventDefault(); return; }
+   bedienZeiger = e.pointerId;
+   setzeEigenenSchlaegerImBedienfeld(e.clientX);
+   try { touchFeld.setPointerCapture(e.pointerId); } catch (fehler) { }
+   onlineEingabeXAktuell();
+   if (zustand === "laeuft") {
+    if (online.rolle === "guest") onlineEingabeSenden({ a: "ball" });
+    else if (!ballLoslassen()) feuer();
+   }
+   e.preventDefault();
+   return;
+  }
+  if (modus !== "solo" || zustand !== "laeuft") return;
   bedienZeiger = e.pointerId;
   setzeSchlaegerImBedienfeld(e.clientX);
   try { touchFeld.setPointerCapture(e.pointerId); } catch (fehler) { }
@@ -2873,7 +3704,15 @@ if (touchFeld) {
   e.preventDefault();
  });
  touchFeld.addEventListener("pointermove", e => {
-  if (e.pointerId !== bedienZeiger || modus !== "solo") return;
+  if (e.pointerId !== bedienZeiger) return;
+  if (modus === "online") {
+   if (zustand !== "laeuft") return;
+   setzeEigenenSchlaegerImBedienfeld(e.clientX);
+   onlineEingabeXAktuell();
+   e.preventDefault();
+   return;
+  }
+  if (modus !== "solo") return;
   setzeSchlaegerImBedienfeld(e.clientX);
   e.preventDefault();
  });
@@ -2901,7 +3740,10 @@ window.addEventListener("keydown", e => {
 
  if (imFeld && (taste === "ArrowLeft" || taste === "a" || taste === "A")) {
   if (zustand === "laeuft") {
-   if (modus === "zweit" && (taste === "a" || taste === "A")) eingabeOben.links = true;
+   if (modus === "online") {
+    if (online.rolle === "host") eingabeOben.links = true;
+    else eingabe.links = true;
+   } else if (modus === "zweit" && (taste === "a" || taste === "A")) eingabeOben.links = true;
    else eingabe.links = true;
   }
   e.preventDefault();
@@ -2909,7 +3751,10 @@ window.addEventListener("keydown", e => {
  }
  if (imFeld && (taste === "ArrowRight" || taste === "d" || taste === "D")) {
   if (zustand === "laeuft") {
-   if (modus === "zweit" && (taste === "d" || taste === "D")) eingabeOben.rechts = true;
+   if (modus === "online") {
+    if (online.rolle === "host") eingabeOben.rechts = true;
+    else eingabe.rechts = true;
+   } else if (modus === "zweit" && (taste === "d" || taste === "D")) eingabeOben.rechts = true;
    else eingabe.rechts = true;
   }
   e.preventDefault();
@@ -2929,7 +3774,7 @@ window.addEventListener("keydown", e => {
  }
  if (imFeld && (taste === "x" || taste === "X" || taste === "Control")) {
   e.preventDefault();
-  feuer();
+  feuerAktion();
   return;
  }
  if (imFeld && (taste === "p" || taste === "P")) {
@@ -2940,6 +3785,13 @@ window.addEventListener("keydown", e => {
 });
 
 window.addEventListener("keyup", e => {
+ if (modus === "online") {
+  const links = e.key === "ArrowLeft" || e.key === "a" || e.key === "A";
+  const rechts = e.key === "ArrowRight" || e.key === "d" || e.key === "D";
+  if (links) { if (online.rolle === "host") eingabeOben.links = false; else eingabe.links = false; }
+  if (rechts) { if (online.rolle === "host") eingabeOben.rechts = false; else eingabe.rechts = false; }
+  return;
+ }
  if (modus === "zweit") {
   if (e.key === "ArrowLeft") eingabe.links = false;
   if (e.key === "ArrowRight") eingabe.rechts = false;
@@ -2961,7 +3813,7 @@ window.addEventListener("blur", () => {
 });
 
 document.addEventListener("visibilitychange", () => {
- if (document.hidden && zustand === "laeuft") pauseSpiel(false);
+ if (document.hidden && zustand === "laeuft" && !online.aktiv) pauseSpiel(false);
 });
 
 /* ---------------------------------------------------------------- Knöpfe */
@@ -3005,8 +3857,8 @@ $("btnPause").onclick = () => {
  else if (zustand === "pause") resumeSpiel(true);
  $("btnPause").blur();
 };
-$("btnNeu").onclick = () => { partieStarten(levelWahl); $("btnNeu").blur(); };
-$("btnLaser").onclick = () => { feuer(); $("btnLaser").blur(); };
+$("btnNeu").onclick = () => { if (online.aktiv) return; partieStarten(levelWahl); $("btnNeu").blur(); };
+$("btnLaser").onclick = () => { feuerAktion(); $("btnLaser").blur(); };
 $("btnTon").onclick = () => {
  tonAn = !tonAn;
  try { localStorage.setItem("arkanoid-ton", tonAn ? "an" : "aus"); } catch (e) { }
@@ -3048,7 +3900,7 @@ if (window.ResizeObserver) {
 function pruefeKonfiguration(konfiguration) {
  if (konfiguration == null) return { ok: true, wert: {} };
  if (!istObjekt(konfiguration)) return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
- const erlaubt = ["stil", "stufe", "level"];
+ const erlaubt = ["stil", "stufe", "level", "online"];
  for (const feld of Object.keys(konfiguration)) {
   if (!erlaubt.includes(feld)) return { ok: false, fehler: "unbekanntes-feld", feld: feld };
  }
@@ -3064,6 +3916,9 @@ function pruefeKonfiguration(konfiguration) {
  if (hatFeld(konfiguration, "stil") && typeof konfiguration.stil !== "string") {
   return { ok: false, fehler: "unbekannte-stil" };
  }
+ if (hatFeld(konfiguration, "online") && !istObjekt(konfiguration.online)) {
+  return { ok: false, fehler: "online-muss-objekt-sein" };
+ }
  return { ok: true, wert: konfiguration };
 }
 
@@ -3073,12 +3928,19 @@ function apiStart(konfiguration) {
  if (!pruefung.ok) return pruefung;
  const wert = pruefung.wert;
  const hatStil = hatFeld(wert, "stil");
+ const hatOnline = hatFeld(wert, "online");
+ if (hatStil) stilSetzen(wert.stil, { extern: true, speichern: false });
+ if (hatFeld(wert, "stufe")) stufeSetzen(wert.stufe, { speichern: false });
+ if (hatOnline) {
+  onlineStarten(wert.online || {});
+  return {
+   ok: true, online: true, rolle: online.rolle, modus: modus,
+   stil: stilWahl, stufe: stufeWahl, level: level, levelAnzahl: LEVEL_ANZAHL
+  };
+ }
  const willStarten = !hatStil || hatFeld(wert, "stufe") || hatFeld(wert, "level");
  const laufend = zustand === "laeuft" || zustand === "pause" || zustand === "meldung" || zustand === "level";
  if (laufend && willStarten) return { ok: false, fehler: "spiel-laeuft" };
-
- if (hatStil) stilSetzen(wert.stil, { extern: true, speichern: false });
- if (hatFeld(wert, "stufe")) stufeSetzen(wert.stufe, { speichern: false });
  if (!willStarten) {
   return {
    ok: true, stil: stilWahl, stufe: stufeWahl, level: levelWahl,
@@ -3138,6 +4000,21 @@ function apiZustand() {
   kanonen: hatLaser(),
   schüsse: schuesse.length,
   paddle: { x: schlaeger.x, w: schlaeger.w },
+  modus: modus,
+  phase: zustand,
+  paddleOben: { x: schlaegerOben.x, w: schlaegerOben.w },
+  paddles: {
+   oben: { x: schlaegerOben.x, w: schlaegerOben.w },
+   unten: { x: schlaeger.x, w: schlaeger.w }
+  },
+  online: online.aktiv ? {
+   aktiv: true, rolle: online.rolle, status: online.status, runde: online.runde,
+   kanal: online.kanalBereit, partnerOnline: online.partnerOnline, weg: online.weg,
+   eigeneName: online.eigeneName, partnerName: online.partnerName,
+   gameId: online.game ? online.game.id : "",
+   hostName: online.game ? online.game.hostName : "",
+   guestName: online.game ? online.game.guestName : ""
+  } : null,
   ball: bälle.length ? { x: bälle[0].x, y: bälle[0].y, vx: bälle[0].vx, vy: bälle[0].vy } : null
  };
 }
@@ -3176,18 +4053,51 @@ function apiAktion(name, daten) {
  if (name === "start") return apiStart();
  if (name === "pause") return apiPause();
  if (name === "weiter") return apiResume();
+ if (name === "onlineKanal") {
+  if (!online.aktiv) return { ok: false, fehler: "online-nicht-aktiv" };
+  onlineKanalEmpfang(d.nachricht || d.n || d);
+  return { ok: true };
+ }
+ if (name === "onlineStand") {
+  if (!online.aktiv) return { ok: false, fehler: "online-nicht-aktiv" };
+  onlineStandEmpfang(d);
+  return { ok: true };
+ }
+ if (name === "onlineWeg") {
+  onlineWegEmpfang(d && (d.text || d.hinweis));
+  return { ok: true };
+ }
+ if (name === "onlineStarten") {
+  if (online.aktiv && online.rolle === "host") onlineStartenAuffordern();
+  return { ok: true };
+ }
+ if (name === "onlineVerlassen") {
+  onlineVerlassen();
+  return { ok: true };
+ }
  if (name === "neu") {
+  if (online.aktiv) return { ok: false, fehler: "online-partie" };
   partieStarten(levelWahl);
   return { ok: true, level: level, levelAnzahl: LEVEL_ANZAHL };
  }
  if (name === "bewegen") {
   if (zustand !== "laeuft") return { ok: false, fehler: "aktion-nicht-erlaubt" };
   if (![-1, 0, 1].includes(d.x) || typeof d.x !== "number") return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  if (online.aktiv) {
+   const p = eigenerSchlaeger();
+   p.x = Math.max(p.w / 2, Math.min(W - p.w / 2, p.x + d.x * 26));
+   if (online.rolle === "guest") onlineEingabeXAktuell(true);
+   return { ok: true, x: d.x, paddle: online.rolle };
+  }
   bewegeUm(d.x * 26);
   return { ok: true, x: d.x };
  }
  if (name === "schiessen" || name === "feuer") {
   if (zustand !== "laeuft" || !hatLaser()) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  if (online.aktiv && online.rolle === "guest") {
+   onlineEingabeSenden({ a: "feuer" });
+   return { ok: true, geschossen: true };
+  }
   return { ok: true, geschossen: feuer() };
  }
  if (name === "stil") {
@@ -3227,7 +4137,8 @@ window.Arkanoid = schnittstelle;
 function schleife(zeit) {
  const dt = Math.min(0.033, (zeit - letzteZeit) / 1000 || 0.016);
  letzteZeit = zeit;
- if (zustand === "laeuft") update(dt);
+ if (zustand === "laeuft" && !(online.aktiv && online.rolle === "guest")) update(dt);
+ if (online.aktiv) onlineTakt(dt);
  if (zustand === "start") {
   startZeit += dt;
   zeichneStartSzene(zeit / 1000);
