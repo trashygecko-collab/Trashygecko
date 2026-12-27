@@ -20,6 +20,20 @@
   var invHinweis = "";
   var zuletztGeoeffnet = "";
 
+  /* Nur diese vorhandenen Grafiken zeigen eine vollständige Figur mit Füßen.
+     Alle übrigen Porträts (Brustbilder und angeschnittene Figuren) bleiben in
+     der Personalverwaltung, werden aber nicht in Szenen eingeblendet. */
+  var GANZKOERPER = {
+    "portraits/frau-gut-03.webp": 1, "portraits/frau-gut-04.webp": 1,
+    "portraits/frau-gut-08.webp": 1, "portraits/frau-gut-09.webp": 1
+  };
+  (function () {
+    var i;
+    for (i = 1; i <= 13; i++) GANZKOERPER["portraits/mann-gut-" + (i < 10 ? "0" : "") + i + ".webp"] = 1;
+    for (i = 1; i <= 16; i++) GANZKOERPER["portraits/mann-schlecht-" + (i < 10 ? "0" : "") + i + ".webp"] = 1;
+  })();
+  function ganzkoerperBild(pfad) { return GANZKOERPER[pfad] ? pfad : ""; }
+
   function esc(x) {
     return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -212,7 +226,7 @@
     teile.push('<div class="wd-kopf"><div class="wd-wer">' +
       (port ? '<span class="wd-avatar" aria-hidden="true">' + port + '</span>' : '') +
       '<span class="wd-name">Ruby · Vermittlung</span></div>' +
-      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+      '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>');
     teile.push('<p class="wd-text">' + esc(panel.text || "") + '</p>');
     if (panel.hinweis) teile.push('<p class="wd-hinweis" role="status">' + esc(panel.hinweis) + '</p>');
     teile.push('<div class="vm-hinweis">Dein Ruf: ' + esc(String(rufWert(s))) + ' / 100 · Szene-Kontakte: ' + esc(String(Math.max(0, Math.floor(zahl(s.szeneKontakte, 0))))) + ' / 5</div>');
@@ -360,7 +374,7 @@
           beschreibung: function (s) {
             return bruecke.gebaeudeIndex && bruecke.gebaeudeIndex() < 0
               ? "Ein zugemauertes Haus mit Schild „ZU VERKAUFEN“ und einem Zettel „Privat zu vermieten – 150 €“. Noch gehört es dir nicht."
-              : "Hier liegt dein Betrieb. Kümmere dich im Haus-Tab um Zimmer, Betten und Ausbau.";
+              : "Hier liegt dein Betrieb. Kümmere dich im Bordell um Zimmer, Betten und Ausbau.";
           },
           aktionen: function (s) {
             if (bruecke.gebaeudeIndex && bruecke.gebaeudeIndex() < 0) {
@@ -922,6 +936,204 @@
     }
   };
 
+  /* ------------------------------------------------- Figuren auf freien Flächen
+     Die aktuellen Szenenbilder enthalten fest eingezeichnete Personen. Dort
+     werden keine weiteren Figuren darübergelegt. Nur auf einer nachweislich
+     freien Fläche (aktuell Straße 3) stehen Figuren. Sobald ein Hintergrund
+     durch ein menschenleeres Bild ersetzt wird, genügt für diese Szene
+     `figurenErlaubt: true`; Gäste und Mitarbeiterinnen erscheinen dann nur mit
+     den vollständigen Ganzkörpergrafiken ihrer Karteikarte automatisch an den
+     vorgesehenen Plätzen. */
+  (function () {
+    var id;
+    for (id in SZENEN) {
+      SZENEN[id].figuren = [];
+      SZENEN[id].figurenErlaubt = false;
+    }
+    SZENEN.strasse3.figurenErlaubt = true;
+    SZENEN.strasse3.anwerbePlaetze = [
+      { x: 34, y: 59, w: 8.2, h: 33 }, { x: 47, y: 60, w: 8.2, h: 32 },
+      { x: 63, y: 58, w: 8.2, h: 34 }, { x: 78, y: 60, w: 8.2, h: 32 }
+    ];
+
+    var h;
+    h = hotspotFinden("rotlichtviertel", "unterkunft");
+    if (h) h.aktionen = function () {
+      if (bruecke && bruecke.gebaeudeIndex && bruecke.gebaeudeIndex() < 0) {
+        return [{ text: "Kleine private Unterkunft kaufen · 150 €", typ: "kaufGebaeude", ziel: "klein" }];
+      }
+      return [{ text: "Bordell betreten", typ: "gehe", ziel: "bordell" }];
+    };
+    h = hotspotFinden("sexshop", "theke");
+    if (h) h.aktionen = [{ text: "Verkaufstheke ansehen", typ: "info", antwort: "Die abgewetzte Theke mit Kaffeebechern, Kartons und einem kleinen Schild: „Diskret verpackt!“." }];
+    h = hotspotFinden("cafe", "cafe_theke");
+    if (h) h.aktionen = [
+      { text: "Kaffee mitnehmen · 3 €", typ: "kauf", item: "kaffee" },
+      { text: "Theke ansehen", typ: "info", antwort: "Hinter der Theke dampft eine Kaffeemaschine, die mehr zischt als kocht." }
+    ];
+    h = hotspotFinden("cafe", "cafe_fenster");
+    if (h) h.aktionen = [{ text: "Fensterbank prüfen", typ: "info", antwort: "Ein aufgeschlagenes Notizbuch: „Gewinn = Einnahmen – Ausgaben“. Darunter, eingekringelt: „Warum ist hier alles rot?“" }];
+    h = hotspotFinden("hotel", "empfang");
+    if (h) h.aktionen = [{ text: "Empfangstresen ansehen", typ: "info", antwort: "Der Tresen ist abgewetzt, die Klingel klemmt und hinter ihm wartet Frau Hempel." }];
+    h = hotspotFinden("buero", "pc");
+    if (h) {
+      h.aktionen = [{ text: "Monitor ansehen", typ: "info", antwort: "Auf dem Monitor laufen die Zahlen des Betriebs. Die Verwaltung öffnest du über die Schaltflächen unter dem Bild." }];
+    }
+    h = hotspotFinden("fotostudio", "fotograf");
+    if (h) h.aktionen = [{ text: "Beim Fotografen zusehen", typ: "info", antwort: "Er murmelt etwas von „Licht“, „Winkel“ und „bitte nicht blinzeln“. Die Kamera klickt, als würde sie mitdenken." }];
+    h = hotspotFinden("filmstudio", "regisseur");
+    if (h) h.aktionen = [{ text: "Regisseur ansprechen", typ: "info", antwort: "„Noch eine Einstellung“, ruft er ins Megafon. „Diesmal mit mehr Gefühl und weniger Kabel im Bild!“" }];
+    h = hotspotFinden("strasse3", "hauseingang");
+    if (h) h.aktionen = function () {
+      var liste = [];
+      if (bruecke && bruecke.anlageGebaut && bruecke.anlageGebaut("buero")) {
+        liste.push({ text: "Büro betreten", typ: "gehe", ziel: "buero" });
+      } else {
+        liste.push({ text: "Büro prüfen", typ: "info", antwort: "Hinter der braunen Tür ist noch kein Büro eingerichtet. Ein Büro entsteht im eigenen Haus, sobald ein Geschäftshaus steht." });
+      }
+      liste.push({ text: "Klingelschilder lesen", typ: "info", antwort: "„1. OG: Omi“, „2. OG: Opi“, „Dachboden: nicht klingeln“. Der Rest ist mit Klebeband überklebt." });
+      return liste;
+    };
+    h = hotspotFinden("rotlichtviertel", "eckkneipe");
+    if (h) {
+      var alteKneipe = h.aktionen;
+      h.aktionen = function (s) {
+        var liste = typeof alteKneipe === "function" ? alteKneipe(s) : (alteKneipe || []).slice();
+        liste.push({ text: "Kontakte & Einfluss", typ: "ortPanel", bereich: "szene", unter: "all" });
+        return liste;
+      };
+    }
+
+    SZENEN.rotlichtviertel.aktionen = [
+      { text: "Frau ansprechen", typ: "anwerben", ort: "party" },
+      { text: "Roxy ansprechen", typ: "dialog", dialog: "roxy_start", figur: "roxy" },
+      { text: "Gerd ansprechen", typ: "dialog", dialog: "gerd_start", figur: "gerd" },
+      { text: "Arbeiten", typ: "hotspot", hotspot: "laterne" },
+      { text: "Gäste", typ: "gaeste", ort: "rotlichtviertel" }
+    ];
+    SZENEN.bahnhofsviertel.aktionen = [
+      { text: "Penny ansprechen", typ: "dialog", dialog: "penny_start", figur: "penny" },
+      { text: "Gäste", typ: "gaeste", ort: "bahnhofsviertel" }
+    ];
+    SZENEN.strasse3.aktionen = [
+      { text: "Frau ansprechen", typ: "anwerben", ort: "party" }
+    ];
+    SZENEN.strasse4.aktionen = [
+      { text: "Laterne & Arbeit", typ: "hotspot", hotspot: "strichlaterne" }
+    ];
+    SZENEN.cafe.aktionen = [
+      { text: "Frau ansprechen", typ: "anwerben", ort: "cafe" },
+      { text: "Luna ansprechen", typ: "dialog", dialog: "luna_start", figur: "luna" },
+      { text: "Herrn Schmitt ansprechen", typ: "dialog", dialog: "schmitt_start", figur: "schmitt" },
+      { text: "Ruby ansprechen", typ: "dialog", dialog: "ruby_start", figur: "ruby" },
+      { text: "Gäste", typ: "gaeste", ort: "cafe" }
+    ];
+    SZENEN.hotel.aktionen = [
+      { text: "Frau Hempel ansprechen", typ: "dialog", dialog: "hempel_start", figur: "hempel" }
+    ];
+    SZENEN.bahnhof.aktionen = [
+      { text: "Herrn Petrov ansprechen", typ: "dialog", dialog: "petrov_start", figur: "petrov" },
+      { text: "Gäste", typ: "gaeste", ort: "bahnhof" }
+    ];
+    SZENEN.toilette.aktionen = [
+      { text: "Aktionsmenü", typ: "menue", menue: "toilette" }
+    ];
+    SZENEN.spielhalle.aktionen = [
+      { text: "Manni ansprechen", typ: "dialog", dialog: "manni_start", figur: "manni" }
+    ];
+    SZENEN.lagerhalle.aktionen = [
+      { text: "Opi ansprechen", typ: "dialog", dialog: "opi_start", figur: "opi" }
+    ];
+    SZENEN.unterfuehrung.aktionen = [
+      { text: "Gäste", typ: "gaeste", ort: "unterfuehrung" }
+    ];
+    SZENEN.rotlichtviertel.nachbarn = { links: "bahnhofsviertel", rechts: "strasse3" };
+    SZENEN.rotlichtviertel.pfeile = { links: "1", rechts: "3" };
+
+    /* Büro: Finanzen, Verwaltung und Statistiken. */
+    SZENEN.buero.nachbarn = { links: "strasse3", rechts: null };
+    SZENEN.buero.pfeile = { links: "3" };
+    SZENEN.buero.aktionen = [
+      { text: "Finanzen", typ: "ortPanel", bereich: "archiv", unter: "zahlen" },
+      { text: "Verwaltung", typ: "ortPanel", bereich: "haus", unter: "ausbau" },
+      { text: "Statistiken", typ: "archiv", unter: "zahlen" },
+      { text: "Sekretärin ansprechen", typ: "dialog", dialog: "sekretaerin_start", figur: "sekretaerin" }
+    ];
+
+    /* Bordell: Betrieb, Zimmerbelegung und Personalzuweisung. */
+    SZENEN.bordell = {
+      id: "bordell", name: "Bordell", art: "innen", eyebrow: "Dein Betrieb",
+      bild: "bilder/haus-querschnitt.png", bildBreite: 1672, bildHoehe: 941,
+      beschreibung: "Dein Bordell mit Zimmern, Funktionsräumen und Personal.",
+      nachbarn: { links: "rotlichtviertel", rechts: null }, pfeile: { links: "2" },
+      hotspots: [], figuren: [], figurenErlaubt: false,
+      aktionen: [
+        { text: "Zimmer & Belegung", typ: "ortPanel", bereich: "haus", unter: "zimmer" },
+        { text: "Aufträge", typ: "ortPanel", bereich: "haus", unter: "auftraege" },
+        { text: "Personalraum", typ: "gehe", ziel: "personalraum" },
+        { text: "Zur Straße", typ: "gehe", ziel: "rotlichtviertel" }
+      ]
+    };
+
+    /* Personalraum: Mitarbeiter und Karteikarten. */
+    SZENEN.personalraum = {
+      id: "personalraum", name: "Personalraum", art: "innen", eyebrow: "Personal",
+      bild: "bilder/buero-innen.png", bildBreite: 826, bildHoehe: 941,
+      beschreibung: "Karteikarten, Personalmarkt und Stammcrew.",
+      nachbarn: { links: "bordell", rechts: null }, pfeile: { links: "Haus" },
+      hotspots: [], figuren: [], figurenErlaubt: false,
+      aktionen: [
+        { text: "Team & Karteikarten", typ: "ortPanel", bereich: "personal", unter: "team" },
+        { text: "Personalmarkt", typ: "ortPanel", bereich: "personal", unter: "markt" },
+        { text: "Stammcrew", typ: "ortPanel", bereich: "personal", unter: "stammcrew" },
+        { text: "Beziehungen", typ: "ortPanel", bereich: "haus", unter: "beziehungen" },
+        { text: "Zurück ins Bordell", typ: "gehe", ziel: "bordell" }
+      ]
+    };
+
+    /* Fotostudio: nur Fotoshootings und Studioausstattung. */
+    SZENEN.fotostudio.nachbarn = { links: "strasse3", rechts: "filmstudio" };
+    SZENEN.fotostudio.pfeile = { links: "3", rechts: "Film" };
+    SZENEN.fotostudio.aktionen = [
+      { text: "Fotoshooting", typ: "studio", art: "fotoshooting" },
+      { text: "Studioausstattung", typ: "ortPanel", bereich: "rosa", unter: "studio" }
+    ];
+
+    /* Filmstudio: Filmaufträge, Requisiten, Filmarchiv und Studioaufträge. */
+    SZENEN.filmstudio.nachbarn = { links: "fotostudio", rechts: "strasse3" };
+    SZENEN.filmstudio.pfeile = { links: "Foto", rechts: "3" };
+    SZENEN.filmstudio.aktionen = [
+      { text: "Filmauftrag", typ: "ortPanel", bereich: "rosa", unter: "dreh" },
+      { text: "Requisiten", typ: "ortPanel", bereich: "rosa", unter: "requisiten" },
+      { text: "Filmarchiv", typ: "ortPanel", bereich: "rosa", unter: "archiv" },
+      { text: "Studioaufträge", typ: "studio", art: "filmstudio" }
+    ];
+
+    /* Sexshop: nur Waren, die gerade verfügbar sind. */
+    SZENEN.sexshop.aktionen = function (s) {
+      var K = window.RLKern || {}, liste = [
+        { text: "Bernd ansprechen", typ: "dialog", dialog: "bernd_start", figur: "bernd" },
+        { text: "Kondome kaufen · 5 €", typ: "kondome" }
+      ];
+      if (K.sexshopBesitz && K.sexshopBesitz(s)) {
+        liste.push({ text: "Sortiment", typ: "ortPanel", bereich: "sexshop", unter: "sortiment" });
+        liste.push({ text: "Kasse", typ: "ortPanel", bereich: "sexshop", unter: "theke" });
+        liste.push({ text: "Lager", typ: "ortPanel", bereich: "sexshop", unter: "lager" });
+        liste.push({ text: "Stammgäste", typ: "ortPanel", bereich: "stammkunden", unter: "" });
+        if (K.schwarzOffen && K.schwarzOffen(s)) liste.push({ text: "Unter der Theke", typ: "ortPanel", bereich: "schwarz", unter: "ware" });
+      } else if (K.berndInfo) {
+        var info = K.berndInfo(s);
+        if (info && info.frei) liste.push({ text: "Laden übernehmen", typ: "ortPanel", bereich: "sexshop", unter: "theke" });
+      }
+      return liste;
+    };
+
+    /* Ein-Euro-Shop: Ausstattungsgegenstände als Angebote. */
+    SZENEN["1euroshop"].aktionen = [
+      { text: "Ausstattung", typ: "ortPanel", bereich: "haus", unter: "ausstattung" }
+    ];
+  })();
+
   /* ---------------------------------------------------------------- Figuren */
   var FIGUREN = {
     roxy: {
@@ -1088,12 +1300,38 @@
     return out;
   }
   function gastHtml(g) {
-    var d = g.def, p = g.platz;
+    var d = g.def, p = g.platz, bild = ganzkoerperBild(d.portrait);
+    if (!bild) return "";
     return '<button type="button" class="welt-figur figur-gast" data-figur="gast-' + esc(d.id) + '" data-gast="' + esc(d.id) + '" style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;height:' + p.h + '%;--fig-farbe:#7ef0d0" aria-label="' +
       esc(d.name + " · " + d.rolle + ": " + d.text) + '">' +
-      '<span class="wf-bild wf-portrait" aria-hidden="true"><img src="' + esc(d.portrait) + '" alt="" draggable="false"></span>' +
+      '<span class="wf-bild wf-ganz" aria-hidden="true"><img src="' + esc(bild) + '" alt="" draggable="false"></span>' +
       '<span class="wf-name">' + esc(d.name) + '</span>' +
       '<span class="welt-debugkoord">' + esc(d.id) + ' · ' + p.x + ',' + p.y + ' · ' + p.w + '×' + p.h + '</span></button>';
+  }
+  function oeffneGaeste(ort) {
+    dialog = null;
+    panel = { art: "gaeste", ort: ort, hinweis: "" };
+    invOffen = false;
+    render();
+  }
+  function gaesteHtml() {
+    var ort = panel && panel.ort ? panel.ort : "";
+    var defs = besucherGastDefs(ort);
+    var teile = ['<div class="wd-kopf"><span class="wd-name">Gäste</span>' +
+      '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>'];
+    if (!defs.length) {
+      teile.push('<p class="wd-text">Hier ist gerade niemand, der ein Gespräch sucht.</p>');
+      return teile.join("");
+    }
+    teile.push('<div class="gaeste-liste">');
+    for (var i = 0; i < defs.length; i++) {
+      var d = defs[i], bild = ganzkoerperBild(d.portrait);
+      teile.push('<button type="button" class="gast-karte" data-gast="' + esc(d.id) + '">' +
+        (bild ? '<span class="gast-bild" aria-hidden="true"><img src="' + esc(bild) + '" alt="" loading="lazy"></span>' : '') +
+        '<span class="gast-text"><b>' + esc(d.name) + '</b><small>' + esc(d.rolle) + '</small></span></button>');
+    }
+    teile.push('</div>');
+    return teile.join("");
   }
   function oeffneGast(id) {
     var d = besucherDef(id);
@@ -1109,7 +1347,7 @@
     return '<div class="wd-kopf"><div class="wd-wer">' +
       '<span class="wd-avatar" aria-hidden="true"><img src="' + esc(d.portrait) + '" alt=""></span>' +
       '<span class="wd-name">' + esc(d.name) + '</span></div>' +
-      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>' +
+      '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>' +
       '<p class="wd-text"><b>' + esc(d.rolle) + '.</b> ' + esc(d.text) + '</p>' +
       '<p class="wd-hinweis">„' + esc(d.zitat) + '“</p>' +
       '<div class="wd-optionen"><button type="button" class="wd-opt haupt" data-welt-zu="1">Bis später</button></div>';
@@ -1185,7 +1423,7 @@
     },
     gerd_kosten: {
       figur: "gerd",
-      text: "Frag nicht nach dem Preis, frag nach der Anzahlung! Aber im Ernst: Erst musst du dir die kleine private Unterkunft leisten. Alles Weitere steht im Haus-Tab unter Immobilien.",
+      text: "Frag nicht nach dem Preis, frag nach der Anzahlung! Aber im Ernst: Erst musst du dir die kleine private Unterkunft leisten. Alles Weitere steht im Büro unter „Verwaltung“.",
       optionen: [{ text: "Immobilien ansehen", aktion: { typ: "verwaltung", ziel: "immobilien" }, ende: true }, { text: "Zurück", weiter: "gerd_start" }, { text: "Bis später.", ende: true }]
     },
     gerd_unterkunft: {
@@ -1214,7 +1452,7 @@
     },
     bernd_uebernahme: {
       figur: "bernd",
-      text: "Irgendwann gehört der Laden dir – aber erst brauchst du ein Büro und genug Kleingeld. Die Bedingungen stehen im Haus-Tab unter Sexshop.",
+      text: "Irgendwann gehört der Laden dir – aber erst brauchst du ein Büro und genug Kleingeld. Die Bedingungen stehen im Sexshop unter „Laden übernehmen“.",
       optionen: [
         { text: "Zum Sexshop", aktion: { typ: "verwaltung", ziel: "sexshop" }, ende: true },
         { text: "Zurück", weiter: "bernd_start" },
@@ -1393,20 +1631,11 @@
   };
 
   /* -------------------------------------------------------------- Hilfen */
-  function figurenImSzene(szeneId) {
-    var out = [], s = sJetzt();
-    for (var id in FIGUREN) {
-      var f = FIGUREN[id];
-      if (f.szene !== szeneId) continue;
-      if (f.verfuegbar !== undefined) {
-        var ok = typeof f.verfuegbar === "function" ? f.verfuegbar(s) : !!f.verfuegbar;
-        if (!ok) continue;
-      }
-      if (f.bedarf && !bedarfOk(f.bedarf)) continue;
-      out.push({ id: id, figur: f });
-    }
-    return out;
-  }
+  /* Feste Figuren hatten bisher selbst gebaute Silhouetten oder alte
+     SVG-Figuren, die nicht zur Karteikarte passen. Ihre Gespräche bleiben
+     über die Aktionsflächen der Schauplätze erreichbar; gezeichnet werden
+     nur noch vollständige Karteikarten-Grafiken aus GANZKOERPER. */
+  function figurenImSzene() { return []; }
   function hotspotFinden(szeneId, id) {
     var s = SZENEN[szeneId];
     if (!s) return null;
@@ -1498,6 +1727,18 @@
       if (bruecke.verwaltung) bruecke.verwaltung(aktion.ziel || "haus");
       return { ok: true, text: "" };
     }
+    if (typ === "ortPanel") {
+      schliessePanel();
+      if (bruecke.ortPanel) bruecke.ortPanel(aktion.bereich, aktion.unter || "", aktion.titel || "");
+      return { ok: true, text: "" };
+    }
+    if (typ === "archiv") {
+      schliessePanel();
+      if (bruecke.archiv) bruecke.archiv(aktion.unter || "zahlen");
+      return { ok: true, text: "" };
+    }
+    if (typ === "gaeste") { oeffneGaeste(aktion.ort); return { ok: true, text: "" }; }
+    if (typ === "hotspot") { oeffneHotspot(aktion.hotspot); return { ok: true, text: "" }; }
     if (typ === "kauf") {
       var kr = kaufen(aktion.item);
       return kr;
@@ -1643,9 +1884,6 @@
     invWahl = "";
     kombiA = "";
     invHinweis = "";
-    /* Fotostudio zeigt beim Betreten die Auswahl, das Bahnhofsklo sein Aktionsmenü. */
-    if (zielId === "fotostudio") setzeFotostudioAuswahl();
-    else if (zielId === "toilette") setzeToiletteMenue();
     if (bruecke.speichern) bruecke.speichern();
     render();
     if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
@@ -1672,39 +1910,54 @@
       '<span class="welt-debugkoord">' + esc(h.id) + ' · ' + h.x + ',' + h.y + ' · ' + h.w + '×' + h.h + '</span></button>';
   }
 
-  function figurHtml(id, f, marker) {
-    var bild = "";
-    if (!marker && f.grafik && window.RG && RG.figur) {
-      try { bild = '<span class="wf-bild wf-rg" aria-hidden="true">' + RG.figur(f.grafik, id) + '</span>'; } catch (e) { bild = ""; }
-    }
-    if (!bild && !marker) bild = '<span class="wf-bild" aria-hidden="true"><i class="wf-kopf"></i><i class="wf-koerper"></i></span>';
+  /* Keine Ersatzfiguren mehr: nur vorhandene Ganzkörperbilder der Karteikarte. */
+  function figurHtml(id, f) {
+    var bild = f && f.portrait ? ganzkoerperBild(f.portrait) : "";
+    if (!bild) return "";
     var anzeige = f.name + (f.zusatz ? " · " + f.zusatz : "");
-    return '<button type="button" class="welt-figur' + (marker ? ' figur-marker' : '') + (f.grafik ? ' figur-grafik' : '') + '" data-figur="' + esc(id) + '" style="left:' + f.x + '%;top:' + f.y +
-      '%;width:' + f.w + '%;height:' + f.h + '%;--fig-farbe:' + esc(f.farbe || "#e8397f") + '" aria-label="' +
-      esc(anzeige + ": " + f.erscheinung) + '">' + bild +
-      '<span class="wf-name">' + esc(anzeige) + '</span>' +
-      '<span class="welt-debugkoord">' + esc(id) + ' · ' + f.x + ',' + f.y + ' · ' + f.w + '×' + f.h + '</span></button>';
+    return '<button type="button" class="welt-figur figur-karte" data-figur="' + esc(id) + '" data-karte="' + esc(f.karte || "") + '" style="left:' + f.x + '%;top:' + f.y +
+      '%;width:' + f.w + '%;height:' + f.h + '%;--fig-farbe:#ff7fae" aria-label="' + esc(anzeige) + '">' +
+      '<span class="wf-bild wf-ganz" aria-hidden="true"><img src="' + esc(bild) + '" alt="" draggable="false"></span>' +
+      '<span class="wf-name">' + esc(anzeige) + '</span></button>';
   }
 
   /* Eigene Mitarbeiterinnen auf dem Straßenstrich: jede Frau aus der
      bestehenden Personalverwaltung, die auf der Straße arbeitet, steht an
      ihrem festen Platz. Bild und Daten kommen aus dem Personalbestand. */
   function mitarbeiterinnenHtml(sz, s) {
-    if (!sz.mitarbeiterinnen || !bruecke || !bruecke.strassenMitarbeiterinnen) return "";
+    if (!sz.figurenErlaubt || !sz.mitarbeiterinnen || !bruecke || !bruecke.strassenMitarbeiterinnen) return "";
     var liste = bruecke.strassenMitarbeiterinnen();
     var plaetze = sz.mitarbeiterinnen.plaetze || [];
     if (!liste || !liste.length || !plaetze.length) return "";
     var teile = [];
     for (var i = 0; i < liste.length; i++) {
-      var m = liste[i];
+      var m = liste[i], bild = ganzkoerperBild(m.portrait);
+      if (!bild) continue;
       var p = plaetze[zahl(m.platz, i)] || plaetze[i % plaetze.length];
       if (!p) continue;
       teile.push('<button type="button" class="welt-figur figur-mitarbeiterin" data-mitarbeiterin="' + esc(m.id) +
         '" data-figur="' + esc(m.id) + '" style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;height:' + p.h + '%;--fig-farbe:#ff7fae" aria-label="' +
         esc(m.name + " · " + m.rolle + " arbeitet auf dem Straßenstrich") + '">' +
-        '<span class="wf-bild wf-portrait" aria-hidden="true"><img src="' + esc(m.portrait) + '" alt="" draggable="false"></span>' +
-        '<span class="wf-name">' + esc(m.name) + '</span>' +
-        '<span class="welt-debugkoord">' + esc(m.id) + ' · ' + p.x + ',' + p.y + ' · ' + p.w + '×' + p.h + '</span></button>');
+        '<span class="wf-bild wf-ganz" aria-hidden="true"><img src="' + esc(bild) + '" alt="" draggable="false"></span>' +
+        '<span class="wf-name">' + esc(m.name) + '</span></button>');
+    }
+    return teile.join("");
+  }
+
+  /* Auf freien Straßenflächen stehen anwerbbare Frauen als anklickbare
+     Ganzkörperfiguren. Nur Bilder mit vollständigem Körper inklusive Füßen. */
+  function anwerbeFigurenHtml(sz) {
+    if (!sz.figurenErlaubt || !sz.anwerbePlaetze || !bruecke || !bruecke.anwerbePool) return "";
+    var pool = bruecke.anwerbePool() || [], plaetze = sz.anwerbePlaetze, teile = [], n = 0;
+    for (var i = 0; i < pool.length && n < plaetze.length; i++) {
+      var d = pool[i], bild = ganzkoerperBild(d.portrait);
+      if (!bild) continue;
+      var p = plaetze[n++];
+      teile.push('<button type="button" class="welt-figur figur-anwerben" data-anwerben-figur="' + esc(d.id) +
+        '" style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%;height:' + p.h + '%;--fig-farbe:#ff7fae" aria-label="' +
+        esc(d.name + " · " + d.rolle + " kennenlernen und anwerben") + '">' +
+        '<span class="wf-bild wf-ganz" aria-hidden="true"><img src="' + esc(bild) + '" alt="" draggable="false"></span>' +
+        '<span class="wf-name">' + esc(d.name) + '</span></button>');
     }
     return teile.join("");
   }
@@ -1821,7 +2074,7 @@
     }
     var teile = ['<div class="welt-inventar" id="weltInventar">'];
     teile.push('<div class="wi-kopf"><b>Inventar' + (kombiA ? ' · Kombinieren: wähle ein zweites Teil' : '') +
-      '</b><button type="button" class="wd-zu" data-welt-panel-zu="1">Schließen</button></div>');
+      '</b><button type="button" class="wd-zu" data-welt-panel-zu="1">‹ Zurück</button></div>');
     if (!eintraege.length) {
       teile.push('<p class="wi-leer">Noch leer. Im Kiosk, im Sexshop oder in der Lagerhalle kannst du etwas finden oder kaufen.</p>');
     } else {
@@ -1846,7 +2099,7 @@
         if (anzahl > 0) teile.push('<button type="button" class="welt-knopf" data-welt-kombi="' + esc(invWahl) + '">' +
           (kombiA === invWahl ? 'Kombinieren abbrechen' : 'Kombinieren') + '</button>');
         if (d.verkauf && anzahl > 0) teile.push('<button type="button" class="welt-knopf" data-welt-verkauf="' + esc(invWahl) + '">Verkaufen · +' + geldText(d.verkauf) + '</button>');
-        teile.push('<button type="button" class="welt-knopf" data-welt-item-zu="1">Schließen</button>');
+        teile.push('<button type="button" class="welt-knopf" data-welt-item-zu="1">‹ Zurück</button>');
       }
       teile.push('</div></div>');
     }
@@ -1888,7 +2141,7 @@
     var film = info && info.defs ? info.defs.filmstudio : null;
     var teile = [];
     teile.push('<div class="wd-kopf"><span class="wd-name">' + esc(panel.titel || "Fotostudio") + '</span>' +
-      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+      '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>');
     teile.push('<p class="wd-text">' + esc(panel.text || "") + '</p>');
     teile.push('<div class="wd-optionen">');
     teile.push('<button type="button" class="wd-opt haupt" data-welt-studio="fotoshooting"><b>Fotoshooting</b><small>' +
@@ -1909,14 +2162,14 @@
     if (!def) return "";
     var teile = [];
     teile.push('<div class="wd-kopf"><span class="wd-name">' + esc(def.name) + ' · ' + esc(def.ort) + '</span>' +
-      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+      '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>');
     teile.push('<p class="wd-text">' + esc(def.text) + ' Dauer: <b>' + esc(fmtDauer(def.dauer)) + '</b> (' + def.stunden +
       ' Spielstunden). Einnahme nach Abschluss: <b>+' + esc(geldText(def.ertrag)) +
       '</b>. Während des Auftrags ist die Mitarbeiterin beschäftigt und kann nicht gleichzeitig etwas anderes machen.</p>');
     if (panel.hinweis) teile.push('<p class="wd-hinweis" role="status">' + esc(panel.hinweis) + '</p>');
     teile.push('<div class="vm-hinweis">Mitarbeiterinnen: ' + info.frauen.length + ' · Laufende Studioaufträge: ' + info.auftraege.length + '</div>');
     if (!info.frauen.length) {
-      teile.push('<p class="wd-text">Noch keine Mitarbeiterin eingestellt. Stelle im Personal-Tab eine Mitarbeiterin ein.</p>');
+      teile.push('<p class="wd-text">Noch keine Mitarbeiterin eingestellt. Stelle im Personalraum (Menü „Orte“) eine Mitarbeiterin ein.</p>');
       teile.push('<div class="wd-optionen"><button type="button" class="wd-opt haupt" data-welt-verwaltung="personal">Personal verwalten</button></div>');
     } else {
       teile.push('<div class="vm-liste">');
@@ -1964,7 +2217,7 @@
     var lage = bruecke && bruecke.strassenAktionLage ? bruecke.strassenAktionLage() : null;
     var teile = [];
     teile.push('<div class="wd-kopf"><span class="wd-name">Bahnhofsklo · Aktionsmenü</span>' +
-      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+      '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>');
     teile.push('<p class="wd-text">Zwischen Waschbecken und Klokabinen lässt sich hier direkt Geld verdienen. ' +
       'Es gelten dieselben Spielzeiten und Einnahmen wie auf der Straße. Deine Mitarbeiterinnen arbeiten weiter an ihren eigenen Plätzen.</p>');
     if (panel.hinweis) teile.push('<p class="wd-hinweis" role="status">' + esc(panel.hinweis) + '</p>');
@@ -1992,9 +2245,9 @@
   }
 
   /* ------------------------------------------- Anwerbung (Café & Rotlichtviertel) */
-  function oeffneAnwerbung(ort) {
+  function oeffneAnwerbung(ort, wahl) {
     dialog = null;
-    panel = { art: "anwerbung", ort: ort === "party" ? "party" : "cafe", wahl: "", aktuell: "", ausser: "", hinweis: "" };
+    panel = { art: "anwerbung", ort: ort === "party" ? "party" : "cafe", wahl: wahl || "", aktuell: wahl || "", ausser: "", hinweis: "" };
     invOffen = false; invWahl = ""; kombiA = ""; invHinweis = "";
     render();
   }
@@ -2008,7 +2261,7 @@
     if (ort === "party" && info.kandidaten.length) panel.aktuell = info.kandidaten[0].id;
     var teile = [];
     teile.push('<div class="wd-kopf"><span class="wd-name">' + esc(ort === "cafe" ? "Frau ansprechen · Café Lila" : "Frau ansprechen · Rotlichtviertel") + '</span>' +
-      '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>');
+      '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>');
     teile.push('<p class="wd-text">' + (ort === "cafe"
       ? "Ruby winkt dich an ihren Tisch und stellt dir Frauen vor, die einen Job suchen. Porträt, Eigenschaften und Anwerbungskosten stehen direkt dabei. Ein freies Zimmer ist nicht nötig – ohne Bett arbeitet sie zuerst auf der Straße."
       : "Du sprichst eine Frau auf der Straße an. Je nach Begegnung stellt sie sich vor und fragt, ob sie bei dir einsteigen kann. Ein freies Zimmer ist nicht nötig – ohne Bett arbeitet sie zuerst auf der Straße.") + '</p>');
@@ -2113,7 +2366,7 @@
       var opts = d.optionen || [];
       var dAvatar = (dFig === "ruby" && window.RG && RG.portrait) ? '<span class="wd-avatar" aria-hidden="true">' + RG.portrait("ruby", "ruby", "w") + '</span>' : '';
       var html = '<div class="wd-kopf"><div class="wd-wer">' + dAvatar + '<span class="wd-name">' + esc(name) + '</span></div>' +
-        '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>' +
+        '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>' +
         '<p class="wd-text">' + esc(d.text) + '</p>';
       if (reaktion && !dialog.hinweis) html += '<p class="welt-hinweis">' + esc(reaktion) + '</p>';
       if (dialog.hinweis) html += '<p class="wd-hinweis">' + esc(dialog.hinweis) + '</p>';
@@ -2135,9 +2388,10 @@
     if (panel && panel.art === "studio") return studioHtml();
     if (panel && panel.art === "toilette") return toiletteMenuHtml();
     if (panel && panel.art === "anwerbung") return anwerbungHtml();
+    if (panel && panel.art === "gaeste") return gaesteHtml();
     if (panel) {
       var html2 = '<div class="wd-kopf"><span class="wd-name">' + esc(panel.titel || "Interaktion") + '</span>' +
-        '<button type="button" class="wd-zu" data-welt-zu="1">Schließen</button></div>' +
+        '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>' +
         '<p class="wd-text">' + esc(panel.text || "") + '</p>';
       if (invHinweis && panel.art === "hotspot") html2 += '<p class="wd-hinweis">' + esc(invHinweis) + '</p>';
       if (panel.aktionen && panel.aktionen.length) {
@@ -2157,6 +2411,46 @@
     return "";
   }
 
+  function aktionenDerSzene() {
+    var sz = SZENEN[aktuellerOrt()];
+    var roh = sz ? wert(sz.aktionen, sJetzt()) : [];
+    return Array.isArray(roh) ? roh : [];
+  }
+
+  function fuehreAktionAus(a) {
+    if (!a) return;
+    if (a.typ === "hotspot") { oeffneHotspot(a.hotspot); return; }
+    if (a.typ === "anwerben") { oeffneAnwerbung(a.ort, a.wahl || ""); return; }
+    if (a.typ === "gaeste") { oeffneGaeste(a.ort); return; }
+    if (a.typ === "ortPanel") {
+      schliessePanel();
+      if (bruecke && bruecke.ortPanel) bruecke.ortPanel(a.bereich, a.unter || "", a.titel || "");
+      return;
+    }
+    if (a.typ === "archiv") {
+      schliessePanel();
+      if (bruecke && bruecke.archiv) bruecke.archiv(a.unter || "zahlen");
+      return;
+    }
+    var r = ausfuehren(a);
+    if (r && r.text && (a.typ === "kondome" || a.typ === "kauf")) invHinweis = r.text;
+    render();
+  }
+
+  function aktionenHtml(sz, s, invCount) {
+    var roh = wert(sz.aktionen, s) || [], teile = [];
+    for (var i = 0; i < roh.length; i++) {
+      var a = roh[i];
+      if (!a || !a.text || (a.einmal && flag(a.einmal))) continue;
+      teile.push('<button type="button" class="welt-aktion" data-welt-aktion="' + i + '">' + esc(a.text) + '</button>');
+    }
+    if (invCount > 0 || invOffen) {
+      teile.push('<button type="button" class="welt-aktion welt-aktion-inv" data-welt-inv="1" aria-expanded="' + (invOffen ? 'true' : 'false') + '">Tasche <b data-welt-inv-anzahl="1">' + invCount + '</b></button>');
+    }
+    if (!teile.length) return "";
+    return '<div class="welt-aktionen" role="group" aria-label="Aktionen am Schauplatz">' + teile.join("") + '</div>';
+  }
+
   function render() {
     if (!host) return;
     var w = welt();
@@ -2166,50 +2460,41 @@
     host.classList.toggle("welt-cafe", szeneId === "cafe");
     var s = sJetzt();
     var hotspots = [], figuren = [];
-    for (var i = 0; i < sz.hotspots.length; i++) hotspots.push(hotspotHtml(sz.hotspots[i], s));
-    var figs = figurenImSzene(szeneId);
-    for (var f = 0; f < figs.length; f++) figuren.push(figurHtml(figs[f].id, figs[f].figur, !!sz.figurenMarker));
-    var gaeste = besucherFiguren(szeneId);
-    for (var fg = 0; fg < gaeste.length; fg++) figuren.push(gastHtml(gaeste[fg]));
-    figuren.push(mitarbeiterinnenHtml(sz, s));
+    var hliste = sz.hotspots || [];
+    for (var i = 0; i < hliste.length; i++) hotspots.push(hotspotHtml(hliste[i], s));
+    if (sz.figurenErlaubt) {
+      var gaeste = besucherFiguren(szeneId);
+      for (var fg = 0; fg < gaeste.length; fg++) {
+        var ghtml = gastHtml(gaeste[fg]);
+        if (ghtml) figuren.push(ghtml);
+      }
+      figuren.push(anwerbeFigurenHtml(sz));
+      figuren.push(mitarbeiterinnenHtml(sz, s));
+    }
     var bild = sz.bild ? '<img class="welt-bild" src="' + esc(sz.bild) + '" alt="" draggable="false">' : '';
     var panelContent = panelHtml();
     var invCount = itemAnzahl("kondome");
     var invIds = Object.keys(w.inventar || {});
     for (var k = 0; k < invIds.length; k++) invCount += Math.max(0, Math.floor(zahl(w.inventar[invIds[k]], 0)));
+    var flaeche = sz.bildBreite && sz.bildHoehe ? sz.bildBreite / sz.bildHoehe : 1.5;
 
     host.innerHTML =
-      '<div class="welt-kopf">' +
-        '<div class="welt-titel"><span class="welt-eyebrow">' + esc(sz.eyebrow || (sz.art === "strasse" ? "Straße" : "Innenraum")) + '</span>' +
-          '<h2>' + esc(sz.name) + '</h2></div>' +
-        '<div class="welt-kopf-rechts">' +
-          '<span class="welt-chip">Bargeld <b data-welt-geld="1">' + esc(geldText(s.geld)) + '</b></span>' +
-          '<button type="button" class="welt-knopf' + (debug ? ' aktiv' : '') + '" data-welt-debug="1" aria-pressed="' + (debug ? 'true' : 'false') + '">Hotspots ' + (debug ? 'an' : 'aus') + '</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="welt-buehne' + (debug ? ' debug' : '') + (sz.bild ? ' mit-bild' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe < 1 ? ' bild-hoch' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 1.5 ? ' bild-breit' : '') + (sz.bild && sz.bildBreite / sz.bildHoehe > 3.2 ? ' bild-panorama' : '') + (sz.bildAusschnitt ? ' bild-' + esc(sz.bildAusschnitt) : '') + (sz.figurenStill ? ' figuren-still' : '') + (sz.hotspotsStill ? ' hotspots-still' : '') + '" data-welt-buehne="1">' +
+      '<div class="welt-buehne' + (sz.bild ? ' mit-bild' : '') + (flaeche < 1 ? ' bild-hoch' : '') + (flaeche > 1.5 ? ' bild-breit' : '') + (flaeche > 3.2 ? ' bild-panorama' : '') + '" data-welt-buehne="1">' +
         '<div class="welt-hintergrund ' + esc(sz.bild ? 'bild-rahmen' : (sz.platzhalter || '')) + '">' +
-          (sz.bild ? '' : '<span class="welt-platzhalter-tag">Platzhalter · ' + esc(sz.name) + '</span>') +
+          (sz.bild ? '' : '<span class="welt-platzhalter-tag">' + esc(sz.name) + '</span>') +
         '</div>' +
         '<div class="welt-bildflaeche' + (sz.bild ? ' mit-bild' : '') + '" data-welt-bildflaeche="1">' +
           bild +
           ambienteHtml(sz) +
           '<div class="welt-hotspots">' + hotspots.join("") + '</div>' +
           '<div class="welt-figuren">' + figuren.join("") + '</div>' +
+          '<span class="welt-ort-tag">' + esc(sz.name) + '</span>' +
         '</div>' +
         pfeileHtml(sz) +
       '</div>' +
-      wegeHtml(sz) +
+      aktionenHtml(sz, s, invCount) +
       '<div class="welt-dialog" id="weltDialog"' + (panelContent ? '' : ' hidden') + '>' + panelContent + '</div>' +
-      '<div class="welt-leiste">' +
-        '<button type="button" class="welt-inv-knopf" data-welt-inv="1" aria-expanded="' + (invOffen ? 'true' : 'false') + '">Inventar <b data-welt-inv-anzahl="1">' + invCount + '</b></button>' +
-        '<span class="welt-hinweis" data-welt-hinweis="1">' + (invHinweis && !panel && !dialog ? esc(invHinweis) : 'Klicke auf Personen, Türen und Gegenstände.') + '</span>' +
-        '<div class="welt-status" data-welt-status="1">' + statusHtml() + '</div>' +
-      '</div>' +
       (invOffen ? inventarInhalt() : '');
-    if (invOffen && invWahl && GEGENSTAENDE[invWahl] && GEGENSTAENDE[invWahl].bestand) {
-      /* Kondome bleiben ein bestehender Vorrat; kein zweites Inventar. */
-    }
     if (panelContent) {
       var dlg = host.querySelector("#weltDialog");
       if (dlg) dlg.hidden = false;
@@ -2228,12 +2513,18 @@
       flaeche.style.height = "100%";
       return;
     }
-    var sw = stage.clientWidth, sh = stage.clientHeight;
-    if (sw < 10 || sh < 10) return;
+    var sw = stage.clientWidth;
+    if (sw < 10) return;
     var iw = Math.max(1, zahl(sz.bildBreite, 1));
     var ih = Math.max(1, zahl(sz.bildHoehe, 1));
-    if (iw / ih > 1.5 && sw >= 640) sw -= 104;
-    var fit = Math.min(sw / iw, sh / ih);
+    var verhaeltnis = iw / ih;
+    var innenBreite = verhaeltnis > 1.5 && sw >= 640 ? sw - 104 : sw;
+    var maxHoehe = Math.round(window.innerHeight * (sw < 640 ? 0.58 : 0.64));
+    var zielHoehe = Math.round(innenBreite / verhaeltnis);
+    zielHoehe = Math.max(sw < 640 ? 170 : 210, Math.min(maxHoehe, zielHoehe));
+    stage.style.height = zielHoehe + "px";
+    var sh = zielHoehe;
+    var fit = Math.min(innenBreite / iw, sh / ih);
     flaeche.style.width = Math.max(1, Math.round(iw * fit)) + "px";
     flaeche.style.height = Math.max(1, Math.round(ih * fit)) + "px";
   }
@@ -2268,6 +2559,14 @@
   function gedrueckt(ev) {
     var el = ev.target && ev.target.closest ? ev.target.closest("button, [data-welt-gehe]") : null;
     if (!el || el.disabled) return;
+    var aktIdx = el.getAttribute("data-welt-aktion");
+    if (aktIdx !== null) {
+      var aktListe = aktionenDerSzene();
+      fuehreAktionAus(aktListe[parseInt(aktIdx, 10)]);
+      return;
+    }
+    var anwerbeFigur = el.getAttribute("data-anwerben-figur");
+    if (anwerbeFigur) { oeffneAnwerbung("party", anwerbeFigur); return; }
     var ziel = el.getAttribute("data-welt-gehe");
     if (ziel) { schliessePanel(); gehe(ziel); return; }
     var verw = el.getAttribute("data-welt-verwaltung");
@@ -2400,7 +2699,7 @@
       if (!a) return;
       var res = ausfuehren(a);
       if (res && res.text) invHinweis = res.text;
-      if (res && res.ok && (a.typ === "gehe" || a.typ === "verwaltung" || a.typ === "info" || a.typ === "dialog" || a.typ === "gast" || a.typ === "studio" || a.typ === "menue")) return;
+      if (res && res.ok && (a.typ === "gehe" || a.typ === "verwaltung" || a.typ === "info" || a.typ === "dialog" || a.typ === "gast" || a.typ === "studio" || a.typ === "menue" || a.typ === "ortPanel" || a.typ === "archiv" || a.typ === "gaeste" || a.typ === "hotspot")) return;
       if (res && res.ok && panel && panel.art === "hotspot") {
         /* Hotspot bleibt offen, damit man mehrere Dinge tun kann. */
         if (a.typ === "kauf" || a.typ === "kondome" || a.typ === "finde" || a.typ === "kaufGebaeude") {

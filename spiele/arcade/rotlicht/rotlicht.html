@@ -1473,7 +1473,6 @@ html[data-stil="buben"] body{background:
   <header class="kopf">
     <div class="marke">
       <div class="logo">ROT<span>LICHT</span></div>
-      <div class="unter">Chaos, Glamour &amp; gute Quoten</div>
     </div>
     <div class="konto">
       <div class="geld" id="geld">0,00 €</div>
@@ -1485,9 +1484,19 @@ html[data-stil="buben"] body{background:
         <b id="kopfGebaeude">Kleines Haus</b>
       </div>
     </div>
+    <div class="kopf-orte">
+      <button type="button" class="orte-knopf" id="orteKnopf" aria-expanded="false" aria-controls="orteMenue">Orte</button>
+      <button type="button" class="kopf-neu" id="neuAnfangen">Neu anfangen</button>
+    </div>
   </header>
 
-  <section class="buehne" id="buehneBlock" aria-label="Dein Viertel">
+  <div class="orte-schleier" id="orteSchleier" hidden></div>
+  <nav class="orte-menue" id="orteMenue" aria-label="Orte" hidden>
+    <div class="orte-menue-kopf"><b>Orte</b><button type="button" class="orte-zu" id="orteZu" aria-label="Orte schließen">×</button></div>
+    <div class="orte-liste" id="orteListe"></div>
+  </nav>
+
+  <section class="buehne" id="buehneBlock" aria-label="Dein Viertel" hidden>
     <div class="szene" id="szene" data-s="2">
       <div class="himmel"></div>
       <div class="sterne" id="sterne"></div>
@@ -1548,9 +1557,9 @@ html[data-stil="buben"] body{background:
     </div>
   </section>
 
-  <section class="welt" id="weltBlock" aria-label="Spielwelt" hidden></section>
+  <section class="welt" id="weltBlock" aria-label="Spielwelt"></section>
 
-  <section class="aktionen" aria-label="Eigene Arbeit">
+  <section class="aktionen" aria-label="Eigene Arbeit" hidden>
     <button class="aktion bereit" id="aktionHand" type="button">
       <span class="a-symbol" aria-hidden="true">✋</span>
       <span class="a-kopf"><span class="a-name">Handarbeit</span><span class="a-betrag" id="betragHand">20 €</span></span>
@@ -1569,9 +1578,9 @@ html[data-stil="buben"] body{background:
     </button>
   </section>
 
-  <section class="leitfaden" id="leitfaden" aria-live="polite"></section>
+  <section class="leitfaden" id="leitfaden" aria-live="polite" hidden></section>
 
-  <nav class="reiter" id="reiter" role="tablist" aria-label="Bereiche">
+  <nav class="reiter" id="reiter" role="tablist" aria-label="Bereiche" hidden>
     <button type="button" role="tab" data-bereich="welt" class="aktiv" aria-selected="true">Welt</button>
     <button type="button" role="tab" data-bereich="haus" aria-selected="false">Haus</button>
     <button type="button" role="tab" data-bereich="personal" aria-selected="false">Personal</button>
@@ -1584,13 +1593,20 @@ html[data-stil="buben"] body{background:
 
   <div class="untertabs" id="untertabs" hidden></div>
 
-  <section class="inhalt" id="inhalt" role="tabpanel"></section>
+  <div class="ort-schleier" id="ortSchleier" hidden></div>
+  <aside class="ort-sheet" id="ortSheet" hidden role="dialog" aria-modal="true" aria-labelledby="ortSheetTitel">
+    <div class="ort-sheet-kopf">
+      <button type="button" class="ort-zurueck" id="ortZurueck">‹ Zurück</button>
+      <b id="ortSheetTitel">Details</b>
+    </div>
+    <section class="inhalt" id="inhalt" role="tabpanel"></section>
+  </aside>
 
   <div class="archiv-schleier" id="archivSchleier" hidden></div>
-  <aside class="archiv" id="archiv" hidden aria-label="Archiv">
+  <aside class="archiv" id="archiv" hidden aria-label="Statistiken">
     <div class="archiv-kopf">
-      <div><b>ARCHIV</b><span>Chronik, Entscheidungen, Erfolge, Zahlen</span></div>
-      <button class="knopf klein" id="archivZu" type="button">Schließen</button>
+      <div><b>Statistiken</b><span>Chronik, Entscheidungen, Erfolge, Zahlen</span></div>
+      <button class="knopf klein" id="archivZu" type="button">‹ Zurück</button>
     </div>
     <div class="archiv-tabs" id="archivTabs">
       <button type="button" data-archiv-tab="chronik" class="aktiv">Chronik</button>
@@ -1601,10 +1617,9 @@ html[data-stil="buben"] body{background:
     <div class="archiv-inhalt" id="archivInhalt"></div>
   </aside>
 
-  <p class="fussnote">
+  <p class="fussnote" hidden>
     Alle Personen sind erwachsen, alle Tätigkeiten freiwillig. Die Handlung ist erfunden,
     übertrieben und nicht grafisch. Der Spielstand liegt nur in diesem Browser – im Lager findet ihn keiner.
-    <button type="button" id="neuAnfangen">Neu anfangen</button>
   </p>
 </main>
 

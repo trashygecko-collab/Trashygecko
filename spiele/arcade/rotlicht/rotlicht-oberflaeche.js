@@ -48,6 +48,9 @@
     auftraege: "haus-auftraege", beziehungen: "haus-nebeninfos", leute: "personal-team", stammcrew: "personal-stammcrew" };
   var untertab = { welt: "", haus: "haus", sexshop: "sortiment", rosa: "dreh", schwarz: "ware", szene: "lage", personal: "personal" };
   var FEST = 1; /* Bernd ist immer da. Ob er will oder nicht. */
+  /* Schublade für die Aktionen eines Schauplatzes. Sie ist nur offen, wenn
+     der Spieler eine Aktion gewählt hat; der Schauplatz bleibt darüber sichtbar. */
+  var sheetOffen = false, sheetBereich = "", sheetUnter = "", sheetTitel = "";
 
   /* Vor der Übernahme ist der Sexshop ein Einkauf, kein Geschäft. */
   function unterBereiche(name) {
@@ -151,6 +154,15 @@
       buehneBlock: document.getElementById("buehneBlock"),
       ladenBuehneBlock: document.getElementById("ladenBuehneBlock"),
       weltBlock: document.getElementById("weltBlock"),
+      ortSheet: document.getElementById("ortSheet"),
+      ortSheetTitel: document.getElementById("ortSheetTitel"),
+      ortSheetInhalt: document.getElementById("ortSheetInhalt") || document.getElementById("inhalt"),
+      ortZurueck: document.getElementById("ortZurueck"),
+      ortSchleier: document.getElementById("ortSchleier"),
+      orteKnopf: document.getElementById("orteKnopf"),
+      orteMenue: document.getElementById("orteMenue"),
+      orteSchleier: document.getElementById("orteSchleier"),
+      orteListe: document.getElementById("orteListe"),
       untertabs: document.getElementById("untertabs"),
       archiv: document.getElementById("archiv"),
       archivInhalt: document.getElementById("archivInhalt"),
@@ -167,6 +179,7 @@
     baueSzene();
     binde();
     if (e.weltBlock && window.RLWelt) window.RLWelt.montieren(e.weltBlock, weltBruecke());
+    bindeOrte();
     regaleAktualisieren();
     berndAktualisieren(Date.now());
     zeigeBereich("welt");
@@ -280,7 +293,7 @@
     aktualisiereReiter();
     aktualisiereLeitfaden();
     aktualisiereReiterPunkte();
-    if (tab === "welt" && window.RLWelt && window.RLWelt.aktualisieren) window.RLWelt.aktualisieren();
+    if (window.RLWelt && window.RLWelt.aktualisieren) window.RLWelt.aktualisieren();
   }
 
   /* Im Kopf steht das Gebäude, nicht ein künstlicher Fortschrittswert. Der
@@ -428,7 +441,7 @@
         var ziel = knopf.getAttribute("data-haus-raum-ziel");
         if (ziel) {
           hausRaumSchliessen();
-          zeigeBereich("haus", true);
+          ortPanelOeffnen("haus", "zimmer");
           var zielEl = document.getElementById(ziel);
           if (zielEl && zielEl.scrollIntoView) zielEl.scrollIntoView({ block: "start" });
           return;
@@ -475,8 +488,14 @@
           var tf = knopf.getAttribute("data-team-filter");
           if (tf) teamFilter = tf;
         }
-        zeigeBereich(gehe);
         var zielId = knopf.getAttribute("data-ziel");
+        if (gehe === "haus") {
+          ortPanelOeffnen("haus", zielId === "haus-ausbau" ? "ausbau" : zielId === "haus-auftraege" ? "auftraege" : zielId === "haus-nebeninfos" ? "beziehungen" : "zimmer");
+        } else if (gehe === "personal") {
+          ortPanelOeffnen("personal", zielId === "personal-markt" ? "markt" : zielId === "personal-stammcrew" ? "stammcrew" : "team");
+        } else {
+          zeigeBereich(gehe);
+        }
         if (zielId) {
           var zielEl = document.getElementById(zielId);
           if (zielEl && zielEl.scrollIntoView) zielEl.scrollIntoView({ block: "start" });
@@ -683,6 +702,10 @@
       }
       var unterGehe = knopf.getAttribute("data-untertab-gehe");
       if (unterGehe) {
+        if (sheetOffen && (sheetBereich === "sexshop" || sheetBereich === "rosa" || sheetBereich === "szene")) {
+          sheetUnter = unterGehe;
+          untertab[sheetBereich] = unterGehe;
+        }
         if (knopf.hasAttribute("data-ansicht-ziel")) {
           ladenAnsicht = knopf.getAttribute("data-ansicht-ziel");
           ladenKategorie = "alle";
@@ -1010,7 +1033,12 @@
       e.archivInhalt.innerHTML = baueArchivInhalt();
       archivSichtbar();
     }
-    zeigeBereich(tab, true);
+    if (sheetOffen) {
+      ortPanelZeichnen();
+      return;
+    }
+    if (tab !== "welt") zeigeBereich(tab, true);
+    else if (window.RLWelt && window.RLWelt.render) window.RLWelt.render();
   }
 
   /* Nach dem Einstellen direkt zur neuen Karte unter „Eigene Leute“.
@@ -1051,45 +1079,224 @@
     return bauePersonal();
   }
 
-  function zeigeBereich(name, ohneScroll) {
-    if (TAB_ZU_BEREICH[name]) name = TAB_ZU_BEREICH[name];
-    if (name === "archiv") { zeigeArchiv(true); return; }
-    if (!BEREICHE[name]) name = "haus";
-    if (name !== "haus" && hausRaumDialog) hausRaumSchliessen();
-    if (!ohneScroll) uiScroll[tab + "/" + (untertab[tab] || "")] = window.scrollY;
-    tab = name;
+  function sichtbarMachen(el, sichtbar) {
+    if (el) el.hidden = !sichtbar;
+  }
 
-    var knoepfe = e.reiter.querySelectorAll("button[data-bereich]");
-    for (var i = 0; i < knoepfe.length; i++) {
-      var aktiv = knoepfe[i].getAttribute("data-bereich") === name;
-      knoepfe[i].classList.toggle("aktiv", aktiv);
-      knoepfe[i].setAttribute("aria-selected", aktiv ? "true" : "false");
+  function panelTitel(bereich, unter) {
+    var t = {
+      haus: { zimmer: "Zimmer & Belegung", ausbau: "Immobilien & Ausbau", ausstattung: "Ausstattung", auftraege: "Aufträge", beziehungen: "Beziehungen" },
+      personal: { team: "Team & Karteikarten", markt: "Personalmarkt", stammcrew: "Stammcrew" },
+      sexshop: { sortiment: "Sortiment", theke: "Kasse", lager: "Lager" },
+      rosa: { dreh: "Filmauftrag", requisiten: "Requisiten", archiv: "Filmarchiv", studio: "Studioausstattung" },
+      schwarz: { ware: "Unter der Theke", sicherheit: "Sicherheit" },
+      szene: { lage: "Kontakte & Einfluss", aktionen: "Aktionen", all: "Kontakte & Einfluss" },
+      stammkunden: { "": "Stammgäste" }
+    };
+    return (t[bereich] && t[bereich][unter]) || "Details";
+  }
+
+  /* Baut nur den gewählten Abschnitt eines Schauplatzes in die Schublade.
+     Die vorhandenen Bauern bleiben unverändert; die übrigen Abschnitte werden
+     lediglich ausgeblendet. */
+  function ortPanelOeffnen(bereich, unter) {
+    if (bereich === "archiv") { zeigeArchiv(true, unter || "zahlen"); return; }
+    if (bereich === "welt") { ortSheetSchliessen(); if (window.RLWelt) window.RLWelt.render(); return; }
+    if (!BEREICHE[bereich] && bereich !== "stammkunden") bereich = "haus";
+    if (hausRaumDialog && bereich !== "haus") hausRaumSchliessen();
+    sheetBereich = bereich;
+    sheetUnter = unter || "";
+    if (bereich === "haus") sheetUnter = sheetUnter || "zimmer";
+    else if (bereich === "personal") sheetUnter = sheetUnter || "team";
+    else if (bereich === "szene") sheetUnter = sheetUnter || "all";
+    else if (bereich !== "stammkunden") {
+      var liste = unterBereiche(bereich), gueltig = false, i0;
+      for (i0 = 0; i0 < liste.length; i0++) if (liste[i0][0] === sheetUnter) gueltig = true;
+      if (!gueltig) sheetUnter = liste.length ? liste[0][0] : "";
+      untertab[bereich] = sheetUnter;
     }
-    if (e.buehneBlock) e.buehneBlock.hidden = name !== "haus";
-    if (e.ladenBuehneBlock) e.ladenBuehneBlock.hidden = name !== "sexshop";
-    if (e.weltBlock) e.weltBlock.hidden = name !== "welt";
-    if (e.inhalt) e.inhalt.hidden = name === "welt";
-    if (name === "welt") {
-      if (e.untertabs) e.untertabs.hidden = true;
-      if (window.RLWelt) window.RLWelt.render();
-      aktualisiereLeitfaden();
-      aktualisiereReiterPunkte();
-      if (!ohneScroll) window.scrollTo(0, uiScroll["welt/"] || 0);
+    sheetTitel = panelTitel(bereich, sheetUnter);
+    tab = bereich === "stammkunden" ? "haus" : bereich;
+    if (e.weltBlock) e.weltBlock.hidden = false;
+    sheetOffen = true;
+    ortPanelZeichnen();
+    if (e.ortSheetTitel) e.ortSheetTitel.textContent = sheetTitel;
+    if (e.ortSheet) {
+      e.ortSheet.hidden = false;
+      e.ortSheet.scrollTop = 0;
+      if (e.ortSheet.scrollTo) e.ortSheet.scrollTo(0, 0);
+    }
+    if (e.ortSchleier) e.ortSchleier.hidden = false;
+    if (e.untertabs) e.untertabs.hidden = true;
+    document.body.classList.add("ort-offen");
+    if (window.RLWelt && window.RLWelt.aktualisieren) window.RLWelt.aktualisieren();
+  }
+
+  function ortPanelZeichnen() {
+    if (!sheetOffen || !e.inhalt) return;
+    var bereich = sheetBereich, unter = sheetUnter, html = "", i;
+    if (bereich === "stammkunden") {
+      html = "<div class='stamm-panel'>" + baueStammkunden() + "</div>";
+      e.inhalt.innerHTML = html;
       return;
     }
-
-    e.inhalt.innerHTML = baueBereich(name);
-    akteWiederherstellen();
-    untertabsZeichnen();
-    zeigeUntertab(untertab[name], true);
-    zeichneKaufbarkeit();
-    aktualisiereLeitfaden();
-    aktualisiereReiterPunkte();
-
-    if (!ohneScroll) {
-      var ziel = uiScroll[name + "/" + untertab[name]];
-      window.scrollTo(0, ziel || 0);
+    if (bereich === "sexshop" || bereich === "rosa" || bereich === "schwarz" || bereich === "szene") {
+      unter = untertab[bereich] || unter;
+      sheetUnter = unter;
     }
+    if (bereich === "haus") html = baueHaus();
+    else if (bereich === "personal") html = bauePersonal();
+    else if (bereich === "sexshop") html = baueLaden();
+    else if (bereich === "rosa") html = baueFilm();
+    else if (bereich === "schwarz") html = baueSchwarzBereich();
+    else if (bereich === "szene") html = baueSzeneTab();
+    else html = baueHaus();
+    e.inhalt.innerHTML = html;
+    akteWiederherstellen();
+
+    if (bereich === "haus") {
+      var secG = document.getElementById("haus-grundriss"), secA = document.getElementById("haus-ausbau");
+      var secAu = document.getElementById("haus-auftraege"), secB = document.getElementById("haus-nebeninfos");
+      var hero = e.inhalt.querySelector(".haus-hero"), ansicht = e.inhalt.querySelector(".haus-ansicht"), sprung = e.inhalt.querySelector(".haus-sprung");
+      sichtbarMachen(hero, false); sichtbarMachen(ansicht, false); sichtbarMachen(sprung, false);
+      sichtbarMachen(secG, unter === "zimmer");
+      sichtbarMachen(secA, unter === "ausbau" || unter === "ausstattung");
+      sichtbarMachen(secAu, unter === "auftraege");
+      sichtbarMachen(secB, unter === "beziehungen");
+      if (secA && (unter === "ausstattung")) {
+        var buehne = secA.querySelector(".ausbau-buehne"), pfad = secA.querySelector(".stufen-pfad"), titel = secA.querySelector(".unter-titel");
+        sichtbarMachen(buehne, false); sichtbarMachen(pfad, false); sichtbarMachen(titel, false);
+        var koepfe = secA.querySelectorAll(".sektions-kopf");
+        for (i = 0; i < koepfe.length; i++) koepfe[i].hidden = !koepfe[i].classList.contains("unter-kopf");
+      } else if (secA) {
+        var uKopf = secA.querySelector(".sektions-kopf.unter-kopf");
+        sichtbarMachen(uKopf, false);
+        var uKarten = secA.querySelectorAll(".upgrade-karten, details.bereich-klapp");
+        for (i = 0; i < uKarten.length; i++) uKarten[i].hidden = true;
+      }
+      if (secAu) { var dAu = secAu.querySelector("details"); if (dAu) dAu.open = true; }
+      if (secB) {
+        var dB = secB.querySelector("details"); if (dB) dB.open = true;
+        var grid = secB.querySelector(".haus-neben-grid");
+        if (grid && grid.children.length > 1) grid.children[0].hidden = true;
+      }
+    } else if (bereich === "personal") {
+      var pTeam = document.getElementById("personal-team"), pMarkt = document.getElementById("personal-markt"), pStamm = document.getElementById("personal-stammcrew");
+      sichtbarMachen(pTeam, unter === "team"); sichtbarMachen(pMarkt, unter === "markt"); sichtbarMachen(pStamm, unter === "stammcrew");
+      var pBlocks = e.inhalt.querySelectorAll(".personal-hero, .personal-callout");
+      for (i = 0; i < pBlocks.length; i++) pBlocks[i].hidden = true;
+    } else if (bereich === "sexshop" || bereich === "rosa" || bereich === "schwarz" || bereich === "szene") {
+      var secs = e.inhalt.querySelectorAll(".ux-sec");
+      var treffer = false;
+      for (i = 0; i < secs.length; i++) {
+        var sig = secs[i].getAttribute("data-ux-sec");
+        if (sig === unter) treffer = true;
+      }
+      for (i = 0; i < secs.length; i++) {
+        var sig2 = secs[i].getAttribute("data-ux-sec");
+        secs[i].hidden = treffer && sig2 !== unter && sig2 !== "lage" && sig2 !== "aktionen" ? true : (treffer && unter === "all" ? false : (treffer && sig2 !== unter));
+      }
+      if (unter === "all") { for (i = 0; i < secs.length; i++) secs[i].hidden = false; }
+    }
+    ortPanelAktualisieren();
+    zeichneKaufbarkeit();
+  }
+
+  function ortPanelAktualisieren() {
+    if (!sheetOffen) return;
+    var neu = panelTitel(sheetBereich, sheetUnter);
+    if (neu !== sheetTitel) { sheetTitel = neu; if (e.ortSheetTitel) e.ortSheetTitel.textContent = neu; }
+  }
+
+  function ortSheetSchliessen() {
+    if (hausRaumDialog) hausRaumSchliessen();
+    sheetOffen = false;
+    if (e.ortSheet) e.ortSheet.hidden = true;
+    if (e.ortSchleier) e.ortSchleier.hidden = true;
+    if (e.inhalt) e.inhalt.innerHTML = "";
+    document.body.classList.remove("ort-offen");
+    tab = "welt";
+    if (e.untertabs) e.untertabs.hidden = true;
+    if (window.RLWelt && window.RLWelt.render) window.RLWelt.render();
+  }
+
+  function orteGehe(szeneId) {
+    orteMenueSchliessen();
+    if (sheetOffen) ortSheetSchliessen();
+    if (archivOffen) zeigeArchiv(false);
+    if (window.RLWelt && window.RLWelt.gehe) window.RLWelt.gehe(szeneId);
+  }
+
+  function orteMenueSchliessen() {
+    if (e.orteMenue) e.orteMenue.hidden = true;
+    if (e.orteSchleier) e.orteSchleier.hidden = true;
+    if (e.orteKnopf) e.orteKnopf.setAttribute("aria-expanded", "false");
+  }
+
+  function orteZeichnen() {
+    if (!e.orteListe) return;
+    var hatHaus = RL.gebaeudeIndex(s) >= 0;
+    var orte = [
+      { id: "rotlichtviertel", text: "Straße" },
+      { id: "strasse3", text: "Straße 3 · Freies Pflaster" },
+      { id: "bahnhofsviertel", text: "Bahnhofsviertel" }
+    ];
+    if (hatHaus) { orte.push({ id: "bordell", text: "Bordell" }); orte.push({ id: "personalraum", text: "Personalraum" }); }
+    if (RL.anlageGebaut(s, "buero")) orte.push({ id: "buero", text: "Büro" });
+    if (RL.anlageGebaut(s, "fotostudio")) orte.push({ id: "fotostudio", text: "Fotostudio" });
+    if (RL.anlageGebaut(s, "filmstudio")) orte.push({ id: "filmstudio", text: "Filmstudio" });
+    orte.push({ id: "sexshop", text: "Sexshop" });
+    orte.push({ id: "1euroshop", text: "1-Euro-Shop" });
+    var teile = [];
+    for (var i = 0; i < orte.length; i++) {
+      teile.push('<button type="button" class="ort-chip" data-ort-gehe="' + esc(orte[i].id) + '">' + esc(orte[i].text) + '</button>');
+    }
+    e.orteListe.innerHTML = teile.join("");
+  }
+
+  function orteMenueOeffnen() {
+    var offen = e.orteMenue ? !e.orteMenue.hidden : false;
+    if (offen || !e.orteMenue) { orteMenueSchliessen(); return; }
+    orteZeichnen();
+    e.orteMenue.hidden = false;
+    if (e.orteSchleier) e.orteSchleier.hidden = false;
+    if (e.orteKnopf) e.orteKnopf.setAttribute("aria-expanded", "true");
+  }
+
+  function bindeOrte() {
+    if (e.orteKnopf) e.orteKnopf.addEventListener("click", function () { orteMenueOeffnen(); });
+    var orteZu = document.getElementById("orteZu");
+    if (orteZu) orteZu.addEventListener("click", orteMenueSchliessen);
+    if (e.orteSchleier) e.orteSchleier.addEventListener("click", orteMenueSchliessen);
+    if (e.orteListe) e.orteListe.addEventListener("click", function (ev) {
+      var k = ev.target.closest("button[data-ort-gehe]");
+      if (k) orteGehe(k.getAttribute("data-ort-gehe"));
+    });
+    if (e.ortZurueck) e.ortZurueck.addEventListener("click", function () { ortSheetSchliessen(); });
+    if (e.ortSchleier) e.ortSchleier.addEventListener("click", function () { ortSheetSchliessen(); });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape" && ev.key !== "Esc") return;
+      if (hausRaumDialog) return;
+      if (sheetOffen) { ev.preventDefault(); ortSheetSchliessen(); }
+      else if (archivOffen) { ev.preventDefault(); zeigeArchiv(false); }
+      else if (e.orteMenue && !e.orteMenue.hidden) { ev.preventDefault(); orteMenueSchliessen(); }
+    });
+  }
+
+  function zeigeBereich(name, ohneScroll) {
+    if (name === "welt") {
+      if (sheetOffen) ortSheetSchliessen(); else if (window.RLWelt && window.RLWelt.render) window.RLWelt.render();
+      return;
+    }
+    if (TAB_ZU_BEREICH[name]) name = TAB_ZU_BEREICH[name];
+    if (name === "archiv") { zeigeArchiv(true, "zahlen"); return; }
+    if (name === "haus") ortPanelOeffnen("haus", "zimmer");
+    else if (name === "personal") ortPanelOeffnen("personal", "team");
+    else if (name === "sexshop") ortPanelOeffnen("sexshop", "sortiment");
+    else if (name === "rosa") ortPanelOeffnen("rosa", "dreh");
+    else if (name === "schwarz") ortPanelOeffnen("schwarz", "ware");
+    else if (name === "szene") ortPanelOeffnen("szene", "all");
+    else ortPanelOeffnen("haus", "zimmer");
   }
 
   /* Aufgeklappte Akten ueberleben den Bereichswechsel, ohne im Spielstand zu landen. */
@@ -1141,6 +1348,7 @@
   function zeigeArchiv(offen, unter) {
     archivOffen = !!offen;
     if (unter) archivTab = unter;
+    if (offen && sheetOffen) ortSheetSchliessen();
     if (!offen) {
       if (e.archiv) e.archiv.hidden = true;
       if (e.archivSchleier) e.archivSchleier.hidden = true;
@@ -1169,17 +1377,19 @@
 
   /* Alte Schnittstelle: Prüfskripte und Aufrufe mit den bisherigen Namen. */
   function zeigeTab(name, ohneScroll) {
-    if (name === "chronik" || name === "erfolge" || name === "archiv") {
+    if (name === "chronik" || name === "erfolge" || name === "archiv" || name === "entscheidungen" || name === "zahlen") {
       zeigeArchiv(true, name);
       return;
     }
-    var ziel = TAB_ZU_BEREICH[name] || name;
-    zeigeBereich(ziel, ohneScroll);
-    var zielId = TAB_ZU_ZIEL[name];
-    if (zielId) {
-      var zielEl = document.getElementById(zielId);
-      if (zielEl && zielEl.scrollIntoView) zielEl.scrollIntoView({ block: "start" });
-    }
+    if (name === "ausbau") { ortPanelOeffnen("haus", "ausbau"); return; }
+    if (name === "zimmer" || name === "betrieb") { ortPanelOeffnen("haus", "zimmer"); return; }
+    if (name === "auftraege") { ortPanelOeffnen("haus", "auftraege"); return; }
+    if (name === "beziehungen") { ortPanelOeffnen("haus", "beziehungen"); return; }
+    if (name === "leute") { ortPanelOeffnen("personal", "team"); return; }
+    if (name === "stammcrew") { ortPanelOeffnen("personal", "stammcrew"); return; }
+    if (name === "laden") { ortPanelOeffnen("sexshop", "sortiment"); return; }
+    if (name === "film") { ortPanelOeffnen("rosa", "dreh"); return; }
+    zeigeBereich(name, ohneScroll);
   }
 
   /* ------------------------------------------------- Neue Spielübersicht */
@@ -1864,8 +2074,20 @@
     }
     function nachPreis(a, b) { return a.preis - b.preis; }
     offen.sort(nachPreis); gekauft.sort(nachPreis); gesperrt.sort(nachPreis);
+    function upgradeBild(u) {
+      if (!window.RG) return "";
+      try {
+        if (u.art === "studio") return RG.studio();
+        if (u.art === "lager") return RG.produkt("dessous");
+        if (u.art === "fach") return RG.produkt("pflege");
+        if (u.art === "verkauf") return RG.produkt("spielzeug");
+        return RG.produkt((u.id && u.id.length % 2) ? "dessous" : "spielzeug");
+      } catch (fehler) { return ""; }
+    }
     function upgradeKarte(u, modus) {
       var t = ["<article class='karte upgrade-karte" + (modus === "gekauft" ? " fertig" : (modus === "gesperrt" ? " gesperrt" : "")) + "'>"];
+      var ub = upgradeBild(u);
+      if (ub) t.push("<span class='upgrade-bild' aria-hidden='true'>" + ub + "</span>");
       t.push("<div class='k-kopf'><div><div class='k-name'>" + esc(u.name) + "</div><span class='k-rolle'>" + esc(wirkungText(u)) + "</span></div>" +
         "<span class='k-badge" + (modus === "gekauft" ? "" : " aus") + "'>" + (modus === "gekauft" ? "✓ AKTIV" : (modus === "gesperrt" ? "GESPERRT" : "VERFÜGBAR")) + "</span></div>");
       t.push("<p class='k-text'>" + esc(u.text) + "</p>");
@@ -2884,7 +3106,7 @@
       "<div><b>Bernd</b><p>„" + esc(letzterSpruch || "Chef, das Sortiment gehört noch mir. Du kaufst, ich rede.") +
       "“</p><p>Kondome für deine Arbeit bekommst du hier. Regale, Lager und Kasse werden erst deine, wenn du den Laden übernimmst.</p></div></div>");
     teile.push("<div class='shop-kauf'><span>Kondome für die eigene Arbeit · Vorrat <b>" +
-      RL.formatZahl(s.kondome) + "</b></span><span class='welt-hinweis'>Nachschub gibt es in der Spielwelt (Welt-Tab): Sexshop am Rotlichtviertel, Bernd ansprechen oder die Verkaufstheke benutzen. Der Viererpack kostet weiterhin 5 €.</span></div>");
+      RL.formatZahl(s.kondome) + "</b></span><span class='welt-hinweis'>Nachschub gibt es im Sexshop (Menü „Orte“): Bernd ansprechen oder „Kondome kaufen“. Der Viererpack kostet weiterhin 5 €.</span></div>");
     teile.push("<article class='karte shop-uebernahme'><div class='k-kopf'><div>" +
       "<div class='k-name'>Sexshop übernehmen</div>" +
       "<span class='k-rolle'>Bernd bleibt hinter der Theke, aber ab dann führt er deine Kasse.</span></div>" +
@@ -2911,7 +3133,7 @@
 
     teile.push("<div class='ux-sec' data-ux-sec='sortiment'>");
     teile.push("<div class='shop-kauf'><span>Kondome für die eigene Arbeit · Vorrat <b>" +
-      RL.formatZahl(s.kondome) + "</b></span><span class='welt-hinweis'>Nachschub im Sexshop der Spielwelt (Welt-Tab): Viererpack 5 € an der Verkaufstheke.</span></div>");
+      RL.formatZahl(s.kondome) + "</b></span><span class='welt-hinweis'>Nachschub im Sexshop (Menü „Orte“): Viererpack 5 €.</span></div>");
     teile.push(baueSortiment(jetzt));
     teile.push("</div>");
 
@@ -3351,7 +3573,7 @@
         "<p class='k-text'>Dein Betrieb ist " + esc(gJetzt.name) + ". Für Fotoshootings und Filme brauchst du echte Räume: erst ein Fotostudio, später ein Filmstudio, dazu Kamera und Licht.</p>" +
         "<div class='k-sperre'>Es fehlt noch: <b>" + esc(bereit.fehlt.join(" · ")) + "</b></div>" +
         "<p class='lager-tipp'>" + (bereit.hinweis ? esc(bereit.hinweis) + " " : "") +
-        "Räume und Ausstattung richtest du im Haus-Tab ein.</p>" +
+        "Räume und Ausstattung richtest du im Bordell unter „Zimmer & Belegung“ und im Büro unter „Verwaltung“ ein.</p>" +
         "<div class='k-kauf'><button type='button' class='knopf kauf' data-gehe='haus' data-ziel='haus-grundriss'>Zum Grundriss</button>" +
         "<button type='button' class='knopf klein' data-gehe='haus' data-ziel='haus-ausbau'>Ausstattung ansehen</button></div></article></div>";
     }
@@ -3905,13 +4127,24 @@
         return r;
       },
       verwaltung: function (ziel) {
-        if (ziel === "auftraege") zeigeTab("auftraege");
-        else if (ziel === "immobilien") zeigeTab("ausbau");
-        else if (ziel === "zimmer") zeigeTab("zimmer");
-        else if (ziel === "sexshop") zeigeBereich("sexshop");
-        else if (ziel === "personal") zeigeBereich("personal");
-        else zeigeBereich("haus");
-      }
+        if (ziel === "auftraege") ortPanelOeffnen("haus", "auftraege");
+        else if (ziel === "immobilien") ortPanelOeffnen("haus", "ausbau");
+        else if (ziel === "zimmer") ortPanelOeffnen("haus", "zimmer");
+        else if (ziel === "sexshop") ortPanelOeffnen("sexshop", "sortiment");
+        else if (ziel === "personal") ortPanelOeffnen("personal", "team");
+        else ortPanelOeffnen("haus", "zimmer");
+      },
+      ortPanel: function (bereich, unter) { ortPanelOeffnen(bereich, unter || ""); },
+      archiv: function (unter) { zeigeArchiv(true, unter || "zahlen"); },
+      anlageGebaut: function (id) { return RL.anlageGebaut(s, id); },
+      anwerbePool: function () {
+        var pool = RL.charakterAnwerbePool(s), out = [];
+        for (var i = 0; i < pool.length; i++) {
+          var def = pool[i];
+          out.push({ id: def.id, name: def.name, rolle: def.rolle, portrait: RL.portraitFuer(s, def.id) });
+        }
+        return out;
+      },
     };
   }
 
@@ -4117,8 +4350,8 @@
     e.startStufe.textContent = derStartGebaeudeText(geb, zimmer);
     if (e.startText) {
       if (idx < 0) e.startText.textContent = "Du beginnst ganz unten: kein eigenes Gebäude, keine Zimmer, kein Personal und nur 5 € in der Tasche. Verdiene dir zuerst mit Straßenarbeit und Kunden dein erstes Geld – die kleine private Unterkunft kostet 150 €. Ein einzelnes Zimmer ist noch lange kein Bordell.";
-      else if (idx > 0) e.startText.textContent = "Dein Betrieb läuft weiter: " + geb.name + " mit " + zimmer + " Zimmern. Räume, Ausstattung und Personal findest du im Haus-Tab.";
-      else e.startText.textContent = "Deine kleine private Unterkunft steht. Jetzt kannst du Zimmer und Betten einrichten – ein einzelnes Zimmer ist noch kein vollständiges Bordell. Alles Weitere findest du im Haus-Tab.";
+      else if (idx > 0) e.startText.textContent = "Dein Betrieb läuft weiter: " + geb.name + " mit " + zimmer + " Zimmern. Räume, Ausstattung und Personal findest du im Menü „Orte“.";
+      else e.startText.textContent = "Deine kleine private Unterkunft steht. Jetzt kannst du im Bordell Zimmer und Betten einrichten – ein einzelnes Zimmer ist noch kein vollständiges Bordell.";
     }
     e.startGeld.textContent = RL.formatGeld(s.geld);
     e.startPersonal.textContent = RL.formatZahl(w.mitarbeiter + (idx >= 0 ? FEST : 0));

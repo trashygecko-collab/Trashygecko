@@ -355,3 +355,125 @@
 @media (prefers-reduced-motion:reduce){
   .welt-ratte,.welt-ratte::before,.welt-fliege{animation:none}
 }
+
+/* ==========================================================================
+   Überarbeitete Orts-Oberfläche: Schauplatz oben, passende Aktionen darunter
+   ========================================================================== */
+
+/* Alte Bereiche bleiben im DOM, sind aber nicht mehr sichtbar. */
+.buehne[hidden],.laden-buehne[hidden],.aktionen[hidden],.leitfaden[hidden],
+.reiter[hidden],.untertabs[hidden],.fussnote[hidden],.welt[hidden],
+.orte-schleier[hidden],.orte-menue[hidden],.ort-schleier[hidden],.ort-sheet[hidden]{display:none !important}
+
+/* Kompakte globale Statusleiste */
+.seite{gap:8px;padding-top:2px}
+.kopf{top:4px;z-index:40;padding:6px 10px;gap:6px 10px;border-radius:14px;box-shadow:3px 3px 0 var(--schatten-soft);flex-wrap:nowrap}
+.logo{font-size:16px;letter-spacing:.06em}
+.konto{margin-left:auto;flex-direction:row;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+.geld{font-size:clamp(17px,2.6vw,22px);line-height:1}
+.geld-neben{font-size:10.5px;gap:4px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kopf-orte{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.orte-knopf{min-height:38px;padding:6px 12px;border:2.5px solid var(--linie);border-radius:12px;background:linear-gradient(180deg,#ffd3e5,#ff8fb8);color:var(--ink);font:inherit;font-size:13px;font-weight:900;cursor:pointer;box-shadow:2px 2px 0 var(--schatten-soft)}
+.orte-knopf:hover,.orte-knopf:focus-visible{background:var(--gelb);transform:translate(-1px,-1px)}
+.kopf-neu{min-height:34px;padding:4px 8px;border:2px solid var(--linie-soft);border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:10.5px;font-weight:800;cursor:pointer}
+.kopf-neu:hover{background:var(--gelb-hell);color:var(--ink)}
+
+/* Orte-Menü */
+.orte-schleier{position:fixed;inset:0;z-index:35;background:rgba(20,8,16,.38)}
+.orte-menue{position:fixed;top:56px;right:12px;z-index:45;width:min(330px,calc(100vw - 24px));padding:10px;border:2.5px solid var(--linie);border-radius:16px;background:var(--flaeche-hell);box-shadow:5px 5px 0 var(--schatten)}
+.orte-menue-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.orte-menue-kopf b{font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--pink)}
+.orte-zu{width:34px;height:34px;border:2px solid var(--linie);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:20px;font-weight:900;line-height:1;cursor:pointer}
+.orte-liste{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ort-chip{min-height:44px;padding:6px 8px;border:2px solid var(--linie);border-radius:11px;background:#fff;color:var(--ink);font:inherit;font-size:12px;font-weight:800;line-height:1.2;text-align:left;cursor:pointer;box-shadow:2px 2px 0 var(--schatten-soft)}
+.ort-chip:hover,.ort-chip:focus-visible{background:var(--gelb-hell);transform:translate(-1px,-1px)}
+
+/* Schublade für gewählte Aktionen */
+.ort-schleier{position:fixed;inset:0;z-index:80;background:rgba(20,8,16,.46)}
+.ort-sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:85;width:min(1000px,100%);max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 14px calc(16px + env(safe-area-inset-bottom));border:3px solid var(--linie);border-bottom:0;border-radius:20px 20px 0 0;background:var(--flaeche-hell);box-shadow:0 -4px 0 var(--schatten)}
+.ort-sheet-kopf{position:sticky;top:-8px;z-index:6;display:flex;align-items:center;gap:10px;margin:-8px -14px 8px;padding:10px 14px;border-bottom:2.5px solid var(--linie);background:linear-gradient(180deg,#fffdf7,var(--gelb-hell))}
+.ort-sheet-kopf b{font-size:14px;font-weight:900;letter-spacing:.04em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ort-zurueck{flex:0 0 auto;min-height:40px;padding:6px 11px;border:2px solid var(--linie);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:12px;font-weight:900;cursor:pointer;box-shadow:2px 2px 0 var(--schatten-soft)}
+.ort-zurueck:hover{background:var(--pink);color:#fff}
+.ort-sheet .inhalt{min-height:0;padding:0}
+.ort-sheet .ux-sec[hidden]{display:none !important}
+.ort-sheet .anlage-karte.gesperrt{display:none !important}
+
+/* Großer Schauplatz, ruhige Aktionsleiste */
+.welt{gap:8px}
+.welt-buehne,.welt-buehne.mit-bild,.welt-buehne.mit-bild.bild-hoch,.welt-buehne.mit-bild.bild-panorama{height:clamp(240px,48vh,540px);min-height:0;border-radius:16px;box-shadow:4px 4px 0 var(--schatten)}
+.welt-buehne.mit-bild .welt-bildflaeche.mit-bild{box-shadow:0 0 0 2px #1c0d17}
+.welt-ort-tag{position:absolute;left:8px;top:8px;z-index:6;padding:2px 8px;border:1.5px solid #ffd76a;border-radius:999px;background:rgba(20,8,16,.72);color:#fff3df;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;pointer-events:none}
+.welt-aktionen{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.welt-aktion{flex:1 1 auto;min-height:48px;padding:9px 14px;border:2.5px solid var(--linie);border-radius:13px;background:linear-gradient(180deg,#fff7dc,#ffd76a);color:var(--ink);font:inherit;font-size:14px;font-weight:900;line-height:1.2;cursor:pointer;box-shadow:3px 3px 0 var(--schatten-soft);transition:transform .08s,box-shadow .08s,background .12s}
+.welt-aktion:first-child{background:linear-gradient(180deg,#ffd3e5,#ff8fb8)}
+.welt-aktion:hover,.welt-aktion:focus-visible{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--schatten-soft);background:#fff3df}
+.welt-aktion:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--schatten-soft)}
+.welt-aktion-inv{flex:0 1 auto;background:#fff}
+.welt-aktion b{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:3px;padding:0 4px;border-radius:999px;background:var(--pink);color:#fff;font-size:11px}
+
+/* Hotspots: Beschriftung erst bei Bedienung, keine Textwolken über dem Bild */
+.welt-buehne:not(.debug) .welt-hotspot .wh-label{opacity:0;transition:opacity .14s}
+.welt-buehne:not(.debug) .welt-hotspot:hover .wh-label,
+.welt-buehne:not(.debug) .welt-hotspot:focus-visible .wh-label{opacity:1}
+
+/* Ganzkörperfiguren: freigestellt, ohne Rahmen, ohne Ersatzmännchen */
+.welt-figur.figur-gast,.welt-figur.figur-mitarbeiterin,.welt-figur.figur-anwerben,.welt-figur.figur-karte{
+  border-color:transparent !important;background:transparent !important;border-radius:0;gap:0;overflow:visible;min-width:36px;min-height:44px
+}
+.welt-figur.figur-gast:hover,.welt-figur.figur-gast:focus-visible,
+.welt-figur.figur-mitarbeiterin:hover,.welt-figur.figur-mitarbeiterin:focus-visible,
+.welt-figur.figur-anwerben:hover,.welt-figur.figur-anwerben:focus-visible,
+.welt-figur.figur-karte:hover,.welt-figur.figur-karte:focus-visible{
+  border-color:transparent !important;background:transparent !important;filter:drop-shadow(0 0 7px #ffd76a)
+}
+.wf-bild.wf-ganz{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%;max-width:none;min-width:0;pointer-events:none}
+.wf-bild.wf-ganz img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 4px rgba(0,0,0,.65))}
+.welt-figur.figur-gast .wf-name,.welt-figur.figur-mitarbeiterin .wf-name,.welt-figur.figur-anwerben .wf-name,.welt-figur.figur-karte .wf-name{
+  position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);max-width:140%;overflow:visible;white-space:nowrap;opacity:1 !important;font-size:clamp(9px,1.1vw,11px);padding:1px 5px;background:linear-gradient(180deg,#ffe9a8,#ffd76a);border-color:#5a3a08;color:#2b1233
+}
+.welt-figur.figur-gast .wf-name{background:linear-gradient(180deg,#d9fff4,#7ef0d0);border-color:#0d2a26;color:#0d2a26}
+.welt-figur.figur-anwerben .wf-name{background:linear-gradient(180deg,#ffd3e5,#ff8fb8);border-color:#5a1733;color:#2b1233}
+
+/* Dialoge und Gästeliste in der Schublade */
+.welt-dialog{border-radius:14px;padding:9px 11px;box-shadow:3px 3px 0 var(--schatten-soft)}
+.gaeste-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px}
+.gast-karte{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 9px;border:2px solid var(--linie);border-radius:11px;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:2px 2px 0 var(--schatten-soft)}
+.gast-karte:hover{background:var(--gelb-hell)}
+.gast-bild{flex:0 0 auto;width:34px;height:44px;display:flex;align-items:flex-end;justify-content:center}
+.gast-bild img{display:block;width:100%;height:100%;object-fit:contain}
+.gast-text{display:flex;flex-direction:column;min-width:0;font-size:12px;line-height:1.25}
+.gast-text b{font-size:13px}
+.gast-text small{font-size:11px;color:var(--muted)}
+
+/* Bebilderte Ausstattungsangebote */
+.upgrade-karte{overflow:hidden}
+.upgrade-bild{display:block;width:104px;height:72px;margin:0 0 6px;border:2px solid var(--linie-soft);border-radius:10px;overflow:hidden;background:#2a1020}
+.upgrade-bild svg{display:block;width:100%;height:100%;object-fit:cover}
+
+/* Handy: Schauplatz bleibt im Vordergrund */
+@media (max-width:640px){
+  body{padding:6px 8px calc(18px + env(safe-area-inset-bottom))}
+  .seite{gap:6px}
+  .kopf{display:flex;flex-wrap:nowrap;padding:5px 8px;gap:5px 7px;top:3px;border-radius:12px}
+  .marke{grid-area:auto;min-width:0}
+  .logo{font-size:14px}
+  .konto{margin-left:auto;flex-direction:column;align-items:flex-end;gap:0;min-width:0}
+  .geld{font-size:19px}
+  .geld-neben{font-size:9.5px;gap:3px;justify-content:flex-end;max-width:196px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+  .orte-knopf{min-height:40px;padding:5px 10px;font-size:12.5px}
+  .kopf-neu{display:none}
+  .orte-menue{top:52px;right:8px;left:8px;width:auto}
+  .welt{gap:6px}
+  .welt-buehne,.welt-buehne.mit-bild,.welt-buehne.mit-bild.bild-hoch,.welt-buehne.mit-bild.bild-panorama{height:300px;min-height:0;border-radius:14px;box-shadow:3px 3px 0 var(--schatten)}
+  .welt-ort-tag{left:6px;top:6px;font-size:10px;padding:1px 7px}
+  .welt-aktionen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .welt-aktion{min-height:50px;padding:8px 8px;font-size:13px;text-align:center}
+  .welt-aktion:only-child,.welt-aktion-inv{grid-column:1/-1}
+  .welt-dialog{padding:8px 9px}
+  .wf-bild.wf-ganz img{filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+  .ort-sheet{max-height:88vh;padding:6px 10px calc(14px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;width:100%}
+  .ort-sheet-kopf{top:-6px;margin:-6px -10px 6px;padding:8px 10px}
+  .ort-zurueck{min-height:42px}
+  .orte-liste{grid-template-columns:1fr 1fr}
+}
