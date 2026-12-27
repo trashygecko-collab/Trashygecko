@@ -4884,11 +4884,12 @@ const TGBruecke = (function () {
   async function senden(aktion, daten) {
    if (takt.sendet) return false;
    takt.sendet = true;
-   let ok = false;
+   let ok = false, netzFehler = false;
    try {
     ok = await gameApiAction(k.id, aktion, daten || {});
    } catch (e) {
     ok = false;
+    netzFehler = true;
    } finally {
     takt.sendet = false;
    }
@@ -4899,7 +4900,10 @@ const TGBruecke = (function () {
     // Eine Absage kann nur der fehlende Spielerplatz sein: erst zurückholen,
     // dann den Stand neu holen. Die Partie wird nicht abgeschrieben.
     await platzZurueckHolen();
-    zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
+    // Eine HTTP-Absage hat gameApiAction bereits mit dem Servertext gemeldet
+    // (z. B. „Mindestens zwei Springer müssen mitspielen.“). Nur ein echter
+    // Netzfehler bekommt den Verbindungshinweis.
+    if (netzFehler) zeigeSpielHinweis("Verbindung unterbrochen – die Aktion wurde nicht gesendet.");
    }
    refresh().catch(() => {});
    return ok;
@@ -4925,8 +4929,13 @@ const TGBruecke = (function () {
     const zielAktion = typeof cfg === "string" ? cfg : cfg.aktion;
     const datenAus = cfg && typeof cfg === "object" && typeof cfg.daten === "function" ? cfg.daten : null;
     const namensAus = cfg && typeof cfg === "object" && typeof cfg.dynamisch === "function" ? cfg.dynamisch : null;
+    const eigenAus = cfg && typeof cfg === "object" && typeof cfg.eigen === "function" ? cfg.eigen : null;
     spiel.fenster.addEventListener(k.praefix + ":" + name, ev => {
      const d = (ev && ev.detail) || {};
+     // Eigene Übertragung (Doodle Jump): zusammengefasste Bewegungsdaten und
+     // zuverlässige kritische Ereignisse, ohne sichtbare Fehlermeldung bei
+     // kurzen Netzaussetzern.
+     if (eigenAus) { try { eigenAus(d); } catch (e) { /* egal */ } return; }
      // Manche Spiele schicken eine Absicht mit eigenem Namen (UNO: "uno:aktion"
      // mit detail.aktion). Dann bestimmt der Inhalt die API-Aktion.
      let ziel = zielAktion;
@@ -4958,7 +4967,10 @@ const TGBruecke = (function () {
    // Jeder Durchlauf entscheidet neu, ob ein Startknopf oben steht.
    zeigeLos(null);
    let stand = null;
-   try { stand = await standHolen(); } catch (e) { return; }
+   try { stand = await standHolen(); } catch (e) {
+    if (typeof k.netz === "function") { try { k.netz(false); } catch (err) { /* egal */ } }
+    return;
+   }
    // „Du sitzt nicht an diesem Tisch.“ ist für einen Zuschauer im Raum
    // normal. Er ist kein Spieler: kein Platz zurückholen, keine Störung und
    // kein Brett wegräumen. Nur wer selbst am Tisch saß oder das Spiel offen
@@ -4987,18 +4999,22 @@ const TGBruecke = (function () {
    // Wartezeit ein Beweis, dass die Partie weg ist: Eine einzelne Störung
    // darf das Brett nicht entfernen.
    if (!stand.ok && stand.status !== 404) {
+    if (typeof k.netz === "function") { try { k.netz(false); } catch (err) { /* egal */ } }
     if (!fehlSeit) {
      fehlSeit = Date.now();
      // Der Hinweis bleibt stehen, bis die Partie wieder antwortet – nicht nur
-     // zwölf Sekunden, denn die Störung dauert oft länger.
-     setRoomStatus(STOERUNG);
+     // zwölf Sekunden, denn die Störung dauert oft länger. Spiele mit eigenem,
+     // dezentem Verbindungsstatus (k.leiseFehler) schreiben nicht zusätzlich
+     // in die Raumzeile.
+     if (!k.leiseFehler) setRoomStatus(STOERUNG);
     }
     if (Date.now() - fehlSeit < 15000) return;
     if (k.keinTisch) { try { k.keinTisch(); } catch (e) { /* egal */ } }
     return;
    }
    fehlSeit = 0;
-   stoerungWeg();
+   if (typeof k.netz === "function") { try { k.netz(true); } catch (err) { /* egal */ } }
+   if (!k.leiseFehler) stoerungWeg();
    let game = stand.game;
    takt.letztes = game;
    if (!game) {
@@ -7267,27 +7283,205 @@ const BRUECKE_ARSCHLOCH = TGBruecke.anmelden({
    Der Connector schiebt den Stand über aktion("stand") hinein und nimmt
    doodlejump:hoehe und doodlejump:ende als Absichten entgegen. Physik,
    Plattformen, Bots und Stile bleiben im Spiel. */
+let doodleRunde = "";          // id:runde des Rennens, das die Brücke zuletzt gesehen hat
+let doodleGen = 0;             // steigt bei jedem neuen Rennen; alte Antworten werden verworfen
+let hoeheWartet = null;        // nur der neueste, noch nicht bestätigte Höhenstand
+let hoeheLaeuft = false, hoeheTimer = 0, hoeheAbort = null, hoeheAuftrag = 0, hoeheNach = 0;
+let endeDaten = null, endeLaeuft = false, endeTimer = 0, endeAbort = null, endeAuftrag = 0, endeVersuche = 0;
+
+/* Netzwerk für Doodle Jump: eine Anfrage zur Zeit, Bewegungen zusammengefasst,
+   Ende wiederholt bis bestätigt. tgNichtMerken verhindert, dass token.js
+   veraltete Höhen-POSTs zusätzlich in seine eigene Nachhol-Liste legt. */
+function doodlePost(aktion, daten, timeoutMs, controllerMerken) {
+ let steuerung = null;
+ try { steuerung = new AbortController(); } catch (e) { steuerung = null; }
+ if (controllerMerken) { try { controllerMerken(steuerung); } catch (e) {} }
+ const uhr = setTimeout(function () { if (steuerung) { try { steuerung.abort(); } catch (e) {} } }, timeoutMs);
+ const kopf = { method: "POST", headers: { "Content-Type": "application/json" }, tgNichtMerken: true };
+ if (steuerung) kopf.signal = steuerung.signal;
+ kopf.body = JSON.stringify({
+  id: sessionID,
+  hoehe: Math.floor(Number(daten && daten.hoehe) || 0),
+  punkte: Math.floor(Number(daten && daten.punkte) || 0)
+ });
+ return fetch("/api/doodlejump?room=" + encodeURIComponent(activeRoom) + "&action=" + encodeURIComponent(aktion), kopf)
+  .then(function (antwort) {
+   clearTimeout(uhr);
+   if (antwort.ok) {
+    return antwort.json().then(function (d) {
+     return { art: "ok", spiel: d && d.game ? d.game : null };
+    }).catch(function () { return { art: "ok", spiel: null }; });
+   }
+   return antwort.text().catch(function () { return ""; }).then(function (text) {
+    // 5xx/429 sind vorübergehend; andere 4xx sind eine sachliche Absage.
+    const voruebergehend = antwort.status >= 500 || antwort.status === 429;
+    return { art: antwort.status === 404 ? "weg" : (voruebergehend ? "netz" : "stop"), status: antwort.status, text: text };
+   });
+  })
+  .catch(function () { clearTimeout(uhr); return { art: "netz", status: 0 }; });
+}
+
+function doodleNetz(ok) {
+ if (!onlineModusAktiv()) return;
+ const treffer = apiImRahmen();
+ if (!treffer || treffer.name !== "DoodleJump") return;
+ try { treffer.api.aktion("verbindung", { getrennt: !ok }); } catch (e) {}
+}
+
+function doodleRundeZuruecksetzen() {
+ doodleGen++;
+ hoeheWartet = null; hoeheNach = 0;
+ hoeheAuftrag++;
+ if (hoeheTimer) { clearTimeout(hoeheTimer); hoeheTimer = 0; }
+ if (hoeheAbort) { try { hoeheAbort.abort(); } catch (e) {} hoeheAbort = null; }
+ hoeheLaeuft = false;
+ endeDaten = null; endeVersuche = 0;
+ endeAuftrag++;
+ if (endeTimer) { clearTimeout(endeTimer); endeTimer = 0; }
+ if (endeAbort) { try { endeAbort.abort(); } catch (e) {} endeAbort = null; }
+ endeLaeuft = false;
+}
+
+function hoehePlanen(verzoegerung) {
+ if (hoeheTimer) return;
+ const warten = Math.max(0, Number(verzoegerung) || 0, hoeheNach - Date.now());
+ hoeheTimer = setTimeout(function () { hoeheTimer = 0; hoeheSenden(); }, warten);
+}
+
+function hoeheSenden() {
+ if (hoeheLaeuft || !hoeheWartet || !sessionID || !activeRoom) return;
+ const daten = hoeheWartet;
+ hoeheWartet = null;
+ hoeheLaeuft = true;
+ const gen = doodleGen;
+ const auftrag = ++hoeheAuftrag;
+ doodlePost("hoehe", daten, 4500, function (s) { hoeheAbort = s; }).then(function (r) {
+  if (gen !== doodleGen || auftrag !== hoeheAuftrag) return;
+  hoeheLaeuft = false; hoeheAbort = null;
+  if (r.art === "ok") {
+   doodleNetz(true);
+   hoeheNach = 0;
+   if (r.spiel) { try { BRUECKE_DOODLE.standSchieben(r.spiel); } catch (e) {} }
+   if (hoeheWartet) hoehePlanen(0);
+   return;
+  }
+  if (r.art === "stop" || r.art === "weg") {
+   // Kein laufendes Rennen (mehr): veraltete Höhe verwerfen, Stand neu holen.
+   hoeheWartet = null; hoeheNach = 0;
+   doodleNetz(true);
+   try { BRUECKE_DOODLE.refresh().catch(function () {}); } catch (e) {}
+   return;
+  }
+  // Netzfehler: veraltete Werte verwerfen. Nur wenn kein neuerer Wert
+  // wartet, wird der letzte Stand nach kurzer Pause noch einmal versucht.
+  if (!hoeheWartet) hoeheWartet = daten;
+  doodleNetz(false);
+  hoeheNach = Date.now() + 1800;
+  hoehePlanen(hoeheNach - Date.now());
+ });
+}
+
+function hoeheEinreihen(d) {
+ if (!onlineModusAktiv() || !sessionID || !activeRoom) return;
+ hoeheWartet = {
+  hoehe: Math.floor(Number(d && d.hoehe) || 0),
+  punkte: Math.floor(Number(d && d.punkte) || 0)
+ };
+ if (!hoeheLaeuft && !hoeheTimer) hoehePlanen(hoeheNach > Date.now() ? hoeheNach - Date.now() : 0);
+}
+
+function endePlanen(ms) {
+ if (endeTimer || !endeDaten) return;
+ endeTimer = setTimeout(function () { endeTimer = 0; endeSenden(); }, Math.max(0, Number(ms) || 0));
+}
+
+function endeSenden() {
+ if (endeLaeuft || !endeDaten || !sessionID || !activeRoom) return;
+ const daten = endeDaten;
+ endeLaeuft = true;
+ const gen = doodleGen;
+ const auftrag = ++endeAuftrag;
+ doodlePost("ende", daten, 6000, function (s) { endeAbort = s; }).then(function (r) {
+  if (gen !== doodleGen || auftrag !== endeAuftrag) return;
+  endeLaeuft = false; endeAbort = null;
+  if (r.art !== "netz") {
+   // Bestätigt (oder das Rennen ist vorbei/weg): Ende ist zugestellt.
+   if (endeDaten === daten) endeDaten = null;
+   doodleNetz(true);
+   if (r.spiel) { try { BRUECKE_DOODLE.standSchieben(r.spiel); } catch (e) {} }
+   try { BRUECKE_DOODLE.refresh().catch(function () {}); } catch (e) {}
+   if (endeDaten) endePlanen(0);
+   return;
+  }
+  // Kritisches Ereignis: leise weiter versuchen, bis der Server bestätigt.
+  doodleNetz(false);
+  endeVersuche++;
+  endePlanen(Math.min(5000, 900 + endeVersuche * 800));
+ });
+}
+
+function endeEinreihen(d) {
+ if (!onlineModusAktiv() || !sessionID || !activeRoom) return;
+ endeDaten = {
+  hoehe: Math.floor(Number(d && d.hoehe) || 0),
+  punkte: Math.floor(Number(d && d.punkte) || 0)
+ };
+ // Nach dem eigenen Ende sind Bewegungsdaten veraltet.
+ hoeheWartet = null; hoeheNach = 0;
+ hoeheAuftrag++;
+ if (hoeheTimer) { clearTimeout(hoeheTimer); hoeheTimer = 0; }
+ if (hoeheAbort) { try { hoeheAbort.abort(); } catch (e) {} hoeheAbort = null; }
+ hoeheLaeuft = false;
+ endeVersuche = 0;
+ if (endeTimer) { clearTimeout(endeTimer); endeTimer = 0; }
+ endeSenden();
+}
+
 const BRUECKE_DOODLE = TGBruecke.anmelden({
  id: "doodlejump", api: "/api/doodlejump", spielName: "DoodleJump", praefix: "doodlejump", statusId: "doodlejump",
  // Der Server sagt jedem Springer selbst, wer er ist ("ich"); hier bekommt der
  // Eintrag eine Kennung, damit die Brücke den eigenen Platz findet.
  spieler: game => (Array.isArray(game.spieler) ? game.spieler : [])
   .map((s, i) => Object.assign({}, s, { id: s.id || (s.ich ? sessionID : "s" + i) })),
- takt: { spiel: 1500 },
+ // Der Stand ändert sich nur bei Aktionen; 5 s statt 1,5 s spart Abfragen.
+ // Eigene Höhen kommen mit der Antwort des Höhen-POSTs sofort zurück.
+ takt: { spiel: 5000 },
+ leiseFehler: true,
+ netz: doodleNetz,
  aktionen: {
-  create: "create", beitreten: "join", start: "start",
-  hoehe: { aktion: "hoehe", daten: d => ({ hoehe: Number(d && d.hoehe) || 0, punkte: Number(d && d.punkte) || 0 }) },
-  ende: { aktion: "ende", daten: d => ({ hoehe: Number(d && d.hoehe) || 0, punkte: Number(d && d.punkte) || 0 }) }
+  create: "create", join: "join", start: "start",
+  hoehe: { aktion: "hoehe", eigen: hoeheEinreihen },
+  ende: { aktion: "ende", eigen: endeEinreihen }
  },
  start: api => api.start({ online: { id: sessionID, name: playerName() }, stil: stilFuerSpiel() }),
  vorStand: (api, game) => {
-  // Der Gastgeber hat gestartet: Der Rahmen springt vom Startbildschirm ins Rennen.
-  if (!game || game.status !== "spiel") return;
+  currentDoodleGame = game;
+  if (!game) return;
+  if (game.status !== "spiel") {
+   // Eingeladen/beendet: Stand nur weiterreichen, kein lokales Rennen starten.
+   try { api.aktion("stand", game); } catch (e) {}
+   return;
+  }
+  const key = String(game.id || "") + ":" + String(game.runde || 0);
+  const neu = key !== doodleRunde;
+  if (neu) { doodleRunde = key; doodleRundeZuruecksetzen(); }
+  // Zuerst den Stand ins Spiel: eigene Höhe, Gegner und Runde stehen fest,
+  // bevor das Spiel ein Rennen beginnt.
+  try { api.aktion("stand", game); } catch (e) {}
+  if (!neu) return;
+  // Wer im Server schon als fertig steht (Neuladen nach dem Ende), startet
+  // kein zweites Rennen.
+  const eigene = Array.isArray(game.spieler) ? game.spieler.find(s => s && s.ich) : null;
+  if (eigene && eigene.fertig) return;
   let zustand = null;
   try { zustand = api.zustand ? api.zustand() : null; } catch (e) {}
-  if (zustand && zustand.startbildschirm) { try { api.aktion("start"); } catch (e) {} }
+  const phaseJetzt = zustand && zustand.phase;
+  if (phaseJetzt && phaseJetzt !== "start" && phaseJetzt !== "ende") {
+   try { api.aktion("stop"); } catch (e) {}
+  }
+  try { api.aktion("start"); } catch (e) {}
  },
- stand: game => { currentDoodleGame = game; return game; },
+ stand: game => { currentDoodleGame = game; return null; },
  ohneStand: () => ({
   text: "Doodle Jump: noch kein Rennen im Raum – mindestens zwei Springer.",
   knoepfe: [{ text: "Rennen eröffnen", ausfuehren: () => BRUECKE_DOODLE.senden("create", {}) }]
@@ -7303,11 +7497,12 @@ const BRUECKE_DOODLE = TGBruecke.anmelden({
  lobbyStatus: (game, ich, liste) => "Doodle Jump: " + liste.map(s => s.name).join(", ") + " am Start – " +
   (liste.length < 2 ? "mindestens zwei Springer nötig, der Gastgeber startet." : "der Gastgeber startet, weitere Springer können mitspielen."),
  lobbyKnoepfe: (game, ich) => {
-  if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await BRUECKE_DOODLE.senden("beitreten", {})) await refreshPlayers(); } }];
+  const liste = Array.isArray(game.spieler) ? game.spieler : [];
+  if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await BRUECKE_DOODLE.senden("join", {})) await refreshPlayers(); } }];
   if (ich.id !== game.hostId) return [];
+  if (liste.length < 2) return [];
   return [{ text: "Start", start: true, ausfuehren: async () => {
-   const liste = Array.isArray(game.spieler) ? game.spieler : [];
-   if (await BRUECKE_DOODLE.senden("start", { spieler: Math.max(2, liste.length) })) openGame(gamePath("doodlejump"), null, "online");
+   if (await BRUECKE_DOODLE.senden("start", {})) openGame(gamePath("doodlejump"), null, "online");
   } }];
  }
 });

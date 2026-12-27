@@ -36,6 +36,7 @@ type DoodleGame struct {
 	ID        string          `json:"id"`
 	HostID    string          `json:"hostId"`
 	Status    string          `json:"status"` // invited, spiel, ende
+	Runde     int             `json:"runde"`  // zählt jeden Rennstart; der Client erkennt daran ein neues Rennen
 	Spieler   []DoodleSpieler `json:"spieler"`
 	Sieger    []string        `json:"sieger"`
 	Note      string          `json:"note,omitempty"`
@@ -141,8 +142,8 @@ func doodleSicht(g *DoodleGame, ich string) map[string]any {
 		})
 	}
 	return map[string]any{
-		"id": g.ID, "hostId": g.HostID, "status": g.Status, "note": g.Note,
-		"sieger": g.Sieger, "spieler": spieler, "ich": ich,
+		"id": g.ID, "hostId": g.HostID, "status": g.Status, "runde": g.Runde,
+		"note": g.Note, "sieger": g.Sieger, "spieler": spieler, "ich": ich,
 	}
 }
 
@@ -271,6 +272,7 @@ func doodleHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		g.Status = "spiel"
+		g.Runde++
 		g.Gestartet = time.Now()
 		g.Sieger = nil
 		g.Note = "Das Rennen läuft – wer kommt am höchsten?"
@@ -303,6 +305,13 @@ func doodleHandler(w http.ResponseWriter, r *http.Request) {
 	case "ende":
 		g := room.Doodle
 		if g == nil || g.Status != "spiel" {
+			// Ein wiederholtes Ende nach dem Abschluss ist kein Fehler: Die
+			// erste Antwort kann unterwegs verloren gegangen sein.
+			if g != nil && g.Status == "ende" {
+				if sitz := g.doodleSitz(input.ID); sitz >= 0 && g.Spieler[sitz].Fertig {
+					break
+				}
+			}
 			fail("Gerade läuft kein Rennen.", http.StatusConflict)
 			return
 		}

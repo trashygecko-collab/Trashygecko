@@ -64,6 +64,8 @@ body.vollbild-an #app{max-width:none;width:100vw;height:100vh;border:0;border-ra
  padding:6px 10px;font-size:13px;color:var(--muted);background:var(--leiste);border-bottom:1px solid var(--rand-4)}
 #app.spielt .statuszeile{display:flex}
 .statuszeile b{color:var(--gold);font-weight:normal}
+.netz-hinweis{color:var(--gold);opacity:.85;font-size:12px;align-self:center}
+.netz-hinweis[hidden]{display:none}
 
 .buehne{display:none;flex:1 1 auto;min-height:0;position:relative;align-items:center;justify-content:center;
  padding:6px;background:var(--buehne);overflow:hidden}
@@ -247,6 +249,7 @@ body.vollbild-an #app{max-width:none;width:100vw;height:100vh;border:0;border-ra
   <span>Höhe <b id="hoehe">0 m</b></span>
   <span>Stufe <b id="stufe">1</b></span>
   <span>Rekord <b id="rekord">0</b></span>
+  <span id="netzHinweis" class="netz-hinweis" role="status" aria-live="polite" hidden></span>
  </div>
  <div id="rennen" hidden aria-live="polite"></div>
 
@@ -475,6 +478,9 @@ let online=null;
 let onlineBasis=0;
 let onlineStand=null;
 let letzteHoeheMeldung=0;
+let letzteGemeldeteHoehe=-1;
+let letzteGemeldetePunkte=-1;
+let onlineVerbunden=true;
 let letzteRennenZeichnung=0;
 
 /* ---------------------------------------------------------------- Aufbau */
@@ -531,12 +537,18 @@ function neuesSpiel(){
  zeigeStart();
 }
 
-function starten(){
+function starten(vonApi){
  if(phase==="laeuft")return;
+ // Online startet ein Rennen nur der Server über die Schnittstelle, nie ein
+ // Klick auf den lokalen Startknopf (sonst entstünde ein Rennen ohne Server).
+ if(modus==="online"&&!vonApi)return;
  if(phase==="start"||phase==="ende"){
   if(phase==="ende")neuesSpiel();
   if(modus==="bot")botsStarten();
   onlineBasis=onlineEigeneHoehe();
+  letzteGemeldeteHoehe=-1;
+  letzteGemeldetePunkte=-1;
+  letzteHoeheMeldung=0;
   phase="laeuft";
   tick=0;
   letzteZeit=performance.now();
@@ -569,9 +581,11 @@ function zeigeStart(){
  $("btnPause").hidden=true;
  $("rekord").textContent=rekord;
  $("startRekord").textContent=rekord;
- $("hinweis").textContent=modus==="online"?"Online-Rennen über den Connector.":"Wähle Stil und Modus und starte deinen Anlauf.";
- $("startKnopf").textContent=modus==="online"?"Rennen starten":(modus==="bot"?"Rennen starten":"Spiel starten");
- $("startKnopf").onclick=()=>{ if(phase==="start"||phase==="ende"){ if(phase==="ende")neuesSpiel(); starten(); } };
+ const onlineJetzt=modus==="online";
+ $("hinweis").textContent=onlineJetzt?"Online-Rennen – der Start kommt über den Connector.":"Wähle Stil und Modus und starte deinen Anlauf.";
+ $("startKnopf").disabled=onlineJetzt;
+ $("startKnopf").textContent=onlineJetzt?"Warten auf Rennen …":(modus==="bot"?"Rennen starten":"Spiel starten");
+ $("startKnopf").onclick=onlineJetzt?null:()=>{ if(phase==="start"||phase==="ende"){ if(phase==="ende")neuesSpiel(); starten(); } };
  $("stilBlock").hidden=!stilWahl;
  zahlenZeigen();
  zeichneVorschau();
@@ -921,11 +935,39 @@ function rennenZeigen(){
   +'<span class="rennen-punkt"><b>Du</b>'+Math.floor(hoeheJetzt())+' m</span>';
 }
 
+function onlineEigenerPlatz(){
+ if(modus!=="online"||!onlineStand||!Array.isArray(onlineStand.spieler))return null;
+ for(const s of onlineStand.spieler)if(s&&s.ich)return s;
+ return null;
+}
+
 function onlineHoeheMelden(jetzt){
  if(modus!=="online"||!online)return;
- if(jetzt-letzteHoeheMeldung<600)return;
+ // Nach dem Rennende oder dem eigenen Tod sind Höhenmeldungen veraltet und
+ // würden nur abgelehnt.
+ if(!onlineStand||onlineStand.status!=="spiel")return;
+ const eigen=onlineEigenerPlatz();
+ if(!eigen||eigen.fertig)return;
+ if(jetzt-letzteHoeheMeldung<800)return;
+ const h=Math.floor(hoeheJetzt()), p=Math.floor(punkteJetzt());
+ if(h===letzteGemeldeteHoehe&&p===letzteGemeldetePunkte)return;
  letzteHoeheMeldung=jetzt;
- melde("hoehe",{hoehe:Math.floor(hoeheJetzt()),punkte:Math.floor(punkteJetzt())});
+ letzteGemeldeteHoehe=h;
+ letzteGemeldetePunkte=p;
+ melde("hoehe",{hoehe:h,punkte:p});
+}
+
+function netzHinweisZeigen(getrennt){
+ onlineVerbunden=!getrennt;
+ const el=$("netzHinweis");
+ if(!el)return;
+ if(getrennt){
+  el.textContent="Verbindung unterbrochen – Wiederverbindung läuft …";
+  el.hidden=false;
+ }else{
+  el.hidden=true;
+  el.textContent="";
+ }
 }
 
 function pausieren(){
@@ -936,7 +978,7 @@ function pausieren(){
  $("meldungText").textContent="Das Spiel steht. Punkte: "+punkte+" · Höhe: "+meter+" m.";
  $("meldungKnopf").textContent="Weiterspielen";
  $("meldungKnopf2").textContent="Neu starten";
- $("meldungKnopf2").hidden=false;
+ $("meldungKnopf2").hidden=modus==="online";
  $("meldung").hidden=false;
  $("btnPause").textContent="Weiter";
  melde("pausiert",{tick:tick});
@@ -979,12 +1021,19 @@ function ende(){
  }
  $("meldungTitel").textContent=stil==="buben"?"ERWISCHT":(stil==="maedchen"?"UPS!":"Vorbei");
  $("meldungText").textContent="Punkte: "+gesamtPunkte+" · Höhe: "+gesamtHoehe+" m · Stufe "+stufeJetzt()+"."+ergebnis+(gesamtHoehe<30?" Gleich nochmal, das wird besser.":"");
- $("meldungKnopf").textContent="Nochmal";
- $("meldungKnopf2").textContent="Zum Start";
- $("meldungKnopf2").hidden=false;
+ if(modus==="online"){
+  $("meldungText").textContent+=" Warte auf die anderen oder starte über den Connector eine neue Runde.";
+  $("meldungKnopf").textContent="Zum Start";
+  $("meldungKnopf2").hidden=true;
+  $("hinweis").textContent="Dein Lauf ist beendet – die anderen springen weiter.";
+ }else{
+  $("meldungKnopf").textContent="Nochmal";
+  $("meldungKnopf2").textContent="Zum Start";
+  $("meldungKnopf2").hidden=false;
+  $("hinweis").textContent="Nochmal starten oder zur Startseite zurück.";
+ }
  $("meldung").hidden=false;
  $("btnPause").hidden=true;
- $("hinweis").textContent="Nochmal starten oder zur Startseite zurück.";
 }
 
 function zurueckZumStart(){
@@ -999,10 +1048,12 @@ function zurueckZumStart(){
  document.body.classList.remove("spielt");
  $("rekord").textContent=rekord;
  $("startRekord").textContent=rekord;
- $("hinweis").textContent="Wähle einen Stil und starte deinen Anlauf.";
+ const onlineJetzt=modus==="online";
+ $("hinweis").textContent=onlineJetzt?"Online-Rennen – der Start kommt über den Connector.":"Wähle einen Stil und starte deinen Anlauf.";
  $("stilBlock").hidden=!stilWahl;
- $("startKnopf").textContent="Spiel starten";
- $("startKnopf").onclick=()=>{ if(phase==="start"||phase==="ende"){ if(phase==="ende")neuesSpiel(); starten(); } };
+ $("startKnopf").disabled=onlineJetzt;
+ $("startKnopf").textContent=onlineJetzt?"Warten auf Rennen …":"Spiel starten";
+ $("startKnopf").onclick=onlineJetzt?null:()=>{ if(phase==="start"||phase==="ende"){ if(phase==="ende")neuesSpiel(); starten(); } };
  zeichneVorschau();
  zahlenZeigen();
 }
@@ -1854,10 +1905,13 @@ $("btnZurueck").onclick=()=>{
 };
 $("meldungKnopf").onclick=()=>{
  if(phase==="pause")fortsetzen();
- else if(phase==="ende"){ neuesSpiel(); starten(); }
+ else if(phase==="ende"){
+  if(modus==="online")zurueckZumStart();
+  else { neuesSpiel(); starten(); }
+ }
 };
 $("meldungKnopf2").onclick=()=>{
- if(phase==="pause"){ neuesSpiel(); starten(); }
+ if(phase==="pause"){ if(modus!=="online"){ neuesSpiel(); starten(); } }
  else if(phase==="ende")zurueckZumStart();
 };
 
@@ -1903,6 +1957,7 @@ function zustandApi(){
   gegner:gegnerListe(),
   online:online?{aktiv:true,id:online.id,name:online.name}:{aktiv:false},
   onlineStatus:onlineStand&&onlineStand.status?onlineStand.status:"",
+  onlineGetrennt:!onlineVerbunden,
   startHoehe:onlineBasis,
   kamera:kamera,
   extras:copyExtras(),
@@ -1945,7 +2000,7 @@ function startApi(konfiguration){
  if(konfiguration===null||konfiguration===undefined){
   if(phase==="laeuft"||phase==="pause")return fehler("spiel-laeuft");
   if(phase==="ende")neuesSpiel();
-  starten();
+  starten(true);
   return {ok:true,stil:stil,modus:modus,gestartet:true};
  }
  if(typeof konfiguration!=="object"||Array.isArray(konfiguration))return fehler("konfiguration-muss-objekt-sein");
@@ -1994,7 +2049,7 @@ function startApi(konfiguration){
   return {ok:true,stil:stil,modus:modus,gestartet:false};
  }
  if(phase==="ende")neuesSpiel();
- starten();
+ starten(true);
  return {ok:true,stil:stil,modus:modus,gestartet:true};
 }
 function standApi(daten){
@@ -2026,6 +2081,12 @@ function aktionApi(name,daten){
  if(daten===undefined)daten={};
  if(typeof daten!=="object"||Array.isArray(daten))return fehler("daten-muessen-objekt-sein");
  const keys=Object.keys(daten);
+ if(name==="verbindung"){
+  for(const k of keys)if(k!=="getrennt")return fehler("unbekanntes-feld",k);
+  if(typeof daten.getrennt!=="boolean")return fehler("getrennt-muss-wahrheitswert-sein","getrennt");
+  netzHinweisZeigen(daten.getrennt);
+  return {ok:true,getrennt:daten.getrennt};
+ }
  if(name==="richtung"){
   for(const k of keys)if(k!=="x")return fehler("unbekanntes-feld",k);
   if(phase!=="laeuft")return fehler("aktion-nicht-erlaubt");
@@ -2039,13 +2100,13 @@ function aktionApi(name,daten){
  if(name==="neu"){
   if(phase==="laeuft"){
    neuesSpiel();
-   starten();
+   starten(true);
    return {ok:true};
   }
   if(phase==="ende"||phase==="start"){
    if(phase==="ende")neuesSpiel();
    else startPlattformen();
-   starten();
+   starten(true);
    return {ok:true};
   }
   return fehler("aktion-nicht-erlaubt");
@@ -2053,7 +2114,7 @@ function aktionApi(name,daten){
  if(name==="start"){
   if(phase!=="start"&&phase!=="ende")return fehler("aktion-nicht-erlaubt");
   if(phase==="ende")neuesSpiel();
-  starten();
+  starten(true);
   return {ok:true};
  }
  if(name==="stand"){

@@ -480,7 +480,10 @@
     // abwarten. Die Marke bleibt, damit nichts doppelt gespielt wird.
     if (laeuft && laeuft.then) {
       laeuft = laeuft.catch(function (fehler) {
-        if (!/abort/i.test(String(fehler && fehler.name))) {
+        if (!/abort/i.test(String(fehler && fehler.name)) && !(gefragt && gefragt.tgNichtMerken)) {
+          // Auf Wunsch (tgNichtMerken) merkt die Seite veraltete Daten nicht
+          // vor: Bewegungsdaten werden von ihrem eigenen Takt zusammengefasst
+          // und nur der neueste Stand erneut gesendet.
           merkeAusstehend(ziel, gefragt);
           netzGestört();
         }
