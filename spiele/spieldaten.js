@@ -269,7 +269,7 @@ window.TGSpieldaten = (function () {
     "arcade/doodlejump/doodlejump.html": "Plattform für Plattform nach oben springen.",
     "arcade/durst/durst.html": "Level-Abenteuer – Flaschen sammeln und weiterkommen.",
     "arcade/rotlicht/rotlicht.html": "Vom Straßenstrich zum Luxusimperium – Idle-Clicker mit Personal, Ausbau und Offline-Ertrag.",
-    "arcade/gecko-shooter/gecko-shooter.html": "Drei Welten, fünf Modi, vier Waffen – Moorhuhn-Jagd allein oder zu zweit.",
+    "arcade/gecko-shooter/gecko-shooter.html": "Drei Welten, vier Modi, vier Waffen – 18 Level mit Bossen, Moorhuhn-Jagd allein oder zu zweit.",
     "arcade/bop-n-rumble/bop-n-rumble.html": "Neun Straßen, fünf Leben, ein Boxgecko – Beat'em-up nach der C64-Vorlage.",
 
     "werkzeuge/wuerfel/wuerfel.html": "Sechs Würfel, einzeln festhalten.",

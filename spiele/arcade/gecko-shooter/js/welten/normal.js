@@ -20,6 +20,9 @@
       schatten: "#00000088"
     },
     hintergrund: "assets/normal/hintergruende/hof.svg",
+    hintergruende: ["assets/normal/hintergruende/hof.svg", "assets/normal/hintergruende/felder.svg", "assets/normal/hintergruende/wald.svg"],
+    panzerFigur: "gans",
+    bosse: { waechter: "Feldhüter", sturm: "Sturmfalke", regen: "Federvulkan", titan: "Farmkönig" },
     vordergrund: "assets/normal/vordergrund.svg",
     karte: "assets/normal/hintergruende/hof.svg",
     held: "assets/normal/figuren/huhn-1.svg",

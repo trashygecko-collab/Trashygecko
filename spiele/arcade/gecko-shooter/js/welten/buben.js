@@ -20,6 +20,9 @@
       schatten: "#000000aa"
     },
     hintergrund: "assets/buben/hintergruende/friedhof.svg",
+    hintergruende: ["assets/buben/hintergruende/friedhof.svg", "assets/buben/hintergruende/stadt.svg", "assets/buben/hintergruende/fabrik.svg"],
+    panzerFigur: "zombie",
+    bosse: { waechter: "Gruftwächter", sturm: "Schattenreiter", regen: "Geisterbeschwörer", titan: "Friedhofskönig" },
     vordergrund: "assets/buben/vordergrund.svg",
     karte: "assets/buben/hintergruende/friedhof.svg",
     held: "assets/buben/figuren/zombie-1.svg",

@@ -12,7 +12,12 @@
   var WELTEN = ["normal", "maedchen", "buben"];
   var WELT_STIL_NAMEN = { normal: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
   var STIL_ZU_WELT = { klassisch: "normal", normal: "normal", maedchen: "maedchen", buben: "buben" };
-  var MAX_LEVEL = 20;
+  var LEVEL_LISTE = Array.isArray(I.level) && I.level.length ? I.level : [];
+  var MAX_LEVEL = LEVEL_LISTE.length || 18;
+  var BOSS_ARTEN = I.bossArten || {};
+  var ENDLOS_BOSS_START = 22;
+  var ENDLOS_BOSS_ABSTAND = 26;
+  var ENDLOS_BOSS_REIHE = ["waechter", "sturm", "regen", "titan"];
   var ONLINE_LADE_MARKE = 4000; // Server-Obergrenze; kennzeichnet im Gast-Sync den Nachlade-Wunsch
   var SPEICHER = {
     einstellungen: "gecko-shooter-einstellungen",
@@ -28,6 +33,14 @@
   };
 
   var MODI = {
+    level: {
+      name: "Level", kurz: "LV", einheit: "18 LEVEL", zeit: 45,
+      text: "18 Level mit eigener Quote, Zeit, Gegnern, Zwischenbossen und Endgegnern."
+    },
+    endlos: {
+      name: "Endlos", kurz: "∞", einheit: "OFFEN", zeit: null,
+      text: "Immer schnellere Wellen und regelmäßige Bosse. Hol dir den höchsten Punktestand."
+    },
     zeit60: {
       name: "60 Sekunden", kurz: "60", einheit: "SEK", zeit: 60,
       text: "Eine Minute. Jeder Treffer zählt, jede Sekunde zählt."
@@ -35,18 +48,6 @@
     zeit90: {
       name: "90 Sekunden", kurz: "90", einheit: "SEK", zeit: 90,
       text: "Anderthalb Minuten für die große Jagd."
-    },
-    endlos: {
-      name: "Endlos", kurz: "∞", einheit: "OFFEN", zeit: null,
-      text: "Deine Leben, immer schnellere Ziele. Wie weit kommst du?"
-    },
-    level: {
-      name: "Level", kurz: "LV", einheit: "WELLE", zeit: 47,
-      text: "Zwanzig Level mit steigender Quote und engerer Zeit."
-    },
-    praezision: {
-      name: "Präzision", kurz: "1:1", einheit: "MUN", zeit: 60,
-      text: "Wenig Munition, hohe Quote. Jeder Schuss muss sitzen."
     }
   };
 
@@ -91,6 +92,10 @@
   function neuerBossKampf() {
     return {
       aktiv: false, runde: 0, levelNr: 0, id: "", name: "", hp: 0, maxHp: 0,
+      art: "", archetyp: "", titel: "", groesse: 1, angriffsZaehler: 0, stirnTimer: 0,
+      zwischenboss: false, endboss: false, zwischenLevel: 0, endbossLevel: 0,
+      bewegung: 1, tele: 7, teleDauer: 0.8, angriffBasis: 4, eier: [2, 3, 4],
+      eierBreite: 1, eierTempo: 1, sturzChance: 0, bonusBasis: 300, punkteBasis: 300,
       phase: 1, maxPhase: 3, zustand: "ruhe", angriff: "", angriffTimer: 0,
       angriffAktiv: 0, angriffDauer: 0, angriffe: 0, teleTimer: 0, teleportAnzahl: 0,
       treffer: 0, gagTreffer: 0, besiegt: false, bonus: 0, warnung: 0, sieger: 0,
@@ -156,7 +161,7 @@
   function ladeAuswahl() {
     var standard = {
       welt: startWelt(),
-      modus: "zeit60",
+      modus: "level",
       stufe: "normal",
       level: 1,
       waffe: "pistole",
@@ -475,7 +480,9 @@
     });
 
     if (el.startStatus) {
-      el.startStatus.textContent = w.name + " · " + MODI[auswahl.modus].name + " · " + I.waffen[auswahl.waffe].name;
+      var modusText = MODI[auswahl.modus].name;
+      if (auswahl.modus === "level") modusText = "Level " + Math.max(1, Math.min(MAX_LEVEL, Number(auswahl.level) || 1));
+      el.startStatus.textContent = w.name + " · " + modusText + " · " + I.waffen[auswahl.waffe].name;
     }
     if (el.startRekord) {
       var best = besterWert(auswahl.modus);
@@ -644,7 +651,7 @@
     var titel = art === "pause" ? "Pause" : (spiel.sieg ? "Geschafft" : "Runde beendet");
     var unter = art === "pause"
       ? "Der Moorwind wartet. Deine Zeit steht."
-      : (spiel.sieg ? "Die Jagd ist vorbei – stark gespielt." : spiel.endeText || "Diesmal hat es nicht gereicht.");
+      : (spiel.sieg ? ((spiel.modusId === "level" && spiel.levelSieg && spiel.endeText) ? spiel.endeText : "Die Jagd ist vorbei – stark gespielt.") : spiel.endeText || "Diesmal hat es nicht gereicht.");
     var werte;
     if (spiel.p1 && spiel.p2) {
       werte = [
@@ -653,6 +660,7 @@
         [spiel.p2.name || "Spieler 2", Math.round(spiel.p2.punkte).toLocaleString("de-DE") + " P · " + spiel.p2.treffer + " Treffer"],
         ["Treffer", spiel.treffer + " / " + spiel.schuesse],
         ["Beste Serie", "x" + Math.max(1, Math.max(spiel.besteCombo, spiel.p2.besteCombo || 0))],
+        (spiel.modusId === "level" ? ["Level", spiel.level + "/" + MAX_LEVEL + " · " + aktuellesLevel().name] : ["Welt", w.name]),
         ["Welt", w.name]
       ];
     } else {
@@ -660,6 +668,7 @@
         ["Punkte", Math.round(spiel.punkte).toLocaleString("de-DE")],
         ["Treffer", spiel.treffer + " / " + spiel.schuesse],
         ["Beste Serie", "x" + Math.max(1, spiel.besteCombo)],
+        (spiel.modusId === "level" ? ["Level", spiel.level + "/" + MAX_LEVEL + " · " + aktuellesLevel().name] : ["Welt", w.name]),
         ["Welt", w.name]
       ];
     }
@@ -732,21 +741,78 @@
     Object.keys(I.waffen).forEach(function (id) {
       var w = I.waffen[id];
       var reserve = waffenReserve(w);
-      if (auswahl.modus === "praezision" && w.gag) reserve = 0;
       katalog[id] = { magazin: Math.max(1, Number(w.magazin) || 1), reserve: reserve };
     });
     return katalog;
   }
 
+  function levelKonfig(level) {
+    var nr = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(level) || 1)));
+    if (LEVEL_LISTE[nr - 1]) return LEVEL_LISTE[nr - 1];
+    return {
+      name: "Level " + nr, bg: 0, quote: 7 + nr * 2, zeit: 42 + nr * 3, tempo: 1,
+      arten: ["normal"], formationen: ["reihe", "trupp", "welle"], zwischenboss: null, boss: null
+    };
+  }
+
+  function aktuellesLevel() {
+    return levelKonfig(spiel ? spiel.level : 1);
+  }
+
+  function bossArt(arch) {
+    return BOSS_ARTEN[arch] || BOSS_ARTEN.waechter || {
+      label: "Boss", hp: 12, groesse: 0.8, bewegung: 1, tele: 7, teleDauer: 0.8,
+      angriffBasis: 4, eier: [2, 3, 4], eierBreite: 1, eierTempo: 1, sturzChance: 0.2, phasen: 3, punkte: 400, bonus: 300
+    };
+  }
+
+  function bossName(arch) {
+    var w = spiel && spiel.welt;
+    if (w && w.bosse && w.bosse[arch]) return w.bosse[arch];
+    return bossArt(arch).label || "Boss";
+  }
+
+  function backgroundPfad() {
+    if (!spiel) return null;
+    var w = spiel.welt;
+    var liste = (w.hintergruende && w.hintergruende.length) ? w.hintergruende : [w.hintergrund];
+    var idx = 0;
+    if (spiel.modusId === "level") idx = Math.max(0, Number(aktuellesLevel().bg) || 0);
+    else if (spiel.modusId === "endlos") {
+      var runde = spiel.bossKampf ? (spiel.bossKampf.runde || 0) : 0;
+      idx = runde % liste.length;
+    }
+    return liste[idx % liste.length] || w.hintergrund;
+  }
+
+  function levelBannerZeigen() {
+    if (!spiel || spiel.modusId !== "level") return;
+    var L = aktuellesLevel();
+    spiel.texte.push({
+      x: F.breite / 2, y: F.hoehe * 0.3, text: "LEVEL " + spiel.level + " · " + L.name,
+      leben: 1.8, max: 1.8, farbe: "#fff0b8", groesse: Math.max(16, Math.min(24, F.breite * 0.028))
+    });
+  }
+
+  function levelMissionsText() {
+    if (!spiel) return "";
+    var L = aktuellesLevel();
+    var teile = ["Level " + spiel.level + "/" + MAX_LEVEL, spiel.fortschritt + "/" + spiel.quota];
+    var kB = spiel.bossKampf;
+    if (L.boss) teile.push(kB && kB.aktiv && kB.endboss ? "Endgegner!" : (kB && kB.endboss && kB.besiegt ? "Endgegner besiegt" : "Endgegner"));
+    else if (L.zwischenboss && !spiel.zwischenbossErledigt) teile.push(kB && kB.aktiv && kB.zwischenboss ? "Zwischenboss!" : "Zwischenboss");
+    return teile.join(" · ");
+  }
+
   function moderateZeit(level) {
     var m = MODI[auswahl.modus];
-    if (auswahl.modus === "level") return 42 + (level || auswahl.level) * 3;
+    if (auswahl.modus === "level") return levelKonfig(level || auswahl.level).zeit;
     if (auswahl.modus === "endlos") return null;
     return m.zeit;
   }
 
   function quotaFuerLevel(level) {
-    return 7 + level * 2;
+    return levelKonfig(level).quote;
   }
 
   function starteSpiel() {
@@ -756,12 +822,6 @@
     var welt = I.welten[auswahl.welt];
     var waffe = I.waffen[auswahl.waffe];
     if (!welt || !waffe) return { ok: false, fehler: "unbekannte-welt" };
-    /* Im Präzisionsmodus gibt es nur die Pistole – Gag-Waffen würden das
-       knappe Munitionsspiel sonst aushebeln. */
-    if (auswahl.modus === "praezision" && waffe.gag) {
-      waffe = I.waffen.pistole;
-      auswahl.waffe = "pistole";
-    }
     I.lader.ladeWelt(welt);
     F.skala = Math.max(0.62, Math.min(1.28, (el.buehne ? el.buehne.clientWidth : 1000) / 1000));
     F.deckungY = (el.buehne ? el.buehne.clientHeight : 600) * welt.deckung;
@@ -775,10 +835,19 @@
       waffeId: auswahl.waffe,
       waffe: waffe,
       punkte: 0,
-      level: auswahl.modus === "level" ? auswahl.level : 1,
+      level: auswahl.modus === "level" ? Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(auswahl.level) || 1))) : 1,
       quota: auswahl.modus === "level" ? quotaFuerLevel(auswahl.level) : 0,
-      quotaZiel: auswahl.modus === "praezision" ? 16 : 0,
+      quotaZiel: 0,
+      fortSchritt: 0,
       fortschritt: 0,
+      zwischenbossErledigt: false,
+      endbossErledigt: false,
+      zwischenbossAngekuendigt: false,
+      spawnAuftraege: [],
+      formationsReihe: [],
+      formationsIdx: 0,
+      wasserStrahlen: [],
+      wasserSpritzer: [],
       ziele: [],
       partikel: [],
       texte: [],
@@ -832,7 +901,7 @@
       schuesse: 0,
       treffer: 0,
       fehlschuesse: 0,
-      leben: auswahl.modus === "endlos" ? STUFEN[auswahl.stufe].leben : (auswahl.modus === "praezision" ? 1 : STUFEN[auswahl.stufe].leben),
+      leben: STUFEN[auswahl.stufe].leben,
       restzeit: moderateZeit(auswahl.level),
       levelWechsel: 0,
       levelSieg: false,
@@ -900,6 +969,7 @@
     document.body.classList.add("spiel-aktiv");
     if (el.pauseKnopf) el.pauseKnopf.hidden = false;
     passeFeld();
+    levelBannerZeigen();
     if (spiel && (spiel.zwei || spiel.online)) {
       if (!spiel.online || online.rolle === "host") {
         zeiger.x = F.breite * 0.38;
@@ -1080,9 +1150,6 @@
     var idx = Number(wer) === 1 ? 1 : 0;
     var ps = spielerZustand(idx);
     var daten = I.waffen[id];
-    if (spiel.modusId === "praezision" && daten.gag) {
-      return { ok: true, waffe: ps.waffeId, unveraendert: true, grund: "gag-gesperrt" };
-    }
     if (!ps.waffen[id]) {
       ps.waffen[id] = { magazin: Math.max(1, Number(daten.magazin) || 1), reserve: waffenReserve(daten) };
     }
@@ -1169,14 +1236,40 @@
     aktualisiereHud();
   }
 
+  /* Füllt die Reserven aller begrenzten Waffen auf. Die aktuelle
+     Spezialwaffe bekommt einen kleinen Zuschlag. Gibt die gesamt
+     hinzugefügte Munition zurück. */
+  function munitionAuffuellen(ps, zugabe, bonusAktuell) {
+    if (!spiel || !ps) return 0;
+    var wAkt = I.waffen[ps.waffeId];
+    var gesamt = 0;
+    Object.keys(I.waffen).forEach(function (id) {
+      var w = I.waffen[id];
+      if (!w || w.reserveUnendlich) return;
+      if (!ps.waffen[id]) ps.waffen[id] = { magazin: Math.max(1, Number(w.magazin) || 1), reserve: waffenReserve(w) };
+      var maxRes = waffenReserve(w) * 2 + 2;
+      var plus = zugabe + (bonusAktuell && wAkt && wAkt.id === id ? bonusAktuell : 0);
+      var vorher = Math.max(0, Number(ps.waffen[id].reserve) || 0);
+      ps.waffen[id].reserve = Math.min(maxRes, vorher + plus);
+      gesamt += ps.waffen[id].reserve - vorher;
+    });
+    syncMunitionFuer(ps);
+    if (wAkt && !wAkt.reserveUnendlich && ps.waffen[wAkt.id]) ps.reserve = ps.waffen[wAkt.id].reserve;
+    return gesamt;
+  }
+
   function kugelPunkt(x, y, streuung, index, anzahl) {
     if (!streuung) return { x: x, y: y };
     if (anzahl > 1) {
-      /* Windradförmige Garbe: die Kugeln verteilen sich gleichmäßig um das
-         Fadenkreuz, statt zufällig auf einem Haufen zu landen. */
-      var w = (index || 0) * 2.39996 + Math.random() * 0.3;
-      var anteil = ((index || 0) + 0.5) / anzahl;
-      var r2 = streuung * (0.24 + 0.76 * Math.sqrt(anteil)) * (0.86 + Math.random() * 0.14);
+      /* Konfetti-Fächer: das erste Geschoss sitzt genau im Fadenkreuz, die
+         übrigen sechs verteilen sich gleichmäßig sternförmig darum. So trifft
+         ein Schuss das anvisierte Ziel sicher und erwischt zugleich Nachbarn. */
+      if ((index || 0) === 0) return { x: x, y: y };
+      var rest = anzahl - 1;
+      var nr = (index || 0) - 1;
+      var w = nr * (Math.PI * 2 / rest) + 0.45 + (Math.random() - 0.5) * 0.35;
+      var anteil = (nr + 0.5) / rest;
+      var r2 = streuung * (0.34 + 0.66 * Math.sqrt(anteil)) * (0.86 + Math.random() * 0.18);
       return { x: x + Math.cos(w) * r2, y: y + Math.sin(w) * r2 };
     }
     var a = Math.random() * Math.PI * 2;
@@ -1266,6 +1359,44 @@
     spiel.fehlschuesse += 1;
   }
 
+  function comboQuelle(idx) {
+    return (Number(idx) === 1 && spiel && spiel.p2) ? spiel.p2 : spiel;
+  }
+
+  function comboErfolg(idx, anzahl) {
+    var cq = comboQuelle(idx);
+    if (!cq) return;
+    cq.combo = (cq.combo || 0) + Math.max(1, anzahl || 1);
+    cq.comboTimer = 4.2;
+    cq.besteCombo = Math.max(cq.besteCombo || 0, cq.combo);
+    cq.trefferBlitz = 0.26;
+    if (cq.combo > 0 && cq.combo % 5 === 0 && I.ton) I.ton.spiele("combo", 0.48);
+  }
+
+  function comboFehl(idx) {
+    var cq = comboQuelle(idx);
+    if (!cq) return;
+    cq.combo = 0;
+    cq.comboTimer = 0;
+    cq.fehlBlitz = 0.28;
+  }
+
+  /* Trefferprüfung für Flächen- und Strahlwaffen: nur sichtbare Ziele,
+     Versteckziele nur oberhalb ihrer Deckungskante. */
+  function zielSichtbarFuerFlaeche(z, x, y) {
+    if (!z || z.entfernt || z.versteckt || z.hp <= 0 || z.sichtbar === false) return false;
+    var istVersteck = z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf";
+    if (istVersteck) {
+      if (!z.sichtbar) return false;
+      var v = versteckFuer(z);
+      var kante = v ? v.oben : (z.deckungOben || F.deckungY);
+      return y <= kante + 26 * Math.max(0.8, F.skala) && (!v || (x >= v.x - v.breite * 0.62 && x <= v.x + v.breite * 0.62));
+    }
+    if (z.verhalten === "vordergrund") return z.t <= z.gesamt;
+    if (z.verhalten === "ueberraschung") return z.t <= z.gesamt;
+    return z.y <= deckungsKante(z.x) + z.hoehe * 0.2 + 8;
+  }
+
   function schiessen(x, y, quelle, wer) {
     if (!spiel || !laeuft || pausiert || beendet) return { ok: false, fehler: "aktion-nicht-erlaubt" };
     if (!isFinite(x) || !isFinite(y)) return { ok: false, fehler: "aktion-nicht-erlaubt" };
@@ -1276,10 +1407,6 @@
     if (ps.wechselTimer > 0) return { ok: true, geschossen: false, grund: "wechseln" };
     if (ps.schussCooldown > 0) return { ok: true, geschossen: false, grund: "feuerrate" };
     var w = I.waffen[ps.waffeId];
-    var istGag = Boolean(w.gag);
-    if (spiel.modusId === "praezision" && istGag) {
-      return { ok: true, geschossen: false, grund: "gag-gesperrt" };
-    }
     if (ps.magazin <= 0) {
       if (I.ton) I.ton.spiele("leer", 0.4);
       starteNachladen(idx);
@@ -1299,75 +1426,119 @@
     ziel.y = y;
     if (!(online.aktiv && online.rolle === "guest")) ziel.imFeld = true;
     if (I.ton && w.sound) I.ton.spiele(w.sound, 0.52);
-    if (istGag) {
-      /* Gag-Waffen fliegen albern durch die Gegend, richten aber keinen
-         echten Schaden an. Die Pistole bleibt die Hauptwaffe. */
-      spieleGagWurf(x, y, w, idx);
+    var modus = w.modus || "praezision";
+
+    if (modus === "wasser") {
+      var wg = spieleWasserstrahl(x, y, w, idx);
       aktualisiereHud();
-      return { ok: true, geschossen: true, treffer: 0, gag: true, munition: ps.magazin, reserve: ps.reserve, nachladen: ps.nachladen, spieler: idx + 1 };
+      return {
+        ok: true, geschossen: true, treffer: 0, wasser: true, strahl: true,
+        strahlId: wg ? wg.id : "", munition: ps.magazin, reserve: ps.reserve,
+        nachladen: ps.nachladen, spieler: idx + 1
+      };
     }
+    if (modus === "torte") {
+      var tg = spieleTorte(x, y, w, idx);
+      aktualisiereHud();
+      return {
+        ok: true, geschossen: true, treffer: 0, torte: true,
+        wurfId: tg ? tg.id : "", munition: ps.magazin, reserve: ps.reserve,
+        nachladen: ps.nachladen, spieler: idx + 1
+      };
+    }
+
+    var mund = mundPunkt(x, y);
     var treffer = {};
     var trefferAnzahl = 0;
-    var haupt = null;
-    var nP = Math.max(1, w.schuesse || 1);
-    var streuung = (w.streuung || 0) * Math.max(0.62, F.skala || 1);
-    var pelletPunkte = [];
-    for (var n = 0; n < nP; n++) {
-      var p = kugelPunkt(x, y, streuung, n, nP);
-      pelletPunkte.push(p);
-      var z = zielGetroffen(p.x, p.y);
-      if (z && !treffer[z.id]) {
-        treffer[z.id] = true;
-        trefferAnzahl++;
-        if (!haupt) haupt = z;
-        trefferZiel(z, w.schaden, p.x, p.y, false, idx);
-      }
-    }
-    if (w.kette && haupt) {
-      spiel.ziele.slice().forEach(function (z) {
-        if (z === haupt || z.entfernt || treffer[z.id]) return;
-        var dx = z.x - haupt.x, dy = z.y - haupt.y;
-        if (dx * dx + dy * dy <= w.kette * w.kette) {
-          treffer[z.id] = true;
-          trefferAnzahl++;
-          trefferZiel(z, Math.max(1, w.schaden * 0.6), z.x, z.y, true, idx);
+    var trefferListe = [];
+
+    if (modus === "garbe") {
+      /* Konfettikanone: sieben bunte Geschosse im breiten Fächer. Jedes
+         Geschoss fliegt vom Waffenmund in seine eigene Richtung; Treffer auf
+         dasselbe Ziel werden je Schuss einmal zusammengefasst. */
+      var nP = Math.max(1, w.schuesse || 1);
+      var streuung = (w.streuung || 0) * Math.max(0.62, F.skala || 1);
+      var pelletPunkte = [];
+      for (var n = 0; n < nP; n++) {
+        var pc = kugelPunkt(x, y, streuung, n, nP);
+        pelletPunkte.push(pc);
+        var ddx = pc.x - mund.x, ddy = pc.y - mund.y;
+        var ddl = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
+        ddx /= ddl; ddy /= ddl;
+        for (var cp = 0; cp < 2; cp++) {
+          if (spiel.partikel.length >= 220) break;
+          var winkel = Math.atan2(ddy, ddx) + (Math.random() - 0.5) * 0.34;
+          var tempoC = 330 + Math.random() * 290;
+          spiel.partikel.push({
+            src: I.effekte.konfetti || I.effekte.sparkle, x: mund.x, y: mund.y,
+            vx: Math.cos(winkel) * tempoC, vy: Math.sin(winkel) * tempoC - 24,
+            schwerkraft: 280, leben: 0.34 + Math.random() * 0.2, max: 0.54,
+            groesse: (8 + Math.random() * 10) * (0.8 + F.skala * 0.3),
+            dreh: Math.random() * 6.283, drehGeschw: (Math.random() - 0.5) * 14
+          });
         }
-      });
-    }
-    /* Sichtbare Leuchtspur vom Waffenmund bis zum Zielpunkt. */
-    var mund = mundPunkt(x, y);
-    var mx = mund.x;
-    var my = mund.y;
-    var spurFarbe = idx === 1 ? ((spiel.welt.farben && spiel.welt.farben.akzent2) || "#7fe7ff") : w.farbe;
-    spiel.spuren.push({
-      x1: mx, y1: my, x2: x, y2: y, leben: 0.12, max: 0.12, farbe: spurFarbe, breite: w.modus === "garbe" ? 2 : 3
-    });
-    if (w.modus === "garbe") {
-      for (var s = 1; s < pelletPunkte.length; s += 2) {
-        spiel.spuren.push({
-          x1: mx, y1: my, x2: pelletPunkte[s].x, y2: pelletPunkte[s].y,
-          leben: 0.08, max: 0.08, farbe: spurFarbe, breite: 1.5
-        });
+        var zk = zielGetroffen(pc.x, pc.y);
+        if (zk) {
+          if (!treffer[zk.id]) {
+            treffer[zk.id] = { z: zk, n: 0, x: pc.x, y: pc.y };
+            trefferListe.push(treffer[zk.id]);
+            trefferAnzahl++;
+          }
+          treffer[zk.id].n++;
+        }
       }
+      pelletPunkte.forEach(function (pk, nr) {
+        spiel.spuren.push({
+          x1: mund.x, y1: mund.y, x2: pk.x, y2: pk.y,
+          leben: 0.1 + (nr / Math.max(1, nP)) * 0.04, max: 0.14,
+          farbe: w.farbe || "#ff8fb8", breite: 2
+        });
+      });
+      spiel.ringe.push({ x: mund.x, y: mund.y, t: 0, dauer: 0.22, farbe: w.farbe || "#ff8fb8", groesse: 30 });
+      trefferListe.forEach(function (tl) {
+        var schaden = w.schaden * tl.n;
+        trefferZiel(tl.z, schaden, tl.x, tl.y, trefferAnzahl > 1, idx);
+        spiel.gagSpritzer.push({
+          art: "konfetti", x: tl.z.x, y: tl.z.y, zielId: tl.z.id, idx: idx, t: 0,
+          dauer: 0.72, farbe: w.farbe, phase: Math.random() * 6.28
+        });
+        if (spiel.gagSpritzer.length > 16) spiel.gagSpritzer.shift();
+      });
+      if (trefferAnzahl > 0) {
+        comboErfolg(idx, trefferAnzahl);
+        if (I.ton) I.ton.spiele("konfettiTreffer", 0.34);
+      } else {
+        comboFehl(idx);
+        fehlschussAddieren(idx);
+        spiel.marker.push({ x: x, y: y, t: 0, dauer: 0.34, art: "fehl", farbe: "#e6dfcf", spieler: idx, gross: false });
+        spiel.ringe.push({ x: x, y: y, t: 0, dauer: 0.24, farbe: "rgba(220,215,200,.6)", groesse: 18 });
+        partikelStoss(x, y, "rauch", 3, 0.3, 0.55);
+      }
+      aktualisiereHud();
+      return {
+        ok: true, geschossen: true, treffer: trefferAnzahl, konfetti: true,
+        munition: ps.magazin, reserve: ps.reserve, nachladen: ps.nachladen, spieler: idx + 1
+      };
     }
-    var comboQuelle = idx === 1 ? spiel.p2 : spiel;
-    if (!trefferAnzahl) {
-      if (comboQuelle) { comboQuelle.combo = 0; comboQuelle.comboTimer = 0; comboQuelle.fehlBlitz = 0.28; }
+
+    /* Pistole: ein präziser Schuss mitten ins Fadenkreuz. */
+    var p = kugelPunkt(x, y, 0, 0, 1);
+    var zh = zielGetroffen(p.x, p.y);
+    if (zh) {
+      treffer[zh.id] = true;
+      trefferAnzahl = 1;
+      trefferZiel(zh, w.schaden, p.x, p.y, false, idx);
+    }
+    spiel.spuren.push({ x1: mund.x, y1: mund.y, x2: x, y2: y, leben: 0.12, max: 0.12, farbe: w.farbe, breite: 3 });
+    if (trefferAnzahl > 0) {
+      comboErfolg(idx, 1);
+      if (I.ton) I.ton.spiele("treffer", 0.35);
+    } else {
+      comboFehl(idx);
       fehlschussAddieren(idx);
       spiel.marker.push({ x: x, y: y, t: 0, dauer: 0.34, art: "fehl", farbe: "#e6dfcf", spieler: idx, gross: false });
       spiel.ringe.push({ x: x, y: y, t: 0, dauer: 0.24, farbe: "rgba(220,215,200,.6)", groesse: 18 });
       partikelStoss(x, y, "rauch", 3, 0.3, 0.55);
-    } else {
-      if (comboQuelle) {
-        comboQuelle.combo += 1;
-        comboQuelle.comboTimer = 4.2;
-        comboQuelle.besteCombo = Math.max(comboQuelle.besteCombo, comboQuelle.combo);
-        comboQuelle.trefferBlitz = 0.26;
-        if (comboQuelle.combo > 0 && comboQuelle.combo % 5 === 0) {
-          if (I.ton) I.ton.spiele("combo", 0.48);
-        }
-      }
-      if (I.ton) I.ton.spiele("treffer", 0.35);
     }
     aktualisiereHud();
     return { ok: true, geschossen: true, treffer: trefferAnzahl, munition: ps.magazin, nachladen: ps.nachladen, spieler: idx + 1 };
@@ -1396,25 +1567,33 @@
     });
   }
 
-  function trefferZiel(z, schaden, x, y, kette, wer) {
+  function trefferZiel(z, schaden, x, y, kette, wer, extra) {
     if (!spiel || z.entfernt) return;
     var idx = Number(wer) === 1 ? 1 : 0;
     var ps = spielerZustand(idx);
     z.hp -= schaden;
     z.blinken = 0.18;
     z.wackeln = 0.26;
+    if (extra && extra.spezial) {
+      spiel.gagTreffer = (spiel.gagTreffer || 0) + 1;
+      if (z.boss && spiel.bossKampf) spiel.bossKampf.gagTreffer = (spiel.bossKampf.gagTreffer || 0) + 1;
+    }
     if (z.boss) {
       /* Der Boss wird nur leicht angeschubst und zeigt jeden Treffer
-         sichtbar; bei zwei Dritteln und einem Drittel wechselt er die Phase. */
-      z.kbX = -(z.richtung || 1) * 55;
-      z.kbY = -22;
+         sichtbar; je nach Bossart wechselt er nach der Hälfte oder bei
+         zwei Dritteln und einem Drittel die Phase. */
+      z.kbX = -(z.richtung || 1) * 55 + (extra && extra.kbX ? extra.kbX : 0);
+      z.kbY = -22 + (extra && extra.kbY ? extra.kbY : 0);
       var bk = spiel.bossKampf;
       bk.treffer = (bk.treffer || 0) + 1;
       bk.hp = Math.max(0, z.hp);
       bk.trefferFlash = 0.28;
       if (z.hp > 0) {
         var anteilBoss = z.hp / Math.max(1, z.maxHp);
+        var maxPh = Math.max(1, Number(bk.maxPhase) || 3);
         var neuePhase = anteilBoss > 0.66 ? 1 : (anteilBoss > 0.33 ? 2 : 3);
+        if (maxPh === 1) neuePhase = 1;
+        else if (maxPh === 2) neuePhase = anteilBoss > 0.5 ? 1 : 2;
         if (neuePhase > bk.phase) {
           bk.phase = neuePhase;
           bk.phaseFlash = 0.5;
@@ -1429,8 +1608,13 @@
         }
       }
     } else if (z.verhalten === "flug") {
-      z.kbX = (z.vx ? -Math.sign(z.vx) : 0) * (z.boss ? 55 : 150);
-      z.kbY = z.boss ? -22 : -55;
+      if (extra && typeof extra.kbX === "number") {
+        z.kbX = (z.kbX || 0) + extra.kbX;
+        z.kbY = (z.kbY || 0) + (extra.kbY || -18);
+      } else {
+        z.kbX = (z.vx ? -Math.sign(z.vx) : 0) * 150;
+        z.kbY = -55;
+      }
     }
     ps.trefferBlitz = 0.26;
     trefferAddieren(idx);
@@ -1450,14 +1634,14 @@
     partikelStoss(x, y, istGold ? "konfetti" : "sparkle", istGold ? 10 : 4, 1, 0.9, eigenerTreffer);
     if (z.bonus === "munition") {
       z.entfernt = true;
-      var w = I.waffen[ps.waffeId];
-      var zugabe = Math.max(4, w.magazin * 2);
-      ps.reserve += zugabe;
-      syncMunitionFuer(ps);
+      /* Munitionskiste: füllt alle Spezialwaffen auf, die aktuelle Waffe
+         bekommt einen Extraschub. */
+      var zugabe = munitionAuffuellen(ps, 2, 3);
+      if (ps.magazin <= 0 && !ps.nachladen && ps.reserve > 0) starteNachladen(idx);
       punkteAddieren(idx, punkteJetzt);
       if (I.ton) I.ton.spiele("kiste", 0.5);
       spiel.texte.push({ x: x, y: y - 10, text: "+" + punkteJetzt, leben: 0.8, max: 0.8, farbe: "#ffe8a0", groesse: 14 });
-      spiel.texte.push({ x: z.x, y: Math.max(24, z.y - 34), text: "MUNITION +" + zugabe, leben: 1.15, max: 1.15, farbe: "#ffe8a0", groesse: 17 });
+      spiel.texte.push({ x: z.x, y: Math.max(24, z.y - 34), text: zugabe > 0 ? "MUNITION +" + zugabe : "MUNITION VOLL", leben: 1.15, max: 1.15, farbe: "#ffe8a0", groesse: 17 });
       partikelStoss(z.x, z.y, "konfetti", 8, 1, 1);
       spiel.ziele = spiel.ziele.filter(function (q) { return q !== z; });
       aktualisiereHud();
@@ -1534,20 +1718,17 @@
 
   function pruefeModus() {
     if (!spiel || beendet) return;
-    if (spiel.modusId === "level") {
-      if (spiel.fortschritt >= spiel.quota) {
-        if (spiel.level >= MAX_LEVEL) {
-          spiel.levelSieg = true;
-          spiel.levelWechsel = 2.2;
-        } else {
-          spiel.levelWechsel = 2.2;
-        }
-      }
-    } else if (spiel.modusId === "praezision") {
-      if (spiel.fortschritt >= (spiel.quotaZiel || 16)) {
-        beendeSpiel(true, "Alle Ziele mit knapper Munition getroffen.");
-      }
-    }
+    if (spiel.modusId !== "level") return;
+    if (spiel.levelWechsel > 0) return;
+    if (spiel.bossKampf.aktiv) return;
+    var L = aktuellesLevel();
+    if (spiel.fortschritt < spiel.quota) return;
+    /* Mit Endgegner beginnt jetzt erst der Bosskampf; das Level endet erst
+       nach seinem Sturz. Ohne Endgegner ist das Level sofort geschafft. */
+    if (L.boss) return;
+    spiel.levelSieg = spiel.level >= MAX_LEVEL;
+    spiel.levelWechsel = 2.2;
+    if (I.ton) I.ton.spiele("level", 0.45);
   }
 
   function beendeSpiel(sieg, text) {
@@ -1566,10 +1747,15 @@
       I.ton.spiele("ende", 0.55);
     }
     if (!online.aktiv) speichereRekord();
+    if (!online.aktiv && spiel.modusId === "level" && sieg && spiel.levelSieg) {
+      auswahl.level = 1;
+      speichereAuswahl();
+    }
     var detail = {
       grund: sieg ? "gewonnen" : "verloren",
       punkte: Math.round(spiel.punkte),
       level: spiel.level,
+      levelName: aktuellesLevel().name,
       levelAnzahl: MAX_LEVEL,
       tick: tick,
       welt: spiel.weltId,
@@ -1599,8 +1785,7 @@
   function waehleTyp() {
     var namen = Object.keys(spiel.welt.figuren).filter(function (n) {
       var t = spiel.welt.figuren[n];
-      if (t.boss) return false;
-      return !(spiel.modusId === "praezision" && t.bonus === "munition");
+      return !t.boss;
     });
     var summe = 0;
     namen.forEach(function (n) { summe += Math.max(0, spiel.welt.figuren[n].gewicht || 0); });
@@ -1616,7 +1801,7 @@
     var namen = Object.keys(spiel.welt.figuren).filter(function (n) {
       var t = spiel.welt.figuren[n];
       if (t.boss || !t.bonus) return false;
-      return !(spiel.modusId === "praezision" && t.bonus === "munition");
+      return true;
     });
     if (!namen.length) return waehleTyp();
     var summe = 0;
@@ -1693,7 +1878,6 @@
     if (flow === "spaet" || flow === "nachspiel") max += 1;
     if (spiel.modusId === "endlos") max += Math.min(3, Math.floor(spiel.zeit / 40));
     if (spiel.modusId === "level") max += Math.min(2, Math.floor(spiel.level / 6));
-    if (spiel.modusId === "praezision") max = 4;
     return Math.max(3, Math.min(14, max));
   }
 
@@ -1744,7 +1928,7 @@
     var inten = spiel.intensitaet || 0;
     var tempoFaktor = stufe.tempo * (1 + (spiel.level - 1) * 0.05) * (1 + inten * 0.14);
     if (spiel.modusId === "endlos") tempoFaktor *= 1 + Math.min(0.55, spiel.zeit / 130);
-    if (spiel.modusId === "praezision") tempoFaktor *= 0.94;
+    if (spiel.modusId === "level") tempoFaktor = tempoFaktor * 0.96 + (aktuellesLevel().tempo || 1) * 0.04;
     var tiefe;
     var fern = false;
     if (typ.bonus) tiefe = 0.85 + Math.random() * 0.28;
@@ -1828,8 +2012,16 @@
       zickTimer: 0,
       zickVy: 0,
       maxFlugZeit: 0,
-      bossPhase: 0
+      bossPhase: 0,
+      panzer: Boolean(opt.panzer)
     };
+    if (typeof opt.hp === "number" && opt.hp > 0) { z.hp = opt.hp; z.maxHp = opt.hp; }
+    if (typeof opt.punkte === "number") z.punkte = opt.punkte;
+    if (z.panzer) {
+      z.punkte = Math.round((typ.punkte || 10) * 1.8);
+      z.frameMs = 155;
+      z.zaehlt = true;
+    }
 
     if (verhalten === "busch" || verhalten === "deckung" || verhalten === "kopf") {
       var v = waehleVersteck(verhalten);
@@ -2045,68 +2237,125 @@
   function bossSchwelle() {
     if (spiel.modusId === "zeit60") return 34;
     if (spiel.modusId === "zeit90") return 56;
-    if (spiel.modusId === "endlos") return 26;
-    if (spiel.modusId === "level") return 22;
+    if (spiel.modusId === "endlos") return ENDLOS_BOSS_START;
     return Infinity;
   }
 
   function spielflussBerechnen() {
     var k = spiel.bossKampf;
-    if (spiel.modusId === "praezision") return "mitte";
     if (k.aktiv) return "boss";
     if (spiel.modusId === "level") {
-      if (k.levelNr === spiel.level) return "nachspiel";
-      if (spiel.levelZeit >= bossSchwelle()) return "boss";
-    } else if (spiel.modusId === "endlos") {
-      if (spiel.zeit >= bossSchwelle() && (k.runde === 0 || spiel.zeit - spiel.letzterBoss > 34)) return "boss";
-      if (k.runde > 0 && k.besiegt) return "nachspiel";
-    } else {
-      if (k.runde > 0) return "nachspiel";
-      if (spiel.zeit >= bossSchwelle()) return "boss";
+      var L = aktuellesLevel();
+      if (k.endbossLevel === spiel.level && k.besiegt) return "nachspiel";
+      if (L.boss && spiel.fortschritt >= spiel.quota) return "boss";
+      var iL = spiel.intensitaet || 0;
+      if (spiel.levelZeit < 6 && iL < 0.22) return "anfang";
+      if (spiel.levelZeit >= 16 || spiel.fortschritt >= spiel.quota * 0.62) return "spaet";
+      return "mitte";
     }
+    if (spiel.modusId === "endlos") {
+      if (k.runde > 0 && k.besiegt && spiel.zeit - spiel.letzterBoss < 4.5) return "nachspiel";
+      if (spiel.zeit >= bossSchwelle() && (k.runde === 0 || spiel.zeit - spiel.letzterBoss >= ENDLOS_BOSS_ABSTAND)) return "boss";
+      var iE = spiel.intensitaet || 0;
+      if (spiel.zeit < 8 && iE < 0.22) return "anfang";
+      return (iE >= 0.52 || spiel.zeit % 40 >= 24) ? "spaet" : "mitte";
+    }
+    if (k.runde > 0) return "nachspiel";
+    if (spiel.zeit >= bossSchwelle()) return "boss";
     var inten = spiel.intensitaet || 0;
-    var zeitA = spiel.modusId === "level" ? spiel.levelZeit : spiel.zeit;
-    if (zeitA < 8 && inten < 0.22) return "anfang";
-    /* Vor dem Boss gibt es ein deutliches Spätfenster für Schwärme,
-       Schnellflieger und Nahziele – unabhängig vom Modus. */
-    var spaetAb = spiel.modusId === "level" ? bossSchwelle() * 0.55 : bossSchwelle() * 0.62;
-    if (zeitA >= spaetAb || inten >= 0.52) return "spaet";
+    if (spiel.zeit < 8 && inten < 0.22) return "anfang";
+    if (spiel.zeit >= bossSchwelle() * 0.62 || inten >= 0.52) return "spaet";
     return "mitte";
   }
 
   function pruefeBossStart() {
-    if (!spiel || spiel.modusId === "praezision" || spiel.bossKampf.aktiv) return;
+    if (!spiel || spiel.bossKampf.aktiv || spiel.levelWechsel > 0) return;
     var k = spiel.bossKampf;
-    var bereit = false;
-    if (spiel.modusId === "level") bereit = k.levelNr !== spiel.level && spiel.levelZeit >= bossSchwelle();
-    else if (spiel.modusId === "endlos") bereit = spiel.zeit >= bossSchwelle() && (k.runde === 0 || spiel.zeit - spiel.letzterBoss > 34);
-    else bereit = k.runde === 0 && spiel.zeit >= bossSchwelle();
-    if (bereit) starteBossKampf();
+    var art = null;
+    var opts = null;
+    if (spiel.modusId === "level") {
+      var L = aktuellesLevel();
+      if (spiel.endbossErledigt) return;
+      if (spiel.ziele.some(function (z) { return z && z.boss; })) return;
+      if (L.boss && k.endbossLevel !== spiel.level && spiel.fortschritt >= spiel.quota) {
+        art = L.boss.archetyp;
+        opts = { zwischenboss: false, hp: L.boss.hp };
+      } else if (L.zwischenboss && !spiel.zwischenbossErledigt && k.zwischenLevel !== spiel.level &&
+                 spiel.fortschritt >= Math.max(2, Math.round(spiel.quota * (L.zwischenboss.at || 0.5)))) {
+        art = L.zwischenboss.archetyp;
+        opts = { zwischenboss: true, hp: L.zwischenboss.hp };
+      }
+      if (opts && !spiel.zwischenbossAngekuendigt && opts.zwischenboss) {
+        spiel.zwischenbossAngekuendigt = true;
+        spiel.texte.push({ x: F.breite / 2, y: F.hoehe * 0.24, text: "ZWISCHENBOSS! " + bossName(art).toUpperCase() + " KOMMT!", leben: 1.2, max: 1.2, farbe: "#ffcf6e", groesse: 18 });
+      }
+    } else if (spiel.modusId === "endlos") {
+      if (spiel.zeit >= ENDLOS_BOSS_START && (k.runde === 0 || spiel.zeit - spiel.letzterBoss >= ENDLOS_BOSS_ABSTAND)) {
+        art = ENDLOS_BOSS_REIHE[k.runde % ENDLOS_BOSS_REIHE.length];
+        opts = {};
+      }
+    } else {
+      if (k.runde === 0 && spiel.zeit >= bossSchwelle()) {
+        art = ENDLOS_BOSS_REIHE[0];
+        opts = {};
+      }
+    }
+    if (art && opts) starteBossKampf(art, opts);
   }
 
-  function starteBossKampf() {
+  function starteBossKampf(art, opts) {
     if (!spiel) return false;
+    opts = opts || {};
     var k = spiel.bossKampf;
     var typ = spiel.welt.figuren.boss;
     if (!typ || k.aktiv) return false;
+    var archKey = art || ENDLOS_BOSS_REIHE[k.runde % ENDLOS_BOSS_REIHE.length];
+    var arch = BOSS_ARTEN[archKey] || bossArt("waechter");
+    var zwischen = Boolean(opts.zwischenboss);
     pruefeBossEinmaligkeit();
     if (spiel.ziele.some(function (z) { return z && z.boss; })) return false;
+    var rundeNr = k.runde + 1;
+    var maxHp;
+    if (spiel.modusId === "level") maxHp = Math.max(5, Number(opts.hp) || arch.hp || 12);
+    else if (spiel.modusId === "endlos") maxHp = Math.round((arch.hp || 12) * (1 + (rundeNr - 1) * 0.22) * (spiel.stufe.tempo || 1));
+    else maxHp = Math.round((arch.hp || 12) * 0.8);
     k.aktiv = true;
-    k.runde += 1;
-    if (spiel.modusId === "level") k.levelNr = spiel.level;
-    k.id = "boss_" + k.runde + "_" + (++tick);
-    k.name = typ.name;
-    k.maxHp = Math.max(6, typ.hp || 18);
-    k.hp = k.maxHp;
+    k.runde = rundeNr;
+    k.art = archKey;
+    k.archetyp = arch;
+    k.zwischenboss = zwischen;
+    k.endboss = Boolean(spiel.modusId === "level" && !zwischen);
+    k.titel = zwischen ? "Zwischenboss" : (k.endboss ? "Endboss" : "Boss");
+    k.name = bossName(archKey);
+    k.groesse = (arch.groesse || 0.8) * (zwischen ? 0.94 : 1.12);
+    k.bewegung = arch.bewegung || 1;
+    k.tele = arch.tele || 7;
+    k.teleDauer = arch.teleDauer || 0.8;
+    k.angriffBasis = arch.angriffBasis || 4;
+    k.eier = arch.eier || [2, 3, 4];
+    k.eierBreite = arch.eierBreite || 1;
+    k.eierTempo = arch.eierTempo || 1;
+    k.sturzChance = arch.sturzChance || 0;
+    k.maxPhase = zwischen ? 2 : (arch.phasen || 3);
+    k.bonusBasis = arch.bonus || 300;
+    k.punkteBasis = arch.punkte || 300;
+    k.id = "boss_" + rundeNr + "_" + (++tick);
+    if (spiel.modusId === "level") {
+      if (zwischen) k.zwischenLevel = spiel.level;
+      else { k.endbossLevel = spiel.level; k.levelNr = spiel.level; }
+    }
+    k.maxHp = maxHp;
+    k.hp = maxHp;
     k.phase = 1;
-    k.maxPhase = 3;
     k.zustand = "warnung";
     k.warnung = 2.0;
     k.angriff = "";
-    k.angriffTimer = 3.2;
+    k.angriffTimer = 2.6;
     k.angriffAktiv = 0;
     k.angriffe = 0;
-    k.teleTimer = 5.5;
+    k.angriffsZaehler = 0;
+    k.stirnTimer = 0;
+    k.teleTimer = k.tele;
     k.teleportAnzahl = 0;
     k.treffer = 0;
     k.gagTreffer = 0;
@@ -2119,10 +2368,15 @@
     spiel.bossAktiv = true;
     spiel.bossWarnung = k.warnung;
     spiel.spawnQueue = 0;
+    spiel.spawnAuftraege = [];
     spiel.bossAngriffe = [];
     spiel.bossAbgang = null;
     if (I.ton) I.ton.spiele("boss", 0.55);
-    spiel.texte.push({ x: F.breite / 2, y: F.hoehe * 0.2, text: k.name.toUpperCase() + " NAHT!", leben: 1.3, max: 1.3, farbe: "#ffe08a", groesse: 20 });
+    spiel.texte.push({
+      x: F.breite / 2, y: F.hoehe * 0.2,
+      text: (zwischen ? "ZWISCHENBOSS " : (k.endboss ? "ENDBOSS " : "BOSS ")) + k.name.toUpperCase() + " NAHT!",
+      leben: 1.4, max: 1.4, farbe: zwischen ? "#ffcf6e" : "#ffe08a", groesse: 19
+    });
     return true;
   }
 
@@ -2134,8 +2388,9 @@
     /* Harte Einzelinstanz: vorhandene Bossziele fliegen raus, bevor genau
        dieses eine Bossziel entsteht. */
     spiel.ziele = spiel.ziele.filter(function (q) { return !q.boss; });
-    var breite = typ.breite * F.skala * 1.1;
-    var hoehe = typ.hoehe * F.skala * 1.1;
+    var faktor = k.groesse || 1.1;
+    var breite = typ.breite * F.skala * faktor;
+    var hoehe = typ.hoehe * F.skala * faktor;
     var cx = F.breite * 0.5;
     var cy = F.hoehe * 0.28;
     var z = {
@@ -2146,7 +2401,7 @@
       phase: Math.random() * Math.PI * 2, seed: Math.random() * 1000,
       richtung: 1, hp: k.hp, maxHp: k.maxHp, blinken: 0.35, wackeln: 0,
       kbX: 0, kbY: 0, entfernt: false, gold: false, bonus: null, boss: true,
-      punkte: typ.punkte || 650, wellen: true, bewegung: "fliegen",
+      punkte: k.punkteBasis || typ.punkte || 500, wellen: true, bewegung: "fliegen",
       tiefe: 1.08, tiefenAnteil: 0.95, fern: false, frameMs: 135,
       bahn: "boss", ueberraschung: false, sichtbar: true, versteckt: false,
       yMin: Math.max(60, hoehe / 2 + 30), yMax: Math.min(F.deckungY - hoehe * 0.48, F.hoehe * 0.62),
@@ -2168,23 +2423,30 @@
 
   function starteBossAngriff(z, k) {
     var stil = spiel.weltId;
-    var phase = k.phase;
-    if (phase >= 2 && (phase === 3 ? Math.random() < 0.55 : Math.random() < 0.38)) {
+    var maxPh = Math.max(1, k.maxPhase || 3);
+    var phase = Math.max(1, Math.min(maxPh, k.phase || 1));
+    k.angriffsZaehler = (k.angriffsZaehler || 0) + 1;
+    var tempoF = k.eierTempo || 1;
+    var basisTakt = k.angriffBasis || 4;
+    if ((k.sturzChance || 0) > 0 && phase >= (maxPh > 2 ? 2 : 1) && Math.random() < (k.sturzChance || 0) * (phase >= maxPh ? 1 : 0.8)) {
       k.angriff = "sturzflug";
-      k.angriffDauer = phase === 3 ? 0.95 : 1.25;
+      k.angriffDauer = phase >= maxPh ? 0.95 : 1.25;
       k.angriffAktiv = k.angriffDauer;
-      k.angriffTimer = phase === 3 ? 3.2 : 4.4;
+      k.angriffTimer = basisTakt * (phase >= maxPh ? 0.85 : 1.1);
       k.angriffe += 1;
-      spiel.texte.push({ x: z.x, y: Math.max(34, z.y - z.hoehe * 0.48), text: phase === 3 ? "STURZFLUG!" : "ACHTUNG, STURZ!", leben: 0.7, max: 0.7, farbe: "#ffcf6e", groesse: 15 });
+      spiel.texte.push({ x: z.x, y: Math.max(34, z.y - z.hoehe * 0.48), text: phase >= maxPh ? "STURZFLUG!" : "ACHTUNG, STURZ!", leben: 0.7, max: 0.7, farbe: "#ffcf6e", groesse: 15 });
       if (I.ton) I.ton.spiele("boss", 0.32);
       return;
     }
-    var anzahl = phase === 1 ? 3 : (phase === 2 ? 4 : 5);
+    var idx = Math.min(2, phase - 1);
+    var anzahl = Math.max(2, Number((k.eier && k.eier[idx]) || 3));
+    if (k.art === "regen") anzahl += 2;
+    var breitF = k.eierBreite || 1;
     var art = stil === "normal" ? "feder" : (stil === "buben" ? "geist" : "stern");
     k.angriff = stil === "normal" ? "eierregen" : (stil === "buben" ? "geisterregen" : "sternenschauer");
-    k.angriffDauer = 0.6;
-    k.angriffAktiv = 0.6;
-    k.angriffTimer = phase === 1 ? 5.4 : (phase === 2 ? 4.2 : 3.0);
+    k.angriffDauer = k.art === "regen" ? 0.95 : 0.6;
+    k.angriffAktiv = k.angriffDauer;
+    k.angriffTimer = basisTakt * (phase === 1 ? 1.15 : (phase >= maxPh ? 0.72 : 0.88));
     k.angriffe += 1;
     var mx = z.x;
     var my = z.y + z.hoehe * 0.25;
@@ -2192,9 +2454,10 @@
       var w = (i - (anzahl - 1) / 2) / Math.max(1, anzahl - 1);
       spiel.bossAngriffe.push({
         art: art, stil: stil, x: mx, y: my, startX: mx, startY: my, t: 0,
+        delay: (k.art === "regen" && i % 2 === 1) ? 0.3 : 0,
         leben: 2.1 + Math.random() * 0.3,
-        vx: w * (130 + Math.random() * 40) * F.skala,
-        vy: 55 + Math.random() * 45,
+        vx: w * (120 + Math.random() * 40) * breitF * tempoF * F.skala,
+        vy: (58 + Math.random() * 38) * tempoF,
         schwerkraft: 150 * F.skala,
         dreh: Math.random() * 6,
         drehGeschw: (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 2),
@@ -2227,7 +2490,14 @@
           k.aktiv = false;
           k.zustand = "fort";
           spiel.bossAktiv = false;
-          if (spiel.modusId !== "level") spiel.naechsterSpawn = Math.max(spiel.naechsterSpawn, 0.9);
+          if (spiel.modusId === "level") {
+            if (k.zwischenboss) {
+              spiel.naechsterSpawn = Math.max(spiel.naechsterSpawn, 0.75);
+              pruefeModus();
+            }
+          } else {
+            spiel.naechsterSpawn = Math.max(spiel.naechsterSpawn, 0.9);
+          }
         }
       } else {
         k.aktiv = false;
@@ -2237,6 +2507,7 @@
     }
     for (var a = spiel.bossAngriffe.length - 1; a >= 0; a--) {
       var p = spiel.bossAngriffe[a];
+      if (p.delay > 0) { p.delay -= dt; continue; }
       p.t += dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -2279,7 +2550,8 @@
         z.versteckt = false;
         z.sichtbar = true;
         k.versteckt = false;
-        k.teleTimer = k.phase === 1 ? 6.2 : (k.phase === 2 ? 4.6 : 3.4);
+        var teleBasis = Math.max(1.8, k.tele || 7);
+        k.teleTimer = teleBasis * (k.phase >= (k.maxPhase || 3) ? 0.66 : (k.phase === 2 ? 0.84 : 1));
         spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.55, farbe: spiel.welt.farben.akzent, groesse: z.breite * 0.55 });
         partikelStoss(z.x, z.y, "sparkle", 10, 0.9, 1.0);
         spiel.texte.push({ x: z.x, y: Math.max(30, z.y - z.hoehe * 0.55), text: "DA BIN ICH WIEDER!", leben: 0.8, max: 0.8, farbe: "#fff0a8", groesse: 14 });
@@ -2289,7 +2561,7 @@
     if (k.teleTimer > 0) k.teleTimer -= dt;
     if (k.teleTimer <= 0 && k.phaseFlash <= 0 && k.angriffAktiv <= 0) {
       k.versteckt = true;
-      k.teleTimer = 0.85;
+      k.teleTimer = k.teleDauer || 0.8;
       z.versteckt = true;
       z.sichtbar = false;
       spiel.ringe.push({ x: z.x, y: z.y, t: 0, dauer: 0.35, farbe: "#9fd6ff", groesse: z.breite * 0.4 });
@@ -2301,34 +2573,34 @@
     var cy = F.hoehe * 0.28;
     var rx = Math.max(80, Math.min(F.breite * 0.32, F.breite / 2 - z.breite / 2 - 12));
     var ry = Math.max(30, Math.min(F.hoehe * 0.12, Math.max(30, F.deckungY - z.hoehe * 0.55 - cy)));
-    var nx2, ny2, tt = z.bossT;
-    if (k.phase === 1) {
-      nx2 = cx + Math.sin(tt * 0.72) * rx * 0.85;
-      ny2 = cy + Math.sin(tt * 1.25 + 0.5) * ry * 0.55;
-    } else if (k.phase === 2) {
-      nx2 = cx + Math.sin(tt * 1.02 + 0.9) * rx * 0.95;
-      ny2 = cy + Math.sin(tt * 2.05) * ry * 0.65;
-      if (k.angriff === "sturzflug") {
-        var qd = Math.min(1, 1 - k.angriffAktiv / Math.max(0.01, k.angriffDauer));
-        var zielTief = Math.max(ny2, F.deckungY - z.hoehe * 0.5);
-        ny2 += Math.sin(qd * Math.PI) * (zielTief - ny2) * 0.66;
-      }
+    var mv = Math.max(0.5, k.bewegung || 1);
+    var maxPh = Math.max(1, k.maxPhase || 3);
+    var letzte = k.phase >= maxPh;
+    var mittel = !letzte && k.phase > 1;
+    var tt = z.bossT;
+    var nx2, ny2;
+    if (k.phase <= 1) {
+      nx2 = cx + Math.sin(tt * 0.72 * mv) * rx * 0.85;
+      ny2 = cy + Math.sin(tt * 1.25 * mv + 0.5) * ry * 0.55;
+    } else if (mittel) {
+      nx2 = cx + Math.sin(tt * 1.02 * mv + 0.9) * rx * 0.95;
+      ny2 = cy + Math.sin(tt * 2.05 * mv) * ry * 0.65;
     } else {
-      nx2 = cx + Math.sin(tt * 1.25) * rx;
-      ny2 = cy + Math.sin(tt * 2.4 + 0.4) * ry * 0.75;
-      if (k.angriff === "sturzflug") {
-        var qd2 = Math.min(1, 1 - k.angriffAktiv / Math.max(0.01, k.angriffDauer));
-        var zielTief2 = Math.max(ny2, F.deckungY - z.hoehe * 0.48);
-        ny2 += Math.sin(qd2 * Math.PI) * (zielTief2 - ny2) * 0.72;
-      }
+      nx2 = cx + Math.sin(tt * 1.25 * mv) * rx;
+      ny2 = cy + Math.sin(tt * 2.4 * mv + 0.4) * ry * 0.72;
     }
-    var f = Math.min(1, dt * (k.phase === 3 ? 5.2 : 4.2));
+    if (k.angriff === "sturzflug") {
+      var qd = Math.min(1, 1 - k.angriffAktiv / Math.max(0.01, k.angriffDauer));
+      var zielTief = Math.max(ny2, F.deckungY - z.hoehe * 0.5);
+      ny2 += Math.sin(qd * Math.PI) * (zielTief - ny2) * 0.72;
+    }
+    var f = Math.min(1, dt * ((letzte ? 5.2 : 4.2) * (0.72 + mv * 0.3)));
     z.x += (nx2 - z.x) * f;
     z.y += (ny2 - z.y) * f;
-    z.x += (z.kbX || 0) * dt * 0.35;
-    z.y += (z.kbY || 0) * dt * 0.35;
-    z.kbX *= Math.pow(0.002, dt);
-    z.kbY *= Math.pow(0.002, dt);
+    z.x += (z.kbX || 0) * dt * 0.85;
+    z.y += (z.kbY || 0) * dt * 0.85;
+    z.kbX *= Math.pow(0.1, dt);
+    z.kbY *= Math.pow(0.1, dt);
     var minX = z.breite / 2 + 8;
     var maxX = Math.max(minX, F.breite - z.breite / 2 - 8);
     var topY = z.hoehe / 2 + 42;
@@ -2337,7 +2609,7 @@
     z.y = Math.max(topY, Math.min(lowY, z.y));
     z.grundY = z.y; z.sichtY = z.y; z.verdecktY = z.y;
     z.richtung = nx2 >= z.x ? 1 : -1;
-    z.vx = z.richtung * 40 * (k.phase === 3 ? 1.6 : (k.phase === 2 ? 1.25 : 1));
+    z.vx = z.richtung * 40 * mv * (letzte ? 1.5 : (mittel ? 1.22 : 1));
     z.sichtbar = true;
     z.versteckt = false;
     z.bossPhase = k.phase;
@@ -2356,7 +2628,7 @@
     k.versteckt = false;
     k.sieger = idx;
     k.hp = 0;
-    k.bonus = Math.round(400 * spiel.stufe.punkte * (spielerZustand(idx).multi || 1));
+    k.bonus = Math.round((k.bonusBasis || 300) * spiel.stufe.punkte * (spielerZustand(idx).multi || 1));
     spiel.bossAktiv = false;
     spiel.letzterBoss = spiel.zeit;
     spiel.bossAbgang = {
@@ -2365,6 +2637,23 @@
       weltId: spiel.weltId, phase: k.phase
     };
     spiel.ziele = spiel.ziele.filter(function (q) { return q !== z; });
+    /* Munitionsbelohnung: alle Spezialwaffen werden aufgefüllt. */
+    munitionAuffuellen(spielerZustand(0), 2, 3);
+    if (spiel.p2) munitionAuffuellen(spiel.p2, 2, 3);
+    if (spiel.modusId === "level") {
+      spiel.spawnAuftraege = [];
+      if (k.zwischenboss) {
+        spiel.zwischenbossErledigt = true;
+        spiel.naechsterSpawn = 0.8;
+        spiel.texte.push({ x: F.breite / 2, y: F.hoehe * 0.22, text: "ZWISCHENBOSS BESIEGT!", leben: 1.5, max: 1.5, farbe: "#ffe8a0", groesse: 20 });
+      } else {
+        spiel.endbossErledigt = true;
+        spiel.levelSieg = spiel.level >= MAX_LEVEL;
+        spiel.levelWechsel = 2.4;
+        spiel.naechsterSpawn = 0.2;
+        spiel.texte.push({ x: F.breite / 2, y: F.hoehe * 0.22, text: "ENDGEGNER BESIEGT!", leben: 1.6, max: 1.6, farbe: "#ffe8a0", groesse: 21 });
+      }
+    }
     if (I.ton) I.ton.spiele("boss", 0.5);
   }
 
@@ -2375,8 +2664,7 @@
     if (m === "zeit60") f = 1;
     else if (m === "zeit90") f = 0.96;
     else if (m === "endlos") f = Math.max(0.48, 0.95 - spiel.zeit / 150);
-    else if (m === "level") f = Math.max(0.54, 0.92 - spiel.level * 0.018);
-    else if (m === "praezision") f = 1.35;
+    else if (m === "level") f = Math.max(0.46, 0.92 - spiel.level * 0.022) / (aktuellesLevel().tempo || 1);
     return Math.max(0.33, 1.26 * s * f);
   }
 
@@ -2384,8 +2672,7 @@
     if (!spiel) return 0;
     var i = 0;
     if (spiel.modusId === "endlos") i = spiel.zeit / 80;
-    else if (spiel.modusId === "level") i = (spiel.level - 1) / 19;
-    else if (spiel.modusId === "praezision") i = spiel.zeit / 180;
+    else if (spiel.modusId === "level") i = (spiel.level - 1) / Math.max(1, MAX_LEVEL - 1);
     else {
       var dauer = spiel.modus && spiel.modus.zeit ? spiel.modus.zeit : 60;
       if (spiel.restzeit === null || spiel.restzeit === undefined) i = spiel.zeit / 80;
@@ -2400,6 +2687,7 @@
       spiel.naechsterSpawn = 0.4;
       return;
     }
+    if (spiel.modusId === "level") { levelSpawnRegeln(); return; }
     var flow = spiel.spielfluss || "anfang";
     var aktiveVor = spiel.ziele.some(function (z) { return !z.entfernt && z.verhalten === "vordergrund"; });
     var platz = maxZiele() - spiel.ziele.length;
@@ -2420,7 +2708,7 @@
     }
     /* Gelegentliches großes Vordergrundziel, nie während des Bosskampfs,
        nicht direkt nach einem anderen und nicht in der Mitte anderer Ziele. */
-    if (flow !== "anfang" && spiel.modusId !== "praezision" && !aktiveVor &&
+    if (flow !== "anfang" && !aktiveVor &&
         spiel.zeit - spiel.letzterVordergrund >= 13 &&
         !spiel.ziele.some(function (z) { return !z.entfernt && (z.verhalten === "busch" || z.verhalten === "deckung" || z.verhalten === "kopf" || z.verhalten === "vordergrund"); }) &&
         spiel.ziele.length <= 3 && Math.random() < (flow === "spaet" || flow === "nachspiel" ? 0.22 : 0.12)) {
@@ -2430,7 +2718,7 @@
       }
     }
     /* Seltene Überraschungsziele bleiben erhalten. */
-    if (flow !== "anfang" && spiel.modusId !== "praezision" &&
+    if (flow !== "anfang" &&
         spiel.zeit - spiel.letzteUeberraschung >= 12 &&
         !spiel.ziele.some(function (z) { return !z.entfernt && z.ueberraschung; }) &&
         Math.random() < 0.12) {
@@ -2473,70 +2761,305 @@
     return { x: F.breite * 0.5 + Math.cos(winkel) * mundLaenge, y: (F.hoehe - 2) + Math.sin(winkel) * mundLaenge };
   }
 
-  function spieleGagWurf(x, y, w, idx) {
-    if (!spiel) return;
-    var m = mundPunkt(x, y);
-    var dauer = w.gagArt === "torte" ? 0.5 : (w.gagArt === "ente" ? 0.42 : 0.3);
-    var bogen = w.gagArt === "torte" ? 130 : (w.gagArt === "ente" ? 90 : 26);
-    spiel.gagWuerfe.push({
-      id: "g" + (++tick), art: w.gagArt, idx: idx, x0: m.x, y0: m.y,
-      zielX: x, zielY: y, x: m.x, y: m.y, t: 0, dauer: dauer, bogen: bogen,
-      farbe: w.farbe, dreh: Math.random() * 6
-    });
-    if (spiel.gagWuerfe.length > 12) spiel.gagWuerfe.shift();
+  /* Level-Formationen: jede Formation ist eine kleine Folge von Spawn-Aufträgen
+     mit eigenem Zeitversatz, Flugart und Rolle. */
+  function formationAuftraege(form, L) {
+    var arten = (L.arten || ["normal"]).slice();
+    var flugArten = arten.filter(function (a) { return a !== "normal"; });
+    function flugWahl() {
+      if (!flugArten.length) return "normal";
+      return flugArten[Math.floor(Math.random() * flugArten.length)];
+    }
+    function hat(a) { return arten.indexOf(a) >= 0; }
+    var list = [];
+    function add(t, verhalten, flugArt, opt) {
+      list.push({ t: t, typ: null, verhalten: verhalten || "flug", flugArt: flugArt || "", opt: opt || null });
+    }
+    function addBoden(t) {
+      list.push({ t: t, typ: null, verhalten: "auto-boden", flugArt: "", opt: null });
+    }
+    function reiheN(n, abstand, artFn) {
+      for (var i = 0; i < n; i++) add(i * abstand, "flug", artFn(i));
+    }
+    var i;
+    switch (form) {
+      case "reihe":
+        reiheN(4, 0.17, function () { return "normal"; });
+        break;
+      case "trupp":
+        reiheN(3, 0.13, function () {
+          return hat("sturz") && Math.random() < 0.4 ? "sturz" : flugWahl();
+        });
+        break;
+      case "v":
+        for (i = 0; i < 5; i++) add(Math.abs(i - 2) * 0.16, "flug", hat("sturz") && i % 2 ? "sturz" : "normal");
+        break;
+      case "welle":
+        reiheN(4, 0.14, function (nr) { return nr % 2 && hat("zickzack") ? "zickzack" : flugWahl(); });
+        addBoden(0.45);
+        break;
+      case "staffel":
+        reiheN(4, 0.11, function () {
+          return hat("schnell") ? "schnell" : (hat("zickzack") ? "zickzack" : "normal");
+        });
+        break;
+      case "kreuz":
+        add(0, "flug", hat("zickzack") ? "zickzack" : flugWahl());
+        add(0.08, "flug", hat("sturz") ? "sturz" : flugWahl());
+        add(0.34, "flug", hat("zickzack") ? "zickzack" : flugWahl());
+        add(0.42, "flug", hat("sturz") ? "sturz" : flugWahl());
+        break;
+      case "schwarm": {
+        var nS = Math.min(6, Math.max(4, maxZiele() - 1));
+        reiheN(nS, 0.085, function () { return hat("schwarm") ? "schwarm" : flugWahl(); });
+        break;
+      }
+      case "zickzack":
+        reiheN(4, 0.15, function () { return hat("zickzack") ? "zickzack" : flugWahl(); });
+        break;
+      case "sturz":
+        reiheN(4, 0.16, function () { return hat("sturz") ? "sturz" : flugWahl(); });
+        add(1.1, "flug", flugWahl());
+        break;
+      case "schnell":
+        reiheN(4, 0.1, function () { return hat("schnell") ? "schnell" : "normal"; });
+        break;
+      case "nah":
+        add(0, "flug", hat("nah") ? "nah" : (hat("schnell") ? "schnell" : "normal"));
+        add(0.3, "flug", hat("zickzack") ? "zickzack" : flugWahl());
+        addBoden(0.55);
+        break;
+      case "panzer":
+        add(0, "flug", "normal", { panzer: true, hp: 2 });
+        add(0.24, "flug", "normal", { panzer: true, hp: 2 });
+        add(0.6, "flug", flugWahl());
+        break;
+      case "ueberraschung":
+        add(0, "ueberraschung");
+        add(0.5, "flug", flugWahl());
+        add(0.72, "flug", flugWahl());
+        break;
+      case "boden":
+        addBoden(0);
+        addBoden(0.75);
+        break;
+      default:
+        add(0, "flug", flugWahl());
+        add(0.25, "flug", flugWahl());
+        addBoden(0.55);
+        add(1.2, "flug", flugWahl());
+        break;
+    }
+    return list;
   }
 
-  function gagTreffer(z, w, x, y, idx) {
-    if (!spiel || !z || z.entfernt) return;
-    trefferAddieren(idx);
-    spiel.gagTreffer = (spiel.gagTreffer || 0) + 1;
-    z.wackeln = Math.max(z.wackeln || 0, 0.65);
-    z.blinken = Math.max(z.blinken || 0, 0.2);
-    if (z.verhalten === "flug") {
-      z.kbX = (z.vx ? -Math.sign(z.vx) : 0) * 65;
-      z.kbY = -28;
+  function levelSpawnRegeln() {
+    if (!spiel) return;
+    var L = aktuellesLevel();
+    if (spiel.levelWechsel > 0) { spiel.naechsterSpawn = 0.4; return; }
+    if (L.boss && spiel.fortschritt >= spiel.quota) { spiel.naechsterSpawn = 0.6; return; }
+    if (L.zwischenboss && !spiel.zwischenbossErledigt &&
+        spiel.fortschritt >= Math.max(2, Math.round(spiel.quota * (L.zwischenboss.at || 0.5)))) {
+      spiel.naechsterSpawn = 0.5;
+      return;
     }
-    if (z.boss) {
-      spiel.bossKampf.gagTreffer = (spiel.bossKampf.gagTreffer || 0) + 1;
-      spiel.bossKampf.trefferFlash = Math.max(spiel.bossKampf.trefferFlash || 0, 0.18);
+    var platz = maxZiele() - spiel.ziele.length;
+    if (platz <= 0) { spiel.naechsterSpawn = 0.22 + Math.random() * 0.2; return; }
+    var auftraege = spiel.spawnAuftraege || [];
+    var dueIdx = -1;
+    for (var i = 0; i < auftraege.length; i++) {
+      if ((auftraege[i].t || 0) <= 0) { dueIdx = i; break; }
     }
-    punkteAddieren(idx, 2);
+    if (dueIdx >= 0) {
+      var a = auftraege.splice(dueIdx, 1)[0];
+      var opt = a.opt ? JSON.parse(JSON.stringify(a.opt)) : {};
+      if (a.verhalten === "auto-boden") spawnBodenZiel(spiel.spielfluss || "spaet");
+      else spawnZiel(a.typ || null, a.verhalten || "flug", a.flugArt || null, opt);
+      spiel.naechsterSpawn = 0.12 + Math.random() * 0.1;
+      return;
+    }
+    if (auftraege.length > 0) { spiel.naechsterSpawn = 0.1; return; }
+    if (spiel.levelZeit > 4 && spiel.fortschritt > 1 && Math.random() < 0.12) {
+      spiel.naechsterSpawn = Math.max(0.5, 0.95 * (1 - (spiel.intensitaet || 0) * 0.2));
+      return;
+    }
+    if (!spiel.formationsReihe || !spiel.formationsReihe.length) {
+      spiel.formationsReihe = gemischt((L.formationen || ["reihe", "trupp"]).slice());
+      spiel.formationsIdx = 0;
+    }
+    var form = spiel.formationsReihe[spiel.formationsIdx % spiel.formationsReihe.length];
+    spiel.formationsIdx = (spiel.formationsIdx || 0) + 1;
+    spiel.spawnAuftraege = formationAuftraege(form, L);
+    spiel.naechsterSpawn = zielIntervall() * (0.92 + Math.random() * 0.36);
+  }
+
+  /* ------------------------------------------------------------- Waffenwirkungen */
+  function spieleWasserstrahl(x, y, w, idx) {
+    if (!spiel) return null;
+    var m = mundPunkt(x, y);
+    var dx = x - m.x, dy = y - m.y;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 1) { dx = 0; dy = -1; dist = 1; }
+    dx /= dist; dy /= dist;
+    var maxLen = (w.strahlLaenge || 560) * Math.max(0.72, F.skala);
+    var laenge = Math.min(maxLen, Math.max(140 * F.skala, dist));
+    var st = {
+      id: "w" + (++tick), idx: idx, waffeId: "schrot",
+      x1: m.x, y1: m.y, x2: m.x + dx * laenge, y2: m.y + dy * laenge,
+      dx: dx, dy: dy, laenge: laenge, t: 0, dauer: w.strahlDauer || 0.62,
+      takt: w.strahlTakt || 0.14, naechsterTakt: 0.04, ticks: 0, maxTicks: w.wasserTicks || 4,
+      schaden: w.schaden || 1, rueckstoss: w.rueckstoss || 520,
+      treffer: false, farbe: w.farbe || "#7fe7ff", phase: Math.random() * 6.28
+    };
+    if (!spiel.wasserStrahlen) spiel.wasserStrahlen = [];
+    spiel.wasserStrahlen.push(st);
+    if (spiel.wasserStrahlen.length > 6) spiel.wasserStrahlen.shift();
+    spiel.ringe.push({ x: m.x, y: m.y, t: 0, dauer: 0.22, farbe: "#9fe8ff", groesse: 30 });
+    return st;
+  }
+
+  function strahlNaechsterPunkt(z, st) {
+    var vx = st.x2 - st.x1, vy = st.y2 - st.y1;
+    var len2 = vx * vx + vy * vy || 1;
+    var t = ((z.x - st.x1) * vx + (z.y - st.y1) * vy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    var px = st.x1 + vx * t, py = st.y1 + vy * t;
+    var rad = Math.max(z.breite, z.hoehe) * (z.boss ? 0.36 : 0.42) + 10 * Math.max(0.8, F.skala);
+    var ddx = z.x - px, ddy = z.y - py;
+    if (ddx * ddx + ddy * ddy > rad * rad) return null;
+    return { x: px, y: py };
+  }
+
+  function wasserTick(st) {
+    if (!spiel || !st) return 0;
+    var ziele = spiel.ziele.slice();
+    var treffer = 0;
+    for (var i = 0; i < ziele.length; i++) {
+      var z = ziele[i];
+      if (!zielSichtbarFuerFlaeche(z, z.x, z.y)) continue;
+      var info = strahlNaechsterPunkt(z, st);
+      if (!info) continue;
+      var kbScale = z.boss ? 0.22 : ((z.panzer || z.verhalten === "panzer") ? 0.55 : 1);
+      trefferZiel(z, st.schaden, info.x, info.y, treffer > 0, st.idx, {
+        spezial: true, kbX: st.dx * st.rueckstoss * 0.45 * kbScale,
+        kbY: st.dy * st.rueckstoss * 0.14 * kbScale - 10
+      });
+      treffer++;
+      spiel.gagSpritzer.push({
+        art: "wasser", x: info.x, y: info.y, zielId: "", idx: st.idx, t: 0, dauer: 0.44,
+        radius: 16 * Math.max(0.8, F.skala), farbe: "#8fdcff", phase: Math.random() * 6.28
+      });
+      if (spiel.gagSpritzer.length > 28) spiel.gagSpritzer.shift();
+    }
+    if (treffer > 0) {
+      st.treffer = true;
+      comboErfolg(st.idx, treffer);
+      if (I.ton) I.ton.spiele("wasserSpritzer", 0.3);
+    }
+    return treffer;
+  }
+
+  function spieleTorte(x, y, w, idx) {
+    if (!spiel) return null;
+    var m = mundPunkt(x, y);
+    var g = {
+      id: "t" + (++tick), art: "torte", waffeId: "bonus", idx: idx,
+      x0: m.x, y0: m.y, zielX: x, zielY: y, x: m.x, y: m.y,
+      t: 0, dauer: 0.5, bogen: 130 * Math.max(0.8, F.skala) / Math.max(0.8, F.skala),
+      farbe: w.farbe || "#ffd7e8", dreh: Math.random() * 6
+    };
+    spiel.gagWuerfe.push(g);
+    if (spiel.gagWuerfe.length > 12) spiel.gagWuerfe.shift();
+    return g;
+  }
+
+  function tortenExplosion(g) {
+    if (!spiel || !g) return;
+    var w = I.waffen[g.waffeId || "bonus"] || I.waffen.bonus;
+    var radius = Math.max(70, (w.flaeche || 155) * Math.max(0.72, F.skala));
+    var cx = g.zielX, cy = g.zielY;
+    var ddx0 = cx - g.x0, ddy0 = cy - g.y0;
+    var dl = Math.sqrt(ddx0 * ddx0 + ddy0 * ddy0) || 1;
+    var dirx = ddx0 / dl, diry = ddy0 / dl;
+    var ziele = spiel.ziele.slice();
+    var getroffen = 0;
+    for (var i = 0; i < ziele.length; i++) {
+      var z = ziele[i];
+      if (!zielSichtbarFuerFlaeche(z, cx, cy)) continue;
+      var ddx = z.x - cx, ddy = z.y - cy;
+      var dist = Math.sqrt(ddx * ddx + ddy * ddy);
+      var trefferRadius = radius + Math.min(70, Math.max(z.breite, z.hoehe) * 0.32);
+      if (dist > trefferRadius) continue;
+      var nx = dist > 1 ? ddx / dist : dirx;
+      var ny = dist > 1 ? ddy / dist : Math.min(-0.2, diry);
+      var kbScale = z.boss ? 0.28 : ((z.panzer || z.verhalten === "panzer") ? 0.6 : 1);
+      trefferZiel(z, w.schaden || 4, z.x - nx * z.breite * 0.1, z.y - ny * z.hoehe * 0.1, getroffen > 0, g.idx, {
+        spezial: true, kbX: nx * (w.rueckstoss || 300) * kbScale,
+        kbY: ny * (w.rueckstoss || 300) * 0.35 * kbScale - 20
+      });
+      getroffen++;
+    }
+    spiel.ringe.push({ x: cx, y: cy, t: 0, dauer: 0.46, farbe: w.farbe || "#ffd7e8", groesse: radius * 0.95 });
     spiel.gagSpritzer.push({
-      art: w.gagArt, x: z.x, y: z.y, zielId: z.id, idx: idx, t: 0,
-      dauer: w.gagArt === "torte" ? 1.15 : (w.gagArt === "ente" ? 0.85 : 0.8),
-      farbe: w.farbe, phase: Math.random() * 6.28
+      art: "torte", x: cx, y: cy, zielId: "", idx: g.idx, t: 0, dauer: 1.1,
+      radius: radius, farbe: w.farbe, phase: Math.random() * 6.28
     });
-    if (spiel.gagSpritzer.length > 16) spiel.gagSpritzer.shift();
-    spiel.ringe.push({ x: x, y: y, t: 0, dauer: 0.35, farbe: w.farbe, groesse: z.boss ? 72 : 34 });
-    var text = w.gagArt === "ente" ? "QUIEK!" : (w.gagArt === "konfetti" ? "KONFETTI!" : "SCHLAGSAHNE!");
-    spiel.texte.push({ x: z.x, y: Math.max(20, z.y - z.hoehe * 0.42), text: text, leben: 0.9, max: 0.9, farbe: w.farbe, groesse: z.boss ? 20 : 15 });
-    partikelStoss(x, y, w.gagArt === "konfetti" ? "konfetti" : "sparkle", w.gagArt === "konfetti" ? 14 : 6, 0.9, 1.0, spiel.welt.effektTreffer);
-    var cq = idx === 1 ? spiel.p2 : spiel;
-    if (cq) cq.trefferBlitz = 0.2;
-    if (I.ton) I.ton.spiele(w.gagArt === "ente" ? "quietsche" : (w.gagArt === "konfetti" ? "konfetti" : "torte"), 0.32);
+    if (spiel.gagSpritzer.length > 28) spiel.gagSpritzer.shift();
+    var kraft = Math.min(1.5, 1 + (aktuellesLevel().tempo - 1) * 0.2);
+    partikelStoss(cx, cy, "sahne", 12, 1.45 * kraft, 1.15, I.effekte.sahne || I.effekte.konfetti);
+    partikelStoss(cx, cy, "kruemel", 8, 1.6 * kraft, 0.75, I.effekte.kruemel || I.effekte.sparkle);
+    partikelStoss(cx, cy, "tortenstueck", 6, 1.75 * kraft, 0.95, I.effekte.tortenstueck || I.effekte.konfetti);
+    if (I.ton) I.ton.spiele("tortenKlatsch", 0.55);
+    if (getroffen > 0) {
+      comboErfolg(g.idx, getroffen);
+      spiel.texte.push({
+        x: cx, y: Math.max(30, cy - 44 * Math.max(0.8, F.skala)),
+        text: getroffen > 1 ? "SCHLAGSAHNE! ×" + getroffen : "SCHLAGSAHNE!",
+        leben: 0.95, max: 0.95, farbe: w.farbe || "#ffd7e8", groesse: getroffen > 1 ? 20 : 16
+      });
+      partikelStoss(cx, cy, "konfetti", 6, 1.0, 0.85);
+      if (I.ton) I.ton.spiele("treffer", 0.25);
+    } else {
+      comboFehl(g.idx);
+      fehlschussAddieren(g.idx);
+    }
+    spiel.marker.push({ x: cx, y: cy, t: 0, dauer: 0.4, art: "treffer", farbe: w.farbe || "#ffd7e8", spieler: g.idx, gross: false });
   }
 
   function aktualisiereGags(dt) {
     if (!spiel) return;
+    /* Quietschente: der Strahl lebt kurz und trifft in festen Takten. */
+    if (spiel.wasserStrahlen && spiel.wasserStrahlen.length) {
+      for (var wi = spiel.wasserStrahlen.length - 1; wi >= 0; wi--) {
+        var st = spiel.wasserStrahlen[wi];
+        st.t += dt;
+        while (st.ticks < st.maxTicks && st.t >= st.naechsterTakt && st.t <= st.dauer + 0.05) {
+          st.ticks++;
+          st.naechsterTakt += st.takt;
+          wasserTick(st);
+        }
+        if (st.t >= st.dauer) {
+          if (!st.treffer) {
+            comboFehl(st.idx);
+            fehlschussAddieren(st.idx);
+            spiel.marker.push({ x: st.x2, y: st.y2, t: 0, dauer: 0.3, art: "fehl", farbe: "#e6dfcf", spieler: st.idx, gross: false });
+            partikelStoss(st.x2, st.y2, "wasser", 4, 0.5, 0.6, I.effekte.wasser || I.effekte.sparkle);
+          }
+          spiel.wasserStrahlen.splice(wi, 1);
+        }
+      }
+    }
+    /* Tortenflug */
     for (var i = spiel.gagWuerfe.length - 1; i >= 0; i--) {
       var g = spiel.gagWuerfe[i];
       g.t += dt;
       var p = Math.min(1, g.t / Math.max(0.01, g.dauer));
       g.x = g.x0 + (g.zielX - g.x0) * p;
       g.y = g.y0 + (g.zielY - g.y0) * p - Math.sin(p * Math.PI) * g.bogen;
-      g.dreh += dt * (g.art === "konfetti" ? 11 : 7.5);
+      g.dreh += dt * 7.5;
       if (p >= 1) {
         spiel.gagWuerfe.splice(i, 1);
-        var ziel = zielGetroffen(g.zielX, g.zielY);
-        if (ziel) {
-          var w = I.waffen[g.art === "ente" ? "schrot" : (g.art === "konfetti" ? "schnell" : "bonus")];
-          gagTreffer(ziel, w, g.zielX, g.zielY, g.idx);
-        } else {
-          fehlschussAddieren(g.idx);
-          spiel.marker.push({ x: g.zielX, y: g.zielY, t: 0, dauer: 0.34, art: "fehl", farbe: "#e6dfcf", spieler: g.idx, gross: false });
-          spiel.ringe.push({ x: g.zielX, y: g.zielY, t: 0, dauer: 0.24, farbe: "rgba(220,215,200,.6)", groesse: 18 });
-          partikelStoss(g.zielX, g.zielY, "rauch", 3, 0.3, 0.55);
-        }
+        tortenExplosion(g);
       }
     }
     for (var s = spiel.gagSpritzer.length - 1; s >= 0; s--) {
@@ -2601,9 +3124,10 @@
       aktualisierePartikel(dt);
       if (spiel.levelWechsel <= 0) {
         if (spiel.levelSieg) {
-          beendeSpiel(true, "Alle 20 Level gemeistert.");
+          beendeSpiel(true, "Alle " + MAX_LEVEL + " Level gemeistert.");
         } else {
           spiel.level += 1;
+          spiel.levelSieg = false;
           spiel.fortschritt = 0;
           spiel.quota = quotaFuerLevel(spiel.level);
           spiel.restzeit = moderateZeit(spiel.level);
@@ -2618,9 +3142,23 @@
           spiel.bossAngriffe = [];
           spiel.gagWuerfe = [];
           spiel.gagSpritzer = [];
+          spiel.wasserStrahlen = [];
+          spiel.spawnAuftraege = [];
+          spiel.formationsReihe = [];
+          spiel.formationsIdx = 0;
+          spiel.zwischenbossErledigt = false;
+          spiel.endbossErledigt = false;
+          spiel.zwischenbossAngekuendigt = false;
+          spiel.spawnQueue = 0;
+          munitionAuffuellen(spielerZustand(0), 1, 2);
+          if (spiel.p2) munitionAuffuellen(spiel.p2, 1, 2);
           spiel.naechsterSpawn = 0.5;
+          auswahl.level = spiel.level;
+          if (!spiel.online) speichereAuswahl();
+          levelBannerZeigen();
           if (I.ton) I.ton.spiele("level", 0.5);
         }
+        spiel.levelWechsel = 0;
       }
       aktualisiereHud();
       return;
@@ -2631,8 +3169,6 @@
         spiel.restzeit = 0;
         if (spiel.modusId === "level") {
           beendeSpiel(false, "Die Zeit für dieses Level ist abgelaufen.");
-        } else if (spiel.modusId === "praezision") {
-          beendeSpiel(false, "Die Munition und die Zeit sind aufgebraucht.");
         } else {
           beendeSpiel(spiel.punkte > 0, spiel.punkte > 0 ? "Die Zeit ist um – die Jagd ist beendet." : "Keine Treffer in dieser Runde.");
         }
@@ -2643,16 +3179,15 @@
       beendeSpiel(false, "Keine Leben mehr – kein Entkommen.");
       return;
     }
-    var munitionRest = gesamtMunition(0) + (spiel.p2 ? gesamtMunition(1) : 0);
-    var laedtNoch = spiel.nachladen || Boolean(spiel.p2 && spiel.p2.nachladen);
-    if (spiel.modusId === "praezision" && munitionRest <= 0 && !laedtNoch) {
-      beendeSpiel(false, "Keine Munition mehr – Präzision verlangt Voraussicht.");
-      return;
-    }
     spiel.intensitaet = intensitaetBerechnen();
     pruefeBossStart();
     spiel.spielfluss = spielflussBerechnen();
     pruefeBossEinmaligkeit();
+    if (spiel.spawnAuftraege && spiel.spawnAuftraege.length) {
+      for (var sa = spiel.spawnAuftraege.length - 1; sa >= 0; sa--) {
+        spiel.spawnAuftraege[sa].t = (spiel.spawnAuftraege[sa].t || 0) - dt;
+      }
+    }
     spiel.naechsterSpawn -= dt;
     if (spiel.naechsterSpawn <= 0) spawnRegeln();
     for (var n = spiel.ziele.length - 1; n >= 0; n--) {
@@ -2819,7 +3354,9 @@
   function partikelStoss(x, y, art, anzahl, kraft, groesse, quelle) {
     if (!spiel) return;
     var src = quelle || I.effekte[art] || I.effekte.sparkle;
+    var grenze = 240;
     for (var n = 0; n < anzahl; n++) {
+      if (spiel.partikel.length >= grenze) break;
       var a = Math.random() * Math.PI * 2;
       var v = (35 + Math.random() * 150) * (kraft || 1);
       spiel.partikel.push({
@@ -2889,7 +3426,7 @@
     if (!ctx || !spiel) return;
     var w = spiel.welt;
     ctx.clearRect(0, 0, F.breite, F.hoehe);
-    var bg = I.lader.bild(w.hintergrund);
+    var bg = I.lader.bild(backgroundPfad() || w.hintergrund);
     if (!zeichneCover(bg, spiel.zeit * 0.12)) {
       var g = ctx.createLinearGradient(0, 0, 0, F.hoehe);
       g.addColorStop(0, w.farben.dunkel);
@@ -3378,92 +3915,133 @@
 
   function zeichneGags() {
     if (!ctx || !spiel) return;
-    /* Fliegende Gag-Geschosse */
+    /* Tortenflug: deutlich erkennbare Sahnetorte mit Teller und Kirsche */
     (spiel.gagWuerfe || []).forEach(function (g) {
-      var p = Math.max(0, Math.min(1, g.t / Math.max(0.01, g.dauer)));
+      var sk = Math.max(0.78, F.skala) * 1.12;
+      var tr = 16 * sk;
       ctx.save();
       ctx.translate(g.x, g.y);
       ctx.rotate(g.dreh);
-      if (g.art === "ente") {
-        var gr = 13 * F.skala;
-        ctx.fillStyle = "#ffd84a";
-        ctx.strokeStyle = "#7f5210";
-        ctx.lineWidth = Math.max(1.6, 2 * F.skala);
+      ctx.fillStyle = "rgba(0,0,0,.2)";
+      ctx.beginPath();
+      ctx.ellipse(2 * sk, 5 * sk, tr * 1.35, tr * 0.64, 0, 0, Math.PI * 2);
+      ctx.fill();
+      /* Teller */
+      ctx.fillStyle = "#f7f2e8";
+      ctx.strokeStyle = "#7d6a52";
+      ctx.lineWidth = Math.max(1.4, 1.8 * sk);
+      ctx.beginPath();
+      ctx.ellipse(0, 5 * sk, tr * 1.5, tr * 0.56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      /* Biskuitboden */
+      ctx.fillStyle = "#e2b36d";
+      ctx.strokeStyle = "#7a4a1c";
+      ctx.lineWidth = Math.max(1.6, 2.2 * sk);
+      ctx.beginPath();
+      ctx.ellipse(0, 1 * sk, tr * 1.16, tr * 0.54, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      /* Sahneschicht */
+      ctx.fillStyle = "#fffaf1";
+      ctx.beginPath();
+      ctx.ellipse(0, -2 * sk, tr * 1.1, tr * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      /* Erdbeerschicht */
+      ctx.fillStyle = "#ff8f9f";
+      ctx.beginPath();
+      ctx.ellipse(0, -5 * sk, tr * 1.0, tr * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      /* Sahnehaufe */
+      ctx.fillStyle = "#fffdf7";
+      ctx.beginPath();
+      ctx.arc(-tr * 0.45, -tr * 0.36, tr * 0.34, 0, Math.PI * 2);
+      ctx.arc(0, -tr * 0.52, tr * 0.4, 0, Math.PI * 2);
+      ctx.arc(tr * 0.45, -tr * 0.36, tr * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      /* Kirsche */
+      ctx.fillStyle = "#e8344e";
+      ctx.strokeStyle = "#741526";
+      ctx.beginPath();
+      ctx.arc(0, -tr * 0.98, tr * 0.27, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#3f6b2a";
+      ctx.lineWidth = Math.max(1.2, 1.6 * sk);
+      ctx.beginPath();
+      ctx.moveTo(0, -tr * 1.2);
+      ctx.quadraticCurveTo(tr * 0.28, -tr * 1.52, tr * 0.5, -tr * 1.38);
+      ctx.stroke();
+      /* Streusel */
+      ctx.fillStyle = "#ffd23f";
+      ctx.fillRect(-tr * 0.62, -tr * 0.3, 3 * sk, 3 * sk);
+      ctx.fillStyle = "#7fe7ff";
+      ctx.fillRect(tr * 0.3, -tr * 0.54, 3 * sk, 3 * sk);
+      ctx.fillStyle = "#b6ff8a";
+      ctx.fillRect(-tr * 0.08, -tr * 0.5, 3 * sk, 3 * sk);
+      ctx.restore();
+    });
+    /* Wasserstrahl der Quietschente */
+    (spiel.wasserStrahlen || []).forEach(function (st) {
+      var p = Math.max(0, Math.min(1, st.t / Math.max(0.01, st.dauer)));
+      var wachstum = Math.min(1, st.t / 0.07);
+      var alpha = p > 0.82 ? Math.max(0, (1 - p) / 0.18) : 1;
+      var sk = Math.max(0.78, F.skala);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = "round";
+      var vx = st.x2 - st.x1, vy = st.y2 - st.y1;
+      var len = st.laenge * wachstum;
+      var dl = Math.sqrt(vx * vx + vy * vy) || 1;
+      var ux = vx / dl, uy = vy / dl;
+      var px = -uy, py = ux;
+      var ex = st.x1 + ux * len, ey = st.y1 + uy * len;
+      function strahlLinie(offset, wellenAmp, wellenFreq, zeit, farbe, breite) {
+        ctx.strokeStyle = farbe;
+        ctx.lineWidth = breite;
         ctx.beginPath();
-        ctx.ellipse(0, 2, gr * 1.15, gr * 0.74, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(gr * 0.55, -gr * 0.45, gr * 0.55, 0, Math.PI * 2);
-        ctx.fillStyle = "#fff3a0";
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#ff7a1f";
-        ctx.beginPath();
-        ctx.moveTo(gr * 1.0, -gr * 0.48);
-        ctx.lineTo(gr * 1.62, -gr * 0.28);
-        ctx.lineTo(gr * 1.0, -gr * 0.12);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "#25212a";
-        ctx.beginPath();
-        ctx.arc(gr * 0.72, -gr * 0.58, gr * 0.12, 0, Math.PI * 2);
-        ctx.fill();
-        if (spiel.weltId === "maedchen") {
-          ctx.strokeStyle = "#ff6fa8";
-          ctx.lineWidth = Math.max(1.6, 2 * F.skala);
-          ctx.beginPath();
-          ctx.arc(gr * 0.25, -gr * 0.95, gr * 0.3, 0, Math.PI * 2);
-          ctx.stroke();
-        } else if (spiel.weltId === "buben") {
-          ctx.fillStyle = "#b58cff";
-          ctx.beginPath();
-          ctx.moveTo(gr * 0.1, -gr * 0.6); ctx.lineTo(-gr * 0.45, -gr * 1.15); ctx.lineTo(-gr * 0.05, -gr * 0.35);
-          ctx.closePath();
-          ctx.fill();
+        var schritte = 9;
+        for (var q = 0; q <= schritte; q++) {
+          var f = q / schritte;
+          var seit = offset + Math.sin(f * wellenFreq + zeit) * wellenAmp * f;
+          var x = st.x1 + ux * len * f + px * seit;
+          var y = st.y1 + uy * len * f + py * seit;
+          if (q === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
-      } else if (g.art === "konfetti") {
-        ctx.fillStyle = g.farbe || "#ff8fb8";
-        ctx.strokeStyle = "#4a244f";
-        ctx.lineWidth = Math.max(1.4, 2 * F.skala);
-        ctx.beginPath();
-        ctx.moveTo(-11 * F.skala, 0);
-        ctx.lineTo(12 * F.skala, -8 * F.skala);
-        ctx.lineTo(12 * F.skala, 8 * F.skala);
-        ctx.closePath();
-        ctx.fill();
         ctx.stroke();
-        for (var k = 0; k < 5; k++) {
-          var ka = k * 1.3 + p * 6;
-          ctx.fillStyle = ["#ffd23f", "#7fe7ff", "#ff7b9c", "#b6ff8a", "#c8a2ff"][k];
-          ctx.fillRect(Math.cos(ka) * 18 * F.skala - 2, Math.sin(ka) * 13 * F.skala - 2, 4, 4);
-        }
-      } else {
-        var tr = 14 * F.skala;
-        ctx.fillStyle = "#f0c47b";
-        ctx.strokeStyle = "#7a4a1c";
-        ctx.lineWidth = Math.max(1.6, 2 * F.skala);
+      }
+      strahlLinie(0, 3 * sk, 15, st.t * 26 + st.phase, "rgba(20,70,110,.35)", 17 * sk);
+      strahlLinie(0, 3 * sk, 15, st.t * 26 + st.phase, "#6fd6ff", 11 * sk);
+      strahlLinie(-2.4 * sk, 4.5 * sk, 19, st.t * 31 + 1.2, "#c9f3ff", 4.6 * sk);
+      strahlLinie(2.6 * sk, 3.2 * sk, 13, st.t * 24 + 2.4, "#ffffffcc", 2.4 * sk);
+      /* Tropfen entlang des Strahls */
+      ctx.fillStyle = "#b8eeff";
+      for (var d = 0; d < 6; d++) {
+        var f2 = ((d / 6) + (st.t * 2.2 + st.phase * 0.1)) % 1;
+        if (f2 > wachstum) continue;
+        var seit2 = Math.sin(f2 * 17 + st.t * 30 + d) * 6 * sk;
         ctx.beginPath();
-        ctx.ellipse(0, 3, tr * 1.2, tr * 0.66, 0, 0, Math.PI * 2);
+        ctx.arc(st.x1 + ux * len * f2 + px * seit2, st.y1 + uy * len * f2 + py * seit2, (2.2 + (d % 3)) * sk, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#fffaf1";
+      }
+      /* Spritzkranz am Strahlende */
+      var spr = (0.7 + 0.5 * Math.sin(st.t * 34 + st.phase)) * 12 * sk;
+      ctx.strokeStyle = "rgba(210,245,255,.86)";
+      ctx.lineWidth = 2.4 * sk;
+      ctx.beginPath();
+      ctx.arc(ex, ey, spr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#d8f7ff";
+      for (var t2 = 0; t2 < 5; t2++) {
+        var wa = st.phase + t2 * 1.256 + st.t * 9;
         ctx.beginPath();
-        ctx.ellipse(0, -2, tr * 1.08, tr * 0.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#ffd7e8";
-        ctx.beginPath();
-        ctx.arc(0, -tr * 0.48, tr * 0.34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#e8344e";
-        ctx.beginPath();
-        ctx.arc(0, -tr * 0.72, tr * 0.26, 0, Math.PI * 2);
+        ctx.arc(ex + Math.cos(wa) * spr * 1.25, ey + Math.sin(wa) * spr * 0.9, 3.2 * sk, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
     });
-    /* Treffer-Spritzer der Gag-Waffen */
+    /* Treffer- und Aufprallspritzer */
     (spiel.gagSpritzer || []).forEach(function (s) {
       var z = null;
       if (s.zielId) {
@@ -3474,89 +4052,113 @@
       var px = z ? z.x : s.x;
       var py = z ? z.y : s.y;
       var p = Math.max(0, Math.min(1, s.t / Math.max(0.01, s.dauer)));
-      var alpha = p < 0.72 ? 1 : Math.max(0, 1 - (p - 0.72) / 0.28);
+      var alpha = p < 0.68 ? 1 : Math.max(0, 1 - (p - 0.68) / 0.32);
       var breite = z ? z.breite : 80;
       var hoehe = z ? z.hoehe : 70;
+      var sk = Math.max(0.78, F.skala);
       ctx.save();
       ctx.translate(px, py);
       ctx.globalAlpha = alpha;
       if (s.art === "torte") {
-        var sahne = spiel.weltId === "buben" ? "#d8f5a8" : (spiel.weltId === "maedchen" ? "#ffe3f2" : "#fffaf1");
-        var toppings = spiel.weltId === "buben" ? "#b58cff" : (spiel.weltId === "maedchen" ? "#ff8fbd" : "#e8344e");
-        ctx.rotate(Math.sin(s.phase) * 0.25);
-        ctx.fillStyle = sahne;
-        ctx.strokeStyle = "rgba(40,30,20,.35)";
-        ctx.lineWidth = 2;
+        /* Sahneklecks mit Tropfen und Tortenstücken */
+        var rad = (s.radius || 150 * sk) * (0.35 + 0.65 * Math.min(1, p * 2.8));
+        var sahne = spiel.weltId === "buben" ? "#e6ffc4" : (spiel.weltId === "maedchen" ? "#fff0f7" : "#fffaf1");
+        ctx.rotate(Math.sin(s.phase) * 0.14);
+        ctx.fillStyle = "rgba(0,0,0,.14)";
         ctx.beginPath();
-        ctx.ellipse(0, 0, breite * 0.38 * Math.min(1, 0.6 + p), hoehe * 0.28 * Math.min(1, 0.6 + p), 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 8 * sk, rad * 0.72, rad * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = sahne;
+        ctx.strokeStyle = "rgba(70,45,25,.38)";
+        ctx.lineWidth = Math.max(1.6, 2.2 * sk);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rad * 0.68, rad * 0.33, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        for (var d = 0; d < 4; d++) {
-          var dx = (d - 1.5) * breite * 0.13;
-          var dl = hoehe * (0.14 + 0.08 * Math.sin(p * 6 + d));
+        for (var d = 0; d < 7; d++) {
+          var dw = (d / 6 - 0.5) * 2;
+          var dx = dw * rad * 0.56;
+          var dl = rad * (0.16 + 0.1 * Math.sin(p * 5 + d * 1.7));
+          ctx.fillStyle = sahne;
           ctx.beginPath();
-          ctx.ellipse(dx, hoehe * 0.2, breite * 0.045, dl, 0, 0, Math.PI * 2);
+          ctx.ellipse(dx, rad * 0.18, Math.max(5, rad * 0.065), dl, 0, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.fillStyle = toppings;
+        /* Tortenstücke und Krümel */
+        for (var q = 0; q < 9; q++) {
+          var wa = s.phase + q * 2.39996;
+          var rr = rad * (0.35 + 0.45 * p) * (0.6 + (q % 4) * 0.14);
+          var qx = Math.cos(wa) * rr;
+          var qy = Math.sin(wa) * rr * 0.58 + p * p * rad * 0.22;
+          if (q % 3 === 0) {
+            ctx.save();
+            ctx.translate(qx, qy);
+            ctx.rotate(wa + p * 4);
+            ctx.fillStyle = "#e2b36d";
+            ctx.strokeStyle = "#7a4a1c";
+            ctx.lineWidth = 1.6 * sk;
+            ctx.beginPath();
+            ctx.moveTo(-8 * sk, 5 * sk);
+            ctx.lineTo(8 * sk, 5 * sk);
+            ctx.lineTo(0, -7 * sk);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#fffaf1";
+            ctx.beginPath();
+            ctx.arc(0, -4 * sk, 3.4 * sk, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else {
+            ctx.fillStyle = q % 3 === 1 ? "#f0c47b" : "#fff6e6";
+            ctx.beginPath();
+            ctx.arc(qx, qy, Math.max(2.5, rad * 0.032) * (1 + (q % 3) * 0.24), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.fillStyle = "#e8344e";
         ctx.beginPath();
-        ctx.arc(0, -hoehe * 0.22, Math.max(5, breite * 0.07), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffffffcc";
-        ctx.beginPath();
-        ctx.arc(-breite * 0.14, -hoehe * 0.14, Math.max(4, breite * 0.055), 0, Math.PI * 2);
+        ctx.arc(rad * 0.12, -rad * 0.16, Math.max(5, rad * 0.075), 0, Math.PI * 2);
         ctx.fill();
       } else if (s.art === "konfetti") {
         var palette = spiel.weltId === "buben" ? ["#8ee36f", "#b58cff", "#57f0ff", "#ff6a8a", "#ffe47a"] :
           (spiel.weltId === "maedchen" ? ["#ffb4d6", "#b98cf5", "#fff0a8", "#8fd8ff", "#ff8fbd"] :
             ["#ffd23f", "#ff7b5c", "#6fd8e8", "#8fd158", "#ff8fb8"]);
-        for (var k = 0; k < 16; k++) {
+        var basis = Math.min(breite, 180);
+        for (var k = 0; k < 18; k++) {
           var a = s.phase + k * 2.39996;
-          var rad = (0.22 + 0.55 * p) * Math.min(breite, 180) * (0.65 + (k % 3) * 0.16);
-          var cx2 = Math.cos(a) * rad;
-          var cy2 = Math.sin(a) * rad * 0.7 + p * p * 45;
+          var rK = (0.2 + 0.6 * p) * basis * (0.65 + (k % 3) * 0.16);
+          var cx2 = Math.cos(a) * rK;
+          var cy2 = Math.sin(a) * rK * 0.7 + p * p * 45;
           ctx.save();
           ctx.translate(cx2, cy2);
           ctx.rotate(a + p * 7);
           ctx.fillStyle = palette[k % palette.length];
           if (k % 3 === 0) {
             ctx.beginPath();
-            ctx.arc(0, 0, Math.max(2.5, breite * 0.018), 0, Math.PI * 2);
+            ctx.arc(0, 0, Math.max(2.5, basis * 0.018), 0, Math.PI * 2);
             ctx.fill();
           } else {
-            ctx.fillRect(-breite * 0.028, -breite * 0.014, breite * 0.056, breite * 0.028);
+            ctx.fillRect(-basis * 0.028, -basis * 0.014, basis * 0.056, basis * 0.028);
           }
           ctx.restore();
         }
       } else {
-        /* Quietschente umkreist das Ziel und hinterlässt Spritzer */
-        ctx.rotate(p * 6 + s.phase);
-        var er = Math.min(breite, 140) * (0.18 + 0.06 * p);
-        var ex = Math.cos(p * 8 + s.phase) * (breite * 0.26);
-        var ey = Math.sin(p * 8 + s.phase) * (hoehe * 0.2) - hoehe * 0.12;
-        ctx.fillStyle = "#ffd84a";
-        ctx.strokeStyle = "#7f5210";
-        ctx.lineWidth = 2;
+        /* Wasserspritzer */
+        var wRad = (s.radius || 16 * sk) * (0.5 + p * 1.15);
+        ctx.fillStyle = "rgba(150,225,255,.78)";
+        ctx.strokeStyle = "rgba(235,250,255,.9)";
+        ctx.lineWidth = Math.max(1.2, 1.8 * sk);
         ctx.beginPath();
-        ctx.ellipse(ex, ey, er, er * 0.65, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, wRad, wRad * 0.68, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(ex + er * 0.55, ey - er * 0.45, er * 0.48, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = "#ff7a1f";
-        ctx.beginPath();
-        ctx.moveTo(ex + er * 0.95, ey - er * 0.48);
-        ctx.lineTo(ex + er * 1.45, ey - er * 0.28);
-        ctx.lineTo(ex + er * 0.95, ey - er * 0.12);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "#8fdcff99";
-        for (var q = 0; q < 5; q++) {
-          var qa = s.phase + q * 1.3;
+        for (var wq = 0; wq < 6; wq++) {
+          var winkel = s.phase + wq * 1.047 + p * 2;
+          var wr = wRad * (1.1 + (wq % 3) * 0.22);
+          ctx.fillStyle = wq % 2 ? "#dff7ff" : "#8fdcff";
           ctx.beginPath();
-          ctx.arc(Math.cos(qa) * breite * 0.25, Math.sin(qa) * hoehe * 0.18, 4 + q, 0, Math.PI * 2);
+          ctx.arc(Math.cos(winkel) * wr, Math.sin(winkel) * wr * 0.72 - p * p * 10, (2.4 + (wq % 3)) * sk, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -3670,6 +4272,23 @@
     }
     ctx.restore();
     if (z.boss) zeichneBossKrone(z, now);
+    if (z.panzer && !z.entfernt) {
+      var pips = Math.max(1, Math.round(z.maxHp));
+      var wP = Math.max(28, Math.min(70, z.breite * 0.62));
+      var xP = z.x - wP / 2;
+      var yP = z.y - z.hoehe * 0.58;
+      ctx.save();
+      ctx.fillStyle = "rgba(8,14,12,.74)";
+      rundRect(xP - 5, yP - 4, wP + 10, 13, 6);
+      ctx.fill();
+      for (var pi = 0; pi < pips; pi++) {
+        ctx.fillStyle = pi < Math.ceil(Math.max(0, z.hp)) ? "#ffd66e" : "rgba(255,255,255,.18)";
+        ctx.beginPath();
+        ctx.arc(xP + (pi + 0.5) * (wP / pips), yP + 2.5, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 
   function zeichneAbgaenge(vorne) {
@@ -4337,12 +4956,25 @@
     ctx.fillStyle = "rgba(5,10,8,.62)";
     ctx.fillRect(0, 0, F.breite, F.hoehe);
     ctx.fillStyle = spiel.welt.farben.akzent;
-    ctx.font = "700 " + Math.max(30, Math.min(62, F.breite * 0.065)) + "px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
+    ctx.font = "700 " + Math.max(24, Math.min(56, F.breite * 0.056)) + "px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(spiel.levelSieg ? "ALLES GESCHAFFT" : "LEVEL " + (spiel.level + 1), F.breite / 2, F.hoehe * 0.45);
+    var L = aktuellesLevel();
+    if (spiel.levelSieg) {
+      ctx.fillText("ALLES GESCHAFFT", F.breite / 2, F.hoehe * 0.45);
+    } else {
+      var naechste = levelKonfig(spiel.level + 1);
+      var titel = "LEVEL " + (spiel.level + 1) + " · " + naechste.name;
+      ctx.fillText(titel, F.breite / 2, F.hoehe * 0.45);
+    }
     ctx.fillStyle = "#fff5dc";
     ctx.font = "600 " + Math.max(13, Math.min(19, F.breite * 0.022)) + "px 'Atkinson Hyperlegible',Segoe UI,sans-serif";
-    ctx.fillText(spiel.levelSieg ? "Zeit für den Endstand" : "Neue Quote, neue Chance", F.breite / 2, F.hoehe * 0.45 + 32);
+    var unter = "Zeit für den Endstand";
+    if (!spiel.levelSieg) {
+      var nl = levelKonfig(spiel.level + 1);
+      var bossText = nl.boss ? "Endgegner " + bossName(nl.boss.archetyp) : (nl.zwischenboss ? "Zwischenboss " + bossName(nl.zwischenboss.archetyp) : "Kein Boss");
+      unter = nl.quote + " Treffer · " + bossText;
+    }
+    ctx.fillText(unter, F.breite / 2, F.hoehe * 0.45 + 34);
     ctx.restore();
   }
 
@@ -4426,9 +5058,13 @@
     }
     el.hudWaffe.textContent = wAnsicht.name;
     el.hudMulti.textContent = "×" + spiel.multi;
-    if (spiel.modusId === "level") el.hudZiel.textContent = "Level " + spiel.level + " · " + spiel.fortschritt + "/" + spiel.quota;
-    else if (spiel.modusId === "praezision") el.hudZiel.textContent = "Quote " + spiel.fortschritt + "/" + (spiel.quotaZiel || 16);
-    else if (spiel.modusId === "endlos") el.hudZiel.textContent = "Überleben";
+    if (spiel.modusId === "level") el.hudZiel.textContent = levelMissionsText();
+    else if (spiel.modusId === "endlos") {
+      var kE = spiel.bossKampf;
+      if (kE.aktiv) el.hudZiel.textContent = "Endlos · Boss " + kE.runde;
+      else if (kE.runde === 0) el.hudZiel.textContent = "Endlos · Boss in " + Math.max(0, Math.ceil(ENDLOS_BOSS_START - spiel.zeit)) + " s";
+      else el.hudZiel.textContent = "Endlos · " + kE.runde + " Boss" + (kE.runde === 1 ? "" : "e") + " · " + Math.floor(spiel.zeit) + " s";
+    }
     else el.hudZiel.textContent = "Jagd";
     if (el.coopHud) {
       var coop = coopAktiv();
@@ -4458,12 +5094,13 @@
     el.bossHud.hidden = false;
     var anteil = Math.max(0, Math.min(1, (Number(k.hp) || 0) / Math.max(1, k.maxHp)));
     var prozent = Math.round(anteil * 100);
-    el.bossName.textContent = k.name || "Boss";
+    el.bossName.textContent = (k.name || "Boss") + (k.titel ? " · " + k.titel : "");
     if (k.zustand === "warnung") el.bossPhase.textContent = "Anflug";
     else if (k.zustand === "besiegt") el.bossPhase.textContent = "Besiegt";
     else {
-      var phasenName = k.phase === 1 ? "Wachsam" : (k.phase === 2 ? "Wütend" : "Finale");
-      el.bossPhase.textContent = "Phase " + k.phase + " · " + phasenName;
+      var letztePh = (k.maxPhase || 3) <= k.phase;
+      var phasenName = k.phase === 1 ? "Wachsam" : (letztePh && (k.maxPhase || 3) > 2 ? "Finale" : "Wütend");
+      el.bossPhase.textContent = "Phase " + k.phase + "/" + (k.maxPhase || 3) + " · " + phasenName;
     }
     el.bossProzent.textContent = prozent + " %";
     if (el.bossBalkenFuell) el.bossBalkenFuell.style.width = prozent + "%";
@@ -4803,11 +5440,8 @@
     }
     if (!spiel || !spiel.p2) return { ok: false, fehler: "aktion-nicht-erlaubt" };
     if (typeof id !== "string" || !I.waffen[id]) return { ok: false, fehler: "unbekannte-waffe" };
-    if (spiel.modusId === "praezision" && I.waffen[id].gag) {
-      return { ok: true, waffe: spiel.p2.waffeId, unveraendert: true, grund: "gag-gesperrt" };
-    }
     var erg = waehleWaffe(id, true, 1);
-    if (!erg.ok || erg.grund === "gag-gesperrt") return erg;
+    if (!erg.ok) return erg;
     /* Der Gast wechselt sofort sichtbar; der Wunsch geht als Aktionsnachricht
        an den Host, damit dieser Waffe und Munition für Spieler 2 führt. */
     online.gastWaffeWunsch = { id: id, seit: Date.now() };
@@ -4917,7 +5551,9 @@
         schwarmId: z.schwarmId || "", sturzDauer: runde2(z.sturzDauer || 0),
         sturzStartY: runde2(z.sturzStartY || 0), sturzZielY: runde2(z.sturzZielY || 0),
         zickTimer: runde2(z.zickTimer || 0), zickVy: runde2(z.zickVy || 0),
-        maxFlugZeit: runde2(z.maxFlugZeit || 0), bossT: runde2(z.bossT || 0)
+        maxFlugZeit: runde2(z.maxFlugZeit || 0), bossT: runde2(z.bossT || 0),
+        panzer: Boolean(z.panzer),
+        bossArch: z.boss ? ((spiel.bossKampf && spiel.bossKampf.art) || "") : ""
       };
     });
     var s1 = spiel.p1 || { punkte: spiel.punkte, treffer: spiel.treffer, schuesse: spiel.schuesse, fehlschuesse: spiel.fehlschuesse };
@@ -4931,7 +5567,12 @@
       besiegt: Boolean(kSnap.besiegt), bonus: kSnap.bonus || 0, warnung: runde2(kSnap.warnung || 0),
       versteckt: Boolean(kSnap.versteckt), sieger: kSnap.sieger || 0, trefferFlash: runde2(kSnap.trefferFlash || 0),
       phaseFlash: runde2(kSnap.phaseFlash || 0), angriffTimer: runde2(kSnap.angriffTimer || 0),
-      angriffAktiv: runde2(kSnap.angriffAktiv || 0), angriffDauer: runde2(kSnap.angriffDauer || 0)
+      angriffAktiv: runde2(kSnap.angriffAktiv || 0), angriffDauer: runde2(kSnap.angriffDauer || 0),
+      art: kSnap.art || "", titel: kSnap.titel || "", zwischenboss: Boolean(kSnap.zwischenboss),
+      endboss: Boolean(kSnap.endboss), groesse: runde2(kSnap.groesse || 1),
+      angriffsZaehler: kSnap.angriffsZaehler || 0, stirnTimer: runde2(kSnap.stirnTimer || 0),
+      zwischenLevel: kSnap.zwischenLevel || 0, endbossLevel: kSnap.endbossLevel || 0,
+      maxPhase: kSnap.maxPhase || 3
     };
     var abSnap = null;
     if (spiel.bossAbgang && spiel.bossAbgang.aktiv) {
@@ -4949,6 +5590,9 @@
     var p1Lade = spiel.nachladen ? 1 - Math.max(0, spiel.nachladeTimer) / Math.max(0.01, spiel.nachladeDauer || spiel.waffe.nachladezeit) : 0;
     return {
       v: 1, welt: spiel.weltId, modus: spiel.modusId, stufe: spiel.stufeId, level: spiel.level,
+      levelName: aktuellesLevel().name,
+      zwischenbossErledigt: Boolean(spiel.zwischenbossErledigt),
+      endbossErledigt: Boolean(spiel.endbossErledigt),
       restzeit: spiel.restzeit === null ? null : runde2(spiel.restzeit),
       fortschritt: spiel.fortschritt, quota: spiel.quota, ziel: spiel.quotaZiel || 0,
       leben: spiel.leben, zeit: runde2(spiel.zeit), bossWarnung: runde2(spiel.bossWarnung),
@@ -4980,13 +5624,16 @@
       texte: spiel.texte.slice(-8).map(function (t) { return { x: runde2(t.x), y: runde2(t.y), text: t.text, leben: runde2(t.leben), max: t.max, farbe: t.farbe, groesse: t.groesse }; }),
       spuren: spiel.spuren.slice(-10).map(function (sp) { return { x1: runde2(sp.x1), y1: runde2(sp.y1), x2: runde2(sp.x2), y2: runde2(sp.y2), leben: runde2(sp.leben), max: sp.max, farbe: sp.farbe, breite: sp.breite || 3 }; }),
       bossAngriffe: spiel.bossAngriffe.slice(-16).map(function (a) {
-        return { art: a.art, stil: a.stil, x: runde2(a.x), y: runde2(a.y), startX: runde2(a.startX), startY: runde2(a.startY), t: runde2(a.t), leben: a.leben, vx: runde2(a.vx), vy: runde2(a.vy), schwerkraft: runde2(a.schwerkraft), dreh: runde2(a.dreh), drehGeschw: runde2(a.drehGeschw), groesse: runde2(a.groesse), farbe: a.farbe };
+        return { art: a.art, stil: a.stil, x: runde2(a.x), y: runde2(a.y), startX: runde2(a.startX), startY: runde2(a.startY), t: runde2(a.t), leben: a.leben, vx: runde2(a.vx), vy: runde2(a.vy), schwerkraft: runde2(a.schwerkraft), dreh: runde2(a.dreh), drehGeschw: runde2(a.drehGeschw), groesse: runde2(a.groesse), farbe: a.farbe, delay: runde2(a.delay || 0) };
+      }),
+      wasserStrahlen: (spiel.wasserStrahlen || []).slice(-6).map(function (st) {
+        return { id: st.id, idx: st.idx, x1: runde2(st.x1), y1: runde2(st.y1), x2: runde2(st.x2), y2: runde2(st.y2), dx: runde2(st.dx), dy: runde2(st.dy), laenge: runde2(st.laenge), t: runde2(st.t), dauer: st.dauer, farbe: st.farbe, phase: runde2(st.phase || 0) };
       }),
       gagWuerfe: spiel.gagWuerfe.slice(-10).map(function (g) {
-        return { id: g.id, art: g.art, idx: g.idx, x0: runde2(g.x0), y0: runde2(g.y0), zielX: runde2(g.zielX), zielY: runde2(g.zielY), x: runde2(g.x), y: runde2(g.y), t: runde2(g.t), dauer: g.dauer, bogen: g.bogen, farbe: g.farbe, dreh: runde2(g.dreh) };
+        return { id: g.id, art: g.art, waffeId: g.waffeId || "bonus", idx: g.idx, x0: runde2(g.x0), y0: runde2(g.y0), zielX: runde2(g.zielX), zielY: runde2(g.zielY), x: runde2(g.x), y: runde2(g.y), t: runde2(g.t), dauer: g.dauer, bogen: g.bogen, farbe: g.farbe, dreh: runde2(g.dreh) };
       }),
       gagSpritzer: spiel.gagSpritzer.slice(-12).map(function (q) {
-        return { art: q.art, x: runde2(q.x), y: runde2(q.y), zielId: q.zielId || "", idx: q.idx, t: runde2(q.t), dauer: q.dauer, farbe: q.farbe, phase: runde2(q.phase || 0) };
+        return { art: q.art, x: runde2(q.x), y: runde2(q.y), zielId: q.zielId || "", idx: q.idx, t: runde2(q.t), dauer: q.dauer, farbe: q.farbe, phase: runde2(q.phase || 0), radius: runde2(q.radius || 0) };
       })
     };
   }
@@ -5099,6 +5746,13 @@
     spiel.bossWarnung = Math.max(0, Number(s.bossWarnung) || 0);
     spiel.levelWechsel = Math.max(0, Number(s.levelWechsel) || 0);
     spiel.levelSieg = Boolean(s.levelSieg);
+    spiel.zwischenbossErledigt = Boolean(s.zwischenbossErledigt);
+    spiel.endbossErledigt = Boolean(s.endbossErledigt);
+    spiel.zwischenbossAngekuendigt = Boolean(s.zwischenbossErledigt) || Boolean(s.endbossErledigt);
+    spiel.spawnAuftraege = [];
+    spiel.formationsReihe = [];
+    spiel.formationsIdx = 0;
+    spiel.spawnQueue = 0;
     spiel.punkte = Math.max(0, Number(s.punkte) || 0);
     spiel.treffer = Math.max(0, Number(s.treffer) || 0);
     spiel.schuesse = Math.max(0, Number(s.schuesse) || 0);
@@ -5165,6 +5819,8 @@
       z.zickVy = Number(roh.zickVy) || 0;
       z.maxFlugZeit = Number(roh.maxFlugZeit) || 0;
       z.bossT = Number(roh.bossT) || 0;
+      z.panzer = Boolean(roh.panzer);
+      z.bossArch = roh.bossArch || "";
       z.netX = z.x;
       z.netY = z.y;
       return z;
@@ -5196,7 +5852,20 @@
       kb.warnung = Math.max(0, Number(sb.warnung) || 0);
       kb.trefferFlash = Math.max(0, Number(sb.trefferFlash) || 0);
       kb.phaseFlash = Math.max(0, Number(sb.phaseFlash) || 0);
+      kb.art = String(sb.art || "");
+      kb.titel = String(sb.titel || "");
+      kb.zwischenboss = Boolean(sb.zwischenboss);
+      kb.endboss = Boolean(sb.endboss);
+      kb.groesse = Math.max(0.4, Number(sb.groesse) || 1);
+      kb.angriffsZaehler = Math.max(0, Number(sb.angriffsZaehler) || 0);
+      kb.stirnTimer = Math.max(0, Number(sb.stirnTimer) || 0);
+      kb.zwischenLevel = Math.max(0, Number(sb.zwischenLevel) || 0);
+      kb.endbossLevel = Math.max(0, Number(sb.endbossLevel) || 0);
+      kb.maxPhase = Math.max(1, Math.min(3, Number(sb.maxPhase) || 3));
+      kb.archetyp = bossArt(kb.art || "waechter");
       if (bossImFeld) {
+        if (!kb.art && bossImFeld.bossArch) kb.art = bossImFeld.bossArch;
+        kb.archetyp = bossArt(kb.art || "waechter");
         kb.aktiv = true;
         kb.id = bossImFeld.id;
         kb.hp = Math.max(0, bossImFeld.hp);
@@ -5210,7 +5879,11 @@
       var kb2 = neuerBossKampf();
       kb2.aktiv = true;
       kb2.id = bossImFeld.id;
-      kb2.name = (spiel.welt.figuren.boss && spiel.welt.figuren.boss.name) || "Boss";
+      kb2.art = bossImFeld.bossArch || "waechter";
+      kb2.archetyp = bossArt(kb2.art);
+      kb2.titel = spiel.modusId === "level" ? "Endboss" : "Boss";
+      kb2.endboss = spiel.modusId === "level";
+      kb2.name = bossName(kb2.art) || (spiel.welt.figuren.boss && spiel.welt.figuren.boss.name) || "Boss";
       kb2.hp = Math.max(0, bossImFeld.hp);
       kb2.maxHp = Math.max(1, bossImFeld.maxHp);
       kb2.phase = bossImFeld.bossPhase || 1;
@@ -5230,13 +5903,16 @@
       weltId: s.bossAbgang.weltId || spiel.weltId, phase: Number(s.bossAbgang.phase) || 1
     } : null;
     spiel.bossAngriffe = (Array.isArray(s.bossAngriffe) ? s.bossAngriffe : []).map(function (a) {
-      return { art: a.art, stil: a.stil, x: Number(a.x) || 0, y: Number(a.y) || 0, startX: Number(a.startX) || 0, startY: Number(a.startY) || 0, t: Number(a.t) || 0, leben: Number(a.leben) || 2, vx: Number(a.vx) || 0, vy: Number(a.vy) || 0, schwerkraft: Number(a.schwerkraft) || 140, dreh: Number(a.dreh) || 0, drehGeschw: Number(a.drehGeschw) || 2, groesse: Number(a.groesse) || 18, farbe: a.farbe };
+      return { art: a.art, stil: a.stil, x: Number(a.x) || 0, y: Number(a.y) || 0, startX: Number(a.startX) || 0, startY: Number(a.startY) || 0, t: Number(a.t) || 0, leben: Number(a.leben) || 2, vx: Number(a.vx) || 0, vy: Number(a.vy) || 0, schwerkraft: Number(a.schwerkraft) || 140, dreh: Number(a.dreh) || 0, drehGeschw: Number(a.drehGeschw) || 2, groesse: Number(a.groesse) || 18, farbe: a.farbe, delay: Number(a.delay) || 0 };
+    });
+    spiel.wasserStrahlen = (Array.isArray(s.wasserStrahlen) ? s.wasserStrahlen : []).map(function (st) {
+      return { id: st.id || "", idx: Number(st.idx) || 0, x1: Number(st.x1) || 0, y1: Number(st.y1) || 0, x2: Number(st.x2) || 0, y2: Number(st.y2) || 0, dx: Number(st.dx) || 0, dy: Number(st.dy) || -1, laenge: Number(st.laenge) || 0, t: Number(st.t) || 0, dauer: Number(st.dauer) || 0.6, farbe: st.farbe, phase: Number(st.phase) || 0 };
     });
     spiel.gagWuerfe = (Array.isArray(s.gagWuerfe) ? s.gagWuerfe : []).map(function (g) {
-      return { id: g.id || "", art: g.art, idx: Number(g.idx) || 0, x0: Number(g.x0) || 0, y0: Number(g.y0) || 0, zielX: Number(g.zielX) || 0, zielY: Number(g.zielY) || 0, x: Number(g.x) || 0, y: Number(g.y) || 0, t: Number(g.t) || 0, dauer: Number(g.dauer) || 0.4, bogen: Number(g.bogen) || 0, farbe: g.farbe, dreh: Number(g.dreh) || 0 };
+      return { id: g.id || "", art: g.art, waffeId: g.waffeId || "bonus", idx: Number(g.idx) || 0, x0: Number(g.x0) || 0, y0: Number(g.y0) || 0, zielX: Number(g.zielX) || 0, zielY: Number(g.zielY) || 0, x: Number(g.x) || 0, y: Number(g.y) || 0, t: Number(g.t) || 0, dauer: Number(g.dauer) || 0.4, bogen: Number(g.bogen) || 0, farbe: g.farbe, dreh: Number(g.dreh) || 0 };
     });
     spiel.gagSpritzer = (Array.isArray(s.gagSpritzer) ? s.gagSpritzer : []).map(function (q) {
-      return { art: q.art, x: Number(q.x) || 0, y: Number(q.y) || 0, zielId: q.zielId || "", idx: Number(q.idx) || 0, t: Number(q.t) || 0, dauer: Number(q.dauer) || 0.8, farbe: q.farbe, phase: Number(q.phase) || 0 };
+      return { art: q.art, x: Number(q.x) || 0, y: Number(q.y) || 0, zielId: q.zielId || "", idx: Number(q.idx) || 0, t: Number(q.t) || 0, dauer: Number(q.dauer) || 0.8, farbe: q.farbe, phase: Number(q.phase) || 0, radius: Number(q.radius) || 0 };
     });
 
     spiel.ringe = (Array.isArray(s.ringe) ? s.ringe : []).map(function (r) {
@@ -5462,14 +6138,25 @@
         if (z.kbY) z.kbY *= Math.pow(0.002, dt);
       }
     });
-    spiel.gagWuerfe.forEach(function (g) {
+    if (spiel.wasserStrahlen && spiel.wasserStrahlen.length) {
+      for (var ws = spiel.wasserStrahlen.length - 1; ws >= 0; ws--) {
+        spiel.wasserStrahlen[ws].t += dt;
+        if (spiel.wasserStrahlen[ws].t >= spiel.wasserStrahlen[ws].dauer) spiel.wasserStrahlen.splice(ws, 1);
+      }
+    }
+    for (var gw = spiel.gagWuerfe.length - 1; gw >= 0; gw--) {
+      var g = spiel.gagWuerfe[gw];
       g.t += dt;
       var p = Math.min(1, g.t / Math.max(0.01, g.dauer));
       g.x = g.x0 + (g.zielX - g.x0) * p;
       g.y = g.y0 + (g.zielY - g.y0) * p - Math.sin(p * Math.PI) * g.bogen;
-      g.dreh += dt * (g.art === "konfetti" ? 11 : 7.5);
-    });
-    spiel.gagSpritzer.forEach(function (q) { q.t += dt; });
+      g.dreh += dt * 7.5;
+      if (g.t >= g.dauer) spiel.gagWuerfe.splice(gw, 1);
+    }
+    for (var gs = spiel.gagSpritzer.length - 1; gs >= 0; gs--) {
+      spiel.gagSpritzer[gs].t += dt;
+      if (spiel.gagSpritzer[gs].t >= spiel.gagSpritzer[gs].dauer) spiel.gagSpritzer.splice(gs, 1);
+    }
     spiel.bossAngriffe.forEach(function (a) {
       a.t += dt;
       a.x += a.vx * dt;
@@ -5515,13 +6202,14 @@
           id: z.id, x: z.x, y: z.y, type: z.typName || z.typ.name,
           name: z.typ.name, breite: z.breite, hoehe: z.hoehe,
           hp: z.hp, maxHp: z.maxHp, boss: z.boss, bonus: z.bonus,
-          gold: z.gold, punkte: z.punkte,
+          gold: z.gold, punkte: z.punkte, panzer: Boolean(z.panzer),
           verhalten: z.verhalten, tiefe: z.tiefe, sichtbar: z.sichtbar,
           bahn: z.bahn, ueberraschung: z.ueberraschung, richtung: z.richtung,
           versteck: typeof z.versteckIdx === "number" ? z.versteckIdx : -1,
           deckungOben: z.deckungOben || 0, fern: Boolean(z.fern),
           t: z.t, auf: z.auf || 0, halt: z.halt || 0, ab: z.ab || 0, gesamt: z.gesamt || 0,
           flugArt: z.flugArt || "", versteckt: Boolean(z.versteckt),
+          vx: z.vx || 0, maxFlugZeit: z.maxFlugZeit || 0,
           bossPhase: z.bossPhase || 0, schwarmId: z.schwarmId || ""
         };
       });
@@ -5551,6 +6239,8 @@
             magazin: w.magazin, nachladezeit: w.nachladezeit, streuung: w.streuung,
             schuesse: w.schuesse, automatisch: Boolean(w.automatisch), kette: w.kette || 0,
             gag: Boolean(w.gag), unendlich: Boolean(w.unendlich), gagArt: w.gagArt || "",
+            spezial: Boolean(w.spezial), wirkung: w.wirkung || "", flaeche: w.flaeche || 0,
+            rueckstoss: w.rueckstoss || 0,
             reserve: w.reserveUnendlich ? 0 : (Number(w.reserve) || 0), reserveUnendlich: Boolean(w.reserveUnendlich)
           };
         });
@@ -5560,6 +6250,18 @@
         magazin: Math.max(0, eigen.magazin), reserve: Math.max(0, eigen.reserve),
         unendlichReserve: Boolean(eigenW && eigenW.reserveUnendlich), anzeige: munitionAnzeige(eigen)
       } : { magazin: 0, reserve: 0, unendlichReserve: false, anzeige: "0 / 0" },
+      waffenMunition: (function () {
+        var quelle = eigen && eigen.waffen ? eigen.waffen : (s && s.waffen ? s.waffen : null);
+        var katalog = {};
+        Object.keys(I.waffen).forEach(function (id) {
+          var w = I.waffen[id];
+          var m = quelle ? quelle[id] : null;
+          var mag = m ? Math.max(0, m.magazin) : 0;
+          var res = w.reserveUnendlich ? 0 : (m ? Math.max(0, m.reserve) : 0);
+          katalog[id] = { magazin: mag, reserve: res, unendlichReserve: Boolean(w.reserveUnendlich), anzeige: mag + " / " + (w.reserveUnendlich ? "∞" : res) };
+        });
+        return katalog;
+      })(),
       nachladen: eigen ? Boolean(eigen.nachladen) : false,
       nachladeFortschritt: eigen && eigen.nachladen ? Math.max(0, Math.min(1, 1 - eigen.nachladeTimer / Math.max(0.01, eigen.nachladeDauer || (eigenW ? eigenW.nachladezeit : 1)))) : 0,
       waffenWinkel: s ? s.winkel : -Math.PI / 2,
@@ -5570,11 +6272,17 @@
       restzeit: s ? s.restzeit : null,
       quota: s ? s.quota : 0,
       fortschritt: s ? s.fortschritt : 0,
+      levelName: s ? aktuellesLevel().name : (LEVEL_LISTE[Math.max(0, Math.min(MAX_LEVEL - 1, (auswahl.level || 1) - 1))] || {}).name || "",
+      hintergrund: s ? backgroundPfad() : "",
+      zwischenbossErledigt: s ? Boolean(s.zwischenbossErledigt) : false,
+      endbossErledigt: s ? Boolean(s.endbossErledigt) : false,
+      levelWechsel: s ? runde2(s.levelWechsel || 0) : 0,
+      levelSieg: s ? Boolean(s.levelSieg) : false,
       levelAnzahl: MAX_LEVEL,
       treffer: s ? s.treffer : 0,
       schuesse: s ? s.schuesse : 0,
       fehlschuesse: s ? s.fehlschuesse : 0,
-      praezision: s && s.schuesse ? s.treffer / s.schuesse : 0,
+      trefferquote: s && s.schuesse ? s.treffer / s.schuesse : 0,
       multi: s ? s.multi : 1,
       sound: auswahl.sound,
       zwei: s ? Boolean(s.zwei) : Boolean(zweiModus),
@@ -5613,7 +6321,7 @@
       zeit: s ? s.zeit : 0,
       levelZeit: s ? s.levelZeit : 0,
       gagTreffer: s ? (s.gagTreffer || 0) : 0,
-      gagAktiv: s ? { wuerfe: s.gagWuerfe.length, spritzer: s.gagSpritzer.length } : { wuerfe: 0, spritzer: 0 },
+      gagAktiv: s ? { wuerfe: s.gagWuerfe.length, spritzer: s.gagSpritzer.length, wasser: (s.wasserStrahlen || []).length } : { wuerfe: 0, spritzer: 0, wasser: 0 },
       bossAngriffe: s ? s.bossAngriffe.length : 0,
       boss: s && s.bossKampf ? {
         aktiv: Boolean(s.bossKampf.aktiv), name: s.bossKampf.name || "", hp: Math.max(0, Number(s.bossKampf.hp) || 0),
@@ -5624,8 +6332,12 @@
         bonus: s.bossKampf.bonus || 0, teleportAnzahl: s.bossKampf.teleportAnzahl || 0,
         id: s.bossKampf.id || "", anzahl: s.ziele.filter(function (z) { return z.boss; }).length,
         warnung: s.bossKampf.warnung || 0, runde: s.bossKampf.runde || 0,
-        maxPhase: s.bossKampf.maxPhase || 3, siege: s.bossKampf.siege || 0
-      } : { aktiv: false, name: "", hp: 0, maxHp: 1, phase: 1, zustand: "ruhe", angriff: "", versteckt: false, besiegt: false, treffer: 0, gagTreffer: 0, bonus: 0, teleportAnzahl: 0, id: "", anzahl: 0, warnung: 0, runde: 0, maxPhase: 3, siege: 0 },
+        maxPhase: s.bossKampf.maxPhase || 3, siege: s.bossKampf.siege || 0,
+        art: s.bossKampf.art || "", titel: s.bossKampf.titel || "",
+        zwischenboss: Boolean(s.bossKampf.zwischenboss), endboss: Boolean(s.bossKampf.endboss),
+        groesse: s.bossKampf.groesse || 1, angriffsZaehler: s.bossKampf.angriffsZaehler || 0,
+        angriffe: s.bossKampf.angriffe || 0
+      } : { aktiv: false, name: "", hp: 0, maxHp: 1, phase: 1, zustand: "ruhe", angriff: "", versteckt: false, besiegt: false, treffer: 0, gagTreffer: 0, bonus: 0, teleportAnzahl: 0, id: "", anzahl: 0, warnung: 0, runde: 0, maxPhase: 3, siege: 0, art: "", titel: "", zwischenboss: false, endboss: false, groesse: 1, angriffsZaehler: 0, angriffe: 0 },
       feld: { breite: F.breite, hoehe: F.hoehe }
     };
   }

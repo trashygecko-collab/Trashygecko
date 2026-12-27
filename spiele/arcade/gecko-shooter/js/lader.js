@@ -8,7 +8,7 @@
   var versprechen = {};
   var fehlt = [];
   var weltVersprechen = {};
-  var VERSION = "2";
+  var VERSION = "3";
 
   /* Ein Versionsparameter verhindert, dass der Browser eine alte, einmal
      fehlerhafte Datei dauerhaft aus dem Cache behält. Beim Austauschen der
@@ -50,6 +50,7 @@
     if (!welt) return Promise.resolve();
     if (weltVersprechen[welt.id]) return weltVersprechen[welt.id];
     var pfade = [welt.hintergrund, welt.vordergrund, welt.held, welt.effektTreffer];
+    (welt.hintergruende || []).forEach(function (p) { pfade.push(p); });
     Object.keys(i.effekte || {}).forEach(function (name) { pfade.push(i.effekte[name]); });
     if (welt.umgebung && welt.umgebung.bild) pfade.push(welt.umgebung.bild);
     Object.keys(welt.figuren || {}).forEach(function (name) {

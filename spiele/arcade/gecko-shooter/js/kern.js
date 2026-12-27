@@ -39,7 +39,11 @@
       rauch: "assets/effekte/rauch.svg",
       herz: "assets/effekte/herz.svg",
       konfetti: "assets/effekte/konfetti.svg",
-      treffer: "assets/effekte/treffer.svg"
+      treffer: "assets/effekte/treffer.svg",
+      wasser: "assets/effekte/wasser.svg",
+      sahne: "assets/effekte/sahne.svg",
+      kruemel: "assets/effekte/kruemel.svg",
+      tortenstueck: "assets/effekte/tortenstueck.svg"
     },
     sounds: {
       pistole: "assets/sounds/schuss-pistole.wav",
@@ -47,8 +51,12 @@
       schnell: "assets/sounds/schuss-schnell.wav",
       bonus: "assets/sounds/schuss-bonus.wav",
       quietsche: "assets/sounds/gag-quietsche.wav",
-      konfetti: "assets/sounds/gag-konfetti.wav",
+      konfetti: "assets/sounds/schuss-konfetti.wav",
+      konfettiTreffer: "assets/sounds/gag-konfetti.wav",
       torte: "assets/sounds/gag-torte.wav",
+      tortenKlatsch: "assets/sounds/torten-klatsch.wav",
+      wasserSpritzer: "assets/sounds/wasser-spritzer.wav",
+      wasser: "assets/sounds/gag-quietsche.wav",
       treffer: "assets/sounds/treffer.wav",
       bonusTreffer: "assets/sounds/bonus.wav",
       nachladen: "assets/sounds/nachladen.wav",

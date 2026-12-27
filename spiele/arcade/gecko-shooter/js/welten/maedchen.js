@@ -20,6 +20,9 @@
       schatten: "#2a0d2666"
     },
     hintergrund: "assets/maedchen/hintergruende/wolkenland.svg",
+    hintergruende: ["assets/maedchen/hintergruende/wolkenland.svg", "assets/maedchen/hintergruende/blumenwiese.svg", "assets/maedchen/hintergruende/regenbogen.svg"],
+    panzerFigur: "baer",
+    bosse: { waechter: "Wolkenhüter", sturm: "Sternenreiter", regen: "Zuckerwirbel", titan: "Traumkönigin" },
     vordergrund: "assets/maedchen/vordergrund.svg",
     karte: "assets/maedchen/hintergruende/wolkenland.svg",
     held: "assets/maedchen/figuren/baer-1.svg",

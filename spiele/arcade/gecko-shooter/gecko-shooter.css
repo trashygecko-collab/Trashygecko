@@ -220,7 +220,7 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
 .rekord-meta { overflow: hidden; text-overflow: ellipsis; }
 .rekord-leer { color: var(--muted); font-size:12px; }
 
-.modus-wahl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.modus-wahl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .modus-karte {
   min-width: 0;
   min-height: 67px;
@@ -647,6 +647,42 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
        (min-width:950px) and (hover:none) and (pointer:coarse) {
   .start-raster { grid-template-columns: minmax(0, 1fr); }
   .start-block--zwei { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; }
-  .modus-wahl { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+  .modus-wahl { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
   .modus-karte__text { -webkit-line-clamp: 2; }
+}
+
+/* Handy-Querformat (kurze Hoehe): Startseite passt ohne Anschneiden,
+   Waffendock zeigt die Namen vollstaendig statt abgeschnitten. */
+@media (max-width: 720px) {
+  .welt-karte__marke { letter-spacing: 0; }
+  .welt-karte__inhalt { left: 4px; right: 2px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .start { padding: 2px 7px; gap: 2px; }
+  /* Auf sehr flachen Displays steht der Titel in der Kopfzeile, damit die
+     Startseite mit den 48-px-Tippflaechen vollstaendig sichtbar bleibt. */
+  .start-kopf { display: none; }
+  html body.zeigt-start .kopf-name { display: block; }
+  .start-titel { font-size: 20px; }
+  .start-raster { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .start-spalte { gap: 2px; }
+  .start-spalte--breit { gap: 2px; }
+  .welt-karte { min-height: 38px; }
+  .welt-karte__marke { letter-spacing: 0; }
+  .welt-karte__inhalt { bottom: 2px; }
+  .welt-karte__held { bottom: 10px; }
+  .rekord-panel { display: none; }
+  .abschnitt { margin-bottom: 1px; }
+  .modus-karte { min-height: 36px !important; padding: 2px 4px; }
+  #waffenWahl .waffe-karte { min-height: 30px !important; padding: 2px 3px !important; }
+  #waffenWahl .waffe-karte .waffe-karte__bild { height: 13px !important; }
+  .knopf--start { min-height: 36px; font-size: 13px; gap: 8px; }
+  .knopf--start span { font-size: 20px; }
+  .start .tg-regelknopf { margin: 1px auto; min-height: 28px; padding: 3px 10px; font-size: 12px; }
+  .start-status { display: none; }
+  .steuerung-waffen { flex: 0 1 auto; gap: 4px; }
+  .waffe-knopf { flex: 0 1 116px; min-width: 108px; max-width: 140px; }
+  .waffe-knopf.aktiv { flex: 0 1 136px; max-width: 156px; }
+  .waffe-knopf__name { letter-spacing: 0; }
+  .steuerung-hinweis { display: none; }
 }
