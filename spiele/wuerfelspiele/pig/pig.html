@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../regeln.css">
 <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <style>
 /* =========================================================================
    PICK – Schweinchen-Würfelspiel
@@ -86,11 +87,9 @@ body.zeigt-start .pk-titel{visibility:hidden}
 .pk-blase.an{opacity:1;transform:translateY(0)}
 .pk-blase.schlecht{background:#f3b0a6}
 .pk-wurf{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}
-.pk-wuerfel{width:64px;height:64px;border-radius:12px;background:#fdf7e7;border:2px solid #cbb98c;
-  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
-  padding:7px;gap:2px;box-shadow:0 4px 10px rgba(0,0,0,.35)}
-.pk-wuerfel i{display:block;border-radius:50%;background:transparent}
-.pk-wuerfel i.an{background:#2a2016}
+.pk-wuerfel{position:relative;width:64px;height:64px;border-radius:12px;background:transparent;
+  display:block;padding:0}
+.pk-wuerfel canvas.tg-w6{display:block;width:100%;height:100%}
 .pk-wuerfel.rollt{animation:pk-rollen .45s ease-in-out}
 @keyframes pk-rollen{0%{transform:rotate(0) scale(1)}45%{transform:rotate(190deg) scale(1.12)}100%{transform:rotate(360deg) scale(1)}}
 .pk-summe{text-align:center;line-height:1.05}
@@ -213,6 +212,8 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
   .pk-schwein-feld.wackeln,.pk-schwein-feld.huepfen,.pk-wuerfel.rollt{animation:none}
 }
 </style>
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="Pick"></script>
 </head>
 <body>
 <main class="pk">
@@ -332,6 +333,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
   </div>
 </div>
 
+<script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
@@ -634,13 +636,14 @@ const AUGEN = {
 };
 
 function wuerfelZeichnen(augen) {
-  el.wuerfel.innerHTML = "";
-  const an = new Set(AUGEN[augen] || []);
-  for (let i = 0; i < 9; i++) {
-    const p = document.createElement("i");
-    if (an.has(i)) p.className = "an";
-    el.wuerfel.appendChild(p);
+  let c = el.wuerfel.querySelector("canvas.tg-w6");
+  if (!c) {
+    el.wuerfel.innerHTML = "";
+    c = document.createElement("canvas");
+    c.className = "tg-w6";
+    el.wuerfel.appendChild(c);
   }
+  if (window.TGWuerfel) TGWuerfel.aktualisieren(c, Number(augen) || 0, TGWuerfel.stilFarbe(auswahl.stil), 0);
 }
 
 async function wuerfelZeigen(augen) {
@@ -878,6 +881,7 @@ function anzeigeStil() {
   document.documentElement.setAttribute("data-stil", auswahl.stil);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = { normal: "#10241d", maedchen: "#f7a8cb", buben: "#150809" }[auswahl.stil] || "#10241d";
+  if (window.TGWuerfel && el.wuerfel) TGWuerfel.alleFaerben(el.wuerfel, auswahl.stil);
 }
 
 /* Online: Der Connector holt den Stand vom Server und schiebt ihn hierher.

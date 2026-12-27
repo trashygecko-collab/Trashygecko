@@ -4,31 +4,49 @@
 window.WG = (() => {
   "use strict";
 
-  // Punktemuster je Augenzahl (3×3-Raster, Feld 5 ist die Mitte).
-  const MUSTER = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-
   // Farben für bis zu vier Mitspieler – gedeckt, aber gut unterscheidbar.
   const FARBEN = ["#e8cd8e", "#7fb98a", "#d98878", "#8aa9d6"];
   const FARBNAMEN = ["Gold", "Grün", "Rot", "Blau"];
 
+  function stilName() {
+    return document.documentElement.dataset.stil || document.body.dataset.stil || "klassisch";
+  }
+
+  function farbeFuerStil() {
+    return window.TGWuerfel ? TGWuerfel.stilFarbe(stilName()) : "Elfenbein";
+  }
+
+  function wertZahl(wert) {
+    const n = Number(wert);
+    return Number.isInteger(n) && n >= 0 && n <= 6 ? n : 0;
+  }
+
   function wuerfelEl(wert) {
     const d = document.createElement("span");
     d.className = "wuerfel";
+    d.dataset.wg = "1";
     d.dataset.wert = String(wert || 0);
-    for (let i = 0; i < 9; i++) {
-      const p = document.createElement("i");
-      if (wert && MUSTER[wert].includes(i)) p.className = "an";
-      d.appendChild(p);
-    }
+    const c = document.createElement("canvas");
+    c.className = "tg-w6";
+    d.appendChild(c);
+    if (window.TGWuerfel) TGWuerfel.aktualisieren(c, wertZahl(wert), farbeFuerStil(), 0);
     return d;
   }
 
   function setzeWuerfel(d, wert) {
-    d.dataset.wert = String(wert);
-    [...d.children].forEach((p, i) => {
-      p.className = wert && MUSTER[wert].includes(i) ? "an" : "";
+    d.dataset.wert = String(wert || 0);
+    const c = d.querySelector("canvas.tg-w6");
+    if (c && window.TGWuerfel) TGWuerfel.aktualisieren(c, wertZahl(wert), farbeFuerStil(), 0);
+  }
+
+  function farbenAktualisieren() {
+    if (!window.TGWuerfel) return;
+    const farbe = farbeFuerStil();
+    document.querySelectorAll('.wuerfel[data-wg="1"] canvas.tg-w6').forEach((c, i) => {
+      TGWuerfel.aktualisieren(c, wertZahl(c.dataset.augen), farbe, i);
     });
   }
+  if (window.TGStil && typeof TGStil.beiWechsel === "function") TGStil.beiWechsel(farbenAktualisieren);
 
   const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 

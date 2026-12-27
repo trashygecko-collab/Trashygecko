@@ -118,17 +118,11 @@ button{cursor:pointer;touch-action:manipulation}
 /* ---- Würfel ---- */
 .w{
   position:relative;aspect-ratio:1;width:100%;border-radius:var(--w-radius,16%);
-  background:var(--w-bg);border:var(--w-rand,0);
-  box-shadow:var(--w-schatten,none);
-  display:grid;place-items:center;
+  background:transparent;border:0;box-shadow:none;
+  display:block;padding:0;
   transition:box-shadow .15s,transform .15s;
 }
-.w .augen{
-  width:72%;height:72%;display:grid;
-  grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:9%;
-}
-.w .auge{border-radius:50%;background:transparent}
-.w .auge.an{background:var(--pip);box-shadow:var(--pip-schein,none)}
+.w canvas.tg-w6{display:block;width:100%;height:100%}
 .w.leer{
   background:var(--w-bg-leer);border:var(--w-rand-leer,1px dashed #ffffff2e);
   box-shadow:none;display:grid;place-items:center;color:var(--w-leer-text);
@@ -147,12 +141,12 @@ button{cursor:pointer;touch-action:manipulation}
 .becher .w{cursor:default}
 .becher .w.klick{
   cursor:pointer;
-  box-shadow:var(--w-schatten,none),0 0 0 2px var(--gut);
+  box-shadow:0 0 0 2px var(--gut);
   animation:laden 2.4s ease-in-out infinite;
 }
 @keyframes laden{
-  0%,100%{box-shadow:var(--w-schatten,none),0 0 0 2px var(--gut),0 0 14px -6px var(--gut)}
-  50%{box-shadow:var(--w-schatten,none),0 0 0 3px var(--gut),0 0 22px -4px var(--gut)}
+  0%,100%{box-shadow:0 0 0 2px var(--gut),0 0 14px -6px var(--gut)}
+  50%{box-shadow:0 0 0 3px var(--gut),0 0 22px -4px var(--gut)}
 }
 .becher .w.klick:hover{transform:translateY(-3px)}
 .becher .w.verdeckt{opacity:.42}
@@ -564,9 +558,13 @@ html[data-stil="buben"] span.leerstrich{color:#8b939c}
 /* Lesbarkeit 4: geprüft 21.11.2026 */
 html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data-stil="buben"] #wurfzahlText,html[data-stil="buben"] #stufeText{color:#ff7b84}
 </style>
+<script src="../../wuerfel/wuerfel.js"></script>
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="ShipCaptainCrew"></script>
 </head>
 
 <body data-stil="normal">
@@ -799,6 +797,7 @@ let apiPausiert = false;
 function stilSetzen(stil) {
   if (!["normal", "maedchen", "buben"].includes(stil)) stil = "normal";
   document.body.dataset.stil = stil;
+  if (window.TGWuerfel) TGWuerfel.alleFaerben(document, stil);
 }
 
 /* ---- Modus ---- */
@@ -827,15 +826,11 @@ function setzeHinweis(text, art) {
 }
 
 function wuerfelBild(wert) {
-  const augen = document.createElement("span");
-  augen.className = "augen";
-  const muster = AUGEN[wert] || [];
-  for (let k = 0; k < 9; k++) {
-    const p = document.createElement("i");
-    p.className = muster.includes(k) ? "auge an" : "auge";
-    augen.appendChild(p);
-  }
-  return augen;
+  const c = document.createElement("canvas");
+  c.className = "tg-w6";
+  const s = document.body.dataset.stil;
+  if (window.TGWuerfel) TGWuerfel.aktualisieren(c, Number(wert) || 0, TGWuerfel.stilFarbe(["normal", "maedchen", "buben"].includes(s) ? s : "normal"), 0);
+  return c;
 }
 
 function wurfelElement(wert, klasse) {

@@ -284,16 +284,12 @@ html[data-stil="buben"] .start-titel{letter-spacing:.3em;text-shadow:0 0 18px #d
 .slot{display:flex;flex-direction:column;gap:5px;min-width:0}
 .w{
   position:relative;aspect-ratio:1;width:100%;border-radius:var(--w-radius);
-  background:var(--w-bg);box-shadow:var(--w-schatten);border:0;
-  display:grid;place-items:center;padding:0;transition:transform .16s,box-shadow .16s;
+  background:transparent;box-shadow:none;border:0;
+  display:block;padding:0;transition:transform .16s,box-shadow .16s;
 }
-.w .augen{width:74%;height:74%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:9%}
-.w .a{opacity:0;border-radius:50%}
-.w .a.an{opacity:1;background:var(--pip);box-shadow:var(--pip-schatten)}
-html[data-stil="buben"] .w .a.an{border-radius:0;clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
-html[data-stil="maedchen"] .w .a.an{border-radius:50%;box-shadow:0 0 0 2px #ffffffcc}
-.w.leer{background:var(--w-leer);box-shadow:none;border:var(--w-leer-rand);color:var(--muted);font-size:clamp(14px,2vw,20px)}
-.w.fest,.w.gesichert{box-shadow:var(--w-schatten),var(--marke-glow);transform:translateY(-5px);outline:none}
+.w canvas.tg-w6{display:block;width:100%;height:100%}
+.w.leer{background:var(--w-leer);box-shadow:none;border:var(--w-leer-rand);color:var(--muted);font-size:clamp(14px,2vw,20px);display:grid;place-items:center}
+.w.fest,.w.gesichert{box-shadow:var(--marke-glow);transform:translateY(-5px);outline:none}
 .w.fest{animation:markeRein .18s ease-out both}
 .w.frisch{cursor:pointer}
 .w.frisch:hover{transform:translateY(-2px)}
@@ -504,6 +500,8 @@ html[data-stil="buben"] .haken{font-size:14px;border-radius:6px}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 </style>
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
+<script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
@@ -519,6 +517,8 @@ html[data-stil="buben"] .haken{font-size:14px;border-radius:6px}
   #start .arten .artKarte .artZiel{font-size:11px!important;line-height:1.2!important}
 }
 </style>
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="Chicago"></script>
 </head>
 <body>
 
@@ -1296,20 +1296,16 @@ function stilSetzen(stil) {
   WAHL.stil = stil;
   document.documentElement.setAttribute("data-stil", stil);
   zeichne();
+  if (window.TGWuerfel) TGWuerfel.alleFaerben(document, WAHL.stil);
 }
 function wuerfelEl(a, klasse, klick) {
   const el = document.createElement(klick ? "button" : "div");
   if (klick) el.type = "button";
   el.className = "w" + (klasse ? " " + klasse : "");
-  const g = document.createElement("div");
-  g.className = "augen";
-  const muster = AUGEN[a] || [];
-  for (let i = 0; i < 9; i++) {
-    const p = document.createElement("i");
-    p.className = "a" + (muster.indexOf(i) >= 0 ? " an" : "");
-    g.appendChild(p);
-  }
-  el.appendChild(g);
+  const c = document.createElement("canvas");
+  c.className = "tg-w6";
+  el.appendChild(c);
+  if (window.TGWuerfel) TGWuerfel.aktualisieren(c, Number(a) || 0, TGWuerfel.stilFarbe(WAHL.stil || "normal"), 0);
   return el;
 }
 function meinIndex() {
@@ -2518,6 +2514,7 @@ function binde() {
       WAHL.stil = s;
       document.documentElement.setAttribute("data-stil", s);
       zeichne();
+      TGWuerfel.alleFaerben(document, WAHL.stil);
     });
   }
   amStart = true;

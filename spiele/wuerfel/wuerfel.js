@@ -99,5 +99,18 @@ window.TGWuerfel=(()=>{
     const wahl = auswahl.get(key);
     return Object.hasOwn(farben, wahl) ? wahl : vorgaben[stil] || "Elfenbein";
   }
-  return Object.freeze({zeichnen:zeichne, aktualisieren, farben, farbwahl});
+  function stilFarbe(stil) {
+    return farbwahl(stil || "klassisch");
+  }
+  function alleFaerben(wurzel, stil, name) {
+    const farbe = name || stilFarbe(stil);
+    const ziel = wurzel && typeof wurzel.querySelectorAll === "function" ? wurzel : document;
+    const liste = ziel.querySelectorAll("canvas.tg-w6[data-augen]");
+    for (let i = 0; i < liste.length; i++) {
+      const c = liste[i];
+      const wert = Number(c.dataset.augen);
+      aktualisieren(c, Number.isInteger(wert) ? wert : 0, farbe, i);
+    }
+  }
+  return Object.freeze({zeichnen:zeichne, aktualisieren, farben, farbwahl, stilFarbe, alleFaerben});
 })();

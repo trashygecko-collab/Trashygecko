@@ -125,6 +125,7 @@
     document.querySelectorAll("#stilWahl button").forEach((b) => {
       b.setAttribute("aria-pressed", b.dataset.stilwahl === neu ? "true" : "false");
     });
+    if (window.TGWuerfel) TGWuerfel.alleFaerben(document, neu);
   }
 
   function gespeicherterStil() {
@@ -625,18 +626,14 @@
     h.className = "hinweis" + (art ? " " + art : "");
   }
 
-  function wuerfelBild(wert, klasse) {
+  function wuerfelBild(wert, klasse, index) {
     const b = document.createElement("div");
     b.className = "w" + (klasse ? " " + klasse : "");
-    const augen = document.createElement("span");
-    augen.className = "augen";
-    const muster = AUGEN[wert] || [];
-    for (let k = 0; k < 9; k++) {
-      const p = document.createElement("i");
-      p.className = muster.indexOf(k) >= 0 ? "auge an" : "auge";
-      augen.appendChild(p);
-    }
-    b.appendChild(augen);
+    const c = document.createElement("canvas");
+    c.className = "tg-w6";
+    b.appendChild(c);
+    const s = document.documentElement.getAttribute("data-stil") || "normal";
+    if (window.TGWuerfel) TGWuerfel.aktualisieren(c, Number(wert) || 0, TGWuerfel.stilFarbe(s), index || 0);
     b.setAttribute("aria-label", "Würfel " + wert);
     return b;
   }
@@ -646,8 +643,8 @@
     feld.innerHTML = "";
     const w = sichtbareWuerfel();
     if (w) {
-      feld.appendChild(wuerfelBild(w[0], "mein"));
-      feld.appendChild(wuerfelBild(w[1], "mein"));
+      feld.appendChild(wuerfelBild(w[0], "mein", 0));
+      feld.appendChild(wuerfelBild(w[1], "mein", 1));
     } else {
       for (let i = 0; i < 2; i++) {
         const b = document.createElement("div");
@@ -851,8 +848,8 @@
     $("aufdeckTitel").textContent = r.gelogen ? "Erwischt!" : "Ehrlich gewesen";
     const feld = $("aufdeckWuerfel");
     feld.innerHTML = "";
-    feld.appendChild(wuerfelBild(r.gewuerfelt.hoch));
-    feld.appendChild(wuerfelBild(r.gewuerfelt.tief));
+    feld.appendChild(wuerfelBild(r.gewuerfelt.hoch, "", 0));
+    feld.appendChild(wuerfelBild(r.gewuerfelt.tief, "", 1));
     const fazit = $("aufdeckFazit");
     fazit.className = "aufdeckFazit " + (r.gelogen ? "luege" : "ehrlich");
     fazit.textContent = satzMit(r.vonName, "Du hast", "hat") + (r.gelogen ? " gelogen." : " die Wahrheit angesagt.");

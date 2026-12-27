@@ -95,23 +95,15 @@ marke {
   min-height: 110px; padding: 8px 4px; flex-wrap: wrap;
 }
 .wuerfel {
-  width: 74px; height: 74px; padding: 9px; border-radius: 14px;
-  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
-  gap: 2px;
-  background: linear-gradient(160deg, var(--w1), var(--w2));
-  box-shadow: var(--w-schatten);
+  position: relative; flex: 0 0 auto;
+  width: 74px; height: 74px; border-radius: 14px;
+  background: transparent; box-shadow: none;
 }
+.wuerfel canvas.tg-w6 { display: block; width: 100%; height: 100%; }
 .wuerfel.negativ {
-  background: linear-gradient(160deg, var(--n1), var(--n2));
-  box-shadow: var(--n-schatten);
+  outline: 3px solid #c8374a; outline-offset: 2px;
 }
-.wuerfel .punkt { position: relative; }
-.wuerfel .punkt.an::after {
-  content: ""; position: absolute; inset: 12%;
-  border-radius: 50%; background: var(--w-punkt);
-}
-.wuerfel.negativ .punkt.an::after { background: var(--n-punkt); }
-.wuerfel.rollend .punkt.an::after { opacity: .55; }
+.wuerfel.rollend canvas.tg-w6 { opacity: .68; }
 
 .wurf-summe {
   min-width: 64px; text-align: center; font-size: 12px; color: var(--matt);
@@ -341,8 +333,7 @@ details.regeln .variante { color: var(--gruen); }
 }
 .kombi-wuerfel { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 6px; }
 .kombi-wuerfel .wuerfel {
-  width: 34px; height: 34px; padding: 5px; border-radius: 8px; gap: 1px;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .35);
+  width: 34px; height: 34px; padding: 0; border-radius: 8px;
 }
 .regeln-abschnitt .kombi-text { margin: 0 0 3px; color: var(--text); }
 .regeln-abschnitt .kombi-punkte { margin: 0 0 2px; }
@@ -435,7 +426,7 @@ html[data-stil="buben"] {
 @media (max-width: 560px) {
   .rahmen { padding: 10px 10px 24px; }
   .tafel { padding: 11px; border-radius: 14px; }
-  .wuerfel { width: 58px; height: 58px; padding: 7px; border-radius: 12px; }
+  .wuerfel { width: 58px; height: 58px; border-radius: 12px; }
   .wurf-flaeche { gap: 9px; min-height: 88px; }
   .knopf { width: 100%; }
   .tasten { flex-direction: column; }
@@ -591,7 +582,7 @@ html:not([data-stil]) .knopf.haupt:disabled {
   .karte b { font-size: 18px; }
   .karte span { font-size: 14.5px; }
   .kombi-kopf h4 { font-size: 17px; }
-  .wuerfel { width: 82px; height: 82px; padding: 10px; }
+  .wuerfel { width: 82px; height: 82px; }
   .wurf-flaeche { min-height: 122px; }
   .regeln-fuss .knopf { min-height: 52px; }
 }

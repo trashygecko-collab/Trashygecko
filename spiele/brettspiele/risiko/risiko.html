@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0b1a22">
 <title>Risiko – Welt erobern · TrashyGecko</title>
 <link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
+<script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="risiko-regeln.js"></script>
@@ -157,21 +159,18 @@ input[type="text"]{width:132px}
 .wuerfelFlaeche{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-top:4px}
 .wuerfelGruppe{display:flex;gap:5px;flex-wrap:wrap}
 .wuerfel{width:26px;height:26px;border-radius:7px;position:relative;flex:0 0 auto;
- background:linear-gradient(155deg,#fbf8f1 0%,#e9e4d7 58%,#d5cdba 100%);
- box-shadow:inset 0 1px 0 #ffffff,inset 0 -2px 0 #00000026,0 2px 5px #00000055;
- transition:box-shadow .18s,transform .18s,filter .18s}
-.wuerfel i{position:absolute;width:5px;height:5px;border-radius:50%;background:#2a2f33;
- box-shadow:inset 0 1px 0 #ffffff33;transform:translate(-50%,-50%)}
+ background:transparent;transition:box-shadow .18s,transform .18s,filter .18s}
+.wuerfel canvas.tg-w6{display:block;width:100%;height:100%}
 .wuerfel.leer{background:#ffffff10;box-shadow:none;border:1px dashed #ffffff22}
 .wuerfel.wurf{animation:wackeln .34s linear infinite}
-.wuerfel.sieg{box-shadow:0 0 0 2px #dcc08a,0 0 13px #dcc08a77,inset 0 -2px 0 #00000026;transform:translateY(-2px)}
+.wuerfel.sieg{box-shadow:0 0 0 2px #dcc08a,0 0 13px #dcc08a77;transform:translateY(-2px)}
 .wuerfel.verlust{filter:saturate(.35) brightness(.72);transform:translateY(1px) scale(.94)}
 .wuerfel.ruhig{opacity:.4}
 .wuerfel.einschlag{animation:einschlag .26s ease-out}
 @keyframes wackeln{0%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(9deg) translateY(-3px)}100%{transform:rotate(-8deg) translateY(0)}}
 @keyframes einschlag{0%{transform:scale(.72)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
-html[data-risiko-stil="maedchen"] .wuerfel.sieg{box-shadow:0 0 0 2px #e2709b,0 0 13px #e2709b88,inset 0 -2px 0 #00000022}
-html[data-risiko-stil="buben"] .wuerfel.sieg{box-shadow:0 0 0 2px #ff5a4a,0 0 15px #ff5a4a88,inset 0 -2px 0 #00000033}
+html[data-risiko-stil="maedchen"] .wuerfel.sieg{box-shadow:0 0 0 2px #e2709b,0 0 13px #e2709b88}
+html[data-risiko-stil="buben"] .wuerfel.sieg{box-shadow:0 0 0 2px #ff5a4a,0 0 15px #ff5a4a88}
 .wurfText{font-size:12px;color:var(--muted);margin-top:6px;min-height:34px}
 .wurfText b{color:#fff}
 
@@ -417,8 +416,6 @@ html[data-risiko-stil="maedchen"] .block{background:#fffafdcc;border-color:#e5c2
 html[data-risiko-stil="maedchen"] .block .kopfzeile{color:#a06a82}
 html[data-risiko-stil="maedchen"] .block .gross,html[data-risiko-stil="maedchen"] .block .text b,html[data-risiko-stil="maedchen"] .gebietInfo .name,html[data-risiko-stil="maedchen"] .gebietInfo .zeile b,html[data-risiko-stil="maedchen"] .wurfText b{color:#4b2238}
 html[data-risiko-stil="maedchen"] .block .text,html[data-risiko-stil="maedchen"] .gebietInfo .zeile,html[data-risiko-stil="maedchen"] .wurfText{color:#6f4158}
-html[data-risiko-stil="maedchen"] .wuerfel{background:#fff4f8;box-shadow:inset 0 -2px 0 #c980a344,0 2px 5px #9a436b33}
-html[data-risiko-stil="maedchen"] .wuerfel i{background:#b25278}
 html[data-risiko-stil="maedchen"] .wuerfel.leer{background:#ffffff77;border-color:#d8adc1}
 html[data-risiko-stil="maedchen"] .spielerZeileKlein{border-bottom-color:#edd0dc}
 html[data-risiko-stil="maedchen"] .spielerZeileKlein.amZug{color:#4b2238;background:#fff0f6;border-radius:6px;padding-left:5px;padding-right:5px}
@@ -500,8 +497,6 @@ html[data-risiko-stil="buben"] .block{background:#16181bcc;border-color:#4f3935}
 html[data-risiko-stil="buben"] .block .kopfzeile{color:#b58b82}
 html[data-risiko-stil="buben"] .block .gross,html[data-risiko-stil="buben"] .block .text b,html[data-risiko-stil="buben"] .gebietInfo .name,html[data-risiko-stil="buben"] .gebietInfo .zeile b,html[data-risiko-stil="buben"] .wurfText b{color:#fff1ec}
 html[data-risiko-stil="buben"] .block .text,html[data-risiko-stil="buben"] .gebietInfo .zeile,html[data-risiko-stil="buben"] .wurfText{color:#d0bcb5}
-html[data-risiko-stil="buben"] .wuerfel{background:#d8d1c8;box-shadow:inset 0 -3px 0 #7c7770,0 2px 6px #000}
-html[data-risiko-stil="buben"] .wuerfel i{background:#281b1a}
 html[data-risiko-stil="buben"] .wuerfel.leer{background:#ffffff0b;border-color:#6b5650}
 html[data-risiko-stil="buben"] .spielerZeileKlein{border-bottom-color:#382b29}
 html[data-risiko-stil="buben"] .spielerZeileKlein.amZug{color:#fff;background:#2a1c1c;border-left:2px solid #d1242f;padding-left:6px}
@@ -588,6 +583,8 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
 
 </style>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="Risiko"></script>
 </head>
 <body>
 <main>
@@ -984,6 +981,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
       zeichne();
       aktualisiere();
     }
+    if (window.TGWuerfel) TGWuerfel.alleFaerben(document, STIL);
     return STIL;
   }
   var FARBNAMEN = ["Rot", "Blau", "Gelb", "Grün", "Violett", "Braun"];
@@ -2752,27 +2750,28 @@ function tgBotNamenZiehen(anzahl, belegt) {
     }
   }
 
-  function wuerfelBild(n) {
-    var L = { 1: [[50, 50]], 2: [[30, 32], [70, 68]], 3: [[28, 28], [50, 50], [72, 72]],
-      4: [[30, 30], [70, 30], [30, 70], [70, 70]], 5: [[30, 30], [70, 30], [50, 50], [30, 70], [70, 70]],
-      6: [[30, 28], [70, 28], [30, 50], [70, 50], [30, 72], [70, 72]] };
-    return L[n] || [];
+  function wuerfelFarbe() {
+    return window.TGWuerfel ? TGWuerfel.stilFarbe(STIL) : "Elfenbein";
   }
-
-  function wuerfelPunkte(w) {
-    return wuerfelBild(w).map(function (pp) {
-      return '<i style="left:' + pp[0] + '%;top:' + pp[1] + '%"></i>';
-    }).join("");
+  function neuerWuerfel(wert, marke, delay) {
+    var d = document.createElement("div");
+    d.className = "wuerfel" + (marke ? " " + marke : "");
+    if (delay !== undefined) d.style.animationDelay = delay + "ms";
+    var c = document.createElement("canvas");
+    c.className = "tg-w6";
+    d.appendChild(c);
+    if (window.TGWuerfel) TGWuerfel.aktualisieren(c, Number(wert) || 0, wuerfelFarbe(), Math.floor(Math.random() * 2));
+    return d;
   }
 
   /* marken: je Würfel "sieg", "verlust" oder "ruhig" – so ist nach dem Wurf
      zu sehen, welcher Vergleich gewonnen und welcher verloren wurde. */
   function wuerfelSetzen(box, werte, marken) {
     if (!box) return;
-    box.innerHTML = (werte || []).map(function (w, i) {
-      return '<div class="wuerfel' + (marken && marken[i] ? " " + marken[i] : "") + '">' +
-        wuerfelPunkte(w) + "</div>";
-    }).join("");
+    box.innerHTML = "";
+    (werte || []).forEach(function (w, i) {
+      box.appendChild(neuerWuerfel(w, marken && marken[i] ? marken[i] : "", undefined));
+    });
   }
 
   /* Leere Plätze, solange im Online-Spiel der Server den Wurf noch rechnet. */
@@ -2792,12 +2791,10 @@ function tgBotNamenZiehen(anzahl, belegt) {
   function wuerfelWirbeln(box, anzahl) {
     if (!box) return;
     function malen() {
-      var html = "";
+      box.innerHTML = "";
       for (var i = 0; i < anzahl; i++) {
-        html += '<div class="wuerfel wurf" style="animation-delay:' + (i * 70) + 'ms">' +
-          wuerfelPunkte(1 + Math.floor(Math.random() * 6)) + "</div>";
+        box.appendChild(neuerWuerfel(1 + Math.floor(Math.random() * 6), "wurf", i * 70));
       }
-      box.innerHTML = html;
     }
     malen();
     wuerfelLaeufer.push(window.setInterval(malen, 85));

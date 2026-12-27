@@ -50,12 +50,10 @@ body{
 .figur{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--farbe,#e8cd8e);
   border:1px solid rgba(0,0,0,.45);box-shadow:0 1px 2px rgba(0,0,0,.5);flex:0 0 auto}
 /* Würfel */
-.wuerfel{display:inline-grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
-  width:56px;height:56px;padding:7px;gap:2px;background:var(--wg-wuerfel);border:1px solid var(--wg-wuerfel-rand);
-  border-radius:9px;box-shadow:0 3px 0 rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.35);
+.wuerfel{display:inline-block;position:relative;flex:0 0 auto;
+  width:56px;height:56px;border-radius:9px;background:transparent;
   transition:transform .12s}
-.wuerfel i{display:block;border-radius:50%}
-.wuerfel i.an{background:var(--wg-punkt);transform:scale(.82)}
+.wuerfel canvas.tg-w6{display:block;width:100%;height:100%}
 .wuerfel.rollt{animation:wg-rollen .28s linear infinite}
 .wuerfel.fertig{transform:scale(1.14)}
 @keyframes wg-rollen{0%{transform:rotate(-9deg) translateY(-1px)}50%{transform:rotate(9deg) translateY(1px)}100%{transform:rotate(-9deg)}}
@@ -65,7 +63,7 @@ body{
   .wg-mitte{grid-template-columns:minmax(0,1fr) minmax(0,232px);grid-template-rows:minmax(0,1fr)}
   .wg-titel{font-size:15px}
   .wg-wurf{padding:4px 8px;gap:8px}
-  .wuerfel{width:40px!important;height:40px!important;padding:5px}
+  .wuerfel{width:40px!important;height:40px!important;padding:0}
   .wg-notiz,.wg-fehler{font-size:11px}
 }
 

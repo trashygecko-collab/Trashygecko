@@ -8,6 +8,8 @@
 <title>Würfelbecher</title>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
+<script src="../../wuerfel/wuerfel.js"></script>
 <style>
 *{box-sizing:border-box}
 body{
@@ -218,6 +220,12 @@ html[data-stil="maedchen"] #clear{color:#2a0f22}
 
 /* Lesbarkeit 4: geprüft 21.11.2026 */
 html[data-stil="buben"] #holdCount{color:#ff7b84}
+/* Gemeinsame W6-Grafik aus spiele/wuerfel/wuerfel.js */
+.die,body[data-stil] .die{background:transparent;border:0;box-shadow:none;padding:0}
+.die canvas.tg-w6{display:block;width:100%;height:100%}
+.die.held,body[data-stil] .die.held{box-shadow:0 0 0 3px #e8cd8e,0 7px 15px #00000066;transform:translateY(-3px)}
+body[data-stil="maedchen"] .die.held{box-shadow:0 0 0 3px #8a4fff,0 7px 15px #00000055}
+body[data-stil="buben"] .die.held{box-shadow:0 0 0 3px #e0242f,0 7px 15px #00000088}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
 </head>
@@ -295,20 +303,16 @@ html[data-stil="buben"] #holdCount{color:#ff7b84}
     die.type = "button";
     die.className = "die";
     die.dataset.index = String(index);
-    for (let i = 0; i < 9; i++) {
-      const pip = document.createElement("span");
-      pip.className = "pip";
-      die.appendChild(pip);
-    }
+    const c = document.createElement("canvas");
+    c.className = "tg-w6";
+    die.appendChild(c);
     die.addEventListener("click", () => halteUmschalten(index));
     return die;
   }
 
   function setFace(die, value) {
-    const pips = die.children;
-    for (let i = 0; i < 9; i++) {
-      pips[i].classList.toggle("on", patterns[value].includes(i));
-    }
+    const c = die.querySelector("canvas.tg-w6");
+    if (c && window.TGWuerfel) TGWuerfel.aktualisieren(c, Number(value) || 0, TGWuerfel.stilFarbe(document.body.dataset.stil || "klassisch"), Number(die.dataset.index) || 0);
     die.dataset.value = String(value);
   }
 
@@ -470,6 +474,7 @@ html[data-stil="buben"] #holdCount{color:#ff7b84}
     document.body.dataset.stil = s;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = s === "maedchen" ? "#f39bd1" : s === "buben" ? "#070c12" : "#0a211b";
+    if (window.TGWuerfel) TGWuerfel.alleFaerben(cup, s);
   }
   stilAnwenden();
   TGStil.beiWechsel(stilAnwenden);

@@ -3,6 +3,8 @@
 <html lang="de">
 <head>
 <script src="../../token.js"></script>
+<script src="../../wuerfel/wuerfel.js"></script>
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script>
@@ -627,6 +629,21 @@ html[data-stil="normal"] .primary:active, html:not([data-stil]) body:not([data-s
 </style>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="Kniffel"></script>
+<style>
+/* Gemeinsame W6-Grafik aus spiele/wuerfel/wuerfel.js */
+.die,html[data-stil] .die{display:block;position:relative;background:transparent;border:0;box-shadow:none;color:inherit;padding:0;border-radius:14px}
+.die canvas.tg-w6{position:absolute;inset:0;width:100%;height:100%;display:block}
+.die.leer canvas.tg-w6{opacity:.42}
+.die.leer::after{content:"–";position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(26px,5.5vw,40px);font-weight:bold;color:#7e9a8e;pointer-events:none}
+.die.kept,html[data-stil] .die.kept{background:transparent;border:0;box-shadow:none;outline:3px solid #e8cd8e;outline-offset:2px;transform:translateY(-4px)}
+html[data-stil="maedchen"] .die.kept{outline-color:#b06bff}
+html[data-stil="buben"] .die.kept{outline-color:#c8ff3d}
+html[data-stil="buben"] .die.leer::after{color:#6f7780}
+.die:hover:not(:disabled),.die.kept:hover:not(:disabled),html[data-stil] .die:hover:not(:disabled),html[data-stil] .die.kept:hover:not(:disabled),html[data-stil="maedchen"] .die:hover:not(:disabled),html[data-stil="maedchen"] .die.kept:hover:not(:disabled),html[data-stil="buben"] .die:hover:not(:disabled),html[data-stil="buben"] .die.kept:hover:not(:disabled){background:transparent;color:inherit}
+@media(max-width:480px){.die{border-radius:9px}}
+</style>
 </head>
 
 <body>
@@ -1030,15 +1047,10 @@ function renderDice(){
     b.type="button";
     b.className="die"+(kept[i]?" kept":"")+(value?"":" leer");
     b.dataset.wert=String(value||0);
-    const augen=document.createElement("span");
-    augen.className="augen";
-    const muster=AUGEN[value]||[];
-    for(let k=0;k<9;k++){
-      const pip=document.createElement("i");
-      pip.className="pip"+(muster.indexOf(k)>=0?" an":"");
-      augen.appendChild(pip);
-    }
-    b.appendChild(augen);
+    const canvas=document.createElement("canvas");
+    canvas.className="tg-w6";
+    b.appendChild(canvas);
+    if(window.TGWuerfel) TGWuerfel.aktualisieren(canvas,value||0,TGWuerfel.stilFarbe(kniffelStil()),i);
     b.disabled=!darfHalten;
     b.setAttribute("aria-pressed",kept[i]?"true":"false");
     b.setAttribute("aria-label",value
@@ -1601,6 +1613,13 @@ function kniffelStil() {
 }
 function kniffelStilSetzen(stil) {
   try { TGStil.setze(stil); } catch (e) { document.documentElement.dataset.stil = stil; }
+  if (window.TGWuerfel) TGWuerfel.alleFaerben(document.getElementById("diceArea"), stil || kniffelStil());
+}
+if (window.TGStil && typeof TGStil.beiWechsel === "function") {
+  TGStil.beiWechsel(function () {
+    var area = document.getElementById("diceArea");
+    if (area && window.TGWuerfel) TGWuerfel.alleFaerben(area, kniffelStil());
+  });
 }
 function kniffelEmit(was, detail) {
   try { window.dispatchEvent(new CustomEvent("kniffel:" + was, { detail: detail || {} })); } catch (e) {}

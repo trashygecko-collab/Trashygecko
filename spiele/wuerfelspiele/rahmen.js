@@ -208,19 +208,45 @@
   };
 
   /* --- Würfelbild ------------------------------------------------------ */
-  var AUGEN = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  function stilName() {
+    try {
+      if (window.TGStil && typeof TGStil.hole === "function") return TGStil.hole();
+    } catch (e) { /* ohne Stil */ }
+    return document.documentElement.getAttribute("data-stil") || "klassisch";
+  }
+
+  function wuerfelFarbe(negativ) {
+    if (negativ) return "Rubin";
+    return window.TGWuerfel ? TGWuerfel.stilFarbe(stilName()) : "Elfenbein";
+  }
+
+  function zeichneWuerfel(d, wert, index) {
+    var c = d.querySelector("canvas.tg-w6");
+    if (!c || !window.TGWuerfel) return;
+    TGWuerfel.aktualisieren(c, Number(wert) || 0, wuerfelFarbe(d.classList.contains("negativ")), index || 0);
+  }
+
+  function farbenAktualisieren(wurzel) {
+    if (!window.TGWuerfel) return;
+    var liste = (wurzel || document).querySelectorAll(".wuerfel canvas.tg-w6");
+    for (var i = 0; i < liste.length; i++) {
+      var c = liste[i];
+      var d = c.closest(".wuerfel");
+      if (!d) continue;
+      TGWuerfel.aktualisieren(c, Number(c.dataset.augen || d.dataset.wert || 0), wuerfelFarbe(d.classList.contains("negativ")), i);
+    }
+  }
 
   function wuerfelEl(wert, negativ) {
     var d = document.createElement("div");
     d.className = "wuerfel" + (negativ ? " negativ" : "");
+    d.dataset.wert = String(wert || 0);
     d.setAttribute("role", "img");
     d.setAttribute("aria-label", (negativ ? "Minuswürfel " : "Würfel ") + wert);
-    var an = AUGEN[wert] || [];
-    for (var i = 0; i < 9; i++) {
-      var s = document.createElement("span");
-      s.className = "punkt" + (an.indexOf(i) >= 0 ? " an" : "");
-      d.appendChild(s);
-    }
+    var c = document.createElement("canvas");
+    c.className = "tg-w6";
+    d.appendChild(c);
+    zeichneWuerfel(d, Number(wert) || 0, 0);
     return d;
   }
   TGW.wuerfelEl = wuerfelEl;
@@ -1098,6 +1124,7 @@
       stilWerte.forEach(function (w) {
         if (el.stilKnoepfe[w]) el.stilKnoepfe[w].setAttribute("aria-pressed", w === wert ? "true" : "false");
       });
+      farbenAktualisieren(document);
     };
     stilWerte.forEach(function (wert) {
       var b = document.createElement("button");

@@ -8,6 +8,9 @@
 <title>Ferkelspiel – Das Schweinchen-Würfelspiel</title>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="ferkelspiel.css">
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="Ferkelspiel"></script>
 </head>
 <body>
 <div class="fs">
@@ -91,11 +94,7 @@
         </div>
       </div>
       <div class="fs-wurfbereich">
-        <div class="fs-wuerfel" id="wuerfel" data-augen="0" role="img" aria-label="Noch kein Wurf">
-          <span class="pip"></span><span class="pip"></span><span class="pip"></span>
-          <span class="pip"></span><span class="pip"></span><span class="pip"></span>
-          <span class="pip"></span><span class="pip"></span><span class="pip"></span>
-        </div>
+        <div class="fs-wuerfel" id="wuerfel" data-augen="0" role="img" aria-label="Noch kein Wurf"><canvas class="tg-w6"></canvas></div>
         <button type="button" class="fs-knopf fs-wurfknopf" id="btnWuerfeln">Würfeln</button>
       </div>
     </section>
@@ -153,6 +152,7 @@
   </div>
 </div>
 
+<script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="ferkel-regeln.js"></script>
@@ -332,6 +332,8 @@ function wuerfelSetzen(a) {
   const n = Number(a) || 0;
   el.wuerfel.dataset.augen = String(n);
   el.wuerfel.setAttribute("aria-label", n > 0 ? "Würfel zeigt " + n : "Noch kein Wurf");
+  const c = el.wuerfel.querySelector("canvas.tg-w6");
+  if (c && window.TGWuerfel) TGWuerfel.aktualisieren(c, n, TGWuerfel.stilFarbe(zentralerStil()), 0);
 }
 
 function rendereStatus() {
@@ -1058,12 +1060,14 @@ if (window.TGStil && typeof TGStil.beiWechsel === "function") {
   TGStil.beiWechsel(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = zentralerStil() === "maedchen" ? "#f6c6da" : (zentralerStil() === "buben" ? "#150809" : "#1b2418");
+    wuerfelSetzen(Number(el.wuerfel.dataset.augen) || 0);
   });
 }
 
 (function init() {
   brettBauen();
   syncAuswahl();
+  wuerfelSetzen(0);
   zeigeStartbildschirm(true);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = zentralerStil() === "maedchen" ? "#f6c6da" : (zentralerStil() === "buben" ? "#150809" : "#1b2418");

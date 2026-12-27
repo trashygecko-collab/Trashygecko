@@ -334,12 +334,8 @@ html[data-stil="maedchen"] .t-sym-m{display:flex;}
 html[data-stil="buben"] .t-sym-b{display:flex;}
 
 .ill-wuerfel{width:92px;height:92px;transform:rotate(-8deg);}
-.wuerfel{
- display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5px;padding:11px;
- border-radius:20%;background:linear-gradient(145deg,var(--wuerfel-licht) 0%,var(--wuerfel-hg) 48%,var(--wuerfel-dunkel) 100%);
- border:3px solid var(--wuerfel-rand);
- box-shadow:inset 0 0 0 1px rgba(255,255,255,.18), inset 0 -8px 14px rgba(0,0,0,.22), 0 12px 26px rgba(0,0,0,.42), 0 0 24px var(--glow);
-}
+.wuerfel{position:relative;display:block;line-height:0}
+.wuerfel canvas.tg-w6{display:block;width:100%;height:100%}
 .pip{display:block;width:100%;height:100%;min-width:0;min-height:0;border-radius:50%;background:var(--wuerfel-punkt);align-self:center;justify-self:center;box-shadow:inset 0 -2px 2px rgba(0,0,0,.28),0 0 8px var(--wuerfel-punkt-glow);}
 html[data-stil="maedchen"] .pip{background:transparent;box-shadow:none;display:grid;place-items:center;}
 html[data-stil="maedchen"] .pip::before{content:"♥";font-size:clamp(10px,2.4vw,17px);line-height:1;color:var(--wuerfel-punkt);text-shadow:0 0 8px var(--wuerfel-punkt-glow);}
@@ -439,7 +435,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 @keyframes muenzPop{0%{opacity:0;transform:scale(.6) translateY(12px)}100%{opacity:1;transform:scale(1) translateY(0)}}
 
 /* Würfel */
-.wuerfel-gross{width:clamp(126px,30vw,170px);aspect-ratio:1;padding:clamp(14px,4vw,20px);gap:clamp(5px,1.8vw,9px);}
+.wuerfel-gross{width:clamp(126px,30vw,170px);aspect-ratio:1;padding:0;gap:0}
 .wuerfel.rollt{animation:wuerfelWirbel .38s linear infinite;}
 .wuerfel.landet{animation:wuerfelPop .5s cubic-bezier(.2,1.35,.4,1);}
 @keyframes wuerfelWirbel{
@@ -536,7 +532,10 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important;}
 }
 </style>
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <link rel="stylesheet" href="../../schrift.css">
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="KopfOderZahl"></script>
 </head>
 <body data-ansicht="start">
 <div class="deko deko-klassisch" aria-hidden="true">
@@ -585,7 +584,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
      <span class="mk-deko mk-deko-stern" aria-hidden="true">✦</span>
      <span class="mk-deko mk-deko-herz" aria-hidden="true">♥</span>
      <svg class="mk-deko mk-deko-skull" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
-     <span class="ill ill-wuerfel wuerfel" aria-hidden="true"><span class="pip" style="grid-area:1/1"></span><span class="pip" style="grid-area:1/3"></span><span class="pip" style="grid-area:2/2"></span><span class="pip" style="grid-area:3/1"></span><span class="pip" style="grid-area:3/3"></span></span>
+     <span class="ill ill-wuerfel wuerfel" aria-hidden="true"><canvas class="tg-w6" id="illWuerfel"></canvas></span>
      <span class="mk-body"><span class="mk-titel"><span class="mk-emoji" aria-hidden="true">🎲</span>Hoch oder Tief</span><span class="mk-text">Würfeln und auf die richtige Hälfte setzen.</span></span>
     </button>
     <button class="modus-karte" data-modus="orakel" type="button">
@@ -718,6 +717,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 </div>
 
 <script src="../../spiel-start.js"></script>
+<script src="../../wuerfel/wuerfel.js"></script>
 <script>
 (function () {
 "use strict";
@@ -831,6 +831,7 @@ function stilSetzen(w) {
  document.documentElement.setAttribute("data-stil", n);
  var meta = document.querySelector('meta[name="theme-color"]');
  if (meta) meta.setAttribute("content", n === "maedchen" ? "#2a0718" : n === "buben" ? "#07080b" : "#0b0f18");
+ if (window.TGWuerfel) TGWuerfel.alleFaerben(document, n);
 }
 
 /* ---------------------------------------------------------------- Spielstand */
@@ -1345,7 +1346,15 @@ function pipHtml(zahl) {
 }
 function setzeWuerfelPips(ziel, zahl) {
  if (!ziel) return;
- ziel.innerHTML = pipHtml(Number(zahl) === 0 ? 1 : Math.min(6, Math.max(1, Number(zahl))));
+ var c = ziel.querySelector("canvas.tg-w6");
+ if (!c) {
+  ziel.innerHTML = "";
+  c = document.createElement("canvas");
+  c.className = "tg-w6";
+  ziel.appendChild(c);
+ }
+ var wert = Number(zahl) === 0 ? 1 : Math.min(6, Math.max(1, Number(zahl)));
+ if (window.TGWuerfel) TGWuerfel.aktualisieren(c, wert, TGWuerfel.stilFarbe(S.stil), 0);
 }
 
 function leereErgebnisseAusser(modus, ansicht) {
@@ -1805,6 +1814,8 @@ function init() {
   try { TGStil.startSteuerung(startStil); } catch (e) {}
  }
  stilSetzen(aktuellerStil());
+ var illW = document.getElementById("illWuerfel");
+ if (illW && window.TGWuerfel) TGWuerfel.aktualisieren(illW, 5, TGWuerfel.stilFarbe(S.stil), 0);
  if (onlineRahmen) {
   S.online = true;
   try {

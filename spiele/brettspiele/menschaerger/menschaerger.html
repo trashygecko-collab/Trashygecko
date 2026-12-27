@@ -8,6 +8,8 @@
 <title>Mensch ärgere dich nicht</title>
 <script src="../../token.js"></script>
 <script src="../../netz.js"></script>
+<script src="../../wuerfel/wuerfel.js"></script>
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <script src="../../wuerfel-common.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
@@ -162,15 +164,16 @@ body:has(#start.offen) .leiste .marke{display:none}
 }
 .wuerfel{
   width:56px;height:56px;flex:0 0 auto;position:relative;
-  border-radius:12px;border:3px solid var(--saum);
-  background:var(--wfarbe,#e04b3f);
-  box-shadow:inset 0 -4px 8px #0004,0 2px 6px #0006;
+  border-radius:12px;background:transparent;border:0;
+  box-shadow:0 0 0 3px var(--wfarbe,#e04b3f);
 }
+.wuerfel canvas.tg-w6{display:block;width:100%;height:100%}
 .wuerfel.rollt{animation:schuetteln .12s infinite alternate}
 @keyframes schuetteln{from{transform:rotate(-11deg)}to{transform:rotate(11deg)}}
-.wuerfel.klickbar{cursor:pointer;box-shadow:inset 0 -4px 8px #0004,0 0 0 3px var(--gold),0 2px 8px #0006}
-.augen{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--wpip,#f6edda);transform:translate(-50%,-50%)}
-.frage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:var(--wpip,#f6edda)}
+.wuerfel.klickbar{cursor:pointer;box-shadow:0 0 0 3px var(--wfarbe,#e04b3f),0 0 0 5px var(--gold),0 2px 8px #0006}
+.frage{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#3a2a1c;text-shadow:0 1px 0 #ffffffb3;pointer-events:none}
+html[data-stil="maedchen"] .frage{color:#48132e;text-shadow:0 1px 0 #ffffff99}
+html[data-stil="buben"] .frage{color:#f6edda;text-shadow:0 1px 0 #00000099}
 .meldung{grid-column:1;grid-row:1;min-width:0;font-size:12.5px;line-height:1.35;color:var(--hell)}
 .meldung b{color:var(--gold)}
 .karten{grid-column:3;grid-row:1;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;justify-self:end}
@@ -344,6 +347,8 @@ html[data-stil="normal"] .starten:active, html[data-stil="normal"] .online-knoep
 }
 </style>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+<link rel="stylesheet" href="../../spiel-ui.css">
+<script defer src="../../spiel-ui.js" data-api="MenschAergereDichNicht"></script>
 </head>
 <body>
 
@@ -667,6 +672,7 @@ function stilSetzen(stil, vonAussen){
   knoepfeMarkieren();
   zeichneBrett();
   zeichneAlles();
+  if (window.TGWuerfel && el.wuerfel) TGWuerfel.alleFaerben(el.wuerfel, wert);
   if (S.stilVonAussen){
     const block = document.getElementById("wahlStil");
     if (block) block.style.display = "none";
@@ -1935,22 +1941,17 @@ function standardMeldung(){
 
 function zeigeWuerfel(wert){
   el.wuerfel.innerHTML = "";
+  const c = document.createElement("canvas");
+  c.className = "tg-w6";
+  el.wuerfel.appendChild(c);
+  const n = Number(wert) || 0;
+  if (window.TGWuerfel) TGWuerfel.aktualisieren(c, n, TGWuerfel.stilFarbe(S.stil || "normal"), 0);
   if (!wert){
     const f = document.createElement("span");
     f.className = "frage";
     f.textContent = "?";
     el.wuerfel.appendChild(f);
-    return;
   }
-  const punkte = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[wert] || [];
-  const stellen = [[26,26],[50,26],[74,26],[26,50],[50,50],[74,50],[26,74],[50,74],[74,74]];
-  punkte.forEach(i => {
-    const a = document.createElement("span");
-    a.className = "augen";
-    a.style.left = stellen[i][0] + "%";
-    a.style.top = stellen[i][1] + "%";
-    el.wuerfel.appendChild(a);
-  });
 }
 
 
