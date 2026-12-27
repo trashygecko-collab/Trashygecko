@@ -41,7 +41,7 @@
   /* ------------------------------------------------------------ DOM */
   var canvas, buehne, startEl, gewonnenEl, btnStart, btnNeu, btnWinNeu, btnWinStufe;
   var paareEl, steineEl, stufeChipEl, levelChipEl, anzeigeEl, drehPadEl, zoomPadEl, ladefehlerEl, fehlerBannerEl;
-  var gewonnenTextEl, gewonnenLevelEl, stilWahlEl;
+  var gewonnenTextEl, gewonnenLevelEl, stilWahlEl, feedbackEl;
   var levelRasterEl, levelStandEl, levelNameEl, levelKnoepfe = [];
 
   /* ------------------------------------------------------------ Zustand */
@@ -82,6 +82,56 @@
       }
     };
   }());
+
+  /* ------------------------------------------------------------ Textfeedback */
+  /* Dieselben Texte und Auswahlfunktionen wie im normalen Mahjong:
+     spiele/lob.js, spiele/pech.js, spiele/gewonnen.js. Hier wird nur angezeigt;
+     die Mischbeutel und alle Sprüche bleiben in den gemeinsamen Dateien. */
+  function lobText(mitSteinen) {
+    return typeof lobSpruch === "function" ? lobSpruch(mitSteinen) : "Sehr gut!";
+  }
+  function pechText() {
+    return typeof pechSpruch === "function" ? pechSpruch() : "Nicht schlimm, weiter!";
+  }
+  function gewonnenSpruchText() {
+    return typeof gewonnenSpruch === "function" ? gewonnenSpruch() : "Geschafft!";
+  }
+  function feedbackPositionieren() {
+    if (!feedbackEl || !buehne) return;
+    if (feedbackEl.hidden) {
+      if (gewonnenEl) gewonnenEl.style.paddingTop = "";
+      return;
+    }
+    if (phase === "gewonnen") {
+      /* Über dem Siegfenster, damit der Spruch oben mittig lesbar bleibt. */
+      buehne.style.setProperty("--feedback-top", "8px");
+      if (gewonnenEl && !gewonnenEl.hidden) {
+        var h = feedbackEl.getBoundingClientRect().height;
+        gewonnenEl.style.paddingTop = (18 + h) + "px";
+      }
+      return;
+    }
+    if (gewonnenEl) gewonnenEl.style.paddingTop = "";
+    /* Immer unter den Status-Chips: je nach Breite sind sie ein- oder zweizeilig. */
+    var oben = (anzeigeEl && !anzeigeEl.hidden && anzeigeEl.offsetHeight)
+      ? anzeigeEl.offsetTop + anzeigeEl.offsetHeight + 8
+      : 54;
+    buehne.style.setProperty("--feedback-top", Math.round(oben) + "px");
+  }
+  function zeigeFeedback(text, art) {
+    if (!feedbackEl) return;
+    feedbackEl.className = "feedback" + (art ? " feedback-" + art : "");
+    feedbackEl.textContent = text || "";
+    feedbackEl.hidden = !text;
+    feedbackPositionieren();
+  }
+  function versteckeFeedback() {
+    if (!feedbackEl) return;
+    feedbackEl.textContent = "";
+    feedbackEl.className = "feedback";
+    feedbackEl.hidden = true;
+    if (gewonnenEl) gewonnenEl.style.paddingTop = "";
+  }
 
   /* ------------------------------------------------------------ Quaternionen */
   function qMul(a, b) {
@@ -612,6 +662,7 @@
     phase = "spielt";
     startEl.hidden = true;
     gewonnenEl.hidden = true;
+    versteckeFeedback();
     anzeigeEl.hidden = false;
     drehPadEl.hidden = false;
     zoomPadEl.hidden = false;
@@ -649,6 +700,7 @@
     zoomPadEl.hidden = true;
     btnNeu.hidden = true;
     gewonnenEl.hidden = true;
+    versteckeFeedback();
     startEl.hidden = false;
     versteckeFehler();
     levelAusFortschritt();
@@ -676,7 +728,12 @@
         (naechstes ? "Level " + naechstes + " ist frei." : "alle Level dieser Stufe geschafft!");
     }
     if (btnWinNeu) btnWinNeu.textContent = naechstes ? "Nächstes Level" : "Zur Levelauswahl";
+    anzeigeEl.hidden = true;
+    drehPadEl.hidden = true;
+    zoomPadEl.hidden = true;
+    btnNeu.hidden = true;
     gewonnenEl.hidden = false;
+    zeigeFeedback(gewonnenSpruchText(), "sieg");
     Klang.spielen("arcade-sieg", 250);
     try { btnWinNeu.focus({ preventScroll: true }); } catch (e) { /* egal */ }
   }
@@ -741,6 +798,7 @@
     camDistBasis = (radius / Math.max(0.08, Math.sin(minHalf))) * 1.06;
     camDist = camDistBasis / zoom;
     zeichne();
+    feedbackPositionieren();
   }
 
   function zeichne() {
@@ -896,6 +954,7 @@
       auswahl = [];
       bauePuffer();
       zeichne();
+      zeigeFeedback(pechText(), "pech");
       return;
     }
     var a = steinById[auswahl[0]];
@@ -913,6 +972,7 @@
       entfernen = { ids: [a.id, c.id], start: performance.now(), dauer: 270 };
       gesperrt = true;
       Klang.spielen("bejeweled-match", 70);
+      if (paareGefunden < paareGesamt) zeigeFeedback(lobText(true), "lob");
       aktualisiereAnzeige();
       bauePuffer();
       anstossen();
@@ -921,6 +981,7 @@
       fehlPaar = { ids: [a.id, c.id], start: performance.now(), dauer: 320 };
       gesperrt = true;
       Klang.spielen("denk-falsch", 120);
+      zeigeFeedback(pechText(), "pech");
       bauePuffer();
       anstossen();
     }
@@ -1378,6 +1439,7 @@
     zoomPadEl = document.getElementById("zoomPad");
     ladefehlerEl = document.getElementById("ladefehler");
     fehlerBannerEl = document.getElementById("fehlerBanner");
+    feedbackEl = document.getElementById("feedback");
     gewonnenTextEl = document.getElementById("gewonnenText");
     gewonnenLevelEl = document.getElementById("gewonnenLevel");
     stilWahlEl = document.getElementById("stilWahl");

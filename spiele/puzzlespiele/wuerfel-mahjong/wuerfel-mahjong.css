@@ -19,6 +19,8 @@ html[data-stil="klassisch"]{
   --pad-bg:linear-gradient(#1a5040,#0e3328);--chip-bg:rgba(10,33,27,.78);
   --radius:14px;--overlay-bg:rgba(5,20,16,.5);
   --steuer-bg:rgba(8,30,24,.34);--steuer-rand:rgba(241,220,168,.46);--steuer-ink:#f6e7bf;--steuer-schatten:0 2px 10px rgba(0,0,0,.16);
+  --feedback-lob:#ffe08a;--feedback-pech:#ff9e8a;--feedback-sieg:#ffd166;
+  --feedback-schatten:0 1px 2px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.75),0 0 14px rgba(0,0,0,.5);
   --buehne-bg:
     repeating-linear-gradient(45deg,rgba(232,205,142,.035) 0 1px,transparent 1px 30px),
     repeating-linear-gradient(-45deg,rgba(232,205,142,.03) 0 1px,transparent 1px 30px),
@@ -34,6 +36,8 @@ html[data-stil="maedchen"]{
   --pad-bg:rgba(255,250,253,.92);--chip-bg:rgba(255,250,253,.88);
   --radius:20px;--overlay-bg:rgba(255,241,247,.58);
   --steuer-bg:rgba(255,250,253,.42);--steuer-rand:rgba(160,33,92,.44);--steuer-ink:#6d1b46;--steuer-schatten:0 2px 10px rgba(152,40,91,.14);
+  --feedback-lob:#8a1d4f;--feedback-pech:#a01b52;--feedback-sieg:#7a1640;
+  --feedback-schatten:0 1px 2px rgba(255,255,255,.95),0 0 7px rgba(255,255,255,.8);
   --buehne-bg:
     radial-gradient(circle at 12% 18%,rgba(255,255,255,.85) 0 5px,transparent 6px),
     radial-gradient(circle at 88% 24%,rgba(247,160,200,.3) 0 7px,transparent 8px),
@@ -49,6 +53,8 @@ html[data-stil="buben"]{
   --pad-bg:rgba(14,18,24,.88);--chip-bg:rgba(14,18,24,.84);
   --radius:7px;--overlay-bg:rgba(3,5,8,.58);
   --steuer-bg:rgba(10,14,20,.38);--steuer-rand:rgba(232,237,240,.38);--steuer-ink:#eef2f5;--steuer-schatten:0 2px 10px rgba(0,0,0,.2);
+  --feedback-lob:#ffe08a;--feedback-pech:#ff6b74;--feedback-sieg:#ffd166;
+  --feedback-schatten:0 1px 2px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.8),0 0 14px rgba(0,0,0,.55);
   --buehne-bg:
     repeating-linear-gradient(135deg,rgba(255,255,255,.028) 0 2px,transparent 2px 18px),
     linear-gradient(90deg,rgba(227,38,54,.08) 1px,transparent 1px) 0 0/54px 54px,
@@ -111,6 +117,22 @@ html[data-stil="buben"] .knopf{border-radius:7px;letter-spacing:.03em}
 .chip strong{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:0}
 .chip-stufe{align-items:center;font-weight:700;color:var(--akzent)}
 html[data-stil="buben"] .chip{text-transform:uppercase;letter-spacing:.05em}
+
+/* ------------------------------------------------------------ Textfeedback */
+/* Wie die Statuszeile im normalen Mahjong: liegt absolut über dem Feld,
+   nimmt keinen Platz ein, bleibt bis zur nächsten Meldung stehen und blendet
+   nicht ein oder aus. Es gibt immer nur dieses eine Textfeld. */
+.feedback{
+  position:absolute;z-index:8;top:var(--feedback-top,54px);left:0;right:0;
+  max-width:min(780px,100%);margin:0 auto;padding:0 clamp(12px,4vw,28px);
+  box-sizing:border-box;pointer-events:none;text-align:center;
+  color:var(--feedback-lob);text-shadow:var(--feedback-schatten);
+  font-size:clamp(20px,4.8vw,26px);font-weight:800;line-height:1.24;
+  letter-spacing:.01em;text-wrap:balance;overflow-wrap:break-word;
+}
+.feedback:empty{display:none}
+.feedback-pech{color:var(--feedback-pech)}
+.feedback-sieg{color:var(--feedback-sieg)}
 
 /* ------------------------------------------------------------ Drehknöpfe */
 .dreh-pad{
@@ -240,10 +262,23 @@ html[data-stil="buben"] .level-knopf{border-radius:5px}
   .level-knopf{min-height:36px}
   .level-name{min-height:13px;font-size:11px}
   .start-knopf{padding:11px 14px;font-size:15px}
+  .feedback{font-size:clamp(18px,5vw,24px);line-height:1.24;letter-spacing:.005em}
+  .gewonnen{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .gewonnen-karte{gap:8px;padding:12px}
+  .gewonnen-symbol{width:38px;height:38px;font-size:19px}
+  .gewonnen-karte h2{font-size:20px}
+  .gewonnen-karte p{font-size:13px;line-height:1.35}
+  .gewonnen-level{font-size:11.5px}
+  .gewonnen-knoepfe .knopf{padding:9px 12px;font-size:13.5px}
 }
 @media (max-width:340px){
   .level-raster{grid-template-columns:repeat(10,minmax(0,1fr))}
   .level-knopf{min-height:34px;font-size:11.5px}
+  .gewonnen-karte{gap:6px;padding:10px}
+  .gewonnen-symbol{width:30px;height:30px;font-size:15px}
+  .gewonnen-karte h2{font-size:18px}
+  .gewonnen-karte p{font-size:12px;line-height:1.3}
+  .gewonnen-knoepfe .knopf{padding:8px 10px;font-size:12.5px}
 }
 @media (max-height:540px){
   .start,.gewonnen{padding-top:8px;padding-bottom:8px}
@@ -274,4 +309,17 @@ html[data-stil="buben"] .level-knopf{border-radius:5px}
   .stufen button{min-height:38px;padding:4px}
   .level-raster{gap:4px}
   .level-knopf{min-height:30px}
+}
+
+@media (max-height:540px) and (orientation:landscape){
+  .feedback{font-size:clamp(16px,2.25vw,19px);line-height:1.22;padding-left:12px;padding-right:12px}
+}
+@media (max-height:540px) and (min-width:600px) and (orientation:landscape){
+  .gewonnen{padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
+  .gewonnen-karte{gap:6px;padding:8px 14px}
+  .gewonnen-symbol{width:32px;height:32px;font-size:16px}
+  .gewonnen-karte h2{font-size:18px}
+  .gewonnen-karte p{font-size:12px;line-height:1.3}
+  .gewonnen-level{font-size:11px}
+  .gewonnen-knoepfe .knopf{padding:7px 12px;font-size:13px}
 }
