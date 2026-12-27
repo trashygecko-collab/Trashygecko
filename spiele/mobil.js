@@ -46,7 +46,7 @@
       knopf.style.left = position.x + "px";
       knopf.style.top = position.y + "px";
     }
-    if (!merken) return;
+    if (!merken || knopf && knopf.parentNode !== document.body) return;
     try { localStorage.setItem("tg-chat-knopf:" + spiel, JSON.stringify(position)); } catch (e) {}
   }
 
@@ -118,6 +118,7 @@
       "background:var(--c-aktiv,#b02c72);" +
       "color:#fff;box-shadow:0 4px 14px rgba(90,20,60,.35);cursor:pointer;touch-action:none;" +
       "-webkit-tap-highlight-color:transparent;user-select:none}" +
+      "#rechtsKopf #tg-mobil-knopf{position:relative;inset:auto!important;flex:0 0 42px;width:42px;height:42px}" +
       "#tg-mobil-knopf>span{pointer-events:none;font-size:21px;line-height:1}" +
       "#tg-mobil-knopf>b{position:absolute;top:-5px;right:-3px;min-width:20px;height:20px;" +
       "border-radius:10px;background:#d24a4a;color:#fff;font:bold 12px/20px system-ui,sans-serif;" +
@@ -133,8 +134,15 @@
     zaehler = document.createElement("b");
     knopf.append(zeichen, zaehler);
 
+    // Angedockt erst beim nativen Klick öffnen. Ein Ausblenden bei
+    // pointerup würde den folgenden Touch-Klick auf das Spiel-X lenken.
+    knopf.addEventListener("click", function () {
+      if (knopf.parentNode !== document.body) umschalten();
+    });
+
     // Tipp und Ziehen trennen: unter ZIEH_WEG Bewegung ist es ein Tipp.
     knopf.addEventListener("pointerdown", function (e) {
+      if (knopf.parentNode !== document.body) return;
       var r = knopf.getBoundingClientRect();
       griff = { mx: e.clientX, my: e.clientY, x: r.left, y: r.top, weg: 0 };
       try { knopf.setPointerCapture(e.pointerId); } catch (err) {}
@@ -161,6 +169,7 @@
     });
     // Tastatur: Enter und Leertaste lösen den Tipp aus.
     knopf.addEventListener("keydown", function (e) {
+      if (knopf.parentNode !== document.body) return;
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); umschalten(); }
     });
 
@@ -190,6 +199,9 @@
       // Nur der Pfad ohne Abfragerest: derselbe Spielplatz gilt für Chat- und
       // Kachelstart, und ein neuer v=-Zusatz erzeugt keinen neuen Platz.
       spiel = String(seite || "").replace(/^https?:\/\/[^/]+/, "").split("?")[0] || "spiel";
+      // Bei 10.000 bleibt der Chat außerhalb der Würfelfläche, auch nach Drehung.
+      var kopf = /(?:^|\/)zehntausend\/zehntausend\.html$/.test(spiel) && document.getElementById("rechtsKopf");
+      if (knopf) (kopf || document.body).appendChild(knopf);
       var platz = lade();
       setzePosition(platz.x, platz.y, false);
       var pc = typeof window.istPc === "function" ? window.istPc()
@@ -197,6 +209,7 @@
       chatZeigen(pc);
     },
     spielZu: function () {
+      if (knopf && knopf.parentNode !== document.body) document.body.appendChild(knopf);
       spiel = "";
       ungelesen = 0;
       chatZeigen(false);

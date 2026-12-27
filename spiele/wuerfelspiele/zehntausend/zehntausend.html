@@ -10,6 +10,8 @@
 <script src="../../regeln.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<link rel="stylesheet" href="../../wuerfel/wuerfel.css">
+<script src="../../wuerfel/wuerfel.js"></script>
 <script src="zehntausend-regeln.js"></script>
 <style>
 /* ---------------------------------------------------------------
@@ -154,17 +156,6 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   border:var(--w-rand,0);
   pointer-events:none;
 }
-.wuerfel .augen{
-  width:74%;
-  height:74%;
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  grid-template-rows:repeat(3,1fr);
-  gap:9%;
-}
-.wuerfel .auge{border-radius:50%;background:transparent;transition:background .1s}
-.wuerfel .auge.an{background:var(--pip);box-shadow:var(--pip-schein,none)}
-.wuerfel.leer .augen{opacity:.25}
 .wuerfel.leer::after{
   content:"–";
   position:absolute;
@@ -1266,53 +1257,6 @@ html[data-stil="buben"] .wert.betont .etikett{color:#ffffff}
   .wert.puls{animation:none}
 }
 
-/* Würfelmaterial je Stil – die Augenzahl bleibt in allen Stilen dunkel
-   bzw. hell genug für 4,5:1 und ist nie von Dekoration überdeckt. */
-body[data-stil="normal"]{
-  --w-bg:radial-gradient(circle at 30% 18%,#fffdf8 0%,#0000 58%),linear-gradient(160deg,#fffaf0 0%,#efe2c8 100%);
-  --w-bg-gewaehlt:radial-gradient(circle at 30% 18%,#ffffff 0%,#0000 58%),linear-gradient(160deg,#fffdf6 0%,#f6e9cd 100%);
-}
-body[data-stil="maedchen"]{
-  --w-bg:radial-gradient(circle at 20% 14%,#ffffffc7 0 .8px,#0000 1.6px),radial-gradient(circle at 76% 70%,#ffffffb8 0 .7px,#0000 1.4px),linear-gradient(162deg,#fffefc 0%,#fdf6f4 38%,#f9eae8 70%,#f4dfe0 100%);
-  --w-bg-gewaehlt:radial-gradient(circle at 20% 14%,#ffffffe6 0 .8px,#0000 1.6px),radial-gradient(circle at 76% 72%,#ffffffd9 0 .7px,#0000 1.4px),linear-gradient(162deg,#ffffff 0%,#fefaF8 38%,#fbf0ee 70%,#f7e5e3 100%);
-  --w-bg-gesichert:radial-gradient(circle at 22% 16%,#ffffffa6 0 .7px,#0000 1.4px),linear-gradient(162deg,#f3e6ee 0%,#e9d8e4 55%,#dcc5d6 100%);
-}
-body[data-stil="buben"]{
-  --w-bg:repeating-linear-gradient(112deg,#ffffff0a 0 1px,#0000 1px 3px),linear-gradient(158deg,#4f5259 0%,#3d4045 45%,#242529 100%);
-  --w-bg-gewaehlt:repeating-linear-gradient(112deg,#ffffff10 0 1px,#0000 1px 3px),linear-gradient(158deg,#63676e 0%,#4f5259 45%,#2f3135 100%);
-  --w-bg-gesichert:repeating-linear-gradient(112deg,#ffffff0a 0 1px,#0000 1px 3px),linear-gradient(158deg,#3d4045 0%,#2f3135 100%);
-}
-body[data-stil="normal"] .wuerfel .auge.an{
-  background:radial-gradient(circle at 34% 30%,#3d5148,#16251f 72%);
-  box-shadow:inset 0 1px 1px #ffffff33;
-}
-body[data-stil="maedchen"] .wuerfel .auge.an{
-  background:radial-gradient(circle at 34% 28%,#5b2238 0%,#3d1426 55%,#2a0c1a 100%);
-  box-shadow:inset 0 1px 1px #ffffff59,0 1px 0 #ffffffb3;
-}
-body[data-stil="buben"] .wuerfel .auge.an{
-  background:linear-gradient(160deg,#f7f8f9,#b9bcc1);
-  box-shadow:inset 0 -1px 0 #6d7177,0 0 4px #ffffff1f;
-}
-body[data-stil="normal"] .wuerfel:not(.leer)::after{
-  content:"";position:absolute;inset:8%;
-  border:1px solid #b99b5f4d;border-radius:calc(var(--w-radius) - 3%);
-  pointer-events:none;
-}
-/* Eine feine gefaste Kante statt eines zweiten Rahmens: Licht oben,
-   Schatten unten, dazwischen bleibt die Fläche ruhig. */
-body[data-stil="maedchen"] .wuerfel:not(.leer)::after{
-  content:"";position:absolute;inset:0;
-  border-radius:inherit;
-  border-top:1px solid #ffffffb3;
-  border-bottom:1px solid #d8a8a647;
-  pointer-events:none;
-}
-body[data-stil="buben"] .wuerfel:not(.leer)::after{
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(135deg,#ffffff26 0 7%,#0000 7% 93%,#0000002e 93%);
-  pointer-events:none;
-}
 @media(max-width:420px){
   .start-karte{padding:14px}
   .start-karte h2{font-size:19px}
@@ -1320,6 +1264,80 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
   .stil-knoepfe button{min-height:50px;font-size:11px}
   .kopf .rechts{gap:5px}
   .kopf .rechts .leise{padding:7px 8px}
+}
+/* Der Tisch bleibt auch im schmalen Connector-Rahmen kompakt. */
+.seite{max-width:936px}
+.kopf .rechts{width:100%;justify-content:flex-end}
+.farbwahl{display:flex;align-items:center;gap:6px;margin-right:auto;position:relative}
+.farbwahl canvas{width:28px}
+.farbwahl select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.farbwahl:focus-within{outline:2px solid var(--akzent)}
+#farbMuster button{color:var(--text);touch-action:manipulation}
+.wuerfelFeld{max-width:780px;margin:12px auto 16px;gap:clamp(9px,1.6vw,16px)}
+.wuerfel,.wuerfel.gewaehlt,.wuerfel.gesichert{
+  background:transparent;overflow:visible;border-radius:15%;min-width:0;
+  box-shadow:0 4px 7px #0004;touch-action:manipulation
+}
+.wuerfel canvas{position:absolute;inset:0}
+.wuerfel.leer canvas{opacity:.52}
+.wuerfel.leer::after{color:white;opacity:1;text-shadow:0 1px 3px #000}
+.wuerfel.gewaehlt{outline:3px solid var(--akzent);outline-offset:1px}
+.wuerfel.ohne{outline:2px dashed var(--warn)}
+.wuerfel::before{content:none}
+.wuerfel .haken{top:-7%;right:-5%;width:26%;min-width:16px;z-index:1;font-family:system-ui,sans-serif}
+.wuerfel.gewaehlt:focus-visible{outline:3px double var(--text)}
+.kopf .leise{min-height:42px}
+@media(max-width:720px){
+ .kopf .rechts{gap:5px;justify-content:space-between}
+ .kopf .rechts .leise{padding:4px 7px;font-size:12px}
+ .farbwahl span{display:none}
+ .farbwahl{margin-right:0}
+ .wuerfelFeld{max-width:min(100%,36dvh);gap:10px 14px}
+ .knoepfe{position:static;background:none;padding:0}
+ .spieler li{padding:5px 7px;gap:4px}
+ .spieler li .bot-marke{font-size:10px;margin-left:2px}
+}
+@media(max-height:520px) and (min-width:480px){
+ .seite{gap:4px;padding:4px}
+ .seite .kopf{padding:2px 6px!important}
+ .kopf::after{display:none}
+ #spielbereich{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 12px;padding:7px 10px;align-items:center}
+ #seitenbereich,.werte,.schwelle,.risiko{grid-column:1}
+ #spielbereich>*{margin:0}
+ #spielbereich .wuerfelFeld{grid-area:1/2/4/3;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));max-width:min(100%,56dvh);justify-self:center;gap:9px}
+ .knoepfe{grid-column:2;grid-row:4/6;display:flex;gap:6px;position:static;padding:0}
+ #spielbereich .knoepfe button{min-height:44px;font-size:13px;flex:1;padding:5px}
+ .spieler li{padding:4px;flex-basis:110px}
+ .stand-zeile,.hinweis,.risiko{min-height:0;font-size:12px;margin:2px 0}
+ .werte .wert{padding:4px 2px}
+ .wert strong{font-size:15px}
+ .wert .etikett{font-size:10px}
+ .so-gehts{grid-column:1/-1}
+}
+@media(min-width:721px) and (orientation:portrait){
+  .wuerfelFeld{grid-template-columns:repeat(3,minmax(0,1fr));max-width:min(54dvh,510px);gap:18px;margin:22px auto}
+  .buehne{margin:auto}
+}
+@media(min-width:721px) and (min-height:521px){
+  .knoepfe{grid-template-columns:1fr 1fr;align-items:stretch}
+  .knoepfe button,.knoepfe button.sichern{min-height:62px;font-size:17px}
+}
+.kopf .tg-ton-schalter{position:static;flex:0 0 36px;height:40px;z-index:auto}
+@media(max-width:420px){
+ .seite .kopf{padding:5px 4px 12px}
+ .kopf .rechts{gap:3px}
+ .kopf .rechts .leise{padding:4px 5px}
+ .kopf .rechts #neuesSpiel{font-size:0;min-width:40px}
+ #neuesSpiel::before{content:"↻";font:22px system-ui}
+}
+@media(max-width:479px) and (max-height:610px){
+ .knoepfe{grid-template-columns:1fr 1fr}
+ .knoepfe button,.knoepfe button.sichern{min-height:48px;padding:4px;font-size:13px}
+ .wuerfelFeld{margin:8px auto 10px}
+}
+@media(min-width:480px) and (max-height:340px){
+ #spielbereich{gap:3px 10px;padding-block:4px}
+ .spieler li{padding-block:3px}
 }
 </style>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
@@ -1331,9 +1349,12 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
 
   <header class="kopf">
     <div class="rechts">
+      <label class="leise farbwahl"><canvas class="tg-w6" id="farbBild" aria-hidden="true"></canvas><span id="farbName"></span>
+        <select id="farbListe" aria-label="Würfelfarbe"></select>
+      </label>
       <button type="button" class="leise" id="btnPause">Pause</button>
       <button type="button" class="leise" id="btnRegeln">Regeln</button>
-      <button type="button" class="leise" id="neuesSpiel">Neues Spiel</button>
+      <button type="button" class="leise" id="neuesSpiel" title="Neues Spiel" aria-label="Neues Spiel">Neues Spiel</button>
       <button type="button" class="leise" id="btnSchliessen"
               aria-label="Spiel schließen" title="Spiel schließen">×</button>
       <button type="button" class="leise" id="btnZurueck">← Übersicht</button>
@@ -1413,6 +1434,10 @@ body[data-stil="buben"] .wuerfel:not(.leer)::after{
       </div>
     </div>
 
+    <div class="start-block">
+      <div class="start-label">Würfelfarbe · <span id="farbText"></span></div>
+      <div class="tg-w6-wahl" id="farbMuster" role="group" aria-label="Würfelfarbe"></div>
+    </div>
     <div class="start-block">
       <div class="start-label">Spielart</div>
       <div class="stil-knoepfe modus-knoepfe" id="modusWahl" role="group" aria-label="Spielart">
@@ -1551,8 +1576,6 @@ function setzeRegelwerte(ziel, einstieg) {
 }
 // So lange steht die Fehlwurf-Meldung, bevor der Nächste übernimmt.
 const PECH_DAUER = 2400;
-const AUGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
-
 /* ============================================================
    Spielstand
    ============================================================ */
@@ -1726,40 +1749,29 @@ function darfSichern(vonBot) {
 const $ = (id) => document.getElementById(id);
 const FELD = $("wuerfelFeld");
 let knoepfe = [];
-let augenPaare = [];
+let farbe = "Elfenbein";
 let letzteWerte = { wurf: 0, zug: 0, konto: 0 };
 
 function baueWuerfel() {
   FELD.innerHTML = "";
   knoepfe = [];
-  augenPaare = [];
+
   for (let i = 0; i < 6; i++) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "wuerfel leer";
     b.dataset.i = String(i);
     b.setAttribute("aria-label", "Würfel " + (i + 1));
-    const augen = document.createElement("span");
-    augen.className = "augen";
-    const paare = [];
-    for (let k = 0; k < 9; k++) {
-      const p = document.createElement("i");
-      p.className = "auge";
-      augen.appendChild(p);
-      paare.push(p);
-    }
-    b.appendChild(augen);
+    b.appendChild(w6Bild());
     b.addEventListener("click", () => wuerfelKlick(i));
     FELD.appendChild(b);
     knoepfe.push(b);
-    augenPaare.push(paare);
+
   }
 }
 
 function setzeAugen(i, wert) {
-  const paare = augenPaare[i];
-  const muster = AUGEN[wert] || [];
-  paare.forEach((p, k) => { p.className = muster.includes(k) ? "auge an" : "auge"; });
+  TGWuerfel.aktualisieren(knoepfe[i].firstElementChild, wert, farbe, i);
   knoepfe[i].classList.toggle("leer", !wert);
 }
 
@@ -1793,7 +1805,7 @@ function zeichne() {
         : w ? "nicht ausgewählt" : "leer";
     b.setAttribute("aria-label", "Würfel " + (i + 1) + ": " + (w || "leer") + ", " + stand);
     b.setAttribute("aria-pressed", S.auswahl[i] ? "true" : "false");
-    const marke = MARKE[document.body.dataset.stil] || MARKE.normal;
+    const marke = MARKE;
     const zeichen = S.gesichert[i] ? marke : S.auswahl[i] ? (gilt ? marke : "!") : "";
     let haken = b.querySelector(".haken");
     if (zeichen && !haken) {
@@ -1906,25 +1918,57 @@ function hinweis(text, art) {
    ============================================================ */
 let pechTimer = null;
 
-function wuerfelBild(wert) {
+function w6Bild() {
+  const c = document.createElement("canvas");
+  c.className = "tg-w6";
+  c.setAttribute("aria-hidden", "true");
+  return c;
+}
+
+function wuerfelBild(wert, i) {
   const b = document.createElement("div");
-  b.className = "wuerfel" + (wert ? "" : " leer");
-  const augen = document.createElement("span");
-  augen.className = "augen";
-  const muster = AUGEN[wert] || [];
-  for (let k = 0; k < 9; k++) {
-    const p = document.createElement("i");
-    p.className = muster.includes(k) ? "auge an" : "auge";
-    augen.appendChild(p);
-  }
-  b.appendChild(augen);
+  b.className = "wuerfel";
+  const c = w6Bild();
+  TGWuerfel.aktualisieren(c, wert, farbe, i);
+  b.appendChild(c);
   return b;
+}
+
+function farbeAnzeigen(neu) {
+  farbe = neu;
+  $("farbText").textContent = $("farbName").textContent = neu;
+  $("farbListe").value = neu;
+  TGWuerfel.aktualisieren($("farbBild"), 5, neu);
+  for (const b of $("farbMuster").children) b.setAttribute("aria-pressed", String(b.value === neu));
+  for (const id of ["wuerfelFeld", "pechWuerfel"]) {
+    $(id).querySelectorAll("canvas").forEach((c, i) =>
+      TGWuerfel.aktualisieren(c, Number(c.dataset.augen || 0), neu, i));
+  }
+}
+
+function farbwahlBauen() {
+  function waehlen(name) {
+    farbeAnzeigen(TGWuerfel.farbwahl(document.body.dataset.stil, name));
+  }
+  for (const name of Object.keys(TGWuerfel.farben)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.value = b.title = name;
+    b.setAttribute("aria-label", name);
+    const c = w6Bild();
+    TGWuerfel.aktualisieren(c, 5, name);
+    b.appendChild(c);
+    b.addEventListener("click", () => waehlen(name));
+    $("farbMuster").appendChild(b);
+    $("farbListe").add(new Option(name, name));
+  }
+  $("farbListe").addEventListener("change", e => waehlen(e.target.value));
 }
 
 function zeigePech(geworfen, verloren, naechster) {
   const feld = $("pechWuerfel");
   feld.innerHTML = "";
-  geworfen.forEach((w) => feld.appendChild(wuerfelBild(w)));
+  geworfen.forEach((w, i) => feld.appendChild(wuerfelBild(w, i)));
   $("pechVerloren").textContent = verloren > 0
     ? verloren.toLocaleString("de-DE") + " Punkte aus diesem Zug sind verloren."
     : "In diesem Zug war noch nichts gesichert.";
@@ -2500,7 +2544,7 @@ function laden() {
 /* ============================================================
    Ansichten (nur Optik, der Spielstand bleibt)
    ============================================================ */
-const MARKE = { normal: "✓", maedchen: "♥", buben: "☠\uFE0E" };
+const MARKE = "✓";
 // Die Spielansichten heißen normal/maedchen/buben; die gemeinsame Wahl
 // spiele/stil.js kennt klassisch/maedchen/buben. Einmal abgebildet:
 const STIL_NAMEN = { normal: "normal", klassisch: "normal", maedchen: "maedchen", buben: "buben" };
@@ -2518,11 +2562,7 @@ function stilAusTGStil() {
 function stilSetzen(stil) {
   stil = stilWert(stil);
   document.body.dataset.stil = stil;
-  // Sichtbare Marken sofort an den neuen Stil anpassen (Spielstand bleibt).
-  const marke = MARKE[stil] || MARKE.normal;
-  document.querySelectorAll(".wuerfel .haken").forEach((h) => {
-    if (h.textContent !== "!") h.textContent = marke;
-  });
+  farbeAnzeigen(TGWuerfel.farbwahl(stil));
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) meta.setAttribute("content", stil === "maedchen" ? "light" : "dark");
   document.documentElement.style.colorScheme = stil === "maedchen" ? "light" : "dark";
@@ -2851,6 +2891,11 @@ window.Zehntausend = API;
 function initialisieren() {
   setzeRegelwerte(ZehnTausendRegeln.ZIEL, ZehnTausendRegeln.EINSTIEG);
   baueWuerfel();
+  farbwahlBauen();
+  document.addEventListener("DOMContentLoaded", () => {
+    const ton = document.querySelector(".tg-ton-schalter");
+    if (ton) $("btnPause").before(ton);
+  }, { once: true });
   stilSetzen(stilAusTGStil());
   // Connector und andere Spiele ändern tg-stil. Dann sofort umfärben – auch
   // mitten in einer Partie und ohne den Spielstand anzufassen. Der

@@ -1,0 +1,7 @@
+/* Quadratische, transparente W6-Flächen. Größe und Eingabe bestimmt das Spiel. */
+.tg-w6 {display:block;width:100%;height:auto;aspect-ratio:1;pointer-events:none}
+.tg-w6-wahl {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.tg-w6-wahl button {padding:4px;min-width:0;min-height:44px;background:transparent;border:2px solid transparent;border-radius:10px}
+.tg-w6-wahl button[aria-pressed=true] {border-color:currentColor;background:#8882}
+.tg-w6-wahl button:focus-visible {outline:2px solid currentColor}
+@media(max-width:370px){.tg-w6-wahl{grid-template-columns:repeat(4,1fr)}.tg-w6-wahl canvas{max-width:37px;margin:auto}}

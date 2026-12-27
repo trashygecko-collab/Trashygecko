@@ -10855,3 +10855,10 @@ keine Veröffentlichung.
 `spiele/spielkarten/karten.js` stellt `TGKarten.html(rang, farbe, variante)` und `TGKarten.auswahl(stil, nummer)` bereit. Rangzeichen sind 2 bis 10, B/J, D/Q, K, A oder Joker. Die Farbe ist das französische Symbol oder herz, karo, pik, kreuz. Die Joker-Variante bestimmt das Porträt. Der umgebende Kartenknoten behält Position, Eingaben, Daten und Spiellogik. CSS wählt bei weniger als 92 px Breite oder 124 px Höhe die kompakte Darstellung. `data-stil` steuert Papier und Rückseite. Kein neuer Serverzustand.
 
 Umgestellt wurden Arschloch, Bridge, Canasta, Doppelkopf, Mau Mau, Poker, Rommé, Schwimmen, Sechsundsechzig, Skat und Solitär. Siebzehn verwendet die Rangansicht ohne erfundene Farbe. Binokel, Gaigel, Schafkopf und Watten behalten das deutsche Blatt. Cabo, Skyjo und UNO behalten ihre Spezialkarten.
+
+
+### Gemeinsame Würfel für 10.000
+
+Die neue Bibliothek in `spiele/wuerfel/` basiert auf dem gelieferten W6-Modul. `TGWuerfel.zeichnen(canvas, wert, farbe, index)` zeichnet 1 bis 6. `aktualisieren` überspringt unveränderte Werte und zeigt mit 0 eine leere Fläche. `farbwahl(stil, name)` speichert eine Wahl je Stil im Browser, ohne Namen liest sie die Wahl. Vorbelegt sind Elfenbein, Rose und Graphit. Rubin, Saphir, Smaragd und Flieder stehen ebenfalls zur Wahl.
+
+10.000 nutzt die Anzeige für den Tisch und die Fehlwurfmeldung. Die Farbwahl liegt im Startmenü und im Spielkopf. Die Auswahl der Würfel bleibt auf den bestehenden Buttons mit aria-pressed, Haken und Warnzeichen. `spiele/mobil.js` setzt den Chatknopf für 10.000 in den Connector-Kopf und beim Wechsel wieder an die übliche Position. Andere Würfelspiele wurden nicht umgestellt.

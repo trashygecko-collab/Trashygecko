@@ -798,3 +798,14 @@ Chrome mit emuliertem Touch hat 816 Startansichten bei 5, 6, 7 und 10 Zoll in Ho
 - Gespeicherte Rückseiten je Stil bei Rommé, Canasta, Mau Mau, Solitär, Poker und Schwimmen über einen gemeinsamen simulierten HTTP-Ursprung geprüft. Ziehen per Touch bei Rommé und Mau Mau ausprobiert.
 - Node-Regeltests bestanden bei Bridge (1264), Skat (30), Rommé (30), Canasta (28) und Doppelkopf (25).
 - Keine physischen Android-Geräte, keine vollständigen Partien aller Varianten und keine Online-Mehrspielerpartien im Browser geprüft.
+
+
+### 10.000 mit zentraler Würfelanzeige
+
+Chrome mit emuliertem Touch. 84 Zeichenvarianten aus sieben Farben, sechs Augenwerten und zwei Indexvarianten auf Augenzahl und transparente Ecken geprüft. Bei sechs Spielern und drei Stilen 33 Ansichten von 320 × 568 bis 1440 × 900 einschließlich kurzem Querformat vermessen. Würfel quadratisch, mindestens 44 CSS-Pixel groß und mit Aktionstasten im sichtbaren Bereich.
+
+Per Touch drei Einsen ausgewählt und 1.000 Punkte gesichert. Farbwechsel ohne Zustandsänderung, Fehlwurf mit sechs Würfeln, Spielerwechsel sowie Bot-Zug und Rückgabe an den Menschen geprüft. Über die Spiel-API mit simuliertem Serverstand Wurf, Weiterwürfeln, Sichern, wiederholten Stand, Spielerwechsel und Fehlwurf kontrolliert. Lokaler Go-Connector mit sechs Fenstergrößen geprüft. Chat öffnet per Touch im Kopf ohne Überdeckung der Würfel oder Schließen des Spiels. Wechsel zu einem anderen Spiel gibt den schwebenden Knopf zurück.
+
+Keine physischen Geräte und keine vollständige Onlinepartie mit zwei Browsern geprüft.
+
+Zusätzlich zwei getrennte Chrome-Sitzungen über den lokalen Go-Connector verbunden. Erstellen, Beitreten und Start antworteten mit HTTP 200. Nur der aktive Spieler konnte würfeln. Beide Spielzustände und beide Canvas-Anzeigen zeigten nach dem Wurf dieselben sechs Werte. Die Veröffentlichungssperre mit Synchronisationsprüfung, go vet, Plattform-Builds und vier Go-Testläufen war erfolgreich.
