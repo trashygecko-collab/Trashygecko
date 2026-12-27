@@ -71,34 +71,13 @@
     box.dataset.farbe = k.farbe;
     box.dataset.wert = String(k.wert);
     box.setAttribute("aria-label", kartenName(k) + (opts.label ? ", " + opts.label : ""));
-    for (const pos of ["oben", "unten"]) {
-      const e = document.createElement("span");
-      e.className = "k-ecke " + pos;
-      const b = document.createElement("b");
-      const s = document.createElement("span");
-      b.textContent = R.WERT_TEXT[k.wert];
-      s.textContent = R.FARBE_KURZ[k.farbe];
-      e.append(b, s);
-      box.appendChild(e);
-    }
-    const mitte = document.createElement("span");
-    mitte.className = "k-mitte";
-    const mb = document.createElement("b");
-    const ms = document.createElement("span");
-    mb.textContent = R.WERT_TEXT[k.wert];
-    ms.textContent = R.FARBE_KURZ[k.farbe];
-    mitte.append(mb, ms);
-    box.appendChild(mitte);
+    box.innerHTML = TGKarten.html(R.WERT_TEXT[k.wert], k.farbe);
     return box;
   }
   function rueckenEl() {
     const box = document.createElement("div");
     box.className = "karte ruecken";
     box.setAttribute("aria-hidden", "true");
-    const a = document.createElement("span"); a.className = "r-klein"; a.textContent = "DK";
-    const b = document.createElement("span"); b.className = "r-klein unten"; b.textContent = "DK";
-    const c = document.createElement("span"); c.className = "r-logo"; c.textContent = "D";
-    box.append(a, c, b);
     return box;
   }
   function bauVorschau() {

@@ -1305,8 +1305,7 @@
     const rang = code[0] === "T" ? "10" : code[0];
     const farbe = namen[code[1]] || "?";
     const rot = code[1] === "h" || code[1] === "d";
-    return '<div class="karte' + (rot ? " rot" : "") + '"><span class="oben">' + rang +
-      '</span><span class="mitte">' + farbe + '</span><span class="unten">' + rang + "</span></div>";
+    return '<div class="karte' + (rot ? " rot" : "") + '">' + TGKarten.html(rang, farbe) + "</div>";
   }
 
   function zeige(id, an) {
@@ -1613,7 +1612,7 @@
     $("gegner").innerHTML = spiel.spieler.filter((p) => !meine || p.id !== meine.id).map((p) => {
       const hand = p.gezeigt || (spiel.modus === "lokal" && spiel.runde === "showdown")
         ? p.hand.map(karteHtml).join("")
-        : (p.raus || p.ausgestiegen ? "" : '<div class="karte leer"></div><div class="karte leer"></div>');
+        : (p.raus || p.ausgestiegen ? "" : '<div class="karte ruecken"></div><div class="karte ruecken"></div>');
       const marken = [];
       if (p.ausgestiegen) marken.push("ausgestiegen");
       if (p.raus && !p.ausgestiegen) marken.push("gepasst");
@@ -1643,7 +1642,7 @@
     $("meinName").textContent = meine ? meine.name + " · " + euro(meine.chips) : "";
     $("meine").innerHTML = meine && zeigeHand && meine.hand.length
       ? meine.hand.map(karteHtml).join("")
-      : '<div class="karte leer"></div><div class="karte leer"></div>';
+      : '<div class="karte ruecken"></div><div class="karte ruecken"></div>';
     const infoTeile = [];
     if (meine && zeigeHand) {
       if (meine.einsatz > 0) infoTeile.push("im Einsatz: " + euro(meine.einsatz));

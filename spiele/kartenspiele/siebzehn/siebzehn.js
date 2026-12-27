@@ -177,8 +177,7 @@
     if (verdeckt) return '<div class="karte zu">✦</div>';
     if (wert == null) return '<div class="karte leer"></div>';
     const rot = wert === 14;
-    return '<div class="karte' + (rot ? " rot" : "") + '"><span class="rang">' +
-      SiebzehnRegeln.kartenName(wert) + "</span></div>";
+    return '<div class="karte' + (rot ? " rot" : "") + '">' + TGKarten.html(SiebzehnRegeln.kartenName(wert)) + "</div>";
   }
 
   function sortiereKarten(karten) {

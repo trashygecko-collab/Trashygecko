@@ -789,3 +789,12 @@ Ausgeführt gegen `http://127.0.0.1:8123/spiele/rotlicht/rotlicht.html` mit Chro
 ### Browserprüfung der Spielansichten
 
 Chrome mit emuliertem Touch hat 816 Startansichten bei 5, 6, 7 und 10 Zoll in Hoch- und Querformat geladen. 136 Startklicks in 78 Spielen mit Folgemessung. Von 204 Vollbildversuchen wurden 56 CSS-Vollbildwechsel beobachtet. Neun Touch-Stichprobenversuche liefen in ein Zeitlimit. Kein physisches Gerät geprüft. Details und Einschränkungen stehen in SPIELE-VIEWPORT-BERICHT-2026-12-23.md.
+
+
+### Kartenbibliothek in Chrome mit emuliertem Touch
+
+- 54 Karten im Atelier in drei Stilen und beiden Ansichten bei 390, 800 und 1440 CSS-Pixeln Breite geladen und dekodiert. Internationale Ränge, Anzahl der Augen, Auswahl aller zwölf Rückseiten, überlappende Hand und Link aus der Spielhalle geprüft.
+- Arschloch, Bridge, Canasta, Doppelkopf, Mau Mau, Poker, Rommé, Schwimmen, Sechsundsechzig, Siebzehn, Skat und Solitär lokal gestartet und Zustand abgefragt. Kartenebenen bei 390, 800 und 1440 px mit den Elternflächen verglichen. Nach Korrektur des Positionierungsfehlers bei Mau Mau und Wiederherstellung des Solitär-Exports PIPS keine Größenabweichung über drei Pixel im Nachtest. Klondike, Spider, FreeCell, Pyramid und TriPeaks einzeln gestartet.
+- Gespeicherte Rückseiten je Stil bei Rommé, Canasta, Mau Mau, Solitär, Poker und Schwimmen über einen gemeinsamen simulierten HTTP-Ursprung geprüft. Ziehen per Touch bei Rommé und Mau Mau ausprobiert.
+- Node-Regeltests bestanden bei Bridge (1264), Skat (30), Rommé (30), Canasta (28) und Doppelkopf (25).
+- Keine physischen Android-Geräte, keine vollständigen Partien aller Varianten und keine Online-Mehrspielerpartien im Browser geprüft.

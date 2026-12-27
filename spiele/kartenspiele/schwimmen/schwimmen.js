@@ -937,16 +937,7 @@
   function cardElement(card) {
     const el = document.createElement("div");
     el.className = "card " + (card.suit === "♥" || card.suit === "♦" ? "red" : "black");
-    const corner = document.createElement("span");
-    corner.className = "corner";
-    corner.textContent = card.value + card.suit;
-    const rank = document.createElement("span");
-    rank.className = "rank";
-    rank.textContent = card.value;
-    const suit = document.createElement("span");
-    suit.className = "suit";
-    suit.textContent = card.suit;
-    el.append(corner, rank, suit);
+    el.innerHTML = TGKarten.html(card.value, card.suit);
     return el;
   }
 

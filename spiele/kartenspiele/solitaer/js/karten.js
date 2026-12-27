@@ -63,21 +63,7 @@
   function farbText(f) { return FARBEN[f].name; }
   function kartenText(k) { return RANG[k.r] + " " + FARBEN[k.f].sym; }
 
-  function innen(k) {
-    var rang = RANG[k.r], sym = FARBEN[k.f].sym;
-    var ecke = "<b>" + rang + "</b><i>" + sym + "</i>";
-    var mitte;
-    if (k.r <= 10) {
-      mitte = '<span class="pips">' + PIPS[k.r].map(function (p) {
-        return '<i class="pip' + (p[1] > .5 ? " unten" : "") + '" style="left:' +
-          (p[0] * 100).toFixed(1) + "%;top:" + (p[1] * 100).toFixed(1) + '%">' + sym + "</i>";
-      }).join("") + "</span>";
-    } else {
-      mitte = '<span class="bild"><b>' + rang + "</b><i>" + sym + "</i></span>";
-    }
-    return '<span class="ecke oben">' + ecke + "</span>" + mitte +
-      '<span class="ecke unten">' + ecke + "</span>";
-  }
+  function innen(k) { return TGKarten.html(RANG[k.r], FARBEN[k.f].sym); }
 
   /* Kartenbild. opts: {hinten, klasse, art, i, index, titel} */
   function el(k, opts) {

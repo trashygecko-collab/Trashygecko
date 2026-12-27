@@ -10,6 +10,8 @@
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../kartensound.js"></script>
+<link rel="stylesheet" href="../../spielkarten/karten.css">
+<script src="../../spielkarten/karten.js"></script>
 </head>
 <body>
 <main id="app">
@@ -122,5 +124,6 @@
 <script src="arschloch-regeln.js"></script>
 <script src="arschloch.js"></script>
 <script src="../../zurueck.js"></script>
+<script>document.querySelectorAll(".schmuck .karte").forEach(el => { el.innerHTML = TGKarten.html(el.querySelector(".rang").textContent, el.querySelector(".farbe").textContent); });</script>
 </body>
 </html>

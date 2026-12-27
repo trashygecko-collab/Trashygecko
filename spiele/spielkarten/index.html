@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kartenatelier · TrashyGecko</title>
+<link rel="stylesheet" href="karten.css"><script src="karten.js"></script>
+<style>
+body{background:#10241f;color:#f5ebd1;margin:4vw;font:16px system-ui}h1,h2{font-family:Georgia,serif;color:#f1d395}
+button,select{background:#233e34;color:inherit;padding:10px;border:1px solid #ba9a5c;border-radius:8px;font:inherit}
+#blatt,#wahl,#hand{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.karte{display:block;position:relative;width:min(158px,42vw);aspect-ratio:5/7;border-radius:7%;box-shadow:0 3px 8px #0006}
+.klein .karte,#hand .karte{width:62px}#hand{gap:0;flex-wrap:nowrap}#hand .karte+.karte{margin-left:-30px}
+#wahl button{width:min(19vw,108px);aspect-ratio:5/7;background-size:100% 100%}
+[aria-pressed=true]{outline:3px solid #ffdc72;outline-offset:2px}
+</style></head>
+<body><a href="../spiele.html#werkzeuge" style="color:inherit">Zur Spielhalle</a><h1>Kartenatelier</h1>
+<label>Stil <select id="stil"><option value="normal">Klassisch</option><option value="maedchen">Mädchen</option><option value="buben">Buben</option></select></label>
+<label>Ränge <select id="sprache"><option>Deutsch</option><option>International</option></select></label>
+<h2>Rückseite</h2>Die Wahl gilt für diesen Stil in den Kartenspielen dieses Browsers.
+<div id="wahl"></div><div id="hand"></div>
+<h2>Das Blatt</h2><label><input id="klein" type="checkbox"> Kompaktansicht</label><div id="blatt"></div>
+<script>
+const $ = id => document.getElementById(id);
+function zeige(){
+ const stil=$("stil").value;
+ document.documentElement.dataset.stil=stil;
+ const nr=TGKarten.auswahl(stil);
+ $("wahl").replaceChildren();
+ for(let i=1;i<=4;i++){
+   const b=document.createElement("button");
+   b.setAttribute("aria-label","Rückseite "+i);
+   b.setAttribute("aria-pressed",i===nr);
+   b.style.backgroundImage="url(bilder/"+stil+"-"+i+".webp)";
+   b.onclick=()=>{TGKarten.auswahl(stil,i);zeige();$("wahl").children[i-1].focus()};
+   $("wahl").append(b);
+ }
+ const karten=[];
+ for(const f of ["herz","karo","pik","kreuz"])
+   for(const r of [2,3,4,5,6,7,8,9,10,...($("sprache").selectedIndex?"JQKA":"BDKA")])
+     karten.push(TGKarten.html(r,f));
+ karten.push(TGKarten.html("Joker"),TGKarten.html("Joker",null,1));
+ const feld=x=>'<div class="karte">'+x+'</div>';
+ $("blatt").innerHTML=karten.map(feld).join("");
+ $("hand").innerHTML=[8,10,26,38,51].map(i=>feld(karten[i])).join("")+'<div class="karte ruecken"></div>'.repeat(2);
+}
+$("stil").onchange=$("sprache").onchange=zeige;
+$("klein").onchange=()=> $("blatt").classList.toggle("klein",$("klein").checked);
+zeige();
+</script></body></html>

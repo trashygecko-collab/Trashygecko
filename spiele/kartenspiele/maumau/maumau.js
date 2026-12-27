@@ -732,16 +732,7 @@
     const el = document.createElement(handKarte ? "button" : "div");
     if (handKarte) el.type = "button";
     el.className = "karte" + (farbeRot(karte.suit) ? " rot" : "") + (handKarte ? " handKarte" : "");
-    const ecke = document.createElement("span");
-    ecke.className = "ecke";
-    ecke.textContent = karte.value + karte.suit;
-    const symbol = document.createElement("span");
-    symbol.className = "symbol";
-    symbol.textContent = karte.suit;
-    const unten = document.createElement("span");
-    unten.className = "unten";
-    unten.textContent = karte.value;
-    el.append(ecke, symbol, unten);
+    el.innerHTML = TGKarten.html(karte.value, karte.suit);
     return el;
   }
 

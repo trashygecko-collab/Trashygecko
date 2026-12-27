@@ -694,8 +694,7 @@
     const tag = alsKnopf ? "button" : "div";
     const typ = alsKnopf ? ' type="button"' : "";
     return "<" + tag + typ + ' class="karte' + rot + (zusatz || "") + '" data-karte="' + Number(karte) + '">' +
-      '<span class="rang">' + (RANGNAMEN[wert(karte)] || wert(karte)) + "</span>" +
-      '<span class="farbe">' + FARBEN[f] + "</span></" + tag + ">";
+      TGKarten.html(RANGNAMEN[wert(karte)], FARBEN[f]) + "</" + tag + ">";
   }
 
   function zeichneStart() {
@@ -792,8 +791,7 @@
           karteErlaubt(spiel, ichSitz, karte);
         const el = document.createElement("button");
         el.type = "button";
-        el.innerHTML = '<span class="rang">' + (RANGNAMEN[wert(karte)] || wert(karte)) +
-          '</span><span class="farbe">' + FARBEN[farbe(karte)] + "</span>";
+        el.innerHTML = TGKarten.html(RANGNAMEN[wert(karte)], FARBEN[farbe(karte)]);
         el.className = "karte" + ((farbe(karte) === 0 || farbe(karte) === 1) ? " rot" : "") +
           (spielbar ? " spielbar" : "") + (spiel.ansagePflicht === farbe(karte) && binDran ? " gesagt" : "");
         el.dataset.karte = String(karte);

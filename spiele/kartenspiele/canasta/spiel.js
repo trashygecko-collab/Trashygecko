@@ -90,40 +90,13 @@
     if (!joker) box.dataset.farbe = k.farbe;
     box.dataset.wert = String(k.wert);
     box.setAttribute("aria-label", kartenName(k) + (opts.label ? ", " + opts.label : ""));
-    for (const pos of ["oben", "unten"]) {
-      const e = document.createElement("span");
-      e.className = "k-ecke " + pos;
-      const b = document.createElement("b");
-      const s = document.createElement("span");
-      if (joker) {
-        b.textContent = "★";
-        s.textContent = "JOKER";
-        s.className = "jokerWort";
-      } else {
-        b.textContent = R.WERT_TEXT[k.wert];
-        s.textContent = R.FARBE_KURZ[k.farbe];
-      }
-      e.append(b, s);
-      box.appendChild(e);
-    }
-    const mitte = document.createElement("span");
-    mitte.className = "k-mitte";
-    const mb = document.createElement("b");
-    const ms = document.createElement("span");
-    if (joker) { mb.textContent = "JOKER"; ms.textContent = "★"; }
-    else { mb.textContent = R.WERT_TEXT[k.wert]; ms.textContent = R.FARBE_KURZ[k.farbe]; }
-    mitte.append(mb, ms);
-    box.appendChild(mitte);
+    box.innerHTML = TGKarten.html(joker ? "Joker" : R.WERT_TEXT[k.wert], k.farbe, Number(String(k.id).slice(1)));
     return box;
   }
   function rueckenEl() {
     const box = document.createElement("div");
     box.className = "karte ruecken";
     box.setAttribute("aria-hidden", "true");
-    const a = document.createElement("span"); a.className = "r-klein"; a.textContent = "CANASTA";
-    const b = document.createElement("span"); b.className = "r-klein unten"; b.textContent = "CANASTA";
-    const c = document.createElement("span"); c.className = "r-logo"; c.textContent = "C";
-    box.append(a, c, b);
     return box;
   }
   function bauVorschau() {

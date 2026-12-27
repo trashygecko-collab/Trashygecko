@@ -364,16 +364,7 @@
     var el = document.createElement("div");
     el.className = "karte " + (c.c === "red" || c.s === "♥" || c.s === "♦" ? "rot" : "") +
       (extra ? " " + extra : "");
-    var rang = document.createElement("span");
-    rang.className = "rang";
-    rang.textContent = c.v;
-    var mitte = document.createElement("span");
-    mitte.className = "mitte";
-    mitte.textContent = c.s;
-    var farbe = document.createElement("span");
-    farbe.className = "farbe";
-    farbe.textContent = c.s;
-    el.append(rang, mitte, farbe);
+    el.innerHTML = TGKarten.html(c.v, c.s);
     return el;
   }
 

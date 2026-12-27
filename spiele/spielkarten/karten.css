@@ -1,0 +1,43 @@
+/* Die Spielfläche bestimmt die Kartengröße. Die Ebenen nehmen keine Eingaben an. */
+:root {--tg-papier:radial-gradient(ellipse,#fffef2,#fff4d8 75%,#e0c58e);--tg-back:var(--tg-back-normal)}
+:root[data-stil="maedchen"] {--tg-papier:linear-gradient(135deg,#ffd8ef,#fff6fa 48%,#e7d4ff);--tg-back:var(--tg-back-maedchen)}
+:root[data-stil="buben"] {--tg-papier:linear-gradient(115deg,#c1cedc,#f6fbff 44%,#dae4ef 76%,#adbaca);--tg-back:var(--tg-back-buben)}
+:is(.karte,.card):has(>tg-blatt) {background:var(--tg-papier)!important}
+:is(.karte.ruecken,.karte.hinten,.karte.zu,.card.back) {
+ background:var(--tg-back) center/100% 100% no-repeat,#332820!important;color:transparent!important;text-shadow:none!important
+}
+:is(.karte.ruecken,.karte.hinten,.karte.zu,.card.back)::before,
+:is(.karte.ruecken,.karte.hinten,.karte.zu,.card.back)::after {content:none!important}
+tg-blatt,tg-blatt * {display:block;position:absolute;box-sizing:border-box;pointer-events:none;margin:0;padding:0;border:0;max-width:none;max-height:none}
+tg-blatt {inset:0;container:tgkarte / size;overflow:hidden;border-radius:inherit;color:#17151a;text-shadow:none;letter-spacing:normal}
+tg-blatt.tg-rot {color:#a20d28}
+tg-blatt img {object-fit:contain}
+tg-voll,tg-klein,.tg-rahmen {inset:0;width:100%;height:100%}
+tg-blatt .tg-rahmen {object-fit:fill}
+tg-index {left:3%;top:4%;width:22%;height:31%;background:var(--tg-papier);border-radius:26%;z-index:1}
+tg-index:last-child {left:auto;top:auto;right:3%;bottom:4%;transform:rotate(180deg)}
+.tg-rang {width:100%;height:57%}
+.tg-zeichen {width:88%;height:41%;top:58%;left:6%}
+.tg-hof {width:75%;height:69%;left:12.5%;top:15.5%;object-position:center}
+.tg-ass {width:63%;height:62%;left:18.5%;top:19%}
+.tg-zier,.tg-zier2 {width:25%;height:18%;left:9%;bottom:9%;transform:rotate(-90deg)}
+.tg-zier2 {left:auto;bottom:auto;right:9%;top:9%;transform:rotate(90deg)}
+.tg-auge {width:16%;height:13%}
+tg-klein {display:none}
+@container tgkarte (width < 92px) or (height < 124px) {
+ tg-voll {display:none}
+ tg-klein {display:block}
+ tg-wert {left:2%;top:1%;font:bold min(37cqw,29cqh)/1 Arial,sans-serif;letter-spacing:-.06em}
+ tg-klein .tg-zeichen {left:3%;top:30%;width:26%;height:22%}
+ tg-klein .tg-mini {right:5%;bottom:5%;width:62%;height:63%}
+ .tg-joker .tg-mini {width:85%;height:76%}
+}
+
+tg-blatt .tg-rahmen {opacity:.78}
+tg-blatt.tg-joker tg-index {display:none}
+tg-blatt.tg-joker .tg-hof {width:86%;left:7%}
+tg-blatt.tg-ohne tg-wert {inset:0;display:grid;place-items:center;font-size:56cqw}
+.karte[data-art] tg-klein .tg-zeichen {left:52%;top:2%;width:34%;height:24%}
+.karte[data-art] tg-wert {font-size:32cqw}
+
+.gegner .miniRuecken i {background:var(--tg-back) center/100% 100% no-repeat!important}
