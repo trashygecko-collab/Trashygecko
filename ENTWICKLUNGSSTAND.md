@@ -10923,3 +10923,12 @@ Der Chatknopf ist bei diesem Spiel im Connector-Kopf angedockt. Die bereits vorh
 **Tests.** `node --check` des Skripts aus `menschaerger.html`: grün. Geprüft wurden nur die genannten Szenen und Fenstergrößen, keine umfangreiche Testsuite.
 
 **Spiegel und Veröffentlichung.** `menschaerger.html`, die 16 `figur-*.webp` und diese Doku wurden von `Documents/Homepage` bytegleich nach `Documents/GitHub/Homepage` kopiert; Sicherung der Originale unter `arbeit/temp/2026-12-28-figuren-optimierung/backup/`. Commit und Push aus `Documents/GitHub/Homepage` auf `origin/main`; die Live-Prüfung der ausgelieferten Bytes erfolgt nach dem Push über GitHub Pages und Render.
+
+
+## Mensch ärgere dich nicht statt Risiko unter den Favoriten (28.12.2026)
+
+**Änderung.** Auf der Spielhalle (`spiele/spiele.html`) und in der Favoriten-Reihe des Connectors (gespeist aus `HIGHLIGHTS` in `spiele/spieldaten.js`) ersetzt „Mensch ärgere dich nicht“ das Spiel „Risiko – Welt erobern“ an exakt derselben Stelle (Index 2, dritte Kachel). Die übrigen Favoriten und ihre Reihenfolge blieben unverändert. Link, Akzentfarbe und Online-Kennzeichnung: `brettspiele/menschaerger/menschaerger.html`, `#7fb7e8`, „Online 2–4“ (Register: 2–4 Spieler, `maensync`). Risiko bleibt in der Kategorie Brettspiele als reguläre Karte (`kat-brett`) und in der Spieleliste erhalten. Für die neue Kachel entstand `spiele/bilder/highlights/menschaerger.jpg` (1392 × 752) aus der vorhandenen Brettgrafik `brett-klassisch.webp`; es wurde keine neue Spielgrafik gezeichnet.
+
+**Geprüft.** `node --check spiele/spieldaten.js` grün. Startseite im Browser (Chromium, 1280×900): 6 Highlight-Kacheln, Index 2 zeigt „Mensch ärgere dich nicht“ mit Bild `bilder/highlights/menschaerger.jpg`, Badge „Online 2–4“; alle Bilder geladen, 0 Seitenfehler; Risiko-Karte weiter unter `kat-brett`. `TGSpieldaten.highlights` (Connector): Index 2 = `brettspiele/menschaerger/menschaerger.html`, übrige fünf Einträge unverändert; `Risiko` und `Mensch ärgere dich nicht` weiter in `TGSpieldaten.spiele`. Keine umfangreiche Testsuite.
+
+**Spiegel und Veröffentlichung.** `spiele/spiele.html`, `spiele/spieldaten.js`, `spiele/bilder/highlights/menschaerger.jpg` und diese Doku wurden bytegleich nach `Documents/GitHub/Homepage` kopiert und von dort auf `origin/main` veröffentlicht; die Live-Prüfung der Bytes und der Favoriten-Reihenfolge folgt nach dem Push über GitHub Pages und Render.
