@@ -30,6 +30,8 @@
   var STANDARD_LAUT = 0.8;
   var DOPPEL_FRIST = 90;
   var PLATZ_JE_DATEI = 3;
+  /* Neue Fassung einer Datei: erzwingt frisches Laden trotz altem Browser-Cache. */
+  var DATEI_FASSUNG = { "karte-umdrehen.wav": "20261228" };
 
   var basis = "";
   try {
@@ -69,7 +71,8 @@
       for (var i = 0; i < PLATZ_JE_DATEI; i++) {
         var a = new global.Audio();
         a.preload = "auto";
-        a.src = basis + "sounds/" + datei;
+        var fassung = DATEI_FASSUNG[datei];
+        a.src = basis + "sounds/" + datei + (fassung ? "?v=" + fassung : "");
         a.volume = laut;
         eintrag.elemente.push(a);
       }

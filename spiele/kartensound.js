@@ -11,7 +11,8 @@
  * art wählt das Geräusch:
  *   "ziehen"    – Karte ziehen: kurzes Papierrascheln (sounds/karte-ziehen.wav)
  *   "ablegen"   – Karte ablegen: weiches, trockenes Aufsetzen (sounds/karte.wav)
- *   "umdrehen"  – Karte umdrehen: kurzes Papiergeräusch (sounds/karte-umdrehen.wav)
+ *   "umdrehen"  – Karte umdrehen: weiches Kartenrascheln mit kurzem Gleiten
+ *                 (sounds/karte-umdrehen.wav)
  *   "mischen"   – Karten mischen: natürliches Kartenrascheln (sounds/karte-mischen.wav)
  *   "abraeumen" – Kartenstapel abräumen: dezentes, zusammenhängendes Kartengeräusch
  *                 (sounds/karte-abraeumen.wav)
