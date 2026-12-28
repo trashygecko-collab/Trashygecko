@@ -843,3 +843,8 @@ Veröffentlichungssperre bestanden: Sync, go vet, sechs Plattform-Builds und vie
 - Vollständige Onlinepartie mit zwei getrennten Browserkontexten über den lokal gebauten Connector: 55 Würfe, nach jedem Zug identische Positionen, beide Clients melden denselben Sieger (100 zu 98). Klassisch und Mädchen; je Client vier Kletter- und zwei Rutschvorgänge beobachtet. Nach den ersten vier Würfen wurde die Browserzeit beschleunigt.
 - Mobiler Connector bei 390 × 844: Chatknopf in allen drei Stilen oberhalb des Spielrahmens; Öffnen und Schließen per Touch erfolgreich.
 - Physische Geräte und eine vollständige Bot-Partie wurden nicht geprüft. Die Online-Vollpartie erfolgte lokal.
+
+
+## 28.12.2026 – Gänsespiel im Hochformat
+
+Chrome mit Touch-Emulation, je drei Stile auf 320 × 568, 390 × 844, 800 × 1200, 1440 × 900 und 844 × 390. Alle 960 Feldmitten trafen den richtigen Knopf. Bot und Mensch zogen in allen Stilen. Vier lokale Spieler, Labyrinth-Info und erster Wurf je Stil geprüft. Zwei lokale Connector-Clients (Klassisch und Mädchen) nach vier Würfen positionsgleich, Chat oberhalb des Bretts. Keine physischen Geräte oder vollständigen Partien getestet.
