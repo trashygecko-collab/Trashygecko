@@ -56,7 +56,7 @@ main{max-width:860px;margin:auto}
 .kreuz{color:var(--muted);border:1px solid var(--linie2);border-radius:50%;width:28px;height:28px;
  line-height:26px;text-align:center;font-size:15px;text-decoration:none;background:#ffffff08}
 .kreuz:hover{background:#ffffff16;color:#fff}
-.vollbild{margin-left:auto;width:30px;height:28px;padding:0;display:inline-flex;align-items:center;
+.vollbild{margin-left:0;margin-right:auto;width:30px;height:28px;padding:0;display:inline-flex;align-items:center;
  justify-content:center;font-size:15px;line-height:1;border-radius:8px;border:1px solid var(--linie2);
  background:#ffffff0d;color:var(--muted)}
 .vollbild:hover{color:#fff;background:#ffffff16}
@@ -88,6 +88,13 @@ body[data-thema="maedchen"] select{background:#4a1735}
 body[data-thema="buben"] select{background:#17252f}
 
 /* ---------- Einrichtung ---------- */
+body:has(#einrichtung:not([hidden])) #btnNeu{display:none}
+/* Der zentrale Zurück-Knopf ersetzt das doppelte Kreuz in der Titelleiste. */
+.titelleiste:has(.tg-zurueck) .kreuz{display:none}
+/* Der Ton-Schalter sitzt in der freien Mitte der Titelleiste und überdeckt
+   weder Brett noch Pfeile (sound.js setzt ihn sonst fest unten links). */
+html body .tg-ton-schalter{position:absolute!important;left:50%!important;top:16px!important;
+ bottom:auto!important;transform:translateX(-50%)!important}
 .einrichtung{padding:16px 14px 18px;display:flex;flex-direction:column;gap:14px}
 .einrichtung h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.01em}
 .einrichtung .unter{color:var(--muted);font-size:13.5px;margin:-6px 0 0}
@@ -111,32 +118,32 @@ body[data-thema="buben"] select{background:#17252f}
 .statuszeile b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
 .punkt{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 3px #ffffff12}
 
-.buehne{padding:12px 10px 6px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.buehne{padding:10px 2px 6px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
 .brettGitter{display:grid;grid-template-columns:auto auto auto;grid-template-rows:auto auto auto;
- gap:5px;justify-content:center;flex:0 0 auto}
+ gap:2px;justify-content:center;flex:0 0 auto;max-width:100%}
 .streifen{display:flex;gap:4px;justify-content:center;align-items:stretch}
 .streifen.senkrecht{flex-direction:column}
 #streifenOben{grid-column:2;grid-row:1}
 #streifenUnten{grid-column:2;grid-row:3}
 #streifenLinks{grid-column:1;grid-row:2;align-self:center}
 #streifenRechts{grid-column:3;grid-row:2;align-self:center}
-.pfeil{font-family:inherit;border:1px solid var(--linie2);background:#ffffff10;color:var(--gold);
- border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+.pfeil{font-family:inherit;border:1px solid var(--linie);background:#ffffff0d;color:var(--gold);
+ border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;
  padding:0;min-width:0;min-height:0;flex:1 1 0;transition:background .12s,transform .08s}
 .pfeilPlatz{flex:1 1 0;min-width:0;min-height:0}
 .pfeil:hover:not(:disabled){background:#ffffff24}
 .pfeil:active:not(:disabled){transform:scale(.94)}
 .pfeil:disabled{opacity:.22;cursor:default}
-.pfeil svg{width:17px;height:17px;display:block;fill:currentColor}
+.pfeil svg{width:13px;height:13px;display:block;fill:currentColor}
 .brettHuelle{position:relative;grid-column:2;grid-row:2;line-height:0}
 canvas#brett{display:block;border-radius:12px;background:#00000030;
  box-shadow:inset 0 0 0 1px #ffffff18,0 14px 34px -18px #000}
 
-.freiBox{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;
- padding:10px;border:1px solid var(--linie);border-radius:14px;background:#ffffff07;transition:border-color .2s,box-shadow .2s}
+.freiBox{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;
+ padding:8px;border:1px solid var(--linie);border-radius:12px;background:#ffffff07;transition:border-color .2s,box-shadow .2s}
 .freiBox.gesucht{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 0 20px -8px var(--gold)}
 .freiBox.gesucht .klein{color:var(--gold)}
-.freiBox .klein{color:var(--muted);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
+.freiBox .klein{color:var(--muted);font-size:11px;letter-spacing:.09em;text-transform:uppercase}
 canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030}
 .freiBox .dreh{width:100%;font-size:13px;padding:8px 10px}
 
@@ -145,20 +152,36 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
 .meldung b{color:var(--gold)}
 .meldung.wichtig{background:#e8cd8e1f;border-color:#e8cd8e55;color:#f2e6c8}
 
+/* Aktuell gesuchter Schatz: groß mit Namen; die übrigen Aufgaben stehen
+   kompakt in den Spielerkarten. */
+.suchbanner{display:flex;align-items:center;gap:10px;margin:8px 12px 0;padding:6px 12px 6px 8px;
+ border:1px solid var(--linie);border-left:4px solid var(--spielerfarbe,var(--gold));border-radius:12px;
+ background:#ffffff0a;min-height:62px}
+.suchbanner[hidden]{display:none!important}
+.suchbanner #suchBild{width:56px;height:56px;object-fit:contain;flex:0 0 auto;display:block;
+ filter:drop-shadow(0 3px 4px #0009)}
+.suchbanner .suchtext{display:flex;flex-direction:column;min-width:0;gap:1px}
+.suchbanner .suchlabel{font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);line-height:1.25}
+.suchbanner #suchName{font-size:19px;font-weight:700;color:#fff;line-height:1.2;overflow-wrap:anywhere}
+.suchbanner #suchZusatz{font-size:12.5px;color:var(--muted);line-height:1.3}
+
 .spielerleiste{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;padding:12px}
-.spieler{border:1px solid var(--linie);border-radius:13px;background:#ffffff07;padding:9px 10px;
- display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden}
-.spieler.amZug{border-color:var(--gold);background:#e8cd8e14}
-.spieler.amZug::after{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:var(--gold)}
-.spieler .kopf{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.spieler{border:1px solid var(--linie);border-left:4px solid var(--spielerfarbe,var(--linie2));border-radius:13px;
+ background:#ffffff07;padding:7px 9px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.spieler.amZug{border-color:var(--spielerfarbe,var(--gold));box-shadow:inset 0 0 0 1px var(--spielerfarbe,var(--gold))}
+.spieler.amZug::after{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:var(--spielerfarbe,var(--gold))}
+.spieler .kopf{display:flex;align-items:center;gap:7px;font-size:13.5px}
+.spieler .kopf .figurMini{height:30px;width:auto;max-width:30px;object-fit:contain;flex:0 0 auto;
+ filter:drop-shadow(0 2px 2px #0008)}
 .spieler .kopf .name{font-weight:600;color:#fff}
 .spieler .kopf .fort{color:var(--muted);font-size:12px;margin-left:auto;font-variant-numeric:tabular-nums}
-.aufgaben{display:flex;flex-wrap:wrap;gap:5px}
-.aufgabe{display:flex;align-items:center;gap:5px;padding:3px 7px 3px 3px;border-radius:8px;
- background:#ffffff0a;border:1px solid #ffffff12;font-size:11.5px;color:#d6e3dc}
-.aufgabe canvas{display:block;border-radius:5px}
+.aufgaben{display:flex;flex-wrap:wrap;gap:4px}
+.aufgabe{display:flex;align-items:center;gap:4px;padding:1px 6px 1px 2px;border-radius:7px;
+ background:#ffffff08;border:1px solid #ffffff10;font-size:12px;line-height:1.25;color:#d6e3dc}
+.aufgabe img.chipBild{width:24px;height:24px;object-fit:contain;flex:0 0 auto;display:block;
+ filter:drop-shadow(0 1px 2px #0008)}
 .aufgabe.erledigt{opacity:.42;text-decoration:line-through}
-.aufgabe.jetzt{border-color:#ffffff45;background:#ffffff1a}
+.aufgabe.jetzt{border-color:var(--spielerfarbe,#ffffff55);background:#ffffff16}
 .heimHinweis{font-size:11.5px;color:var(--gold)}
 
 /* ---------- Regeln ---------- */
@@ -183,25 +206,35 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
 
 @media (max-width:620px){
  body{padding:6px 2px 18px}
- .buehne{padding:8px 0 4px;gap:8px}
- .brettGitter{gap:3px}
- .pfeil svg{width:15px;height:15px}
+ .buehne{padding:6px 0 4px;gap:8px}
+ .brettGitter{gap:1px}
+ .pfeil{border-radius:5px}
+ .pfeil svg{width:11px;height:11px}
  .einrichtung{padding:14px 11px 16px}
  .einrichtung h1{font-size:19px}
  .reihe{gap:6px}
  .reihe > .etikett{min-width:100%}
  .spielerleiste{padding:9px;grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
- .aufgabe{font-size:11px;padding:2px 6px 2px 2px}
  .menueleiste{padding:8px}
  .menueleiste .knopf{font-size:12.5px;padding:8px 11px}
  /* Am Handy steht der freie Stein als schmale Leiste UNTER dem Brett:
     das Brett bekommt die volle Breite, nichts liegt auf dem Spielfeld. */
  .buehne{flex-direction:column;align-items:center}
- .freiBox{flex-direction:row;width:100%;max-width:430px;padding:6px 8px;gap:10px;align-items:center}
- .freiBox .klein{font-size:12px}
- .freiBox .dreh{width:auto;flex:1 1 auto;min-width:78px;font-size:12.5px;padding:9px 8px}
+ .freiBox{flex-direction:row;width:100%;max-width:none;padding:5px 8px;gap:8px;align-items:center}
+ .freiBox .klein{font-size:11.5px}
+ .freiBox .tipp{display:none}
+ .freiBox .dreh{width:auto;flex:1 1 auto;min-width:74px;font-size:12.5px;padding:9px 8px}
  .freiBox canvas#frei{flex:0 0 auto}
- .meldung{margin:6px 8px 0;font-size:12.5px;min-height:34px;padding:7px 10px}
+ .suchbanner{margin:6px 4px 0;padding:5px 8px 5px 6px;gap:8px;min-height:56px}
+ .suchbanner #suchBild{width:46px;height:46px}
+ .suchbanner .suchlabel{font-size:11px}
+ .suchbanner #suchName{font-size:17px}
+ .suchbanner #suchZusatz{font-size:11.5px}
+ .spielerleiste{padding:8px;gap:6px;grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}
+ .spieler .kopf .figurMini{height:26px;max-width:26px}
+ .aufgabe{font-size:11.5px;padding:1px 5px 1px 2px;gap:3px}
+ .aufgabe img.chipBild{width:22px;height:22px}
+ .meldung{margin:6px 6px 0;font-size:12.5px;min-height:34px;padding:7px 10px}
  .titelleiste{gap:6px}
  .titelleiste .titel{font-size:12px;letter-spacing:.1em}
  /* Der Connector-Knopf wird am Handy zum Pfeil, sonst frisst er die Kopfzeile. */
@@ -264,8 +297,6 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
   </div>
 
   <div class="einrichtung" id="einrichtung">
-   <p class="unter">Schiebe Gänge, drehe Wege, sammle deine Schätze und komm zurück ins eigene Eck.</p>
-
    <div class="reihe">
     <span class="etikett">Spielart</span>
     <div class="auswahl" id="wahlModus" role="group" aria-label="Spielart">
@@ -307,7 +338,6 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
 
    <div class="reihe">
     <button class="knopf haupt" id="btnStart" type="button">Spiel starten</button>
-    <span class="hinweiszeile">Mehrspieler: im Connector unter „Runde anbieten“ – der Spielraum öffnet dieses Spiel mit euch am Tisch.</span>
    </div>
   </div>
 
@@ -317,6 +347,15 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
     <span class="pill">Aufgabe <b id="fortschritt">0/0</b></span>
     <span class="pill">Züge <b id="zugZahl">0</b></span>
     <span class="pill" id="phasePill">Schieben</span>
+   </div>
+
+   <div class="suchbanner" id="suchBanner" hidden>
+    <img id="suchBild" alt="">
+    <div class="suchtext">
+     <span class="suchlabel" id="suchLabel">Gesucht</span>
+     <strong id="suchName">–</strong>
+     <span id="suchZusatz"></span>
+    </div>
    </div>
 
    <div class="buehne">
@@ -331,7 +370,7 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
      <span class="klein">Freier Gang</span>
      <canvas id="frei" width="96" height="96" aria-label="Freier Gangstein"></canvas>
      <button class="knopf dreh" id="btnDrehen" type="button">↻ Drehen</button>
-     <span class="klein">Tippen dreht</span>
+     <span class="klein tipp">Tippen dreht</span>
     </div>
    </div>
 
@@ -449,6 +488,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
   var THEMEN = {
     klassisch: {
       name: "Klassisch",
+      material: "klassisch",
       boden: ["#1c453a", "#123129"],
       weg: ["#f0dfb8", "#d3b986"], wegRand: "#0a1f18",
       wand: "#e8cd8e",
@@ -466,6 +506,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     },
     maedchen: {
       name: "Mädchen",
+      material: "maedchen",
       stil: "maedchen",
       boden: ["#ecc0cf", "#c98fa5"],
       weg: ["#fffdf7", "#f2ddca"], wegRand: "#a3657a",
@@ -484,6 +525,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     },
     buben: {
       name: "Buben",
+      material: "buben",
       stil: "buben",
       boden: ["#4c626e", "#2b3a43"],
       weg: ["#f7fbfd", "#c2d6de"], wegRand: "#14222a",
@@ -497,11 +539,12 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
         { n: "Eiskristall", e: "kristall" },
         { n: "Signalflagge", e: "flagge" },
         { n: "Seilrolle", e: "seil" },
-        { n: "Taschenlampe", e: "laterne" }
+        { n: "Taschenlampe", e: "taschenlampe" }
       ]
     },
     schloss: {
       name: "Schloss",
+      material: "mauer",
       boden: ["#33294a", "#221a33"],
       weg: ["#f2e8fa", "#d6c4e8"], wegRand: "#171122",
       wand: "#dcc7e8",
@@ -519,6 +562,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     },
     dungeon: {
       name: "Dungeon",
+      material: "kerker",
       boden: ["#2b241c", "#1a1510"],
       weg: ["#e0c39a", "#bfa075"], wegRand: "#100c08",
       wand: "#a89a86",
@@ -531,11 +575,12 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
         { n: "Heiltrank", e: "trank" },
         { n: "Beutegold", e: "muenze" },
         { n: "Kerkerchlüssel", e: "schluessel" },
-        { n: "Fackel", e: "laterne" }
+        { n: "Fackel", e: "fackel" }
       ]
     },
     wald: {
       name: "Wald",
+      material: "wald",
       boden: ["#22402c", "#142a1c"],
       weg: ["#e2f0c4", "#c2d79c"], wegRand: "#0b1a11",
       wand: "#bcd49a",
@@ -553,6 +598,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     },
     eis: {
       name: "Eiswelt",
+      material: "eis",
       boden: ["#253c4c", "#162936"],
       weg: ["#f2fbff", "#cbe6f4"], wegRand: "#0a1720",
       wand: "#d5ecf7",
@@ -570,16 +616,79 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     }
   };
 
-  var FIGURFARBEN = ["#e8cd8e", "#6fd0b8", "#e59ab0", "#b6a0e8"];
-  var FIGURNAMEN = ["Gold", "Türkis", "Rosé", "Flieder"];
+  var FIGURFARBEN = ["#d93328", "#f2bf28", "#32ad32", "#247bd4"];
+  var FIGURNAMEN = ["Rot", "Gelb", "Grün", "Blau"];
+  var RITTER = [
+    { src: "../menschaerger/figur-ritter-rot.webp", fx: 104.5, fy: 307.3 },
+    { src: "../menschaerger/figur-ritter-gelb.webp", fx: 103.5, fy: 304.1 },
+    { src: "../menschaerger/figur-ritter-gruen.webp", fx: 103.0, fy: 303.8 },
+    { src: "../menschaerger/figur-ritter-blau.webp", fx: 103.0, fy: 305.3 }
+  ];
+  var RITTER_BILDER = [];
+  var BILDER = {};
+  var BILD_SRC = {};
+  var bilderBereit = false;
+  var bilderFehler = [];
+  var warteAufBilder = null;
 
-  /* =====================================================================
-     2. GEGENSTÄNDE ZEICHNEN
-     Alle Symbole entstehen aus Pfaden im Einheitsquadrat (0…1) – keine
-     Bilder, keine Schriftzeichen, kein CDN. `papier` ist die Farbe des
-     Plättchens; damit werden Löcher „ausgestanzt“.
-     ===================================================================== */
+  (function () {
+    var gesehen = {};
+    Object.keys(THEMEN).forEach(function (id) {
+      THEMEN[id].items.forEach(function (it) {
+        if (!gesehen[it.e]) { gesehen[it.e] = true; BILD_SRC[it.e] = "schatz-" + it.e + ".webp"; }
+      });
+    });
+  })();
+
+  function ladeBild(src, speichern) {
+    return new Promise(function (fertig) {
+      var img = new Image();
+      img.decoding = "async";
+      var erledigt = false;
+      function abschluss() {
+        if (erledigt) return;
+        erledigt = true;
+        speichern(img);
+        fertig(img);
+      }
+      img.onload = function () {
+        if (img.decode) img.decode().then(abschluss, abschluss);
+        else abschluss();
+      };
+      img.onerror = function () { abschluss(); };
+      img.src = src;
+    });
+  }
+
+  /* Alle 40 Schatzbilder und die vier Ritter werden frühzeitig geladen.
+     whenReady() und der Startknopf warten darauf, damit beim ersten Start
+     kein Feld leer bleibt und kein Symbol nachträglich auftaucht. */
+  var bilderVersprechen = (function () {
+    var aufgaben = [];
+    Object.keys(BILD_SRC).forEach(function (id) {
+      aufgaben.push(ladeBild(BILD_SRC[id], function (img) {
+        BILDER[id] = img;
+        if (!img.naturalWidth) bilderFehler.push(BILD_SRC[id]);
+      }));
+    });
+    RITTER.forEach(function (r, k) {
+      aufgaben.push(ladeBild(r.src, function (img) {
+        RITTER_BILDER[k] = img;
+        if (!img.naturalWidth) bilderFehler.push(r.src);
+      }));
+    });
+    return Promise.all(aufgaben).then(function () {
+      bilderBereit = true;
+      if (bilderFehler.length) {
+        try { console.warn("Labyrinth: Grafik fehlt: " + bilderFehler.join(", ")); } catch (e) {}
+      }
+      return { bereit: true, fehler: bilderFehler.slice() };
+    });
+  })();
+
+  /* Rundes Rechteck – Grundform für Rahmen, Zielringe und Markierungen. */
   function rr(g, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
     g.beginPath();
     g.moveTo(x + r, y);
     g.lineTo(x + w - r, y);
@@ -593,489 +702,24 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     g.closePath();
   }
 
-  function stern5(g, cx, cy, r) {
-    var i, a;
-    g.beginPath();
-    for (i = 0; i < 10; i++) {
-      a = -Math.PI / 2 + i * Math.PI / 5;
-      var rad = i % 2 ? r * 0.45 : r;
-      var x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
-      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-    }
-    g.closePath();
-  }
-
-  /* Farben der Gegenstände: kräftig, mit dunkler Kontur. Die Plättchen
-     darunter sind in jeder Welt hell – dieselben Farben funktionieren also
-     überall. Auf dem Feld ist ein Gegenstand nur rund 20–30 px groß: zwei
-     bis drei große Formen mit dicker Kontur, keine feinen Details. */
-  var RAND = "#221a12";
-  var GOLD = "#f7c62c", GOLD_D = "#c98a08", ROT = "#e0383f", ROT_D = "#8f1f28",
-      BLAU = "#2f7bdc", BLAU_D = "#1b4d94", GRUEN = "#3fa93c", GRUEN_D = "#1f6b26",
-      LUFT = "#5cc8ea", LUFT_D = "#1f7c9c", BRAUN = "#a86a24", BRAUN_D = "#6a3d10",
-      CREME = "#f8ebc9", STAHL = "#c3d1dc", STAHL_D = "#77858f", EIS = "#a9e3f4",
-      PINK = "#e06c9f", PINK_D = "#a83a68", ROSE = "#f4a7c3";
-
-  /* Herz als Pfad – Grundform für Krone, Kette und Tasse. */
-  function herzP(g, cx, cy, r) {
-    g.beginPath();
-    g.moveTo(cx, cy + r * .88);
-    g.bezierCurveTo(cx - r * 1.30, cy - r * .18, cx - r * .56, cy - r * 1.05, cx, cy - r * .34);
-    g.bezierCurveTo(cx + r * .56, cy - r * 1.05, cx + r * 1.30, cy - r * .18, cx, cy + r * .88);
-    g.closePath();
-  }
-
-  /* Füllen und mit dunkler Kontur umranden. */
-  function fuell(g, c) { g.fillStyle = c; g.fill(); }
-  function umriss(g, w) {
-    g.lineJoin = "round";
-    g.lineCap = "round";
-    g.lineWidth = w || .085;
-    g.strokeStyle = RAND;
-    g.stroke();
-  }
-
-  var EMBLEM = {
-    /* ===== Mädchen: Porzellan, Rosen und kleine Schätze ================= */
-    /* Herzkrönchen: Zacken in Herzform, Goldband, rosa Stein */
-    herzkrone: function (g) {
-      g.beginPath();
-      g.moveTo(.10, .80);
-      g.lineTo(.13, .32);
-      g.quadraticCurveTo(.25, .46, .30, .30);
-      g.quadraticCurveTo(.36, .10, .44, .28);
-      g.lineTo(.50, .20);
-      g.lineTo(.56, .28);
-      g.quadraticCurveTo(.64, .10, .70, .30);
-      g.quadraticCurveTo(.75, .46, .87, .32);
-      g.lineTo(.90, .80);
-      g.closePath(); fuell(g, GOLD); umriss(g);
-      rr(g, .08, .75, .84, .14, .05); fuell(g, GOLD_D); umriss(g, .05);
-      herzP(g, .50, .62, .10); fuell(g, PINK); umriss(g, .045);
-    },
-    /* Seidenschleife: zwei Schlaufen, zwei Bänder, Goldknoten */
-    schleife: function (g) {
-      g.beginPath();
-      g.moveTo(.48, .44);
-      g.bezierCurveTo(.30, .18, .06, .26, .12, .46);
-      g.bezierCurveTo(.16, .62, .36, .60, .48, .54);
-      g.closePath(); fuell(g, ROSE); umriss(g);
-      g.beginPath();
-      g.moveTo(.52, .44);
-      g.bezierCurveTo(.70, .18, .94, .26, .88, .46);
-      g.bezierCurveTo(.84, .62, .64, .60, .52, .54);
-      g.closePath(); fuell(g, ROSE); umriss(g);
-      g.beginPath();
-      g.moveTo(.46, .52); g.lineTo(.32, .92); g.lineTo(.48, .84); g.lineTo(.50, .56);
-      g.closePath(); fuell(g, PINK); umriss(g, .05);
-      g.beginPath();
-      g.moveTo(.54, .52); g.lineTo(.68, .92); g.lineTo(.52, .84); g.lineTo(.50, .56);
-      g.closePath(); fuell(g, PINK); umriss(g, .05);
-      rr(g, .41, .39, .18, .19, .07); fuell(g, GOLD); umriss(g, .05);
-    },
-    /* Rosenblüte: sechs Blütenblätter, gewundene Mitte, zwei Blätter */
-    rose: function (g) {
-      var i, a;
-      for (i = 0; i < 6; i++) {
-        a = i * Math.PI / 3;
-        g.beginPath();
-        g.ellipse(.5 + Math.cos(a) * .19, .50 + Math.sin(a) * .19, .17, .14, a, 0, 6.2832);
-        fuell(g, i % 2 ? ROSE : "#ef8fb2"); umriss(g, .04);
-      }
-      g.beginPath(); g.arc(.5, .50, .17, 0, 6.2832); fuell(g, PINK_D);
-      g.beginPath(); g.arc(.5, .50, .11, .6, 5.3);
-      g.strokeStyle = "#ffd7e5"; g.lineWidth = .045; g.stroke();
-      g.beginPath(); g.ellipse(.24, .84, .13, .07, -.6, 0, 6.2832); fuell(g, GRUEN); umriss(g, .045);
-      g.beginPath(); g.ellipse(.77, .85, .11, .06, .6, 0, 6.2832); fuell(g, GRUEN_D); umriss(g, .045);
-    },
-    /* Schmetterling: vier Flügel, Körper, Fühler */
-    schmetterling: function (g) {
-      g.beginPath(); g.ellipse(.30, .38, .20, .155, -.5, 0, 6.2832); fuell(g, "#f7aecb"); umriss(g, .045);
-      g.beginPath(); g.ellipse(.70, .38, .20, .155, .5, 0, 6.2832); fuell(g, "#f7aecb"); umriss(g, .045);
-      g.beginPath(); g.ellipse(.34, .66, .15, .12, .35, 0, 6.2832); fuell(g, PINK); umriss(g, .045);
-      g.beginPath(); g.ellipse(.66, .66, .15, .12, -.35, 0, 6.2832); fuell(g, PINK); umriss(g, .045);
-      g.beginPath(); g.arc(.28, .37, .05, 0, 6.2832); fuell(g, CREME);
-      g.beginPath(); g.arc(.72, .37, .05, 0, 6.2832); fuell(g, CREME);
-      g.beginPath(); g.ellipse(.5, .52, .05, .24, 0, 0, 6.2832); fuell(g, "#5b3145"); umriss(g, .035);
-      g.beginPath();
-      g.moveTo(.48, .32); g.quadraticCurveTo(.38, .16, .30, .18);
-      g.moveTo(.52, .32); g.quadraticCurveTo(.62, .16, .70, .18);
-      g.strokeStyle = "#5b3145"; g.lineWidth = .032; g.stroke();
-    },
-    /* Handspiegel: Goldfassung, Glas mit Glanz, Griff und Herz */
-    spiegel: function (g) {
-      g.beginPath(); g.arc(.5, .38, .28, 0, 6.2832); fuell(g, GOLD); umriss(g);
-      g.beginPath(); g.arc(.5, .38, .215, 0, 6.2832); fuell(g, "#e2f4fb"); umriss(g, .035);
-      g.beginPath(); g.moveTo(.38, .26); g.lineTo(.57, .49);
-      g.strokeStyle = "#ffffff"; g.lineWidth = .05; g.stroke();
-      rr(g, .455, .62, .09, .24, .045); fuell(g, GOLD_D); umriss(g, .05);
-      g.beginPath(); g.arc(.5, .89, .065, 0, 6.2832); fuell(g, PINK); umriss(g, .04);
-    },
-    /* Teetasse: Untertasse, Henkel, Herz, Dampf */
-    teetasse: function (g) {
-      g.beginPath(); g.ellipse(.5, .83, .37, .105, 0, 0, 6.2832); fuell(g, "#f6e3d2"); umriss(g, .045);
-      g.beginPath(); g.arc(.80, .56, .115, -1.35, 1.35);
-      g.strokeStyle = RAND; g.lineWidth = .075; g.stroke();
-      g.beginPath(); g.arc(.80, .56, .095, -1.35, 1.35);
-      g.strokeStyle = "#f7b9cf"; g.lineWidth = .04; g.stroke();
-      g.beginPath();
-      g.moveTo(.22, .44); g.lineTo(.78, .44);
-      g.quadraticCurveTo(.75, .76, .50, .76);
-      g.quadraticCurveTo(.25, .76, .22, .44);
-      g.closePath(); fuell(g, "#fffdf9"); umriss(g, .05);
-      g.beginPath(); g.ellipse(.50, .45, .28, .055, 0, 0, 6.2832); fuell(g, "#f7b9cf");
-      herzP(g, .50, .60, .075); fuell(g, PINK); umriss(g, .04);
-      g.beginPath();
-      g.moveTo(.39, .30); g.quadraticCurveTo(.32, .20, .39, .11);
-      g.moveTo(.57, .32); g.quadraticCurveTo(.64, .22, .57, .13);
-      g.strokeStyle = "#c98fa9"; g.lineWidth = .04; g.stroke();
-    },
-    /* Perlenkette mit Herzanhänger */
-    perlen: function (g) {
-      var i, a;
-      g.beginPath(); g.arc(.5, .42, .30, .35, Math.PI - .35);
-      g.strokeStyle = RAND; g.lineWidth = .105; g.stroke();
-      g.beginPath(); g.arc(.5, .42, .30, .35, Math.PI - .35);
-      g.strokeStyle = "#fdf4ef"; g.lineWidth = .065; g.stroke();
-      for (i = 0; i <= 8; i++) {
-        a = .35 + i * (Math.PI - .7) / 8;
-        g.beginPath();
-        g.arc(.5 + Math.cos(a) * .30, .42 + Math.sin(a) * .30, .047, 0, 6.2832);
-        fuell(g, "#fffaf5"); umriss(g, .022);
-      }
-      herzP(g, .5, .82, .13); fuell(g, PINK); umriss(g, .05);
-    },
-
-    /* ===== Buben: Werkstatt, Forschung und Abenteuer ==================== */
-    /* Kompass: Stahlring, Skala, rote Nadel */
-    kompass: function (g) {
-      g.beginPath(); g.arc(.5, .5, .41, 0, 6.2832); fuell(g, STAHL); umriss(g);
-      g.beginPath(); g.arc(.5, .5, .32, 0, 6.2832); fuell(g, CREME); umriss(g, .04);
-      var i, a;
-      for (i = 0; i < 8; i++) {
-        a = i * Math.PI / 4;
-        g.beginPath();
-        g.moveTo(.5 + Math.cos(a) * .255, .5 + Math.sin(a) * .255);
-        g.lineTo(.5 + Math.cos(a) * .305, .5 + Math.sin(a) * .305);
-        g.strokeStyle = "#7a5a2e"; g.lineWidth = .026; g.stroke();
-      }
-      g.beginPath();
-      g.moveTo(.5, .5); g.lineTo(.64, .40); g.lineTo(.5, .22); g.lineTo(.36, .40);
-      g.closePath(); fuell(g, ROT); umriss(g, .04);
-      g.beginPath();
-      g.moveTo(.5, .5); g.lineTo(.36, .60); g.lineTo(.5, .78); g.lineTo(.64, .60);
-      g.closePath(); fuell(g, "#ffffff"); umriss(g, .04);
-      g.beginPath(); g.arc(.5, .5, .045, 0, 6.2832); fuell(g, BLAU_D);
-    },
-    /* Zahnrad: acht Zähne, dunkler Kranz, helle Nabe */
-    zahnrad: function (g) {
-      var i, a, x, y, r;
-      g.beginPath();
-      for (i = 0; i < 16; i++) {
-        a = -Math.PI / 2 + i * Math.PI / 8;
-        r = i % 2 ? .29 : .42;
-        x = .5 + Math.cos(a) * r; y = .5 + Math.sin(a) * r;
-        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-      }
-      g.closePath(); fuell(g, STAHL); umriss(g);
-      g.beginPath(); g.arc(.5, .5, .195, 0, 6.2832); fuell(g, STAHL_D); umriss(g, .035);
-      g.beginPath(); g.arc(.5, .5, .09, 0, 6.2832); fuell(g, "#f6efe2"); umriss(g, .03);
-      g.beginPath(); g.arc(.5, .5, .04, 0, 6.2832); fuell(g, RAND);
-    },
-    /* Anker: Ring, Schaft, Querbalken, geschwungene Arme */
-    anker: function (g) {
-      g.beginPath(); g.arc(.5, .14, .085, 0, 6.2832);
-      g.strokeStyle = RAND; g.lineWidth = .075; g.stroke();
-      g.beginPath(); g.arc(.5, .14, .085, 0, 6.2832);
-      g.strokeStyle = STAHL; g.lineWidth = .042; g.stroke();
-      rr(g, .458, .21, .084, .50, .04); fuell(g, STAHL); umriss(g, .04);
-      rr(g, .29, .29, .42, .075, .035); fuell(g, STAHL_D); umriss(g, .04);
-      g.beginPath();
-      g.moveTo(.19, .62); g.quadraticCurveTo(.25, .85, .5, .85); g.quadraticCurveTo(.75, .85, .81, .62);
-      g.strokeStyle = RAND; g.lineWidth = .105; g.stroke();
-      g.beginPath();
-      g.moveTo(.19, .62); g.quadraticCurveTo(.25, .85, .5, .85); g.quadraticCurveTo(.75, .85, .81, .62);
-      g.strokeStyle = STAHL; g.lineWidth = .06; g.stroke();
-      g.beginPath(); g.moveTo(.11, .60); g.lineTo(.25, .64); g.lineTo(.23, .77); g.closePath();
-      fuell(g, STAHL_D); umriss(g, .04);
-      g.beginPath(); g.moveTo(.89, .60); g.lineTo(.75, .64); g.lineTo(.77, .77); g.closePath();
-      fuell(g, STAHL_D); umriss(g, .04);
-    },
-    /* Energieblitz */
-    blitz: function (g) {
-      g.beginPath();
-      g.moveTo(.57, .06); g.lineTo(.24, .56); g.lineTo(.44, .56);
-      g.lineTo(.40, .94); g.lineTo(.77, .42); g.lineTo(.54, .42);
-      g.closePath(); fuell(g, GOLD); umriss(g);
-      g.beginPath();
-      g.moveTo(.55, .12); g.lineTo(.46, .44); g.lineTo(.55, .44); g.lineTo(.48, .80);
-      g.strokeStyle = "#fff3b8"; g.lineWidth = .03; g.stroke();
-    },
-    /* Signalflagge am Mast */
-    flagge: function (g) {
-      rr(g, .17, .10, .07, .82, .03); fuell(g, STAHL_D); umriss(g, .04);
-      g.beginPath();
-      g.moveTo(.24, .14); g.quadraticCurveTo(.52, .05, .72, .15);
-      g.quadraticCurveTo(.85, .21, .78, .36); g.quadraticCurveTo(.52, .27, .24, .36);
-      g.closePath(); fuell(g, ROT); umriss(g, .05);
-      g.beginPath(); g.moveTo(.29, .23); g.quadraticCurveTo(.52, .16, .72, .23);
-      g.strokeStyle = "#ffd9c9"; g.lineWidth = .035; g.stroke();
-      g.beginPath(); g.arc(.205, .07, .05, 0, 6.2832); fuell(g, GOLD); umriss(g, .03);
-    },
-    /* Seilrolle: drei gewundene Lagen, loses Ende */
-    seil: function (g) {
-      var i;
-      for (i = 0; i < 3; i++) {
-        g.beginPath(); g.arc(.5, .52, .34 - i * .115, 0, 6.2832);
-        g.strokeStyle = RAND; g.lineWidth = .115; g.stroke();
-        g.beginPath(); g.arc(.5, .52, .34 - i * .115, 0, 6.2832);
-        g.strokeStyle = i % 2 ? "#c08a4a" : "#dcae74"; g.lineWidth = .07; g.stroke();
-      }
-      g.beginPath(); g.moveTo(.74, .79); g.quadraticCurveTo(.87, .85, .85, .68);
-      g.strokeStyle = RAND; g.lineWidth = .10; g.stroke();
-      g.beginPath(); g.moveTo(.74, .79); g.quadraticCurveTo(.87, .85, .85, .68);
-      g.strokeStyle = "#dcae74"; g.lineWidth = .055; g.stroke();
-    },
-
-    /* Krone: drei Zacken, Goldband, roter Stein */
-    krone: function (g) {
-      g.beginPath();
-      g.moveTo(.10, .78); g.lineTo(.13, .28); g.lineTo(.31, .52); g.lineTo(.50, .16);
-      g.lineTo(.69, .52); g.lineTo(.87, .28); g.lineTo(.90, .78);
-      g.closePath(); fuell(g, GOLD); umriss(g);
-      rr(g, .09, .74, .82, .16, .04); fuell(g, GOLD_D); umriss(g, .06);
-      g.beginPath(); g.arc(.50, .60, .075, 0, 6.2832); fuell(g, ROT); umriss(g, .045);
-    },
-    /* Schlüssel: Ring links, Schaft rechts, zwei Zähne */
-    schluessel: function (g) {
-      var P = function () {
-        g.beginPath();
-        g.arc(.28, .50, .16, 0, 6.2832);
-        g.moveTo(.42, .50); g.lineTo(.88, .50);
-        g.moveTo(.70, .50); g.lineTo(.70, .72);
-        g.moveTo(.86, .50); g.lineTo(.86, .64);
-      };
-      g.lineCap = "round";
-      P(); g.lineWidth = .21; g.strokeStyle = RAND; g.stroke();
-      P(); g.lineWidth = .105; g.strokeStyle = GOLD; g.stroke();
-    },
-    /* Edelstein: breiter geschliffener Diamant, helle Tafel oben */
-    edelstein: function (g) {
-      g.beginPath(); g.moveTo(.50, .07); g.lineTo(.88, .40); g.lineTo(.50, .93); g.lineTo(.12, .40);
-      g.closePath(); fuell(g, LUFT_D); umriss(g);
-      g.beginPath(); g.moveTo(.50, .07); g.lineTo(.88, .40); g.lineTo(.12, .40);
-      g.closePath(); fuell(g, LUFT); umriss(g, .05);
-    },
-    /* Münze: goldener Teller mit Stern */
-    muenze: function (g) {
-      g.beginPath(); g.arc(.50, .50, .37, 0, 6.2832); fuell(g, GOLD); umriss(g);
-      g.beginPath(); g.arc(.50, .50, .25, 0, 6.2832);
-      g.strokeStyle = GOLD_D; g.lineWidth = .06; g.stroke();
-      stern5(g, .50, .50, .18); fuell(g, GOLD_D);
-    },
-    /* Buch: roter Deckel, heller Seitenblock, zwei Goldbänder */
-    buch: function (g) {
-      rr(g, .72, .22, .16, .56, .03); fuell(g, CREME); umriss(g, .06);
-      rr(g, .12, .14, .62, .72, .05); fuell(g, ROT); umriss(g);
-      rr(g, .18, .14, .08, .72, .03); fuell(g, ROT_D);
-      rr(g, .36, .34, .30, .10, .02); fuell(g, GOLD);
-      rr(g, .36, .56, .30, .10, .02); fuell(g, GOLD);
-    },
-    /* Ring: dicker Goldreifen mit blauem Stein */
-    ring: function (g) {
-      g.beginPath(); g.arc(.50, .62, .26, 0, 6.2832);
-      g.lineWidth = .22; g.strokeStyle = RAND; g.stroke();
-      g.lineWidth = .12; g.strokeStyle = GOLD; g.stroke();
-      g.beginPath(); g.moveTo(.50, .10); g.lineTo(.67, .26); g.lineTo(.50, .42); g.lineTo(.33, .26);
-      g.closePath(); fuell(g, BLAU); umriss(g, .065);
-    },
-    /* Glocke: goldene Glocke, dunkler Saum, Klöppel */
-    glocke: function (g) {
-      g.beginPath();
-      g.moveTo(.14, .70);
-      g.quadraticCurveTo(.18, .26, .50, .10);
-      g.quadraticCurveTo(.82, .26, .86, .70);
-      g.closePath(); fuell(g, GOLD); umriss(g);
-      rr(g, .10, .70, .80, .12, .05); fuell(g, GOLD_D); umriss(g, .06);
-      g.beginPath(); g.arc(.50, .89, .07, 0, 6.2832); fuell(g, BRAUN_D); umriss(g, .045);
-    },
-    /* Kelch: goldener Becher mit Rotwein */
-    kelch: function (g) {
-      g.beginPath(); g.moveTo(.20, .14); g.lineTo(.80, .14); g.lineTo(.70, .54); g.lineTo(.30, .54);
-      g.closePath(); fuell(g, GOLD); umriss(g);
-      g.beginPath(); g.moveTo(.26, .21); g.lineTo(.74, .21); g.lineTo(.67, .47); g.lineTo(.33, .47);
-      g.closePath(); fuell(g, ROT);
-      rr(g, .44, .54, .12, .20, .02); fuell(g, GOLD); umriss(g, .05);
-      rr(g, .26, .74, .48, .12, .05); fuell(g, GOLD); umriss(g);
-    },
-    /* Heiltrank: Korken, Glaschals, grüne Kugel */
-    trank: function (g) {
-      rr(g, .40, .08, .20, .14, .04); fuell(g, BRAUN); umriss(g, .06);
-      rr(g, .40, .20, .20, .18, .03); fuell(g, "#d8eef4"); umriss(g, .06);
-      g.beginPath(); g.arc(.50, .64, .30, 0, 6.2832); fuell(g, GRUEN); umriss(g);
-      g.beginPath(); g.arc(.40, .56, .075, 0, 6.2832); fuell(g, "#a8e86a"); g.fill();
-    },
-    /* Kurzschwert: Stahlklinge, goldene Parierstange, brauner Griff */
-    schwert: function (g) {
-      g.beginPath(); g.moveTo(.50, .06); g.lineTo(.60, .26); g.lineTo(.60, .62); g.lineTo(.40, .62);
-      g.lineTo(.40, .26); g.closePath(); fuell(g, STAHL); umriss(g);
-      g.fillStyle = "#f4f9fc"; g.fillRect(.47, .12, .06, .46);
-      rr(g, .24, .60, .52, .10, .03); fuell(g, GOLD); umriss(g, .06);
-      rr(g, .45, .70, .10, .16, .03); fuell(g, BRAUN); umriss(g, .06);
-      g.beginPath(); g.arc(.50, .90, .065, 0, 6.2832); fuell(g, GOLD); umriss(g, .05);
-    },
-    /* Stahlschild: blaues Schild mit goldenem Kreuz */
-    schild: function (g) {
-      g.beginPath();
-      g.moveTo(.50, .08); g.lineTo(.87, .22); g.lineTo(.83, .56);
-      g.quadraticCurveTo(.71, .82, .50, .92);
-      g.quadraticCurveTo(.29, .82, .17, .56); g.lineTo(.13, .22);
-      g.closePath(); fuell(g, BLAU); umriss(g);
-      g.fillStyle = GOLD;
-      g.fillRect(.455, .24, .09, .46);
-      g.fillRect(.27, .35, .46, .09);
-    },
-    /* Hammer: Stahlkopf, brauner Stiel */
-    hammer: function (g) {
-      rr(g, .44, .34, .12, .54, .03); fuell(g, BRAUN); umriss(g);
-      rr(g, .10, .16, .80, .26, .05); fuell(g, STAHL); umriss(g);
-      g.fillStyle = STAHL_D; g.fillRect(.14, .32, .74, .08);
-    },
-    /* Kette: zwei große verschlungene Glieder */
-    kette: function (g) {
-      var glied = function (x, y, d) {
-        g.beginPath(); g.ellipse(x, y, .235, .155, d, 0, 6.2832);
-        g.lineWidth = .26; g.strokeStyle = RAND; g.stroke();
-        g.lineWidth = .14; g.strokeStyle = STAHL; g.stroke();
-      };
-      glied(.40, .38, -.7); glied(.60, .62, -.7);
-    },
-    /* Laterne: dunkles Gehäuse, warmes Licht, Bügel */
-    laterne: function (g) {
-      g.beginPath(); g.arc(.50, .19, .11, Math.PI, 0);
-      g.lineWidth = .075; g.strokeStyle = RAND; g.stroke();
-      rr(g, .22, .24, .56, .54, .07); fuell(g, "#4b3620"); umriss(g);
-      rr(g, .32, .34, .36, .34, .05); fuell(g, "#ffd45e"); umriss(g, .05);
-      rr(g, .18, .15, .64, .11, .05); fuell(g, "#3a2a18"); umriss(g, .055);
-      rr(g, .18, .76, .64, .13, .05); fuell(g, "#3a2a18"); umriss(g, .055);
-    },
-    /* Schriftrolle: Pergament, zwei gerollte Enden, rotes Siegelband */
-    schriftrolle: function (g) {
-      rr(g, .24, .16, .52, .68, .05); fuell(g, CREME); umriss(g);
-      rr(g, .11, .11, .18, .78, .08); fuell(g, "#e0c89c"); umriss(g, .065);
-      rr(g, .71, .11, .18, .78, .08); fuell(g, "#e0c89c"); umriss(g, .065);
-      rr(g, .38, .16, .24, .15, .03); fuell(g, ROT);
-    },
-    /* Blatt: grüne Blattform mit heller Mittelader */
-    blatt: function (g) {
-      g.beginPath();
-      g.moveTo(.50, .05); g.quadraticCurveTo(.92, .40, .50, .95);
-      g.quadraticCurveTo(.08, .40, .50, .05); g.closePath();
-      fuell(g, GRUEN); umriss(g);
-      g.beginPath(); g.moveTo(.50, .16); g.lineTo(.50, .92);
-      g.strokeStyle = "#e7f7d9"; g.lineWidth = .07; g.stroke();
-    },
-    /* Waldpilz: roter Hut mit Tupfen, heller Stiel */
-    pilz: function (g) {
-      rr(g, .38, .46, .24, .38, .05); fuell(g, CREME); umriss(g);
-      g.beginPath(); g.arc(.50, .50, .36, Math.PI, 0); g.closePath();
-      fuell(g, ROT); umriss(g);
-      g.beginPath(); g.arc(.35, .37, .07, 0, 6.2832); fuell(g, "#fff6e8"); g.fill();
-      g.beginPath(); g.arc(.62, .41, .055, 0, 6.2832); g.fill();
-    },
-    /* Eichel: braune Kappe, helle Nuss, Stiel */
-    eichel: function (g) {
-      g.beginPath(); g.moveTo(.26, .44); g.lineTo(.74, .44);
-      g.quadraticCurveTo(.74, .86, .50, .92); g.quadraticCurveTo(.26, .86, .26, .44);
-      g.closePath(); fuell(g, "#e9bd7c"); umriss(g);
-      rr(g, .46, .10, .08, .16, .03); fuell(g, BRAUN_D); umriss(g, .05);
-      g.beginPath(); g.arc(.50, .44, .29, Math.PI, 0); g.closePath();
-      fuell(g, BRAUN); umriss(g);
-    },
-    /* Eule: brauner Körper, zwei große Augen, Schnabel */
-    eule: function (g) {
-      g.beginPath(); g.ellipse(.50, .62, .27, .30, 0, 0, 6.2832); fuell(g, BRAUN); umriss(g);
-      g.beginPath(); g.arc(.50, .36, .28, 0, 6.2832); fuell(g, BRAUN); umriss(g);
-      g.beginPath(); g.arc(.36, .34, .135, 0, 6.2832); fuell(g, CREME); g.fill();
-      g.beginPath(); g.arc(.64, .34, .135, 0, 6.2832); g.fill();
-      g.beginPath(); g.arc(.36, .34, .07, 0, 6.2832); fuell(g, RAND); g.fill();
-      g.beginPath(); g.arc(.64, .34, .07, 0, 6.2832); g.fill();
-      g.beginPath(); g.moveTo(.50, .45); g.lineTo(.60, .57); g.lineTo(.40, .57);
-      g.closePath(); fuell(g, "#f0a12a"); g.fill();
-    },
-    /* Blume: fünf rosa Blütenblätter, goldene Mitte */
-    blume: function (g) {
-      var i, a;
-      for (i = 0; i < 5; i++) {
-        a = -Math.PI / 2 + i * 1.2566;
-        g.beginPath();
-        g.arc(.50 + Math.cos(a) * .19, .52 + Math.sin(a) * .19, .155, 0, 6.2832);
-        fuell(g, "#ef6fa4"); umriss(g, .055);
-      }
-      g.beginPath(); g.arc(.50, .52, .12, 0, 6.2832); fuell(g, GOLD); umriss(g, .06);
-    },
-    /* Fisch: hellblauer Körper, dunkle Schwanzflosse, Auge */
-    fisch: function (g) {
-      g.beginPath(); g.moveTo(.64, .50); g.lineTo(.93, .24); g.lineTo(.93, .76);
-      g.closePath(); fuell(g, LUFT_D); umriss(g);
-      g.beginPath(); g.ellipse(.40, .50, .30, .20, 0, 0, 6.2832);
-      fuell(g, LUFT); umriss(g);
-      g.beginPath(); g.arc(.27, .44, .055, 0, 6.2832); fuell(g, RAND); g.fill();
-    },
-    /* Feder: türkiser Kiel mit heller Seele */
-    feder: function (g) {
-      g.beginPath();
-      g.moveTo(.74, .07); g.quadraticCurveTo(.88, .42, .52, .68);
-      g.quadraticCurveTo(.36, .80, .24, .93);
-      g.quadraticCurveTo(.40, .56, .50, .38); g.quadraticCurveTo(.60, .24, .74, .07);
-      g.closePath(); fuell(g, "#3fb6c9"); umriss(g);
-      g.beginPath(); g.moveTo(.24, .93); g.lineTo(.70, .16);
-      g.strokeStyle = CREME; g.lineWidth = .055; g.stroke();
-    },
-    /* Stern: goldener fünfzackiger Stern mit Kontur */
-    stern: function (g) { stern5(g, .50, .50, .42); fuell(g, GOLD); umriss(g, .07); },
-    /* Schneeflocke: drei Achsen mit je zwei Ästen, dunkle Kontur */
-    schneeflocke: function (g) {
-      var i, a, P = function () {
-        g.beginPath();
-        for (i = 0; i < 3; i++) {
-          a = i * Math.PI / 3;
-          g.moveTo(.50 - Math.cos(a) * .40, .50 - Math.sin(a) * .40);
-          g.lineTo(.50 + Math.cos(a) * .40, .50 + Math.sin(a) * .40);
-        }
-        for (i = 0; i < 6; i++) {
-          a = i * Math.PI / 3;
-          var x = .50 + Math.cos(a) * .24, y = .50 + Math.sin(a) * .24;
-          g.moveTo(x, y); g.lineTo(x + Math.cos(a + 2.4) * .12, y + Math.sin(a + 2.4) * .12);
-          g.moveTo(x, y); g.lineTo(x + Math.cos(a - 2.4) * .12, y + Math.sin(a - 2.4) * .12);
-        }
-      };
-      g.lineCap = "round";
-      P(); g.lineWidth = .16; g.strokeStyle = RAND; g.stroke();
-      P(); g.lineWidth = .085; g.strokeStyle = "#8ddcf2"; g.stroke();
-    },
-    /* Eiskristall: hoher hellblauer Prismenkörper mit Facetten */
-    kristall: function (g) {
-      g.beginPath(); g.moveTo(.50, .05); g.lineTo(.80, .34); g.lineTo(.68, .93); g.lineTo(.32, .93);
-      g.lineTo(.20, .34); g.closePath(); fuell(g, EIS); umriss(g);
-      g.beginPath(); g.moveTo(.50, .08); g.lineTo(.50, .91);
-      g.moveTo(.20, .34); g.lineTo(.50, .50); g.lineTo(.80, .34);
-      g.lineWidth = .055; g.strokeStyle = "#2f8fb0"; g.stroke();
-    }
-  };
-
-  function zeichneGegenstand(g, id, x, y, s, farbe, papier) {
-    var f = EMBLEM[id];
+  /* Ein Schatzbild direkt und seitenverhältnistreu in ein Quadrat setzen.
+     Kein Medaillon, keine Platte – nur das plastische Motiv mit weichem
+     Schatten, damit es auf hellen und dunklen Gängen gut lesbar bleibt. */
+  function zeichneSchatz(g, id, cx, cy, box, schatten) {
+    var img = BILDER[id];
+    if (!img || !img.naturalWidth) return false;
+    var w = img.naturalWidth, h = img.naturalHeight, m = Math.max(w, h), s = box / m;
     g.save();
-    g.translate(x, y);
-    g.scale(s, s);
-    g.fillStyle = farbe;
-    g.strokeStyle = farbe;
-    g.lineJoin = "round";
-    g.lineCap = "round";
-    if (f) f(g, papier); else { g.beginPath(); g.arc(.5, .5, .24, 0, 6.2832); g.fill(); }
+    if (schatten) {
+      g.shadowColor = "rgba(5,12,9,.66)";
+      g.shadowBlur = Math.max(1.4, box * .105);
+      g.shadowOffsetY = Math.max(.8, box * .038);
+    }
+    g.drawImage(img, cx - w * s / 2, cy - h * s / 2, w * s, h * s);
     g.restore();
+    return true;
   }
+
 
   /* =====================================================================
      3. SPIELZUSTAND
@@ -1531,675 +1175,501 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
   }
 
   /* =====================================================================
-     Eigene Kachelsätze für Mädchen und Buben
-     Beide benutzen unverändert die Weggeometrie des Normalstils
-     (wegUnion, gleiche Gangbreite) – nur Material, Muster und Zierrat sind
-     anders. Dadurch bleiben Wegverbindungen, Drehungen und Silhouette exakt
-     dieselben; die Kachel sieht nur anders aus.
+     Materialien der sieben Welten (prozedural, ohne zusätzliche Bilder)
+     Die Weggeometrie bleibt unverändert: band = 0.46z, wegUnion wie oben.
+     Alle Flächen, die über eine offene Kachelkante laufen, sind einfarbig;
+     dadurch laufen die Gänge über Kachelgrenzen ohne sichtbare Naht.
      ===================================================================== */
+  var KACHEL_STIL = {
+    klassisch: {
+      mulde: "#0c231c", kante: "#4f806b", wegBasis: "#e6d3ab", glanz: .17,
+      festDunkel: "#5a4116", festHell: "#f5dd9e"
+    },
+    maedchen: {
+      mulde: "#8d4a62", kante: "#f7d3e0", wegBasis: "#faeede", glanz: .20,
+      festDunkel: "#8f5b35", festHell: "#ffe9b8"
+    },
+    buben: {
+      mulde: "#0b151b", kante: "#7b98a6", wegBasis: "#dbe8ee", glanz: .16,
+      festDunkel: "#0c151b", festHell: "#d5ecf5"
+    },
+    schloss: {
+      mulde: "#130e1f", kante: "#b6a3d2", wegBasis: "#e9dcf4", glanz: .16,
+      festDunkel: "#1c142c", festHell: "#e3c67f"
+    },
+    dungeon: {
+      mulde: "#090603", kante: "#7c684f", wegBasis: "#d4b78c", glanz: .11,
+      festDunkel: "#120d09", festHell: "#c79a62"
+    },
+    wald: {
+      mulde: "#09150c", kante: "#87a86a", wegBasis: "#d5e5b4", glanz: .14,
+      festDunkel: "#2c1c0e", festHell: "#c5a36b"
+    },
+    eis: {
+      mulde: "#071825", kante: "#a9d2e4", wegBasis: "#e0f2fb", glanz: .18,
+      festDunkel: "#0f2c40", festHell: "#e8fbff"
+    }
+  };
 
-  /* Kleine Perlenreihe an beiden Rändern jedes offenen Gangs. */
-  function perlenSaum(ctx, x, y, z, offen, band) {
-    var d = Math.max(.8, z * .016), abstand = Math.max(z * .20, d * 3.6);
-    var mx = x + z / 2, my = y + z / 2, r = band / 2 + d * 1.15;
-    var s, u, px, py;
-    ctx.save();
-    ctx.fillStyle = "#fffaf6";
+  /* Deterministische Zufallszahl je Kachel und Salz: Das Muster bleibt
+     während einer Schiebe- oder Ziehbewegung an derselben Kachel haften. */
+  function kRnd(kachel, salz) {
+    var s = (kachel.offen ? kachel.offen.join("") : "") + ":" + (kachel.g == null ? "x" : kachel.g) + ":" + salz;
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+    return (h >>> 0) / 4294967296;
+  }
+
+  function kachelGrund(g, x, y, z, thema, kachel) {
+    var i, j, r, s;
+    g.save();
+    g.beginPath();
+    g.rect(x, y, z, z);
+    g.clip();
+
+    if (thema === "klassisch") {
+      /* Edler Naturstein: große Steinplatten mit Fugen, feiner Maserung
+         und warmem Licht von links oben. */
+      var gr = g.createLinearGradient(x, y, x + z, y + z);
+      gr.addColorStop(0, "#386b5b"); gr.addColorStop(.5, "#255042"); gr.addColorStop(1, "#163a30");
+      g.fillStyle = gr; g.fillRect(x, y, z, z);
+      g.fillStyle = "rgba(255,255,255,.045)";
+      for (i = 0; i < 4; i++) {
+        var w = z * (.36 + kRnd(kachel, 10 + i) * .28);
+        var h = z * (.28 + kRnd(kachel, 20 + i) * .30);
+        var sx = x + kRnd(kachel, 30 + i) * (z - w) * .5;
+        var sy = y + kRnd(kachel, 40 + i) * (z - h) * .5;
+        rr(g, sx, sy, w, h, z * .045);
+        g.fillStyle = i % 2 ? "rgba(255,255,255,.045)" : "rgba(3,14,10,.10)";
+        g.fill();
+      }
+      g.strokeStyle = "rgba(4,17,13,.50)";
+      g.lineWidth = Math.max(1, z * .022);
+      g.beginPath();
+      g.moveTo(x + z * (.42 + kRnd(kachel, 1) * .16), y); g.lineTo(x + z * (.38 + kRnd(kachel, 2) * .20), y + z);
+      g.moveTo(x, y + z * (.44 + kRnd(kachel, 3) * .12)); g.lineTo(x + z, y + z * (.40 + kRnd(kachel, 4) * .16));
+      g.stroke();
+      g.strokeStyle = "rgba(206,236,220,.14)";
+      g.lineWidth = Math.max(.8, z * .012);
+      g.beginPath();
+      g.moveTo(x + z * (.44 + kRnd(kachel, 1) * .16), y); g.lineTo(x + z * (.40 + kRnd(kachel, 2) * .20), y + z);
+      g.stroke();
+      for (i = 0; i < 12; i++) {
+        g.beginPath();
+        g.arc(x + kRnd(kachel, 50 + i) * z, y + kRnd(kachel, 70 + i) * z, Math.max(.5, z * .012), 0, 6.2832);
+        g.fillStyle = "rgba(228,244,232,.12)"; g.fill();
+      }
+    } else if (thema === "maedchen") {
+      /* Rosé-Marmor mit weißen Adern, zartem Gold und kleinen Perlen. */
+      var gm = g.createLinearGradient(x, y, x + z, y + z);
+      gm.addColorStop(0, "#e9acc3"); gm.addColorStop(.5, "#c9829c"); gm.addColorStop(1, "#a45f7a");
+      g.fillStyle = gm; g.fillRect(x, y, z, z);
+      for (i = 0; i < 4; i++) {
+        var vx = x + kRnd(kachel, 100 + i) * z * .7;
+        var vy = y + kRnd(kachel, 110 + i) * z * .8;
+        g.beginPath();
+        g.moveTo(vx, vy);
+        g.bezierCurveTo(vx + z * (.18 + kRnd(kachel, 120 + i) * .22), vy - z * .16,
+          vx + z * (.36 + kRnd(kachel, 130 + i) * .20), vy + z * .24,
+          vx + z * (.62 + kRnd(kachel, 140 + i) * .24), vy + z * .10);
+        g.strokeStyle = i % 2 ? "rgba(255,247,251,.32)" : "rgba(126,62,86,.28)";
+        g.lineWidth = Math.max(.8, z * (i % 2 ? .026 : .018));
+        g.lineCap = "round";
+        g.stroke();
+      }
+      /* märchenhafte Goldranken in den Ecken */
+      g.strokeStyle = "rgba(255,231,178,.62)";
+      g.lineWidth = Math.max(.8, z * .018);
+      g.lineCap = "round";
+      [[x + z * .08, y + z * .11, 1, 1], [x + z * .92, y + z * .11, -1, 1]].forEach(function (c, k) {
+        g.beginPath();
+        g.moveTo(c[0] - c[2] * z * .04, c[1] + c[3] * z * .07);
+        g.bezierCurveTo(c[0] + c[2] * z * .04, c[1] - c[3] * z * .04,
+          c[0] + c[2] * z * .11, c[1] - c[3] * z * .02, c[0] + c[2] * z * .08, c[1] + c[3] * z * .05);
+        g.stroke();
+      });
+      for (i = 0; i < 5; i++) {
+        g.beginPath();
+        g.arc(x + z * (.12 + kRnd(kachel, 150 + i) * .76), y + z * (.12 + kRnd(kachel, 160 + i) * .76), Math.max(.8, z * .016), 0, 6.2832);
+        g.fillStyle = "rgba(255,248,244,.45)"; g.fill();
+      }
+    } else if (thema === "buben") {
+      /* Dunkles Metall mit Bürstspuren, Plattenfuge und Stahlglanz. */
+      var gb = g.createLinearGradient(x, y, x + z * .7, y + z);
+      gb.addColorStop(0, "#4b606c"); gb.addColorStop(.48, "#2d3e48"); gb.addColorStop(1, "#131d24");
+      g.fillStyle = gb; g.fillRect(x, y, z, z);
+      g.strokeStyle = "rgba(215,238,248,.075)";
+      g.lineWidth = Math.max(.7, z * .011);
+      for (i = -2; i < 7; i++) {
+        g.beginPath();
+        g.moveTo(x + i * z * .21, y - z * .05);
+        g.lineTo(x + i * z * .21 - z * .32, y + z * 1.05);
+        g.stroke();
+      }
+      g.fillStyle = "rgba(255,255,255,.055)";
+      g.beginPath();
+      g.moveTo(x + z * .58, y); g.lineTo(x + z, y); g.lineTo(x + z, y + z * .24); g.closePath(); g.fill();
+      g.strokeStyle = "rgba(4,11,15,.58)";
+      g.lineWidth = Math.max(1, z * .024);
+      g.beginPath();
+      g.moveTo(x, y + z * .5); g.lineTo(x + z, y + z * .5);
+      g.moveTo(x + z * .5, y); g.lineTo(x + z * .5, y + z);
+      g.stroke();
+      g.strokeStyle = "rgba(183,218,234,.18)";
+      g.lineWidth = Math.max(.7, z * .011);
+      g.beginPath();
+      g.moveTo(x, y + z * .5 + Math.max(1, z * .024)); g.lineTo(x + z, y + z * .5 + Math.max(1, z * .024));
+      g.stroke();
+    } else if (thema === "schloss") {
+      /* Mittelalterliches Mauerwerk: versetzte Quader mit Mörtel und
+         abgeschrägten Kanten. */
+      g.fillStyle = "#181226"; g.fillRect(x, y, z, z);
+      var reihen = 4, rh = z / reihen, bw = z * .54, fuge = Math.max(1, z * .035);
+      var farben = ["#4f4169", "#46395d", "#574a73", "#3f3354"];
+      for (r = 0; r < reihen; r++) {
+        var start = (r % 2) ? -bw * .5 : 0;
+        for (j = -1; j < 4; j++) {
+          var bx = x + start + j * bw;
+          var by = y + r * rh;
+          var idxC = ((r * 5 + j + 7) % farben.length + farben.length) % farben.length;
+          var br = kRnd(kachel, 200 + r * 11 + j + 2);
+          rr(g, bx + fuge * .5, by + fuge * .5, bw - fuge, rh - fuge, z * .035);
+          g.fillStyle = farben[idxC]; g.fill();
+          g.fillStyle = br > .5 ? "rgba(255,255,255,.055)" : "rgba(0,0,0,.08)"; g.fill();
+          g.fillStyle = "rgba(255,246,255,.11)";
+          g.fillRect(bx + fuge, by + fuge, bw - fuge * 2.2, Math.max(1, z * .016));
+          g.fillStyle = "rgba(8,5,15,.25)";
+          g.fillRect(bx + fuge, by + rh - fuge - Math.max(1, z * .018), bw - fuge * 2.2, Math.max(1, z * .018));
+        }
+      }
+    } else if (thema === "dungeon") {
+      /* Dunkle, verwitterte Kerkersteine: unregelmäßige Blöcke, Risse,
+         Feuchtigkeit und abgeplatzte Kanten. */
+      g.fillStyle = "#0d0a07"; g.fillRect(x, y, z, z);
+      var fReihen = 4, frh = z / fReihen;
+      var dfarben = ["#463b30", "#3b3128", "#4e4236", "#342b23", "#40362c"];
+      for (r = 0; r < fReihen; r++) {
+        var dx = -kRnd(kachel, 300 + r) * z * .16;
+        var k = 0;
+        while (dx < z) {
+          var dw = z * (.34 + kRnd(kachel, 310 + r * 9 + k) * .22);
+          var dy = y + r * frh;
+          var fg = Math.max(1, z * .03);
+          rr(g, x + dx + fg * .5, dy + fg * .5, dw - fg, frh - fg, z * .055);
+          g.fillStyle = dfarben[(r * 3 + k + 2) % dfarben.length]; g.fill();
+          g.fillStyle = "rgba(0,0,0,.16)"; g.fill();
+          g.fillStyle = "rgba(216,190,154,.10)";
+          g.fillRect(x + dx + fg, dy + fg, Math.max(1, dw - fg * 2.4), Math.max(1, z * .018));
+          dx += dw; k++;
+        }
+      }
+      g.strokeStyle = "rgba(6,4,2,.55)";
+      g.lineWidth = Math.max(.8, z * .016);
+      for (i = 0; i < 2; i++) {
+        var cx0 = x + z * (.2 + kRnd(kachel, 330 + i) * .6), cy0 = y + z * (.1 + i * .35);
+        g.beginPath();
+        g.moveTo(cx0, cy0);
+        g.lineTo(cx0 + z * (kRnd(kachel, 340 + i) - .5) * .14, cy0 + z * .12);
+        g.lineTo(cx0 + z * (kRnd(kachel, 350 + i) - .5) * .20, cy0 + z * .24);
+        g.stroke();
+      }
+      var feucht = g.createRadialGradient(x + z * .2, y + z * .86, 0, x + z * .2, y + z * .86, z * .38);
+      feucht.addColorStop(0, "rgba(38,66,38,.30)"); feucht.addColorStop(1, "rgba(38,66,38,0)");
+      g.fillStyle = feucht; g.fillRect(x, y, z, z);
+    } else if (thema === "wald") {
+      /* Wurzeln, Holz und Moos: dunkler Waldboden, Wurzelbögen,
+         Holzfasern und Moospolster. */
+      var gw = g.createLinearGradient(x, y, x + z * .8, y + z);
+      gw.addColorStop(0, "#31462c"); gw.addColorStop(.5, "#233a24"); gw.addColorStop(1, "#132419");
+      g.fillStyle = gw; g.fillRect(x, y, z, z);
+      for (i = 0; i < 3; i++) {
+        var y0 = y + z * (.16 + i * .33 + kRnd(kachel, 400 + i) * .05);
+        g.beginPath();
+        g.moveTo(x, y0);
+        g.bezierCurveTo(x + z * .3, y0 + z * (.14 - i * .09), x + z * .62, y0 - z * .12, x + z, y0 + z * .07);
+        g.strokeStyle = "rgba(42,27,13,.72)";
+        g.lineWidth = Math.max(1.4, z * (.055 - i * .01));
+        g.lineCap = "round";
+        g.stroke();
+        g.strokeStyle = "rgba(160,122,74,.30)";
+        g.lineWidth = Math.max(.8, z * .015);
+        g.stroke();
+      }
+      for (i = 0; i < 2; i++) {
+        var mx = x + z * (i ? .86 : .12), my = y + z * (i ? .84 : .14);
+        var mg = g.createRadialGradient(mx, my, 0, mx, my, z * .30);
+        mg.addColorStop(0, "rgba(100,148,66,.52)"); mg.addColorStop(1, "rgba(100,148,66,0)");
+        g.fillStyle = mg; g.fillRect(x, y, z, z);
+      }
+      for (i = 0; i < 8; i++) {
+        g.beginPath();
+        g.ellipse(x + kRnd(kachel, 420 + i) * z, y + kRnd(kachel, 430 + i) * z,
+          Math.max(1, z * .024), Math.max(.6, z * .013), kRnd(kachel, 440 + i) * 3, 0, 6.2832);
+        g.fillStyle = i % 2 ? "rgba(128,174,84,.28)" : "rgba(36,54,24,.35)"; g.fill();
+      }
+    } else {
+      /* Eiswelt: blauschimmernde Kristallflächen mit Frostkanten. */
+      var ge = g.createLinearGradient(x, y, x + z, y + z);
+      ge.addColorStop(0, "#3a6c89"); ge.addColorStop(.5, "#214962"); ge.addColorStop(1, "#102a3d");
+      g.fillStyle = ge; g.fillRect(x, y, z, z);
+      var ecken = [
+        [x, y, x + z * .58, y, x + z * .18, y + z * .46],
+        [x + z, y, x + z, y + z * .62, x + z * .54, y + z * .16],
+        [x, y + z, x + z * .44, y + z, x, y + z * .52],
+        [x + z, y + z, x + z * .48, y + z, x + z, y + z * .48],
+        [x + z * .5, y, x + z, y + z * .34, x + z * .56, y + z * .42]
+      ];
+      for (i = 0; i < ecken.length; i++) {
+        var e = ecken[i];
+        g.beginPath();
+        g.moveTo(e[0], e[1]); g.lineTo(e[2], e[3]); g.lineTo(e[4], e[5]); g.closePath();
+        g.fillStyle = i % 2 ? "rgba(196,236,252,.14)" : "rgba(226,248,255,.10)";
+        g.fill();
+        g.strokeStyle = "rgba(207,240,255,.34)";
+        g.lineWidth = Math.max(.8, z * .014);
+        g.stroke();
+      }
+      g.strokeStyle = "rgba(16,45,64,.48)";
+      g.lineWidth = Math.max(1, z * .02);
+      g.beginPath();
+      g.moveTo(x + z * .18, y + z * .46); g.lineTo(x + z * .56, y + z * .42); g.lineTo(x + z * .82, y + z * .86);
+      g.stroke();
+      for (i = 0; i < 10; i++) {
+        g.beginPath();
+        g.arc(x + kRnd(kachel, 500 + i) * z, y + kRnd(kachel, 520 + i) * z, Math.max(.5, z * .010), 0, 6.2832);
+        g.fillStyle = "rgba(240,252,255,.52)"; g.fill();
+      }
+    }
+    g.restore();
+  }
+
+  /* Zarte Perlenkante entlang der Gänge (nur Mädchen, nur wo genug Platz). */
+  function maedchenPerlen(g, x, y, z, offen, band) {
+    if (z < 26) return;
+    var d = Math.max(.9, z * .017), r = band / 2 + d * 1.35;
+    var mx = x + z / 2, my = y + z / 2, schritt = z * .23, s, u;
+    g.save();
+    g.fillStyle = "rgba(255,248,244,.9)";
     for (s = 0; s < 4; s++) {
       if (!offen[s]) continue;
-      for (u = d * 2; u < z / 2 - d; u += abstand) {
+      for (u = schritt * .9; u < z * .5 - d; u += schritt) {
+        var px, py;
         if (s === 0 || s === 2) {
           py = s === 0 ? my - u : my + u;
-          px = mx - r; ctx.beginPath(); ctx.arc(px, py, d, 0, 6.2832); ctx.fill();
-          px = mx + r; ctx.beginPath(); ctx.arc(px, py, d, 0, 6.2832); ctx.fill();
+          px = mx - r; g.beginPath(); g.arc(px, py, d, 0, 6.2832); g.fill();
+          px = mx + r; g.beginPath(); g.arc(px, py, d, 0, 6.2832); g.fill();
         } else {
           px = s === 1 ? mx + u : mx - u;
-          py = my - r; ctx.beginPath(); ctx.arc(px, py, d, 0, 6.2832); ctx.fill();
-          py = my + r; ctx.beginPath(); ctx.arc(px, py, d, 0, 6.2832); ctx.fill();
+          py = my - r; g.beginPath(); g.arc(px, py, d, 0, 6.2832); g.fill();
+          py = my + r; g.beginPath(); g.arc(px, py, d, 0, 6.2832); g.fill();
         }
       }
     }
-    ctx.restore();
+    g.restore();
   }
 
-  /* Gestrichelte Mittellinie auf jedem offenen Arm. */
-  function leitlinie(ctx, x, y, z, offen) {
-    var mx = x + z / 2, my = y + z / 2;
-    ctx.save();
-    ctx.strokeStyle = "#7ea9ba";
-    ctx.globalAlpha = .55;
-    ctx.lineWidth = Math.max(1, z * .022);
-    ctx.setLineDash([z * .09, z * .075]);
-    ctx.beginPath();
-    if (offen[0]) { ctx.moveTo(mx, my); ctx.lineTo(mx, y); }
-    if (offen[1]) { ctx.moveTo(mx, my); ctx.lineTo(x + z, my); }
-    if (offen[2]) { ctx.moveTo(mx, my); ctx.lineTo(mx, y + z); }
-    if (offen[3]) { ctx.moveTo(mx, my); ctx.lineTo(x, my); }
-    ctx.stroke();
-    ctx.restore();
+  /* Feste Kacheln tragen vier Eckwinkel mit Niete sowie eine feine Kante
+     entlang geschlossener Seiten. Eckwinkel liegen immer auf Mauerwerk
+     (nie auf einem Gang) und stören deshalb keine Wegverbindung. */
+  function kachelFest(g, x, y, z, offen, th) {
+    var pad = z * .050, arm = z * .19, lw = Math.max(1.4, z * .052), i;
+    var ecken = [
+      [x + pad, y + pad, 1, 1],
+      [x + z - pad, y + pad, -1, 1],
+      [x + pad, y + z - pad, 1, -1],
+      [x + z - pad, y + z - pad, -1, -1]
+    ];
+    g.save();
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    for (i = 0; i < 4; i++) {
+      var c = ecken[i];
+      g.beginPath();
+      g.moveTo(c[0], c[1] + c[3] * arm);
+      g.lineTo(c[0], c[1]);
+      g.lineTo(c[0] + c[2] * arm, c[1]);
+      g.strokeStyle = th.festDunkel; g.lineWidth = lw * 1.55; g.stroke();
+      g.strokeStyle = th.festHell; g.lineWidth = lw * .62; g.stroke();
+      var sr = Math.max(1.2, z * .046);
+      var sx = c[0] + c[2] * z * .052, sy = c[1] + c[3] * z * .052;
+      g.beginPath(); g.arc(sx, sy, sr, 0, 6.2832);
+      g.fillStyle = th.festDunkel; g.fill();
+      g.beginPath(); g.arc(sx - sr * .18, sy - sr * .18, sr * .60, 0, 6.2832);
+      g.fillStyle = th.festHell; g.fill();
+    }
+    /* feine Zierlinie nur auf geschlossenen Mauerflächen */
+    for (i = 0; i < 4; i++) {
+      if (offen[i]) continue;
+      g.beginPath();
+      if (i === 0) { g.moveTo(x + z * .24, y + z * .085); g.lineTo(x + z * .76, y + z * .085); }
+      else if (i === 2) { g.moveTo(x + z * .24, y + z * .915); g.lineTo(x + z * .76, y + z * .915); }
+      else if (i === 1) { g.moveTo(x + z * .915, y + z * .24); g.lineTo(x + z * .915, y + z * .76); }
+      else { g.moveTo(x + z * .085, y + z * .24); g.lineTo(x + z * .085, y + z * .76); }
+      g.strokeStyle = th.festDunkel; g.lineWidth = Math.max(1, z * .034); g.stroke();
+      g.strokeStyle = th.festHell; g.lineWidth = Math.max(.7, z * .014); g.stroke();
+    }
+    g.restore();
   }
 
-  /* Medaillon für einen Gegenstand im Mädchenstil: Porzellan mit Goldrand. */
-  function plaketteMaedchen(ctx, cx, cy, z, t, em) {
-    var r = z * .30, i, a;
-    ctx.save();
-    ctx.shadowColor = "#5d1c33aa";
-    ctx.shadowBlur = z * .07;
-    ctx.shadowOffsetY = z * .02;
-    ctx.beginPath(); ctx.arc(cx, cy, r * 1.17, 0, 6.2832);
-    ctx.fillStyle = "#a86b7e"; ctx.fill();
-    ctx.shadowColor = "transparent";
-    for (i = 0; i < 12; i++) {
-      a = i * Math.PI / 6;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * r * 1.06, cy + Math.sin(a) * r * 1.06, r * .17, 0, 6.2832);
-      ctx.fillStyle = "#ffe9f2"; ctx.fill();
-    }
-    var pv = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-    pv.addColorStop(0, "#fffdf8");
-    pv.addColorStop(1, "#f7e5d5");
-    ctx.beginPath(); ctx.arc(cx, cy, r * 1.05, 0, 6.2832);
-    ctx.fillStyle = pv; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx, cy, r * .94, 0, 6.2832);
-    ctx.strokeStyle = "#e2bd8a"; ctx.lineWidth = Math.max(1, z * .013); ctx.stroke();
-    zeichneGegenstand(ctx, em, cx - r * .60, cy - r * .60, r * 1.20, t.ink, "#fffdf8");
-    ctx.restore();
-  }
-
-  /* Sechseckige Stahlplatte im Bubenstil. */
-  function plaketteBuben(ctx, cx, cy, z, t, em) {
-    var r = z * .315, i, a;
-    ctx.save();
-    ctx.shadowColor = "#00000099";
-    ctx.shadowBlur = z * .06;
-    ctx.shadowOffsetY = z * .02;
-    ctx.beginPath();
-    for (i = 0; i < 6; i++) {
-      a = -Math.PI / 2 + i * Math.PI / 3;
-      if (i === 0) ctx.moveTo(cx + Math.cos(a) * r * 1.14, cy + Math.sin(a) * r * 1.14);
-      else ctx.lineTo(cx + Math.cos(a) * r * 1.14, cy + Math.sin(a) * r * 1.14);
-    }
-    ctx.closePath();
-    ctx.fillStyle = t.tokenKante; ctx.fill();
-    ctx.shadowColor = "transparent";
-    var pv = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-    pv.addColorStop(0, "#fbfdfe");
-    pv.addColorStop(.55, "#e6eff4");
-    pv.addColorStop(1, "#c9d9e1");
-    ctx.beginPath();
-    for (i = 0; i < 6; i++) {
-      a = -Math.PI / 2 + i * Math.PI / 3;
-      if (i === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-    }
-    ctx.closePath();
-    ctx.fillStyle = pv; ctx.fill();
-    ctx.strokeStyle = "#8fa5b0";
-    ctx.lineWidth = Math.max(.8, z * .012);
-    ctx.stroke();
-    for (i = 0; i < 6; i++) {
-      a = -Math.PI / 2 + i * Math.PI / 3;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(a) * r * .82, cy + Math.sin(a) * r * .82, Math.max(.8, z * .018), 0, 6.2832);
-      ctx.fillStyle = "#93a8b3"; ctx.fill();
-    }
-    zeichneGegenstand(ctx, em, cx - r * .58, cy - r * .58, r * 1.16, t.ink, "#f2f8fb");
-    ctx.restore();
-  }
-
-  function kachelMaedchen(ctx, x, y, z, kachel, fest, t) {
+  function kachelMalen(g, x, y, z, kachel, fest) {
+    var thema = THEMEN[S.thema] ? S.thema : "klassisch";
+    var th = KACHEL_STIL[thema] || KACHEL_STIL.klassisch;
     var offen = kachel.offen;
     var band = z * .46;
-    var mulde = Math.max(1.6, z * .05);
+    var mulde = Math.max(1.4, z * .05);
+    var kante = Math.max(1.4, z * .055);
     var hatWeg = anzahlOffen(kachel) > 0;
     var i;
 
-    /* 1. Grund: Rosé-Marmor mit Adern, Perlmuttpunkten und Goldlinie */
-    var grund = ctx.createLinearGradient(x, y, x + z, y + z);
-    grund.addColorStop(0, "#c97895");
-    grund.addColorStop(.45, "#b25f7c");
-    grund.addColorStop(1, "#93475f");
-    ctx.fillStyle = grund;
-    ctx.fillRect(x, y, z, z);
+    /* 1. Materialfläche der Mauer; feste Steine sind einen Hauch heller
+       getönt und zusätzlich mit Eckwinkeln markiert. */
+    kachelGrund(g, x, y, z, thema, kachel);
+    if (fest) {
+      g.fillStyle = "rgba(255,238,200,.075)";
+      g.fillRect(x, y, z, z);
+    }
 
+    /* 2. Räumliche Wandkanten an geschlossenen Seiten: Schatten fällt von
+       der Kachelaußenkante nach innen, oben links liegt ein Lichtsaum. */
+    var wk = Math.max(2, z * .10);
+    for (i = 0; i < 4; i++) {
+      if (offen[i]) continue;
+      var gx0, gy0, gx1, gy1, rx, ry, rw, rh;
+      if (i === 0) { rx = x; ry = y; rw = z; rh = wk; gx0 = x; gy0 = y; gx1 = x; gy1 = y + wk; }
+      else if (i === 2) { rx = x; ry = y + z - wk; rw = z; rh = wk; gx0 = x; gy0 = y + z; gx1 = x; gy1 = y + z - wk; }
+      else if (i === 1) { rx = x + z - wk; ry = y; rw = wk; rh = z; gx0 = x + z; gy0 = y; gx1 = x + z - wk; gy1 = y; }
+      else { rx = x; ry = y; rw = wk; rh = z; gx0 = x; gy0 = y; gx1 = x + wk; gy1 = y; }
+      var ws = g.createLinearGradient(gx0, gy0, gx1, gy1);
+      ws.addColorStop(0, "rgba(0,0,0,.40)");
+      ws.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = ws; g.fillRect(rx, ry, rw, rh);
+      if (i === 0 || i === 3) {
+        g.fillStyle = "rgba(255,255,255,.09)";
+        if (i === 0) g.fillRect(x, y, z, Math.max(1, z * .018));
+        else g.fillRect(x, y, Math.max(1, z * .018), z);
+      }
+    }
+
+    /* 3. Gang: außen ein heller Steinrand, darunter die dunkle Fuge,
+       dann die ebene Bahn. Diese drei Flächen sind einfarbig, damit die
+       Gänge an jeder offenen Kachelkante ohne Naht ineinanderlaufen. */
+    if (hatWeg) {
+      wegUnion(g, x, y, z, offen, band + 2 * mulde + 2 * kante);
+      g.fillStyle = th.kante; g.fill();
+      wegUnion(g, x, y, z, offen, band + 2 * mulde);
+      g.fillStyle = th.mulde; g.fill();
+      wegUnion(g, x, y, z, offen, band);
+      g.fillStyle = th.wegBasis; g.fill();
+
+      /* weiches Licht in der Kachelmitte – an den Rändern exakt transparent,
+         damit keine Kante zum Nachbarn entsteht */
+      var mx = x + z / 2, my = y + z / 2;
+      var lg = g.createRadialGradient(mx, my, 0, mx, my, z * .48);
+      lg.addColorStop(0, "rgba(255,255,255," + th.glanz + ")");
+      lg.addColorStop(.62, "rgba(255,255,255," + (th.glanz * .35).toFixed(3) + ")");
+      lg.addColorStop(1, "rgba(255,255,255,0)");
+      g.save();
+      wegUnion(g, x, y, z, offen, band);
+      g.clip();
+      g.fillStyle = lg; g.fillRect(x, y, z, z);
+      g.restore();
+
+      if (thema === "maedchen") maedchenPerlen(g, x, y, z, offen, band);
+    }
+
+    /* 4. Feste Steine deutlich markieren (nur auf Mauerwerk) */
+    if (fest) kachelFest(g, x, y, z, offen, th);
+
+    /* 5. Schatz direkt auf dem Gangstein – groß, ohne Platte oder Rahmen */
+    if (kachel.g != null) {
+      var item = themaDaten().items[kachel.g];
+      if (item) zeichneSchatz(g, item.e, x + z / 2, y + z / 2, z * .68, true);
+    }
+  }
+
+  var KACHEL_CACHE = new Map();
+
+  function kachelZeichnen(ctx, x, y, z, kachel, fest, pxScale) {
+    if (pxScale == null) pxScale = (ctx === g && dpr) ? dpr : 1;
+    var schluessel = S.thema + "|" + z.toFixed(2) + "|" + pxScale.toFixed(2) + "|" +
+      kachel.offen.join("") + "|" + (kachel.g == null ? "-" : kachel.g) + "|" + (fest ? 1 : 0);
+    var bild = KACHEL_CACHE.get(schluessel);
+    if (!bild) {
+      var cw = Math.max(4, Math.round(z * pxScale));
+      bild = document.createElement("canvas");
+      bild.width = cw; bild.height = cw;
+      var cc = bild.getContext("2d");
+      cc.setTransform(cw / z, 0, 0, cw / z, 0, 0);
+      kachelMalen(cc, 0, 0, z, kachel, fest);
+      if (KACHEL_CACHE.size > 420) KACHEL_CACHE.clear();
+      KACHEL_CACHE.set(schluessel, bild);
+    }
     ctx.save();
-    ctx.beginPath(); ctx.rect(x, y, z, z); ctx.clip();
-    ctx.strokeStyle = "#fff6fa";
-    ctx.globalAlpha = .18;
-    ctx.lineWidth = Math.max(.9, z * .018);
-    ctx.beginPath();
-    ctx.moveTo(x + z * .04, y + z * .18);
-    ctx.bezierCurveTo(x + z * .26, y + z * .04, x + z * .40, y + z * .40, x + z * .62, y + z * .20);
-    ctx.stroke();
-    ctx.globalAlpha = .17;
-    ctx.beginPath();
-    ctx.moveTo(x + z * .12, y + z * .92);
-    ctx.bezierCurveTo(x + z * .34, y + z * .70, x + z * .60, y + z * .96, x + z * .90, y + z * .72);
-    ctx.stroke();
-    ctx.globalAlpha = .32;
-    ctx.fillStyle = "#ffe3ec";
-    var pr = Math.max(.7, z * .014);
-    [[.13, .13], [.87, .13], [.13, .87], [.87, .87]].forEach(function (p) {
-      ctx.beginPath(); ctx.arc(x + z * p[0], y + z * p[1], pr, 0, 6.2832); ctx.fill();
-    });
+    ctx.imageSmoothingEnabled = true;
+    if (ctx.imageSmoothingQuality) ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bild, x, y, z, z);
     ctx.restore();
-
-    /* 2. Gang: Elfenbein, rosenholzfarbene Fassung, Perlenkante */
-    if (hatWeg) {
-      wegUnion(ctx, x, y, z, offen, band + mulde * 2 + Math.max(1.5, z * .035));
-      ctx.fillStyle = "#ffe9f2";
-      ctx.fill();
-
-      wegUnion(ctx, x, y, z, offen, band + mulde * 2);
-      ctx.fillStyle = t.wegRand;
-      ctx.fill();
-
-      wegUnion(ctx, x, y, z, offen, band);
-      var bahn = ctx.createLinearGradient(x, y, x, y + z);
-      bahn.addColorStop(0, "#fffdf7");
-      bahn.addColorStop(.6, "#fbf0e2");
-      bahn.addColorStop(1, "#f2ddca");
-      ctx.fillStyle = bahn;
-      ctx.fill();
-
-      wegUnion(ctx, x, y, z, offen, band * .58);
-      var glanz = ctx.createLinearGradient(x, y, x, y + z);
-      glanz.addColorStop(0, "#ffffff36");
-      glanz.addColorStop(1, "#ffffff08");
-      ctx.fillStyle = glanz;
-      ctx.fill();
-
-      perlenSaum(ctx, x, y, z, offen, band);
-    }
-
-    /* 3. Kante und Mauerwerk */
-    ctx.strokeStyle = "#3f1b29";
-    ctx.globalAlpha = .30;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + .5, y + .5, z - 1, z - 1);
-    ctx.globalAlpha = 1;
-
-    var wT = Math.max(2, z * .06);
-    var raender = [
-      [x, y, z, wT, 0, wT],
-      [x + z - wT, y, wT, z, -wT, 0],
-      [x, y + z - wT, z, wT, 0, -wT],
-      [x, y, wT, z, wT, 0]
-    ];
-    for (i = 0; i < 4; i++) {
-      if (offen[i]) continue;
-      var sd = raender[i];
-      var sv = ctx.createLinearGradient(sd[0], sd[1], sd[0] + sd[4], sd[1] + sd[5]);
-      sv.addColorStop(0, "#00000038");
-      sv.addColorStop(1, "#00000000");
-      ctx.fillStyle = sv;
-      ctx.fillRect(sd[0], sd[1], sd[2], sd[3]);
-      /* helle Porzellankante auf der Außenseite der Mauer */
-      ctx.save();
-      ctx.globalAlpha = .32;
-      ctx.fillStyle = "#ffd9e4";
-      if (i === 0) ctx.fillRect(x, y, z, Math.max(1, z * .018));
-      if (i === 2) ctx.fillRect(x, y + z - Math.max(1, z * .018), z, Math.max(1, z * .018));
-      if (i === 1) ctx.fillRect(x + z - Math.max(1, z * .018), y, Math.max(1, z * .018), z);
-      if (i === 3) ctx.fillRect(x, y, Math.max(1, z * .018), z);
-      ctx.restore();
-    }
-
-    /* 4. Feste Kachel: Goldrahmen mit Eckherzen */
-    if (fest) {
-      var fr = Math.max(1.2, z * .028);
-      ctx.strokeStyle = "#b98a5e";
-      ctx.lineWidth = fr;
-      ctx.strokeRect(x + fr / 2, y + fr / 2, z - fr, z - fr);
-      ctx.strokeStyle = "#ffe6b8";
-      ctx.lineWidth = Math.max(.8, z * .013);
-      ctx.strokeRect(x + fr + .5, y + fr + .5, z - fr * 2 - 1, z - fr * 2 - 1);
-      if (z >= 26) {
-        ctx.save();
-        ctx.fillStyle = "#b98a5e";
-        ctx.globalAlpha = .85;
-        var hk = z * .028;
-        [[.10, .10], [.90, .10], [.10, .90], [.90, .90]].forEach(function (p) {
-          herzP(ctx, x + z * p[0], y + z * p[1], hk);
-          ctx.fill();
-        });
-        ctx.restore();
-      }
-    }
-
-    /* 5. Gegenstand auf Porzellan-Medaillon */
-    if (kachel.g != null) {
-      plaketteMaedchen(ctx, x + z / 2, y + z / 2, z, t, t.items[kachel.g].e);
-    }
   }
 
-  function kachelBuben(ctx, x, y, z, kachel, fest, t) {
-    var offen = kachel.offen;
-    var band = z * .46;
-    var mulde = Math.max(1.6, z * .05);
-    var hatWeg = anzahlOffen(kachel) > 0;
-    var i;
-
-    /* 1. Grund: Stahlplatte mit Bürstspuren und Nieten */
-    var grund = ctx.createLinearGradient(x, y, x + z * .5, y + z);
-    grund.addColorStop(0, "#546b78");
-    grund.addColorStop(.5, "#40525d");
-    grund.addColorStop(1, "#2b3a43");
-    ctx.fillStyle = grund;
-    ctx.fillRect(x, y, z, z);
-
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x, y, z, z); ctx.clip();
-    ctx.globalAlpha = .10;
-    ctx.strokeStyle = "#dff2fa";
-    ctx.lineWidth = Math.max(.6, z * .008);
-    for (i = -3; i < 7; i++) {
-      ctx.beginPath();
-      ctx.moveTo(x + i * z * .22, y - z * .1);
-      ctx.lineTo(x + i * z * .22 - z * .35, y + z * 1.1);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    var niete = Math.max(1, z * .022);
-    [[.10, .10], [.90, .10], [.10, .90], [.90, .90]].forEach(function (p) {
-      var nx = x + z * p[0], ny = y + z * p[1];
-      var nv = ctx.createRadialGradient(nx - niete * .4, ny - niete * .4, niete * .2, nx, ny, niete * 1.5);
-      nv.addColorStop(0, "#e7f3f8");
-      nv.addColorStop(.6, "#93a9b4");
-      nv.addColorStop(1, "#63757f");
-      ctx.beginPath(); ctx.arc(nx, ny, niete, 0, 6.2832);
-      ctx.fillStyle = nv; ctx.fill();
-    });
-    /* 2. Gang: helle Stahlbahn mit Trittprofil und Leitlinie */
-    if (hatWeg) {
-      wegUnion(ctx, x, y, z, offen, band + mulde * 2 + Math.max(1.5, z * .035));
-      ctx.fillStyle = "#d9ecf4";
-      ctx.fill();
-
-      wegUnion(ctx, x, y, z, offen, band + mulde * 2);
-      ctx.fillStyle = t.wegRand;
-      ctx.fill();
-
-      wegUnion(ctx, x, y, z, offen, band);
-      var bahn = ctx.createLinearGradient(x, y, x, y + z);
-      bahn.addColorStop(0, "#fbfdfe");
-      bahn.addColorStop(.55, "#e6eff4");
-      bahn.addColorStop(1, "#c2d5de");
-      ctx.fillStyle = bahn;
-      ctx.fill();
-
-      /* quer liegende Trittplatten */
-      ctx.save();
-      wegUnion(ctx, x, y, z, offen, band);
-      ctx.clip();
-      ctx.globalAlpha = .16;
-      ctx.strokeStyle = "#5b7684";
-      ctx.lineWidth = Math.max(.8, z * .014);
-      var schritt = Math.max(3, z * .09);
-      for (i = 0; i < 8; i++) {
-        var ly = y + z * .08 + i * schritt;
-        ctx.beginPath();
-        ctx.moveTo(x, ly); ctx.lineTo(x + z, ly);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      wegUnion(ctx, x, y, z, offen, band * .46);
-      var glanz = ctx.createLinearGradient(x, y, x, y + z);
-      glanz.addColorStop(0, "#ffffff66");
-      glanz.addColorStop(1, "#ffffff10");
-      ctx.fillStyle = glanz;
-      ctx.fill();
-
-      leitlinie(ctx, x, y, z, offen);
-    }
-
-    /* 3. Kante und Mauerwerk */
-    ctx.strokeStyle = "#0b1519";
-    ctx.globalAlpha = .45;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + .5, y + .5, z - 1, z - 1);
-    ctx.globalAlpha = 1;
-
-    var wT = Math.max(2, z * .07);
-    var raender = [
-      [x, y, z, wT, 0, wT],
-      [x + z - wT, y, wT, z, -wT, 0],
-      [x, y + z - wT, z, wT, 0, -wT],
-      [x, y, wT, z, wT, 0]
-    ];
-    for (i = 0; i < 4; i++) {
-      if (offen[i]) continue;
-      var sd = raender[i];
-      var sv = ctx.createLinearGradient(sd[0], sd[1], sd[0] + sd[4], sd[1] + sd[5]);
-      sv.addColorStop(0, "#00000066");
-      sv.addColorStop(1, "#00000000");
-      ctx.fillStyle = sv;
-      ctx.fillRect(sd[0], sd[1], sd[2], sd[3]);
-      /* helle Stahlkante, damit geschlossene Seiten sofort auffallen */
-      ctx.save();
-      ctx.globalAlpha = .40;
-      ctx.fillStyle = "#cfe9f4";
-      var dk = Math.max(1, z * .017);
-      if (i === 0) ctx.fillRect(x + z * .1, y, z * .8, dk);
-      if (i === 2) ctx.fillRect(x + z * .1, y + z - dk, z * .8, dk);
-      if (i === 1) ctx.fillRect(x + z - dk, y + z * .1, dk, z * .8);
-      if (i === 3) ctx.fillRect(x, y + z * .1, dk, z * .8);
-      ctx.restore();
-    }
-
-    /* 4. Feste Kachel: verschraubter Rahmen */
-    if (fest) {
-      var fr = Math.max(1.2, z * .028);
-      ctx.strokeStyle = "#132029";
-      ctx.lineWidth = fr;
-      ctx.strokeRect(x + fr / 2, y + fr / 2, z - fr, z - fr);
-      ctx.strokeStyle = "#b9dce8";
-      ctx.lineWidth = Math.max(.8, z * .014);
-      ctx.strokeRect(x + fr + .5, y + fr + .5, z - fr * 2 - 1, z - fr * 2 - 1);
-      if (z >= 26) {
-        ctx.save();
-        ctx.fillStyle = "#d6e9f1";
-        var sk = Math.max(.8, z * .018);
-        [[fr * 2.2, fr * 2.2], [z - fr * 2.2, fr * 2.2], [fr * 2.2, z - fr * 2.2], [z - fr * 2.2, z - fr * 2.2]].forEach(function (p) {
-          ctx.beginPath(); ctx.arc(x + p[0], y + p[1], sk, 0, 6.2832); ctx.fill();
-        });
-        ctx.restore();
-      }
-    }
-
-    /* 5. Gegenstand auf Stahlplatte */
-    if (kachel.g != null) {
-      plaketteBuben(ctx, x + z / 2, y + z / 2, z, t, t.items[kachel.g].e);
-    }
-  }
-
-  function kachelZeichnen(ctx, x, y, z, kachel, fest) {
-    var t = themaDaten();
-    if (t.stil === "maedchen") return kachelMaedchen(ctx, x, y, z, kachel, fest, t);
-    if (t.stil === "buben") return kachelBuben(ctx, x, y, z, kachel, fest, t);
-    var i, offen = kachel.offen;
-    /* Der Gang ist gut 46 % der Kachel breit (bei 44 Pixeln am Handy rund
-       20 Pixel statt bisher 17). Die Mauer bleibt damit breiter als der Weg:
-       Gerade, Kurve, T-Stück und Kreuzung behalten ihre klare Silhouette,
-       statt zu einer hellen Fläche zu verschmelzen. */
-    var band = z * .46;                        /* Breite des Gangs */
-    var mulde = Math.max(1.6, z * .05);        /* dunkle Rinne am Gangrand */
-    var hatWeg = anzahlOffen(kachel) > 0;
-
-    /* --- 1. Steinmasse: alles, was nicht Gang ist ------------------------ */
-    var grund = ctx.createLinearGradient(x, y, x, y + z);
-    grund.addColorStop(0, t.boden[0]);
-    grund.addColorStop(1, t.boden[1]);
-    ctx.fillStyle = grund;
-    ctx.fillRect(x, y, z, z);
-
-    /* weiches Licht von links oben – schräg, damit am Brett keine
-       waagerechten Streifen entstehen */
-    var licht = ctx.createLinearGradient(x, y, x + z, y + z);
-    licht.addColorStop(0, "#ffffff0d");
-    licht.addColorStop(.55, "#00000000");
-    licht.addColorStop(1, "#0000001c");
-    ctx.fillStyle = licht;
-    ctx.fillRect(x, y, z, z);
-
-    /* Fugen an der Kachelkante; der Gang überdeckt sie später – dadurch bleibt
-       der Übergang zum Nachbarn ohne Bruch. */
-    ctx.strokeStyle = "#00000048";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x + z - .5, y); ctx.lineTo(x + z - .5, y + z);
-    ctx.moveTo(x, y + z - .5); ctx.lineTo(x + z, y + z - .5);
-    ctx.stroke();
-
-
-    /* --- 2. Gang: Rinne, Bahn, Licht in der Mitte ------------------------ */
-    if (hatWeg) {
-      /* schmaler heller Saum: die Mauerkannte fängt Licht, der Gang wirkt
-         eingesenkt statt aufgeklebt */
-      wegUnion(ctx, x, y, z, offen, band + mulde * 2 + Math.max(1.5, z * .035));
-      ctx.fillStyle = "#ffffff12";
-      ctx.fill();
-
-      wegUnion(ctx, x, y, z, offen, band + mulde * 2);
-      ctx.fillStyle = t.wegRand;
-      ctx.fill();
-
-      wegUnion(ctx, x, y, z, offen, band);
-      var bahn = ctx.createLinearGradient(x, y, x, y + z);
-      bahn.addColorStop(0, t.weg[0]);
-      bahn.addColorStop(1, t.weg[1]);
-      ctx.fillStyle = bahn;
-      ctx.fill();
-
-      /* leicht ausgetretene Mitte – nur ein Hauch Licht, sonst wirkt der Gang
-         flach und weiß */
-      wegUnion(ctx, x, y, z, offen, band * .62);
-      var glanz = ctx.createLinearGradient(x, y, x, y + z);
-      glanz.addColorStop(0, "#ffffff1f");
-      glanz.addColorStop(1, "#ffffff05");
-      ctx.fillStyle = glanz;
-      ctx.fill();
-    }
-
-    /* --- 2b. Kachelkante: jede Karte bleibt als eigener Stein erkennbar,
-       auch wo zwei Gänge nahtlos ineinanderlaufen. ----------------------- */
-    ctx.strokeStyle = "#0000002b";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + .5, y + .5, z - 1, z - 1);
-
-    /* Feste Kachel: sitzt im Spielplan fest und wird nie geschoben. Der
-       doppelte Rahmen sitzt genau auf der Kartenkante und kostet keinen Weg. */
-    if (fest) {
-      var fr = Math.max(1.5, z * .045);
-      ctx.strokeStyle = "#00000070";
-      ctx.lineWidth = fr;
-      ctx.strokeRect(x + fr / 2, y + fr / 2, z - fr, z - fr);
-      ctx.strokeStyle = t.wand + "9c";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + fr + .5, y + fr + .5, z - fr * 2 - 1, z - fr * 2 - 1);
-    }
-
-    /* --- 3. Mauerwerk: geschlossene Seiten bekommen einen Schattenwurf,
-       damit die Steinmasse zwischen den Gängen Tiefe zeigt --------------- */
-    var wT = Math.max(2, z * .06);
-    var raender = [
-      [x, y, z, wT, 0, wT],             /* oben   */
-      [x + z - wT, y, wT, z, -wT, 0],   /* rechts */
-      [x, y + z - wT, z, wT, 0, -wT],   /* unten  */
-      [x, y, wT, z, wT, 0]              /* links  */
-    ];
-    for (i = 0; i < 4; i++) {
-      if (offen[i]) continue;
-      var sd = raender[i];
-      var sv = ctx.createLinearGradient(sd[0], sd[1], sd[0] + sd[4], sd[1] + sd[5]);
-      sv.addColorStop(0, "#00000042");
-      sv.addColorStop(1, "#00000000");
-      ctx.fillStyle = sv;
-      ctx.fillRect(sd[0], sd[1], sd[2], sd[3]);
-    }
-
-    /* --- 4. Gegenstand: eingelegtes Plättchen -------------------------- */
-    if (kachel.g != null) {
-      var kante = z * .60;
-      var px = x + (z - kante) / 2, py = y + (z - kante) / 2;
-      ctx.save();
-      ctx.shadowColor = "#00000088";
-      ctx.shadowBlur = z * .08;
-      ctx.shadowOffsetY = z * .022;
-      /* dunkler Rand zuerst: das Plättchen hebt sich vom hellen Gang ab */
-      rr(ctx, px - kante * .085, py - kante * .085, kante * 1.17, kante * 1.17, kante * .24);
-      ctx.fillStyle = t.tokenKante;
-      ctx.fill();
-      ctx.shadowColor = "transparent";
-      var pv = ctx.createLinearGradient(px, py, px, py + kante);
-      pv.addColorStop(0, t.token[0]);
-      pv.addColorStop(1, t.token[1]);
-      ctx.fillStyle = pv;
-      rr(ctx, px, py, kante, kante, kante * .17);
-      ctx.fill();
-      zeichneGegenstand(ctx, t.items[kachel.g].e, px + kante * .11, py + kante * .11, kante * .78, t.ink, t.token[0]);
-      ctx.restore();
-    }
-  }
-
-  /* Farbe aufhellen (anteil > 0) oder abdunkeln (anteil < 0). */
-  function figurTon(hex, anteil) {
-    var h = String(hex || "#ffffff").replace("#", "");
-    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-    var r = parseInt(h.substr(0, 2), 16);
-    var gg = parseInt(h.substr(2, 2), 16);
-    var b = parseInt(h.substr(4, 2), 16);
-    var ziel = anteil < 0 ? 0 : 255, a = Math.abs(anteil);
-    r = Math.round(r + (ziel - r) * a);
-    gg = Math.round(gg + (ziel - gg) * a);
-    b = Math.round(b + (ziel - b) * a);
-    return "rgb(" + r + "," + gg + "," + b + ")";
-  }
-
-  /* Spielfigur: eine kleine Kunststoff-Figur von schräg oben. Jeder Spieler
-     trägt neben seiner Farbe eine eigene Kopfbedeckung – Krone, Öhrchen,
-     Spitzhut, Helm –, damit die Figuren auch klein und bei Farbsehschwäche
-     auseinanderzuhalten sind. Die Figur bleibt schmal, damit der Gang
-     ringsum sichtbar bleibt. */
-  function figurZeichnen(ctx, x, y, z, figur, aktiv, idx) {
-    /* Die Figur füllt gut die halbe Kachel: bei 9 × 9 bleiben am Handy nur
-       rund 33 Pixel je Feld, mit dem alten Maß war der Körper keine
-       12 Pixel breit und die Kopfbedeckung nicht mehr zu erkennen. */
-    var s = z / 62;
-    var farbe = figur.farbe || "#e8cd8e";
-    idx = idx || 0;
-    var saum = Math.max(2, 3.4 * s);            /* heller Rand, gegen dunkle Gänge */
-    var rand = Math.max(1.8, 2.6 * s);
-    var dunkel = figurTon(farbe, -.86);
+  /* =====================================================================
+     Spielfigur: die vier Ritter aus „Mensch ärgere dich nicht“
+     Gemeinsame Fußposition, gleicher Maßstab (natürliche Größenverhältnisse),
+     Farbe und Ritter passen indexgenau zusammen.
+     ===================================================================== */
+  function figurZeichnen(ctx, x, y, z, figur, aktiv, idx, groessenFaktor) {
+    var k = ((idx || 0) % 4 + 4) % 4;
+    var bild = RITTER_BILDER[k];
+    var ritter = RITTER[k];
+    var farbe = FIGURFARBEN[k];
+    var hZ = z * (groessenFaktor || .90);
+    var fussY = z * .37;
 
     ctx.save();
     ctx.translate(x, y);
 
-    /* Standschatten */
-    ctx.beginPath();
-    ctx.ellipse(0, 9 * s, 20 * s, 7 * s, 0, 0, 6.2832);
-    ctx.fillStyle = "#0000004a";
-    ctx.fill();
-
-    /* wer dran ist, leuchtet in seiner Farbe */
+    /* wer dran ist, bekommt einen weichen Farbschein in Spielerfarbe */
     if (aktiv) {
-      var gl = ctx.createRadialGradient(0, 0, 1 * s, 0, 0, 33 * s);
+      var radius = z * .46;
+      var gl = ctx.createRadialGradient(0, z * .04, 0, 0, z * .04, radius);
       gl.addColorStop(0, farbe + "66");
-      gl.addColorStop(.6, farbe + "26");
+      gl.addColorStop(.55, farbe + "30");
       gl.addColorStop(1, farbe + "00");
       ctx.beginPath();
-      ctx.arc(0, 0, 33 * s, 0, 6.2832);
+      ctx.arc(0, z * .04, radius, 0, 6.2832);
       ctx.fillStyle = gl;
       ctx.fill();
     }
 
-    /* Körper */
+    /* Standschatten unter dem Fußpunkt */
     ctx.beginPath();
-    ctx.moveTo(-16 * s, 8 * s);
-    ctx.quadraticCurveTo(-18 * s, 1 * s, -11 * s, -5 * s);
-    ctx.lineTo(11 * s, -5 * s);
-    ctx.quadraticCurveTo(18 * s, 1 * s, 16 * s, 8 * s);
-    ctx.quadraticCurveTo(0, 13 * s, -16 * s, 8 * s);
-    ctx.closePath();
-    ctx.lineWidth = saum;
-    ctx.strokeStyle = "#fff6e2b8";
-    ctx.stroke();
-    /* Der Körper liegt deutlich dunkler als der helle Gang – sonst
-       verschwimmt die Figur auf dem Weg, besonders klein am Handy. */
-    var kv = ctx.createLinearGradient(-16 * s, 0, 16 * s, 0);
-    kv.addColorStop(0, figurTon(farbe, -.58));
-    kv.addColorStop(.4, figurTon(farbe, -.14));
-    kv.addColorStop(1, figurTon(farbe, -.4));
-    ctx.fillStyle = kv;
-    ctx.shadowColor = "rgba(18,14,6,.42)";
-    ctx.shadowBlur = 2.6 * s;
-    ctx.shadowOffsetY = 1.4 * s;
-    ctx.fill();
-    ctx.shadowColor = "transparent";
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-    ctx.lineWidth = rand;
-    ctx.strokeStyle = dunkel;
-    ctx.stroke();
-
-    /* Kopf */
-    ctx.beginPath();
-    ctx.arc(0, -13 * s, 9 * s, 0, 6.2832);
-    ctx.lineWidth = saum;
-    ctx.strokeStyle = "#fff6e2b8";
-    ctx.stroke();
-    var hk = ctx.createLinearGradient(-8 * s, -21 * s, 6 * s, -6 * s);
-    hk.addColorStop(0, figurTon(farbe, .22));
-    hk.addColorStop(.55, figurTon(farbe, -.18));
-    hk.addColorStop(1, figurTon(farbe, -.52));
-    ctx.fillStyle = hk;
-    ctx.fill();
-    ctx.lineWidth = rand;
-    ctx.strokeStyle = dunkel;
-    ctx.stroke();
-
-    /* Glanzpunkt am Kopf */
-    ctx.beginPath();
-    ctx.arc(-3.4 * s, -16.4 * s, 2.5 * s, 0, 6.2832);
-    ctx.fillStyle = "#ffffff8c";
+    ctx.ellipse(0, fussY + hZ * .018, hZ * .27, hZ * .085, 0, 0, 6.2832);
+    ctx.fillStyle = "rgba(0,0,0,.44)";
     ctx.fill();
 
-    /* Kopfbedeckung je Spieler */
-    var hell = figurTon(farbe, .62), kante = figurTon(farbe, -.66);
-    var kappe = function () { ctx.fillStyle = hell; ctx.fill(); ctx.stroke(); };
-    ctx.lineWidth = Math.max(.9, 1.8 * s);
-    ctx.strokeStyle = kante;
-    if (idx % 4 === 0) {
-      /* Krone */
-      ctx.beginPath();
-      ctx.moveTo(-8 * s, -19.5 * s);
-      ctx.lineTo(-8 * s, -27 * s);
-      ctx.lineTo(-3.6 * s, -22.6 * s);
-      ctx.lineTo(0, -28.4 * s);
-      ctx.lineTo(3.6 * s, -22.6 * s);
-      ctx.lineTo(8 * s, -27 * s);
-      ctx.lineTo(8 * s, -19.5 * s);
-      ctx.closePath();
-      kappe();
-    } else if (idx % 4 === 1) {
-      /* runde Kappe mit zwei Öhrchen */
-      ctx.beginPath();
-      ctx.arc(0, -18.6 * s, 8.6 * s, Math.PI, 0);
-      ctx.closePath();
-      kappe();
-      [-1, 1].forEach(function (d) {
-        ctx.beginPath();
-        ctx.arc(d * 8.2 * s, -22.6 * s, 3.1 * s, 0, 6.2832);
-        kappe();
-      });
-    } else if (idx % 4 === 2) {
-      /* Spitzhut */
-      ctx.beginPath();
-      ctx.moveTo(-9 * s, -18.6 * s);
-      ctx.quadraticCurveTo(-3 * s, -26 * s, 1.4 * s, -33 * s);
-      ctx.quadraticCurveTo(6 * s, -25 * s, 9 * s, -18.6 * s);
-      ctx.closePath();
-      kappe();
-      ctx.beginPath();
-      ctx.arc(6.4 * s, -30.2 * s, 1.9 * s, 0, 6.2832);
-      ctx.fillStyle = "#ffffffd9";
-      ctx.fill();
+    if (bild && bild.naturalWidth) {
+      var s = hZ / 325;
+      var w = bild.naturalWidth * s;
+      var h = bild.naturalHeight * s;
+      var ox = -ritter.fx * s;
+      var oy = fussY - ritter.fy * s;
+      ctx.shadowColor = "rgba(0,0,0,.5)";
+      ctx.shadowBlur = Math.max(1.5, z * .05);
+      ctx.shadowOffsetY = Math.max(1, z * .022);
+      ctx.drawImage(bild, ox, oy, w, h);
     } else {
-      /* Helm mit Visier */
-      rr(ctx, -8.4 * s, -28 * s, 16.8 * s, 13 * s, 4 * s);
-      kappe();
+      /* Notfall-Figur, falls ein Ritterbild fehlt */
       ctx.beginPath();
-      ctx.moveTo(-6 * s, -22 * s);
-      ctx.lineTo(6 * s, -22 * s);
-      ctx.strokeStyle = kante;
-      ctx.lineWidth = Math.max(1, 2 * s);
-      ctx.stroke();
+      ctx.arc(0, -hZ * .5, hZ * .28, 0, 6.2832);
+      ctx.fillStyle = farbe; ctx.fill();
+      ctx.fillRect(-hZ * .22, -hZ * .28, hZ * .44, hZ * .64);
     }
-
     ctx.restore();
   }
+
 
   /* Mittelpunkt einer Kachel in Brettpixeln – Figuren, Marker und Fund-Effekt
      rechnen alle damit. */
@@ -2246,23 +1716,24 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
       }
     }
 
-    /* Figuren */
+    /* Figuren: erst Positionen sammeln, dann gleiche Felder versetzt
+       anordnen. Der aktive Spieler wird zuletzt (oben) gezeichnet. */
     var figuren = S.figuren;
+    var fList = [];
     for (i = 0; i < figuren.length; i++) {
       var f = figuren[i];
       var pos = f.i;
+      var fx = null, fy = null;
       if (A.art === "schieben" && A.altFig) {
         pos = A.altFig[i];
         var px2 = rc(pos);
         var linie = A.achse === "r" ? px2[0] === A.index : px2[1] === A.index;
         if (linie) {
-          var fx = (px2[1] + (A.achse === "r" ? (A.seite === "links" ? 1 : -1) * A.t : 0)) * zelle + zelle / 2;
-          var fy = (px2[0] + (A.achse === "c" ? (A.seite === "oben" ? 1 : -1) * A.t : 0)) * zelle + zelle / 2;
-          figurZeichnen(g, fx, fy, zelle, f, i === S.amZug, i);
-          continue;
+          fx = (px2[1] + (A.achse === "r" ? (A.seite === "links" ? 1 : -1) * A.t : 0)) * zelle + zelle / 2;
+          fy = (px2[0] + (A.achse === "c" ? (A.seite === "oben" ? 1 : -1) * A.t : 0)) * zelle + zelle / 2;
         }
       }
-      if (A.art === "ziehen" && A.pfad && i === S.amZug) {
+      if (fx === null && A.art === "ziehen" && A.pfad && i === S.amZug) {
         var schritte = A.pfad.length;
         var gesamt = A.t * schritte;
         var nr = Math.min(schritte, Math.floor(gesamt));
@@ -2270,69 +1741,137 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
         var vonI = nr === 0 ? A.start : A.pfad[nr - 1];
         var nachI = nr >= schritte ? A.pfad[schritte - 1] : A.pfad[nr];
         var a2 = rc(vonI), b2 = rc(nachI);
-        var mx = a2[1] + (b2[1] - a2[1]) * (nr >= schritte ? 1 : rest);
-        var my = a2[0] + (b2[0] - a2[0]) * (nr >= schritte ? 1 : rest);
-        figurZeichnen(g, mx * zelle + zelle / 2, my * zelle + zelle / 2, zelle, f, true, i);
-        continue;
+        var mx2 = a2[1] + (b2[1] - a2[1]) * (nr >= schritte ? 1 : rest);
+        var my2 = a2[0] + (b2[0] - a2[0]) * (nr >= schritte ? 1 : rest);
+        fx = mx2 * zelle + zelle / 2;
+        fy = my2 * zelle + zelle / 2;
       }
-      p = zellMitte(pos);
-      figurZeichnen(g, p[0], p[1], zelle, f, i === S.amZug, i);
+      if (fx === null) {
+        p = zellMitte(pos);
+        fx = p[0]; fy = p[1];
+      }
+      fList.push({
+        f: f, i: i, x: fx, y: fy,
+        schluessel: Math.floor(fx / zelle) + ":" + Math.floor(fy / zelle)
+      });
     }
+    var gruppen = {};
+    fList.forEach(function (e) {
+      if (!gruppen[e.schluessel]) gruppen[e.schluessel] = [];
+      gruppen[e.schluessel].push(e);
+    });
+    Object.keys(gruppen).forEach(function (sch) {
+      var arr = gruppen[sch];
+      if (arr.length < 2) return;
+      arr.sort(function (a, b) { return a.i - b.i; });
+      var anzahl = arr.length;
+      var versatz;
+      if (anzahl === 2) versatz = [[-.20, -.01], [.20, .03]];
+      else if (anzahl === 3) versatz = [[-.22, .02], [0, -.03], [.22, .02]];
+      else versatz = [[-.20, -.08], [.20, -.08], [-.20, .10], [.20, .10], [-.18, -.05], [.18, -.05], [0, .04], [0, .10]];
+      arr.forEach(function (e, j) {
+        var o = versatz[j] || [0, 0];
+        e.x += o[0] * zelle;
+        e.y += o[1] * zelle;
+        e.anzahl = anzahl;
+      });
+    });
+    /* hintere Reihe zuerst, vordere danach; bei einem Feld bleibt die
+       Reihenfolge stabil, der aktive Spieler leuchtet in seiner Farbe. */
+    fList.sort(function (a, b) { return a.y - b.y || a.i - b.i; });
+    fList.forEach(function (e) {
+      var faktor = e.anzahl ? (e.anzahl === 2 ? .74 : (e.anzahl === 3 ? .60 : .58)) : .90;
+      figurZeichnen(g, e.x, e.y, zelle, e.f, e.i === S.amZug, e.i, faktor);
+    });
 
-    /* Fund-Effekt */
+    /* Fund-Effekt: neues Schatzbild steigt groß auf, dazu ein Farbring */
     if (A.art === "fund") {
       var zp = zellMitte(A.ziel);
       var cx = zp[0], cy = zp[1];
       g.save();
+      var radius = zelle * (.2 + A.t * .56);
       g.globalAlpha = Math.max(0, 1 - A.t);
       g.strokeStyle = A.farbe;
-      g.lineWidth = Math.max(2, zelle * .06);
+      g.lineWidth = Math.max(2, zelle * .065);
       g.beginPath();
-      g.arc(cx, cy, zelle * (.2 + A.t * .55), 0, 6.2832);
+      g.arc(cx, cy, radius, 0, 6.2832);
       g.stroke();
-      g.globalAlpha = Math.max(0, 1 - A.t * 1.4);
-      zeichneGegenstand(g, A.emblem, cx - zelle * .17, cy - zelle * .55 - A.t * zelle * .5, zelle * .34, A.farbe, t.boden[0]);
+      g.globalAlpha = Math.max(0, 1 - Math.pow(A.t, 2.6));
+      var auftrieb = (1 - Math.pow(1 - A.t, 2)) * zelle * .68;
+      var fy = cy - auftrieb;
+      var rgf = g.createRadialGradient(cx, fy, 0, cx, fy, zelle * .62);
+      rgf.addColorStop(0, A.farbe + "77");
+      rgf.addColorStop(.6, A.farbe + "26");
+      rgf.addColorStop(1, A.farbe + "00");
+      g.fillStyle = rgf;
+      g.beginPath();
+      g.arc(cx, fy, zelle * .62, 0, 6.2832);
+      g.fill();
+      zeichneSchatz(g, A.emblem, cx, fy, zelle * (.86 + Math.sin(Math.min(1, A.t * 2.2) * Math.PI) * .10), true);
       g.restore();
     }
 
-    /* erreichbare Felder und Ziel */
-    if (!A.art && S.phase === "ziehen" && !S.vorbei && !S.figuren[S.amZug].ki) {
+    /* erreichbare Felder und Ziel: Ringe um die Kachel, damit Schatz und
+       Figur frei sichtbar bleiben */
+    if (!A.art && S.phase === "ziehen" && !S.vorbei && S.figuren[S.amZug] && !S.figuren[S.amZug].ki) {
       var mensch = S.figuren[S.amZug];
       var karte = erreichbarKarte(mensch.i, S.amZug);
       g.save();
+      g.lineJoin = "round";
       Object.keys(karte.dist).forEach(function (schl) {
         var zi = parseInt(schl, 10);
         if (zi === mensch.i) return;
-        var pp = zellMitte(zi);
+        var rrC = rc(zi);
+        /* kleiner Punkt in der Mauerecke: markiert das erreichbare Feld,
+           ohne Schatz, Figur oder Gang zu verdecken */
+        var px = (rrC[1] + .80) * zelle, py = (rrC[0] + .20) * zelle;
+        var rad = Math.max(2, zelle * .098);
         g.beginPath();
-        g.arc(pp[0], pp[1], zelle * .13, 0, 6.2832);
-        g.fillStyle = mensch.farbe + "cc";
+        g.arc(px, py, rad + Math.max(1, zelle * .035), 0, 6.2832);
+        g.fillStyle = "rgba(0,0,0,.58)";
         g.fill();
-        g.strokeStyle = "#00000055";
-        g.lineWidth = 1;
-        g.stroke();
+        g.beginPath();
+        g.arc(px, py, rad, 0, 6.2832);
+        g.fillStyle = mensch.farbe;
+        g.fill();
+        g.beginPath();
+        g.arc(px - rad * .25, py - rad * .25, Math.max(.6, rad * .35), 0, 6.2832);
+        g.fillStyle = "rgba(255,255,255,.65)";
+        g.fill();
       });
-      /* eigenes Ziel hervorheben */
       var zf = zielFeld(mensch);
       if (zf >= 0) {
         var zz = rc(zf);
-        g.strokeStyle = mensch.farbe;
-        g.lineWidth = Math.max(2, zelle * .05);
-        g.setLineDash([zelle * .16, zelle * .12]);
-        g.globalAlpha = .85;
-        rr(g, zz[1] * zelle + zelle * .1, zz[0] * zelle + zelle * .1, zelle * .8, zelle * .8, zelle * .12);
+        var zx = zz[1] * zelle, zy = zz[0] * zelle;
+        g.save();
+        g.shadowColor = mensch.farbe;
+        g.shadowBlur = Math.max(2, zelle * .18);
+        rr(g, zx + zelle * .15, zy + zelle * .15, zelle * .70, zelle * .70, zelle * .15);
+        g.strokeStyle = "rgba(0,0,0,.55)";
+        g.lineWidth = Math.max(2.6, zelle * .10);
+        g.setLineDash([]);
         g.stroke();
+        g.shadowColor = "transparent";
+        g.setLineDash([Math.max(3, zelle * .15), Math.max(2, zelle * .11)]);
+        g.strokeStyle = "#fffdf4";
+        g.lineWidth = Math.max(1.8, zelle * .055);
+        g.stroke();
+        g.setLineDash([]);
+        g.strokeStyle = mensch.farbe;
+        g.lineWidth = Math.max(1.2, zelle * .032);
+        g.stroke();
+        g.restore();
       }
       g.restore();
     }
 
     g.restore();
 
-    /* Rahmen */
+    /* dezenter Rahmen um das Spielfeld */
     g.save();
     g.strokeStyle = t.wand + "55";
-    g.lineWidth = 2;
-    rr(g, 1, 1, bpx - 2, bpx - 2, 12);
+    g.lineWidth = 1.5;
+    rr(g, 1, 1, bpx - 2, bpx - 2, 11);
     g.stroke();
     g.restore();
   }
@@ -2342,18 +1881,14 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     var groesse = freiCanvas.width;
     gFrei.setTransform(1, 0, 0, 1, 0, 0);
     gFrei.clearRect(0, 0, groesse, groesse);
-    var t = themaDaten();
     gFrei.save();
     gFrei.beginPath();
     rr(gFrei, 0, 0, groesse, groesse, 10);
     gFrei.clip();
-    kachelZeichnen(gFrei, 0, 0, groesse, { offen: dreheSeiten(S.frei.offen, S.drehung), g: S.frei.g });
+    kachelZeichnen(gFrei, 0, 0, groesse, { offen: dreheSeiten(S.frei.offen, S.drehung), g: S.frei.g }, false, 1);
     gFrei.restore();
-    gFrei.strokeStyle = t.wand + "66";
-    gFrei.lineWidth = 1.5;
-    rr(gFrei, 1, 1, groesse - 2, groesse - 2, 10);
-    gFrei.stroke();
   }
+
   /* =====================================================================
      6. ANIMATION
      ===================================================================== */
@@ -2581,17 +2116,17 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     var buehne = document.querySelector(".buehne");
     if (!buehne) return;
     /* Am Handy steht der freie Stein unter dem Brett, dann zählt die volle
-       Breite. Die Höhe bleibt für Kopfzeile, Meldung und Spielerliste frei,
-       damit das Brett nie unter Bedienelementen verschwindet. */
-    var schmal = window.innerWidth < 620;
-    var pfeilS = schmal ? 27 : 34;   /* Breite der senkrechten Pfeilleisten */
-    var pfeilH = schmal ? 28 : 34;   /* Höhe der waagerechten Pfeilleisten */
-    var lücke = schmal ? 3 : 5;
-    var platz = buehne.clientWidth - 2;
+       Breite. Die Pfeile sitzen als schmale Leisten direkt am Brettrand. */
+    var schmal = window.innerWidth <= 620;
+    var pfeilS = schmal ? 15 : 22;   /* Breite der senkrechten Pfeilleisten */
+    var pfeilH = schmal ? 18 : 22;   /* Höhe der waagerechten Pfeilleisten */
+    var luecke = schmal ? 1 : 2;
+    var stil = window.getComputedStyle(buehne);
+    var platz = buehne.clientWidth - (parseFloat(stil.paddingLeft) || 0) - (parseFloat(stil.paddingRight) || 0);
     var freiBox = document.querySelector(".freiBox");
-    if (!schmal && freiBox) platz -= (freiBox.offsetWidth + 12);
-    platz -= (pfeilS + pfeilH + 2 * lücke);
-    var maxH = Math.max(240, window.innerHeight - (schmal ? 244 : 268));
+    if (!schmal && freiBox) platz -= (freiBox.offsetWidth + 14);
+    platz -= 2 * (pfeilS + luecke);
+    var maxH = Math.max(schmal ? 260 : 320, window.innerHeight - (schmal ? 250 : 270));
     var kante = Math.max(180, Math.min(platz, maxH));
     zelle = Math.max(24, Math.floor(kante / S.groesse));
     bpx = zelle * S.groesse;
@@ -2618,58 +2153,55 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     });
 
     var fk = schmal
-      ? Math.max(56, Math.min(78, Math.round(bpx * .24)))
-      : Math.max(58, Math.min(104, Math.round(bpx * 0.3)));
+      ? Math.max(54, Math.min(74, Math.round(bpx * .22)))
+      : Math.max(58, Math.min(104, Math.round(bpx * .27)));
     freiCanvas.style.width = fk + "px";
     freiCanvas.style.height = fk + "px";
     freiCanvas.width = Math.round(fk * dpr);
     freiCanvas.height = Math.round(fk * dpr);
     gFrei = freiCanvas.getContext("2d");
 
+    if (KACHEL_CACHE.size > 320) KACHEL_CACHE.clear();
     zeichneBrett();
     zeichneFrei();
   }
 
   function aufgabenChip(itemIndex) {
-    var c = document.createElement("canvas");
-    var gross = 56;
-    c.width = gross; c.height = gross;
-    c.style.width = "26px"; c.style.height = "26px";
-    var gg = c.getContext("2d");
     var t = themaDaten();
-    var pv = gg.createLinearGradient(0, 0, 0, gross);
-    pv.addColorStop(0, t.token[0]);
-    pv.addColorStop(1, t.token[1]);
-    gg.fillStyle = pv;
-    gg.strokeStyle = t.tokenKante;
-    gg.lineWidth = 2.5;
-    rr(gg, 1.5, 1.5, gross - 3, gross - 3, 11);
-    gg.fill();
-    gg.stroke();
-    zeichneGegenstand(gg, t.items[itemIndex].e, 7, 7, gross - 14, t.ink, t.token[0]);
-    return c;
+    var img = document.createElement("img");
+    img.className = "chipBild";
+    img.alt = "";
+    img.draggable = false;
+    img.decoding = "async";
+    img.src = BILD_SRC[t.items[itemIndex].e] || "";
+    return img;
   }
 
   function baueSpielerleiste() {
     var box = el("spielerleiste");
     if (!box) return;
     box.textContent = "";
+    var t = themaDaten();
     S.figuren.forEach(function (f, k) {
       var karte = document.createElement("div");
       karte.className = "spieler" + (k === S.amZug && !S.vorbei ? " amZug" : "");
+      karte.style.setProperty("--spielerfarbe", FIGURFARBEN[k % 4]);
 
       var kopf = document.createElement("div");
       kopf.className = "kopf";
-      var punkt = document.createElement("span");
-      punkt.className = "punkt";
-      punkt.style.background = f.farbe;
+      var ritter = document.createElement("img");
+      ritter.className = "figurMini";
+      ritter.alt = "";
+      ritter.draggable = false;
+      ritter.src = RITTER[k % 4].src;
+      ritter.title = FIGURNAMEN[k % 4];
       var name = document.createElement("span");
       name.className = "name";
       name.textContent = f.name + (f.ki ? " · " + S.stufe : "");
       var fort = document.createElement("span");
       fort.className = "fort";
       fort.textContent = f.erledigt + "/" + f.auf.length;
-      kopf.appendChild(punkt); kopf.appendChild(name); kopf.appendChild(fort);
+      kopf.appendChild(ritter); kopf.appendChild(name); kopf.appendChild(fort);
       karte.appendChild(kopf);
 
       var liste = document.createElement("div");
@@ -2677,10 +2209,10 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
       f.auf.forEach(function (item, n) {
         var chip = document.createElement("span");
         chip.className = "aufgabe" + (n < f.erledigt ? " erledigt" : "") + (n === f.erledigt && k === S.amZug && !S.vorbei ? " jetzt" : "");
-        chip.title = themaDaten().items[item].n;
+        chip.title = t.items[item].n;
         chip.appendChild(aufgabenChip(item));
         var bez = document.createElement("span");
-        bez.textContent = themaDaten().items[item].n;
+        bez.textContent = t.items[item].n;
         chip.appendChild(bez);
         liste.appendChild(chip);
       });
@@ -2694,6 +2226,40 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
       }
       box.appendChild(karte);
     });
+  }
+
+  /* Große Anzeige des aktuell gesuchten Gegenstands mit Namen. */
+  function aktualisiereSuchbanner() {
+    var box = el("suchBanner");
+    if (!box) return;
+    var f = S.figuren[S.amZug];
+    if (!f || S.vorbei) { box.hidden = true; return; }
+    box.hidden = false;
+    box.style.setProperty("--spielerfarbe", FIGURFARBEN[S.amZug % 4]);
+    var t = themaDaten();
+    var bild = el("suchBild");
+    var name = el("suchName");
+    var lab = el("suchLabel");
+    var zus = el("suchZusatz");
+    if (f.erledigt < f.auf.length) {
+      var it = t.items[f.auf[f.erledigt]];
+      if (bild) {
+        bild.hidden = false;
+        bild.src = BILD_SRC[it.e] || "";
+        bild.alt = it.n;
+      }
+      if (lab) lab.textContent = f.ki ? "Gesucht · " + f.name : "Gesucht";
+      if (name) name.textContent = it.n;
+      if (zus) {
+        zus.textContent = "Aufgabe " + (f.erledigt + 1) + " von " + f.auf.length +
+          (S.frei && S.frei.g === f.auf[f.erledigt] ? " · liegt im freien Gang" : "");
+      }
+    } else {
+      if (bild) { bild.hidden = true; bild.removeAttribute("src"); bild.alt = ""; }
+      if (lab) lab.textContent = "Geschafft";
+      if (name) name.textContent = "Zurück zum Startfeld";
+      if (zus) zus.textContent = f.name + " hat alle Aufgaben erledigt.";
+    }
   }
 
   function aktualisiereStatus() {
@@ -2722,9 +2288,11 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     if (g) zeichneBrett();
     if (gFrei) zeichneFrei();
     aktualisiereStatus();
+    aktualisiereSuchbanner();
     baueSpielerleiste();
     aktualisierePfeile();
   }
+
 
   function zugText() {
     var f = S.figuren[S.amZug];
@@ -3025,6 +2593,23 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     el("spielbereich").hidden = true;
     el("einrichtung").hidden = false;
     el("reiheSpieler").hidden = S.modus === "solo" ? false : false;
+    warteAufBilder = null;
+  }
+
+  function spielbereichAnzeigen() {
+    el("sieg").hidden = true;
+    el("einrichtung").hidden = true;
+    el("spielbereich").hidden = false;
+    bauePfeile();
+    passeAn();
+    zeichneAlles();
+    meldung(zugText());
+  }
+
+  function spielStartenAbschluss() {
+    spielbereichAnzeigen();
+    Klang.spiele("minensuche-neustart", 200);
+    if (S.figuren[S.amZug] && S.figuren[S.amZug].ki) planeKi();
   }
 
   function starteSpiel(einst) {
@@ -3043,15 +2628,17 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     pausiert = false;
     stoppeAnimation();
     speichereEinst();
-    el("sieg").hidden = true;
-    el("einrichtung").hidden = true;
-    el("spielbereich").hidden = false;
-    bauePfeile();
-    passeAn();
-    zeichneAlles();
-    Klang.spiele("minensuche-neustart", 200);
-    meldung(zugText());
-    if (S.figuren[S.amZug] && S.figuren[S.amZug].ki) planeKi();
+    /* Vor Spielbeginn müssen alle 40 Schätze und die Ritter geladen sein.
+       Kommt der Start über die Schnittstelle vorher, bleibt die Spielfläche
+       verdeckt, bis die Grafiken da sind – es erscheint kein leeres Feld. */
+    if (!bilderBereit) {
+      el("sieg").hidden = true;
+      el("einrichtung").hidden = true;
+      el("spielbereich").hidden = true;
+      warteAufBilder = spielStartenAbschluss;
+      return;
+    }
+    spielStartenAbschluss();
   }
 
   /* =====================================================================
@@ -3180,6 +2767,8 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     brett = el("brett");
     freiCanvas = el("frei");
     if (!brett || !freiCanvas) return;
+    var startKnopf = el("btnStart");
+    if (startKnopf) startKnopf.disabled = true;
     vorbelegen();
     document.body.dataset.thema = S.thema;
     /* Zentraler Grafikstil (spiele/stil.js): gilt, solange im Spiel kein
@@ -3226,6 +2815,17 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     apiWarten.forEach(function (f) { f({ ok: true, version: API_VERSION }); });
     apiWarten.length = 0;
     try { Object.freeze(window.Labyrinth); } catch (e) {}
+    bilderVersprechen.then(bilderGeladen);
+  }
+
+  function bilderGeladen() {
+    var startKnopf = el("btnStart");
+    if (startKnopf) startKnopf.disabled = false;
+    if (warteAufBilder) {
+      var weiter = warteAufBilder;
+      warteAufBilder = null;
+      weiter();
+    }
   }
 
   /* =====================================================================
@@ -3313,21 +2913,24 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
       : festMuster(S.groesse);
     S.drehung = d.drehung || 0;
     S.feld = d.feld.map(function (t) { return { offen: t.offen.slice(), g: t.g }; });
-    S.figuren = d.figuren.map(function (f) {
-      return { i: f.i, heim: f.heim, name: f.name, ki: !!f.ki, farbe: f.farbe,
+    /* Die Farbe kommt aus dem Spielerindex (Ritter passend zur Farbe).
+       Alte Online-Stände mit früheren Farbwerten bleiben so kompatibel. */
+    S.figuren = (d.figuren || []).map(function (f, k) {
+      return { i: f.i, heim: f.heim, name: f.name, ki: !!f.ki, farbe: FIGURFARBEN[k % 4],
                erledigt: f.erledigt || 0, auf: f.auf.slice() };
     });
     stoppeAnimation();
     A.t = 0;
     startOffen = false;
     pausiert = false;
-    el("sieg").hidden = true;
-    el("einrichtung").hidden = true;
-    el("spielbereich").hidden = false;
-    bauePfeile();
-    passeAn();
-    zeichneAlles();
-    meldung(zugText());
+    if (!bilderBereit) {
+      el("sieg").hidden = true;
+      el("einrichtung").hidden = true;
+      el("spielbereich").hidden = true;
+      warteAufBilder = function () { spielbereichAnzeigen(); };
+      return true;
+    }
+    spielbereichAnzeigen();
     return true;
   }
 
@@ -3336,8 +2939,10 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     bereit: false,
 
     whenReady: function () {
-      if (apiBereit) return Promise.resolve({ ok: true, version: API_VERSION });
-      return new Promise(function (fertig) { apiWarten.push(fertig); });
+      var basis = apiBereit ? Promise.resolve() : new Promise(function (fertig) { apiWarten.push(fertig); });
+      return basis.then(function () {
+        return bilderVersprechen.then(function () { return { ok: true, version: API_VERSION }; });
+      });
     },
 
     einstellungen: function () {

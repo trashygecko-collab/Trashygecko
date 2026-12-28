@@ -1,4 +1,23 @@
-﻿## 28.12.2026 · Schach: Brett auf Handy und Tablet im Hochformat randlos vergrößert
+﻿## 28.12.2026 · Das verrückte Labyrinth: 40 Schatzgrafiken, sieben Materialwelten, Ritter und Handy-Layout
+
+**Auftrag:** Das verrückte Labyrinth vollständig grafisch überarbeiten: 40 Motive aus zwei 5×4-Grafikbögen konturbasiert freistellen und in allen sieben Themenwelten einsetzen, alte Canvas-Symbole und Medaillons ersetzen, vier Ritter aus „Mensch ärgere dich nicht“ verwenden, Kacheln prozedural aufwerten, Handy- und Tablet-Layout mit kompakten Pfeilen vergrößern, Mechanik, Bots, Connector, API und Online-Synchronisation unverändert lassen, alles visuell prüfen, beide Ablagen abgleichen und veröffentlichen.
+
+**Umsetzung:**
+- 40 transparente WebPs `schatz-<id>.webp` direkt im Spielordner (bisherige 38 IDs plus `taschenlampe` und `fackel`), zusammen 1.211.714 B (18.180–39.408 B je Datei), konturbasiert mit Alpha-Schwelle 64, Gauß-Kante (σ 0,55), engem Zuschnitt, ohne Hochskalierung, WebP q95. Bogen 2: 19 Einzelkomponenten, der Fisch mit 13 Wassertropfen als eine Zellkomponente. Zuordnung und Freistellung anhand zweier Kontaktbögen geprüft.
+- Gegenstandsnamen und Slot-Reihenfolge 0–7 je Welt unverändert; nur Slot 7 geteilt: Buben `taschenlampe`, Dungeon `fackel`, Schloss und Eis `laterne`. Alte Stände und Online-Stände speichern Slot-Indizes und bleiben gültig; der Ritterindex folgt dem Spielerindex, gespeicherte Figurenfarben werden auf die neuen vier Farben abgebildet.
+- `verruecktes-labyrinth.html` (135.936 B, zuvor 147.916 B): neue Schatzgrafiken auf Feld, freiem Stein, Aufgaben-Chips, großer Suchleiste und Fundanimation; 44 Bilder (40 Schätze, 4 Ritter) werden vor Spielbeginn geladen, `whenReady()` und Startknopf warten darauf.
+- Kacheln prozedural und zwischengespeichert: Klassisch Naturstein, Mädchen Rosé-Marmor mit Perlen, Buben dunkles Metall, Schloss Mauerwerk, Dungeon Kerkersteine, Wald Moos/Holz/Wurzeln, Eis Eis/Kristall; feste Steine mit Eckwinkeln und Nieten, offene Gangkanten ohne Nähte. Vier Ritter mit gemeinsamer Fußposition, aktivem Farbschein und 2×2-Versatz bei bis zu vier Figuren auf einem Feld.
+- Handy: Brettrand nahe an der vollen Breite, Pfeilleisten 15 px breit direkt am Brett, kein horizontales Scrollen; Startseite ohne Zusatztexte, doppelte Navigation oder injizierten Regelknopf.
+
+**Geprüft (Chromium/Playwright, lokal):**
+- 84 Kombinationen (7 Welten × 5/7/9 × 320/360/390/412 px, DPR 2): Brett 279–371 px, Kacheln 31–74 px, Canvas exakt DPR-scharf, kein Überlauf, 8–16 Pfeile; Sichtkontrolle aller 7 Welten bei 320 und 390 px (Brett 279–351 px).
+- Tablet 768/820 px (Brett 567/621 px, DPR 2), PC 1280/1366/1920 px (Brett 522/630/675 px), DPR 1,25 (Verhältnis 1,001) ohne Naht- oder Schärfeproblem.
+- 40 Asset-URLs laden und dekodieren; beim ersten Laden 44 Bildanfragen; alte Stände mit alten Figurenfarben laden korrekt (Buben → Taschenlampe, Dungeon → Fackel); Fehlercodes unverändert.
+- Botpartie und Onlinepartie mit zwei Spielern über den lokalen Connector (`/api/labyrinth`): zwei Züge in beide Richtungen synchron, Figuren, Gangsteine und freier Stein gleich, Schatzfund (Aufgabe 1/5) auf beiden Seiten synchron, Serverstand Version 7, Rahmen-Neuladen ohne Abweichung, keine Fehler.
+- Spiegel: HTML, 40 WebPs und Ritter in beiden Ablagen bytegleich (gleiche SHA-256).
+
+**Offen:** Keine Regeländerung; Connector, Servereintrag und andere Spiele wurden nicht geändert. Die Onlineprüfung erfolgte lokal mit zwei getrennten Browserkontexten; die Live-Prüfung erfolgt nach dem Push.
+## 28.12.2026 · Schach: Brett auf Handy und Tablet im Hochformat randlos vergrößert
 
 **Auftrag:** Das Schachbrett auf dem Handy deutlich vergrößern: im Hochformat bis an den linken und rechten Bildschirmrand, unnötige seitliche Abstände, Innenabstände und verschachtelte Rahmen im Brettbereich entfernen, Breitenbegrenzungen durch Connector und übergeordnete Container prüfen, Koordinaten platzsparend innerhalb des Bretts zeigen, Figuren proportional mitvergrößern, kein horizontales Scrollen und kein Abschneiden der Figuren, PC-Darstellung unverändert lassen, alle drei Grafikstile im Connector und beim eigenständigen Aufruf bei 320, 360, 390 und 412 CSS-Pixeln prüfen; die anderen Brettspiele kurz auf vergleichbare seitliche Platzverschwendung untersuchen. Spielmechanik, Onlinefunktionen und Originalgrafiken bleiben unverändert.
 
