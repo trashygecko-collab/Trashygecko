@@ -115,6 +115,8 @@ html.tg-im-connector .leiste .marke{display:none}
 .buehne{
   flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
   position:relative;container-type:size;
+  /* Platz für die Köpfe der obersten Figurenreihe, damit sie nicht unter der Kopfleiste verschwinden. */
+  padding-top:clamp(10px,calc(3.6vmin - 10px),64px);
 }
 .brett{
   display:block;aspect-ratio:1/1;
@@ -131,6 +133,7 @@ html.tg-im-connector .leiste .marke{display:none}
 .figur .stein{transition:filter .16s ease}
 .figur:hover .stein{filter:brightness(1.07)}
 .figur.spielbar .stein{filter:drop-shadow(0 0 6px var(--gold))}
+.figur-bild{filter:drop-shadow(0 1.4px 1px rgba(0,0,0,.6)) drop-shadow(0 0 1.2px var(--figur-kante,rgba(0,0,0,.55)))}
 .figur-symbol{pointer-events:none}
 .figur.spielbar .stein{animation:steinpuls .62s ease-in-out infinite alternate}
 @keyframes steinpuls{
@@ -554,33 +557,36 @@ const FARBEN = {
   }
 };
 /* Neue Spielfiguren aus dem 4×4-Grafikbogen, verlustfrei als WebP.
-   w/h = Bildgröße, fussX/fussY = Fuß-/Sockelpunkt in Quellpixeln.
+   Die leeren Außenränder (2 px an jeder Kante) sind beschnitten.
+   w/h = Bildgröße, fussX/fussY = Mittelpunkt der Standfläche (Sockel bzw.
+   Füße) in Quellpixeln. FIGUR_GROESSE ist die gesamte Bildhöhe in
+   SVG-Einheiten: Klassisch +30 %, Teddybären und Drachen +50 %.
    Die Ritter sind bereits hinterlegt und werden noch nicht verwendet. */
-const FIGUR_HOEHE = 41;
+const FIGUR_GROESSE = { normal:55.0, maedchen:63.2, buben:63.5, ritter:55.0 };
 const FIGUREN = {
   normal: {
-    red:   {datei:"figur-klassisch-rot.webp",   w:227, h:286, fussX:114.5, fussY:277},
-    yellow:{datei:"figur-klassisch-gelb.webp",  w:228, h:286, fussX:114.5, fussY:278},
-    green: {datei:"figur-klassisch-gruen.webp", w:224, h:286, fussX:114.0, fussY:277},
-    blue:  {datei:"figur-klassisch-blau.webp",  w:225, h:286, fussX:113.0, fussY:277}
+    red:   {datei:"figur-klassisch-rot.webp",   w:223, h:282, fussX:112.5, fussY:261.2},
+    yellow:{datei:"figur-klassisch-gelb.webp",  w:224, h:282, fussX:112.5, fussY:261.4},
+    green: {datei:"figur-klassisch-gruen.webp", w:220, h:282, fussX:112.0, fussY:261.4},
+    blue:  {datei:"figur-klassisch-blau.webp",  w:221, h:282, fussX:111.0, fussY:261.4}
   },
   maedchen: {
-    red:   {datei:"figur-maedchen-rot.webp",   w:233, h:284, fussX:118.0, fussY:276},
-    yellow:{datei:"figur-maedchen-gelb.webp",  w:239, h:282, fussX:120.5, fussY:274},
-    green: {datei:"figur-maedchen-gruen.webp", w:237, h:282, fussX:120.0, fussY:275},
-    blue:  {datei:"figur-maedchen-blau.webp",  w:236, h:284, fussX:120.0, fussY:276}
+    red:   {datei:"figur-maedchen-rot.webp",   w:229, h:280, fussX:116.0, fussY:265.3},
+    yellow:{datei:"figur-maedchen-gelb.webp",  w:235, h:278, fussX:118.5, fussY:262.6},
+    green: {datei:"figur-maedchen-gruen.webp", w:233, h:278, fussX:118.0, fussY:263.1},
+    blue:  {datei:"figur-maedchen-blau.webp",  w:232, h:280, fussX:118.0, fussY:265.6}
   },
   buben: {
-    red:   {datei:"figur-buben-rot.webp",   w:273, h:301, fussX:148.5, fussY:290},
-    yellow:{datei:"figur-buben-gelb.webp",  w:275, h:300, fussX:151.0, fussY:293},
-    green: {datei:"figur-buben-gruen.webp", w:270, h:298, fussX:148.5, fussY:288},
-    blue:  {datei:"figur-buben-blau.webp",  w:273, h:298, fussX:151.0, fussY:289}
+    red:   {datei:"figur-buben-rot.webp",   w:269, h:297, fussX:146.5, fussY:277.9},
+    yellow:{datei:"figur-buben-gelb.webp",  w:271, h:296, fussX:149.0, fussY:277.6},
+    green: {datei:"figur-buben-gruen.webp", w:266, h:294, fussX:146.5, fussY:276.6},
+    blue:  {datei:"figur-buben-blau.webp",  w:269, h:294, fussX:149.0, fussY:276.9}
   },
   ritter: {
-    red:   {datei:"figur-ritter-rot.webp",   w:227, h:331, fussX:106.5, fussY:321},
-    yellow:{datei:"figur-ritter-gelb.webp",  w:219, h:328, fussX:105.5, fussY:318},
-    green: {datei:"figur-ritter-gruen.webp", w:223, h:329, fussX:105.0, fussY:318},
-    blue:  {datei:"figur-ritter-blau.webp",  w:223, h:329, fussX:105.0, fussY:319}
+    red:   {datei:"figur-ritter-rot.webp",   w:223, h:327, fussX:104.5, fussY:307.3},
+    yellow:{datei:"figur-ritter-gelb.webp",  w:215, h:324, fussX:103.5, fussY:304.1},
+    green: {datei:"figur-ritter-gruen.webp", w:219, h:325, fussX:103.0, fussY:303.8},
+    blue:  {datei:"figur-ritter-blau.webp",  w:219, h:325, fussX:103.0, fussY:305.3}
   }
 };
 const FIGUR_NAME = {normal:"Holzfigur", maedchen:"Teddybär", buben:"Drache", ritter:"Ritter"};
@@ -919,13 +925,22 @@ function steinGradienten(defs){
   });
 }
 
+function rgbaHex(hex, alpha){
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return "rgba(0,0,0," + alpha + ")";
+  const v = parseInt(m[1], 16);
+  return "rgba(" + ((v >> 16) & 255) + "," + ((v >> 8) & 255) + "," + (v & 255) + "," + alpha + ")";
+}
+
 function steinMitSymbol(pi, fi, cx, cy, p, spielbar){
   const stil = FIGUREN[S.stil] ? S.stil : "normal";
   const f = (FIGUREN[stil] && FIGUREN[stil][p.farbe]) || FIGUREN.normal.red;
   const c = farbe(p.farbe);
   const r = CELL * .29;
-  /* Proportionaler Maßstab: Fuß/Sockel liegt exakt auf dem Feldmittelpunkt. */
-  const k = FIGUR_HOEHE / f.fussY;
+  /* Proportionaler Maßstab: Standfläche (Sockel bzw. Füße) liegt mit ihrem
+     Mittelpunkt exakt auf dem Feldmittelpunkt. */
+  const hoehe = FIGUR_GROESSE[stil] || FIGUR_GROESSE.normal;
+  const k = hoehe / f.h;
   const b = f.w * k;
   const h = f.h * k;
   const x = -f.fussX * k;
@@ -934,15 +949,20 @@ function steinMitSymbol(pi, fi, cx, cy, p, spielbar){
     class:"figur" + (spielbar ? " spielbar" : ""),
     "data-spieler":pi, "data-figur":fi, "data-symbol":c.symbol,
     "data-stil":stil,
+    style:"--figur-kante:" + rgbaHex(c.hex, .72),
     transform:"translate(" + cx.toFixed(2) + " " + cy.toFixed(2) + ")"
   });
   const t = svg("title");
   t.textContent = p.name + " – Figur " + (fi + 1) + " · " + (FIGUR_NAME[stil] || "Figur");
   g.appendChild(t);
 
-  /* Der weiche Schein liegt HINTER der Figur; der eingebrannte Kontaktschatten
-     steckt bereits in der WebP-Grafik. */
-  if (spielbar) g.appendChild(svg("circle", {class:"figur-schein", r:r * 1.28}));
+  /* Schein und Ringe liegen komplett HINTER der Figur und markieren die
+     Standfläche; der eingebrannte Kontaktschatten steckt in der WebP-Grafik. */
+  if (spielbar){
+    g.appendChild(svg("circle", {class:"figur-schein", r:r * 1.55}));
+    g.appendChild(svg("circle", {class:"figur-ring-halo", r:r * 1.34}));
+    g.appendChild(svg("circle", {class:"figur-ring", r:r * 1.34}));
+  }
   g.appendChild(knoten("g", {class:"stein"}, [
     svg("image", {
       href:f.datei, x:x.toFixed(2), y:y.toFixed(2),
@@ -951,11 +971,6 @@ function steinMitSymbol(pi, fi, cx, cy, p, spielbar){
       class:"figur-bild"
     })
   ]));
-
-  if (spielbar){
-    g.appendChild(svg("circle", {class:"figur-ring-halo", r:r * 1.09}));
-    g.appendChild(svg("circle", {class:"figur-ring", r:r * 1.09}));
-  }
   return g;
 }
 
@@ -978,7 +993,7 @@ function zeichneFiguren(){
       const gruppe = gruppen.get(pos.coords.join(",")) || [];
       if (gruppe.length > 1){
         const i = gruppe.findIndex(g => g.pi === pi && g.fi === fi);
-        const versatz = [[0,0],[-12,0],[12,0],[-6,6],[6,6]][Math.min(i, 4)];
+        const versatz = [[0,0],[-15,0],[15,0],[-8,7],[8,7]][Math.min(i, 4)];
         cx += versatz[0]; cy += versatz[1];
       }
       const spielbar = pi === S.amZug && S.phase === "auswahl" && S.auswahl.some(z => z.figur === fi);
