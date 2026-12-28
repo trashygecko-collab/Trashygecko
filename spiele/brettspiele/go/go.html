@@ -100,13 +100,7 @@ svg{display:block;width:100%;height:auto;touch-action:manipulation;border-radius
 .brettFläche{fill:var(--brett)}
 .linie{stroke:var(--raster);stroke-width:1.7}
 .stern{fill:var(--stern)}
-.stein{stroke-width:1.5;pointer-events:none}
-.stein.b{fill:var(--steinB);stroke:var(--gold2)}
-.stein.w{fill:var(--steinW);stroke:var(--raster)}
-.glanz{fill:var(--glanz);pointer-events:none}
-.schmuck{display:none;pointer-events:none}
-html[data-stil="maedchen"] .schmuck{display:block;fill:#ff9ec4;font-size:13px;text-anchor:middle;font-family:serif}
-html[data-stil="buben"] .schmuck{display:block;fill:#6dff4a;font-size:11px;text-anchor:middle;font-weight:700;font-family:monospace}
+.steinbild{pointer-events:none;filter:drop-shadow(0 1.5px 1.5px #0008)}
 .letzter{fill:none;stroke:var(--akzent);stroke-width:2.4;pointer-events:none}
 .hit{fill:transparent;cursor:pointer}
 .hit:hover{fill:var(--akzent);fill-opacity:.14}
@@ -264,6 +258,7 @@ html[data-stil="buben"] .blattKnopf .primary{background:var(--steinB);color:#fff
 
 <script src="../../sound.js"></script>
 <script src="../../bot-namen.js"></script>
+<script src="../../spielsteine/steine.js"></script>
 <script src="go-regeln.js"></script>
 <script>
 "use strict";
@@ -358,6 +353,7 @@ function alleZuege(b,positionen,farbe){
 function punkte(b){return GoRegeln.punkte(b);}
 
 /* ---------------- Darstellung ---------------- */
+const GO_MOTIVE={normal:"glatt",maedchen:"teddy",buben:"totenkopf"};
 function render(){
   const b=Z.brett;
   let h='<rect class="brettFläche" x="0" y="0" width="540" height="540" rx="10"/>';
@@ -373,11 +369,10 @@ function render(){
     const x=PAD+c*STEP, y=PAD+r*STEP, f=b[r][c];
     if(f){
       const cls=f==="B"?"b":"w";
-      h+=`<circle class="stein ${cls}" cx="${x}" cy="${y}" r="25"/>`;
-      h+=`<circle class="glanz" cx="${x-8}" cy="${y-9}" r="7"/>`;
-      if(Z.stil==="maedchen"){
-        if(f==="B")h+=`<text class="schmuck" x="${x}" y="${y+5}">♥</text>`;
-      }
+      const variante=f==="B"?"dunkel":"hell";
+      const motiv=GO_MOTIVE[Z.stil]||"glatt";
+      const datei=window.TGSteine?TGSteine.bild(motiv+"-"+variante):"../../spielsteine/"+motiv+"-"+variante+".webp";
+      h+=`<image class="steinbild ${cls}" href="${datei}" x="${x-29}" y="${y-29}" width="58" height="58" preserveAspectRatio="xMidYMid meet"/>`;
     }
     if(Z.letzter&&Z.letzter.r===r&&Z.letzter.c===c){
       h+=`<circle class="letzter" cx="${x}" cy="${y}" r="8"/>`;

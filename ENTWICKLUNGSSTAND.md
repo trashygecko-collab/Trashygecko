@@ -1,4 +1,19 @@
-﻿## 27.12.2026 · Rotlicht Tycoon: 8 neue Frauen, 15 Besucher und 23 Porträts veröffentlicht
+﻿## 28.12.2026 · Brettspiele: gemeinsame Spielsteinbibliothek aus 16 Reliefmotiven
+
+**Auftrag:** Die 16 Spielsteine aus `I:\Downloads\Glänzende Spielsteine mit Reliefmotiven.png` einzeln an ihren Konturen ausschneiden, als transparente WebPs mit einheitlicher Größe und Ausrichtung ablegen, zusätzliche Spielerfarben nur am Grundmaterial umfärben und die neue zentrale Bibliothek in Dame, Mühle, Backgammon, Go, Reversi, Kalaha und Vier gewinnt einbinden. Danach alle sieben Spiele in Klassisch, Mädchen und Buben auf Handy, Tablet und PC prüfen, GitHub-Spiegel abgleichen sowie committen, pushen und veröffentlichen. Regeln, Spielfeldhintergründe, Onlinefunktionen und bestehende Spielmechaniken bleiben unverändert.
+
+**Umsetzung:**
+- Alle 16 Motive konturbasiert (Alpha-Komponenten und Kernmasken statt Raster) freigestellt, auf 512×512 RGBA-WebP mit transparenten Rändern und identischer Scheibenmitte normiert. Reihe 1: glatt/ringe, Reihe 2: herz/teddy, Reihe 3: schmetterling/totenkopf, Reihe 4: pentagramm/drache – je in hell und dunkel.
+- Zentrale Bibliothek `spiele/spielsteine/` mit 16 Grundsteinen und 17 Farbvarianten (rot, blau, gelb; nur Grundmaterial per Wasserscheide umgefärbt, Reliefs unverändert) sowie `steine.js` (`TGSteine.bild`, `TGSteine.css`): 33 WebPs, 44.668–89.916 Bytes, zusammen 2.428.200 Bytes.
+- Stil- und Spielzuordnung: Dame glatt/herz/pentagramm (rot, blau), Mühle ringe/teddy/totenkopf (rot, gelb), Backgammon ringe/herz/pentagramm (hell, dunkel), Go glatt/teddy/totenkopf (hell, dunkel), Reversi ringe/schmetterling/drache (hell, dunkel), Kalaha glatt/herz/pentagramm (rot, gelb), Vier gewinnt ringe/teddy/drache (rot, gelb).
+- Dame: beförderte Steine tragen ein rundes Gold-Badge mit Krone (im Mädchen- und Bubenstil farblich angepasst). Reversi: beide Seiten nutzen hell/dunkel desselben Motivs und bleiben nach Drehungen eindeutig. Kalaha: Steine in Mulden als 2×2- bzw. 3×3-Raster mit Zahl, höchstens neun Einzelsteine je Mulde; Pits bleiben rund.
+- Keine Spielregeln, Hintergründe, Onlinewege oder bestehenden Spielmechaniken geändert.
+
+**Tests:** 7 Spiele × 3 Stile × 3 Ansichten (Handy 390×844, Tablet 820×1180, PC 1366×900) = 63 Läufe mit 0 JS-/Konsolenfehlern, 0 fehlenden Bildern und 0 Überlappungen zwischen verschiedenen Feldern; alle Steinbilder HTTP 200. Handy-/Tablet-/PC-Screenshots erstellt und gesichtet. Zusatzprüfungen: Dame lokal bis zur ersten Beförderung gespielt (41 Züge, Krone 30,1×37,2 px am PC und 16,1×19,8 px am Handy sichtbar); Reversi nach 5 Zügen 8 Steine in 4/4 mit `drache-dunkel`/`drache-hell`; Kalaha mit 9 Steinen in einer Mulde (9 sichtbar im 3×3-Raster, kein Stein außerhalb der Mulde, Rundabweichung ≤0,74 px); Backgammon nach Wurf weiter 30 Steine, Ziffern lesbar; UI-Startknopf in allen sieben Spielen ohne Fehler.
+
+**Veröffentlichung:** Beide Homepage-Ablagen bytegleich gespiegelt, auf `main` committet und gepusht; anschließend GitHub Pages und Render geprüft.
+
+## 27.12.2026 · Rotlicht Tycoon: 8 neue Frauen, 15 Besucher und 23 Porträts veröffentlicht
 
 **Auftrag:** Den Charakterbestand anhand der Porträtübersicht erweitern (neue Frauen in `CHARAKTERE`, neue Männer als Besucher in der Spielwelt), Porträts ins Projektformat konvertieren, sichern, testen, nach `Documents\GitHub\Homepage` spiegeln und nun in beiden Ablagen committen und veröffentlichen. Andere Spiele bleiben unverändert.
 

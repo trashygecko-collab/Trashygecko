@@ -102,13 +102,13 @@ html[data-stil="maedchen"] .startKnopf{background:linear-gradient(180deg,#ffb4d3
 .feld.letzter{box-shadow:inset 0 0 0 2px var(--akzent)}
 .feld.gewinnen{animation:blink 1.1s ease-in-out infinite alternate}
 @keyframes blink{from{box-shadow:inset 0 0 0 2px transparent}to{box-shadow:inset 0 0 0 2px var(--akzent)}}
-.stein{position:absolute;left:11%;top:11%;width:78%;height:78%;border-radius:50%;pointer-events:none;display:grid;place-items:center;line-height:1}
-.stein.b{background:radial-gradient(circle at 32% 27%,var(--steinB2),var(--steinB) 74%);border:2px solid var(--gold2);box-shadow:inset -2px -3px 5px #0007,0 2px 4px #0005}
-.stein.w{background:radial-gradient(circle at 32% 27%,#fff,var(--steinW2) 78%);border:2px solid var(--line);box-shadow:inset -2px -3px 5px #0003,0 2px 4px #0003}
-.stein .herz{display:none;font-family:serif;font-size:15px;color:#ff9ec4}
-html[data-stil="maedchen"] .stein.b .herz{display:block}
-html[data-stil="buben"] .stein.b{background:radial-gradient(circle at 32% 27%,#ff5560,#8f1019 76%);border-color:#ff8a90;box-shadow:0 0 9px #e0242f88,inset -2px -3px 5px #0006}
-html[data-stil="buben"] .stein.w{background:radial-gradient(circle at 32% 27%,#eef1f3,#7e8892 78%);border-color:#c9d1d9;box-shadow:0 0 7px #c9d1d955}
+.stein{position:absolute;left:3%;top:3%;width:94%;height:94%;pointer-events:none;background-position:center;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 2px 3px #0007)}
+html[data-stil="normal"] .stein.w{background-image:url("../../spielsteine/ringe-hell.webp")}
+html[data-stil="normal"] .stein.b{background-image:url("../../spielsteine/ringe-dunkel.webp")}
+html[data-stil="maedchen"] .stein.w{background-image:url("../../spielsteine/schmetterling-hell.webp")}
+html[data-stil="maedchen"] .stein.b{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="buben"] .stein.w{background-image:url("../../spielsteine/drache-hell.webp")}
+html[data-stil="buben"] .stein.b{background-image:url("../../spielsteine/drache-dunkel.webp")}
 html[data-stil="maedchen"] .feld{box-shadow:inset 0 0 0 1px #ffc6dd}
 html[data-stil="maedchen"] .feld.legal::after{background:#b06bff;box-shadow:0 0 6px #b06bff}
 html[data-stil="buben"] .feld.legal::after{background:#6dff4a;box-shadow:0 0 7px #6dff4a}
@@ -361,7 +361,7 @@ function render(){
     if(legal.some(m=>m.r===r&&m.c===c))cls+=" legal";
     if(Z.letzter&&Z.letzter.r===r&&Z.letzter.c===c)cls+=" letzter";
     h+=`<button type="button" class="${cls}" data-r="${r}" data-c="${c}" role="gridcell" aria-label="Zeile ${r+1}, Spalte ${c+1}">`;
-    if(b[r][c])h+=`<span class="stein ${b[r][c]==="B"?"b":"w"}">${b[r][c]==="B"?'<i class="herz">♥</i>':""}</span>`;
+    if(b[r][c])h+=`<span class="stein ${b[r][c]==="B"?"b":"w"}"></span>`;
     h+="</button>";
   }
   brettEl.innerHTML=h;

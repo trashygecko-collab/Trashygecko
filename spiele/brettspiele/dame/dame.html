@@ -273,41 +273,28 @@ html[data-stil="buben"] .feld.dunkel{background:linear-gradient(135deg,#151a20,#
 @keyframes blitz{0%{opacity:1;transform:scale(.5)}100%{opacity:0;transform:scale(1.5)}}
 
 .figur{
-  position:relative;width:76%;height:76%;border-radius:50%;
+  position:relative;width:94%;height:94%;
   display:grid;place-items:center;pointer-events:none;
-  background:radial-gradient(circle at 34% 26%,var(--rot-1),var(--rot-2) 52%,var(--rot-3));
-  border:2px solid var(--figur-rand);
-  box-shadow:0 4px 8px #00000055,inset 0 -4px 7px #00000045,inset 0 3px 5px #ffffff45;
   transition:transform .15s ease;
 }
-.figur.blau{background:radial-gradient(circle at 34% 26%,var(--blau-1),var(--blau-2) 52%,var(--blau-3))}
-.figur.dame{
-  box-shadow:0 4px 8px #00000055,inset 0 -4px 7px #00000045,inset 0 3px 5px #ffffff45,
-    0 0 0 2px var(--gold),0 0 14px #e8cd8e66;
+.figur .steinbild{
+  width:100%;height:100%;display:block;object-fit:contain;
+  filter:drop-shadow(0 2px 3px #0007);pointer-events:none;
 }
-.figur.dame::after{
-  content:"♛";font-size:clamp(10px,1.8vw,20px);line-height:1;color:var(--krone);
-  text-shadow:0 1px 0 #ffffff66;font-weight:700;
+.figur.dame .steinbild{filter:drop-shadow(0 0 6px #ffd36bcc) drop-shadow(0 2px 3px #0007)}
+.figur .krone{
+  position:absolute;top:1%;right:1%;width:38%;height:38%;box-sizing:border-box;
+  padding:11%;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(160deg,#fff4bb,#f0ca62 55%,#b6862c);
+  border:1px solid #6d4b12;box-shadow:0 1px 3px #000a;color:#4a2c06;
 }
-html[data-stil="maedchen"] .figur{
-  border-radius:50% 50% 46% 46%;border-color:#fff;
+.figur .krone svg{width:100%;height:100%;display:block;fill:currentColor}
+html[data-stil="maedchen"] .figur .krone{
+  background:linear-gradient(160deg,#fff,#ffd6e7 58%,#e57fa8);border-color:#8f2b52;color:#7a1e46;
 }
-html[data-stil="maedchen"] .figur.dame::after{content:"♥";color:#fff;text-shadow:0 1px 2px #8f2b52}
-html[data-stil="buben"] .figur{
-  border-radius:3px;border-color:#b9c2cb;
-  clip-path:polygon(25% 2%,75% 2%,98% 50%,75% 98%,25% 98%,2% 50%);
-  box-shadow:none;
+html[data-stil="buben"] .figur .krone{
+  background:linear-gradient(160deg,#ffe9a8,#e3ad38 58%,#8f5f10);border-color:#3a2406;color:#2a1604;
 }
-html[data-stil="buben"] .figur.rot{
-  background:linear-gradient(150deg,#ff7a82,#c9202c 45%,#3d070c);
-  filter:drop-shadow(0 0 6px #e0242f88);
-}
-html[data-stil="buben"] .figur.blau{
-  background:linear-gradient(150deg,#f2f5f7,#9aa5b1 45%,#23282f);
-  filter:drop-shadow(0 0 6px #000000aa);
-}
-html[data-stil="buben"] .figur.dame{box-shadow:none;filter:drop-shadow(0 0 7px #ffd36b99)}
-html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shadow:0 0 6px #ffe6a1}
 .feld.gewaehlt .figur{transform:translateY(-6%) scale(1.04)}
 .feld.gewaehlt{box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 18px #e8cd8e33}
 
@@ -540,6 +527,7 @@ html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shad
 <script src="../../bot-namen.js"></script>
 <script src="../../regeln.js"></script>
 <script src="../../zurueck.js"></script>
+<script src="../../spielsteine/steine.js"></script>
 <script src="dame-regeln.js"></script>
 <script>
 (function () {
@@ -734,6 +722,15 @@ function zielListe() {
   return DameRegeln.zieleVon(Z.brett, Z.auswahl);
 }
 
+var DAME_MOTIVE = { normal: "glatt", maedchen: "herz", buben: "pentagramm" };
+function steinBildDame(farbe) {
+  var stil = Z.stil || document.documentElement.getAttribute("data-stil") || "normal";
+  var motiv = DAME_MOTIVE[stil] || "glatt";
+  var variante = farbe === "red" ? "rot" : "blau";
+  return window.TGSteine ? TGSteine.bild(motiv + "-" + variante) : "../../spielsteine/" + motiv + "-" + variante + ".webp";
+}
+var KRONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.4h18V20H3zM2.8 7.1l4.9 3.3L12 3.8l4.3 6.6 4.9-3.3-1.6 8.3H4.4z"/></svg>';
+
 function zeichneBrett() {
   var felder = $("brett").children;
   var ziele = {};
@@ -749,7 +746,7 @@ function zeichneBrett() {
     if (ziele[i]) kl += ziele[i].schlag !== null && ziele[i].schlag !== undefined ? " schlagziel" : " ziel";
     if (Z.blitz === i) kl += " blitz";
     if (kl !== f.className) f.className = kl;
-    var inhalt = p ? '<span class="figur ' + (p.c === "red" ? "rot" : "blau") + (p.k ? " dame" : "") + '"></span>' : "";
+    var inhalt = p ? '<span class="figur ' + (p.c === "red" ? "rot" : "blau") + (p.k ? " dame" : "") + '"><img class="steinbild" src="' + steinBildDame(p.c) + '" alt="" draggable="false">' + (p.k ? '<span class="krone">' + KRONE_SVG + '</span>' : '') + '</span>' : "";
     if (f.innerHTML !== inhalt) f.innerHTML = inhalt;
     var text = "";
     if (p) text = (p.c === "red" ? "Rot" : "Blau") + (p.k ? " Dame" : " Stein") + ", Reihe " + (reihe(i) + 1) + ", Spalte " + (spalte(i) + 1);

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../stil.js"></script>
+<script src="../../spielsteine/steine.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../bot-namen.js"></script>
 <style>
@@ -196,17 +197,10 @@ button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .bar-quelle{fill:var(--quelle);fill-opacity:.15;stroke:var(--quelle);stroke-width:2;pointer-events:none}
 .bar-label{fill:var(--muted);font-size:12px;letter-spacing:.1em;text-anchor:middle;pointer-events:none}
 .figur{pointer-events:none;filter:drop-shadow(0 2px 2px #0008)}
-.figur circle{stroke-width:2}
-.figur.hell circle.koerper{fill:url(#steinHell);stroke:var(--hell3)}
-.figur.dunkel circle.koerper{fill:url(#steinDunkel);stroke:var(--gold)}
-.figur circle.ring{fill:none;stroke-opacity:.55;stroke-width:1.4}
-.figur.hell circle.ring{stroke:var(--hell3)}
-.figur.dunkel circle.ring{stroke:var(--hell1)}
-.figur .glanz{fill:#ffffff55;stroke:none}
-.figur .zahl{font-size:11px;font-weight:800;text-anchor:middle;pointer-events:none}
-.figur.hell .zahl{fill:var(--dunkel3)}
-.figur.dunkel .zahl{fill:var(--hell1)}
-.figur.aktiv circle.koerper{stroke:var(--gold2);stroke-width:4}
+.figur image{pointer-events:none}
+.figur .zahl{font-size:11px;font-weight:800;text-anchor:middle;pointer-events:none;paint-order:stroke fill;stroke-width:2.4px;stroke-linejoin:round}
+.figur.hell .zahl{fill:#2a1a0c;stroke:#fff9}
+.figur.dunkel .zahl{fill:#fff7e6;stroke:#000b}
 .wurf-leiste{display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px;flex-wrap:wrap}
 .wuerfel{display:flex;gap:7px;align-items:center;justify-content:center;min-width:60px;min-height:48px}
 .wuerfel .leer{color:var(--muted);font-size:11px;letter-spacing:.06em;white-space:nowrap}
@@ -655,11 +649,17 @@ function checkerPos(i, k) {
  const top = pointRow(i) === 'top';
  return { x: pointX(i), y: top ? 77 + k * 29 : 643 - k * 29 };
 }
+const BG_MOTIVE = { normal: 'ringe', maedchen: 'herz', buben: 'pentagramm' };
+const BG_BREITE = 44;
+function checkBild(p) {
+ const variante = p === 0 ? 'hell' : 'dunkel';
+ const motiv = BG_MOTIVE[S.stil] || 'ringe';
+ return window.TGSteine ? TGSteine.bild(motiv + '-' + variante) : '../../spielsteine/' + motiv + '-' + variante + '.webp';
+}
 function addChecker(parent, x, y, p, extra) {
  const g = svg('g', { class: 'figur ' + (p === 0 ? 'hell' : 'dunkel') + ' ' + (extra || '') });
- g.appendChild(svg('circle', { class: 'koerper', cx: x, cy: y, r: 20 }));
- g.appendChild(svg('circle', { class: 'ring', cx: x, cy: y, r: 12 }));
- g.appendChild(svg('ellipse', { class: 'glanz', cx: x - 6, cy: y - 7, rx: 5, ry: 3, transform: 'rotate(-28 ' + (x - 6) + ' ' + (y - 7) + ')' }));
+ const h = BG_BREITE / 2;
+ g.appendChild(svg('image', { href: checkBild(p), x: x - h, y: y - h, width: BG_BREITE, height: BG_BREITE, preserveAspectRatio: 'xMidYMid meet' }));
  parent.appendChild(g);
  return g;
 }
@@ -1187,6 +1187,7 @@ function stilSetzen(stil, merken) {
  }
    zeichneWahl();
   if (window.TGWuerfel) TGWuerfel.alleFaerben(document, s);
+  if (S.laeuft) drawCheckers();
 }
 
 /* --------------------------------------------------------------- Start */

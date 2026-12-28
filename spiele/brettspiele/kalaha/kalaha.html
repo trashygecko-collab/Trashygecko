@@ -341,6 +341,36 @@ html[data-stil="normal"] .primary:hover, html:not([data-stil]) body:not([data-st
 html[data-stil="normal"] .primary:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary:active {
   filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
 }
+
+/* ---- Gemeinsame Spielstein-Bibliothek: Steine in den Mulden ---- */
+.count{font-size:18px}
+.pit{gap:2px}
+.beads{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:2px;width:71%;max-width:71%;
+  justify-items:center;align-items:center;place-content:center;z-index:1;
+}
+.beads[data-spalten="1"]{grid-template-columns:1fr;width:50%;max-width:50%}
+.beads[data-spalten="3"]{grid-template-columns:repeat(3,1fr);gap:2px}
+@media(max-width:390px){
+  .pit{padding:0;gap:1px}
+  .count{font-size:11px}
+  .pit .beads{width:70%;max-width:70%;gap:1px}
+  .pit .beads[data-spalten="1"]{width:52%;max-width:52%}
+  .pit .beads[data-spalten="3"]{gap:1px}
+}
+.bead,html[data-stil] .pit .bead,html[data-stil] .store .bead{
+  display:block;width:100%;height:auto;aspect-ratio:1;border-radius:50%;
+  background-color:transparent;background-position:center;background-size:contain;background-repeat:no-repeat;
+  box-shadow:none;filter:drop-shadow(0 1px 1px #0008);
+}
+.store .beads{width:82%;max-width:82%;gap:3px}
+.store .bead{width:100%;height:auto}
+.pit.red .bead,.store.red .bead,html[data-stil="klassisch"] .pit.red .bead,html[data-stil="klassisch"] .store.red .bead{background-image:url("../../spielsteine/glatt-rot.webp")}
+.pit.blue .bead,.store.blue .bead,html[data-stil="klassisch"] .pit.blue .bead,html[data-stil="klassisch"] .store.blue .bead{background-image:url("../../spielsteine/glatt-gelb.webp")}
+html[data-stil="maedchen"] .pit.red .bead,html[data-stil="maedchen"] .store.red .bead{background-image:url("../../spielsteine/herz-rot.webp")}
+html[data-stil="maedchen"] .pit.blue .bead,html[data-stil="maedchen"] .store.blue .bead{background-image:url("../../spielsteine/herz-gelb.webp")}
+html[data-stil="buben"] .pit.red .bead,html[data-stil="buben"] .store.red .bead{background-image:url("../../spielsteine/pentagramm-rot.webp")}
+html[data-stil="buben"] .pit.blue .bead,html[data-stil="buben"] .store.blue .bead{background-image:url("../../spielsteine/pentagramm-gelb.webp")}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
@@ -521,7 +551,7 @@ function renderMit(liste){
 
     el.innerHTML=
       '<div class="count">'+count+'</div>'+
-      '<div class="beads">'+beadHTML(count,color)+'</div>';
+      '<div class="beads" data-spalten="'+beadSpalten(count)+'">'+beadHTML(count,color)+'</div>';
 
     el.onclick=()=>play(i);
   }
@@ -529,6 +559,8 @@ function renderMit(liste){
   document.getElementById('storeRed').textContent=liste[6];
   document.getElementById('storeBlue').textContent=liste[13];
 
+  document.getElementById('beadsRed').setAttribute('data-spalten',beadSpalten(liste[6]));
+  document.getElementById('beadsBlue').setAttribute('data-spalten',beadSpalten(liste[13]));
   document.getElementById('beadsRed').innerHTML=beadHTML(liste[6],'red');
   document.getElementById('beadsBlue').innerHTML=beadHTML(liste[13],'blue');
 }
@@ -550,18 +582,19 @@ function render(){
   }
 }
 
+function beadSpalten(count){
+  if(count<=1) return 1;
+  return count<=4?2:3;
+}
+
 function beadHTML(count,color){
-  // Bei großen Mengen begrenzen wir die sichtbaren Punkte.
-  // Die genaue Anzahl bleibt immer als Zahl sichtbar.
-  const shown=Math.min(count,18);
+  // Bis zu neun Steine als kleine Stapel; die genaue Anzahl steht immer
+  // als Zahl darüber. Die Bilder kommen aus der gemeinsamen Bibliothek.
+  const shown=Math.min(count,9);
   let html='';
 
   for(let i=0;i<shown;i++){
     html+='<span class="bead"></span>';
-  }
-
-  if(count>18){
-    html+='<span style="font-size:8px;color:white">…</span>';
   }
 
   return html;
