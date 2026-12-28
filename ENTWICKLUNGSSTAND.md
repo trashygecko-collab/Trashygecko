@@ -1,4 +1,11 @@
-﻿## 28.12.2026 · Schach, Dame und Mühle: Neue Spielbrettgrafiken aus gemeinsamer Bibliothek
+﻿## Minensucher statt Scherzshow unter den Favoriten (28.12.2026)
+
+**Änderung.** Auf der Spielhalle (`spiele/spiele.html`) und in der Favoriten-Reihe des Connectors (`HIGHLIGHTS` in `spiele/spieldaten.js`) ersetzt „Minensucher“ die „Scherzshow“ an exakt derselben Stelle (Index 5, sechste Kachel; vor „GECKO WARS“). Die übrigen Favoriten und ihre Reihenfolge blieben unverändert, einschließlich Mensch ärgere dich nicht (Index 2), Solitär (Index 3) und 3D-Würfel-Mahjong (Index 4). Link `raetsel/minesweeper/minesweeper.html`, Akzent `#b9a0e8`, Kategorie „Denkspiele“; online zu zweit („Online 2“, „Raum + Chat“). Die Scherzshow bleibt in der Kategorie „Quiz und Partyspiele“ (`kat-quiz`) und in der Spieleliste erhalten. Das Vorschaubild `spiele/bilder/highlights/minensucher.jpg` (1392 × 752, 60.382 B) ist ein Bildschirmfoto der vorhandenen Minensucher-Oberfläche (Anfängerfeld mit geöffneten Feldern und einer Flagge); es wurde keine neue Spielgrafik gezeichnet.
+
+**Geprüft.** `node --check spiele/spieldaten.js` grün; Spieldaten-Teil von `pruefe-spieldaten.py --mit` ohne neue Abweichung (109 Spiele, 109 Kurztexte, 6 Highlights; die 5 vorbestehenden Meldungen zu Merkmal `online` und `spielvertrag.go` bleiben unverändert); Browser-Sichtprüfung (Chromium, 1280×900) der Startseite und der Connector-Übersicht: Index 5 zeigt Minensucher mit Bild und Badge, Scherzshow weiter unter „Quiz und Partyspiele“, übrige Favoriten unverändert. Keine umfangreiche Testsuite.
+
+
+## 28.12.2026 · Schach, Dame und Mühle: Neue Spielbrettgrafiken aus gemeinsamer Bibliothek
 
 **Auftrag:** Die drei gelieferten Schachbrettgrafiken (Klassisch Holz/Gold, Mädchen Rosé/Gold, Buben Metall) als WebP in einer gemeinsamen Bibliothek ablegen und in Schach, Dame und Mühle integrieren; 64 Felder je Bild individuell vermessen, Orientierung unten rechts hell korrigieren, Schachfiguren um etwa 25–30 % vergrößern, Dame-Steine größer und Kronen deutlicher, für Mühle aus Rahmen und Materialtexturen eigene Bretter ohne Schachmuster mit dynamisch gezeichneten gravierten/plastischen Spiellinien bauen, volle Bildschirmbreite ohne Doppelrahmen, alle drei Spiele in drei Stilen auf Handy, Tablet und PC prüfen, Regeln/Bots/Online/Connector unverändert testen, beide Ablagen abgleichen und veröffentlichen.
 

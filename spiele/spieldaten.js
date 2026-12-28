@@ -290,8 +290,8 @@ window.TGSpieldaten = (function () {
       text: "Klondike, Spider und mehr – Kartenlegen in Ruhe." },
     { pfad: "puzzlespiele/wuerfel-mahjong/wuerfel-mahjong.html", bild: "bilder/highlights/wuerfel-mahjong.jpg",
       text: "Tierpaare auf einem drehbaren 3D-Würfel finden." },
-    { pfad: "quiz-und-partyspiele/quizshow/quizshow.html", bild: "bilder/highlights/quizshow.jpg",
-      text: "Scherzshow mit Moderator: Fragen, Antworten, Punkte – auch mit Freunden." }
+    { pfad: "raetsel/minesweeper/minesweeper.html", bild: "bilder/highlights/minensucher.jpg",
+      text: "Minen markieren, ohne auf eine zu treten – allein oder zu zweit online." }
   ];
  return { kategorien: KATEGORIEN, spiele: SPIELE, texte: TEXTE, highlights: HIGHLIGHTS };
 })();
