@@ -119,6 +119,15 @@ body:has(#startbildschirm:not([hidden])) .wg-titel{display:none}
 .karte-kopf{justify-content:space-between;gap:8px}
 .karte-kopf b{color:var(--wg-gold);font-size:14px;white-space:nowrap}
 .karte-kopf .wg-notiz{text-align:right;flex:1 1 auto;min-width:0}
+#ende{flex-direction:column;align-items:stretch;gap:7px}
+.gaense-ergebnis{
+  display:flex;flex-direction:column;gap:3px;text-align:center;padding:8px 10px;border-radius:11px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--wg-gold) 18%,transparent),color-mix(in srgb,var(--wg-gold) 7%,transparent));
+  border:1px solid color-mix(in srgb,var(--wg-gold) 55%,transparent);
+}
+.gaense-ergebnis-titel{font-size:clamp(17px,1.9vw,21px);line-height:1.15;font-weight:800;color:var(--wg-gold);letter-spacing:.2px;overflow-wrap:anywhere}
+.gaense-ergebnis-text{font-size:13px;line-height:1.35;color:var(--wg-ink);overflow-wrap:anywhere}
+#btnNochmal{width:100%;min-height:42px;font-size:14.5px}
 .wurf-zone{
   display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:13px;
   background:linear-gradient(160deg,var(--wg-karte-1),var(--wg-karte-2));
@@ -354,12 +363,32 @@ html[data-stil="buben"] .figuren .figur[data-blick="rechts"] .figur-bild img{tra
   .feld-tipp{display:none}
   .karte-schmuck{display:none}
   #notiz{padding-left:64px}
+  #ende{gap:6px}
+  .gaense-ergebnis{padding:7px 9px}
+  .gaense-ergebnis-titel{font-size:18px}
   #btnNochmal{width:100%;min-height:46px;font-size:15px}
   body.gaense-ende .wg-karte{padding-bottom:96px}
-  #tg-spruch{left:8px!important;right:8px!important;transform:none!important;max-width:none!important;width:auto!important;padding:9px 12px!important;font-size:13px!important;line-height:1.3!important}
   .wurf-zone{padding:6px 8px;gap:8px}
   .wurf-zone .wuerfel{width:clamp(44px,7vh,54px);height:clamp(44px,7vh,54px);padding:6px}
   #btnWuerfeln{min-height:50px;font-size:16px;padding:10px 14px}
+}
+/* Ergebnisanzeige auf Handy und kurzen Fenstern als feste Karte über dem
+   Spielfeldrand: so bleibt sie auch bei kleiner Höhe vollständig sichtbar,
+   ohne vom overflow:hidden der Karte abgeschnitten zu werden. Der Abstand
+   unten hält den Lautsprecherknopf (8 pxRand, 34 px hoch) frei. */
+@media(max-width:900px),(max-height:700px){
+  #ende{
+    position:fixed;left:50%;bottom:calc(48px + env(safe-area-inset-bottom,0px));
+    width:min(440px,calc(100vw - 16px));transform:translateX(-50%);z-index:70;
+    padding:8px;border:1px solid var(--wg-gold);border-radius:14px;
+    background:linear-gradient(160deg,var(--wg-karte-1),var(--wg-karte-2));
+    box-shadow:0 10px 30px #00000099;
+  }
+  body.gaense-ende #tg-spruch{
+    left:8px!important;right:8px!important;max-width:none!important;width:auto!important;
+    bottom:calc(190px + env(safe-area-inset-bottom,0px))!important;
+    transform:none!important;padding:9px 12px!important;font-size:13px!important;line-height:1.3!important;
+  }
 }
 @media(max-height:520px){
   .wg-log,.feld-tipp{display:none}
@@ -588,7 +617,11 @@ html[data-stil="buben"] #brett .nr{color:white;text-shadow:0 1px 3px black}
       <div class="feld-tipp">Sonderfelder antippen für Erklärung</div>
       <div class="wg-log" id="log"></div>
       <div class="wg-leiste wg-versteckt" id="ende">
-        <button class="wg-btn haupt" id="btnNochmal" type="button">Nächste Runde</button>
+        <div class="gaense-ergebnis" id="ergebnisBox" role="status" aria-live="polite">
+          <b class="gaense-ergebnis-titel" id="ergebnisTitel"></b>
+          <span class="gaense-ergebnis-text" id="ergebnisText"></span>
+        </div>
+        <button class="wg-btn haupt" id="btnNochmal" type="button">Nochmal spielen</button>
       </div>
       <svg class="karte-schmuck" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-gans"/></svg>
     </aside>
@@ -620,7 +653,8 @@ const elSpieler = $("spieler"), elNotiz = $("notiz"), elLog = $("log"),
       elEnde = $("ende"), elFehler = $("fehler"), elBrett = $("brett"),
       elFelder = $("felder"), elFiguren = $("figuren"),
       elFeldInfo = $("feldInfo"), elFlaeche = $("flaeche"), elWurfSumme = $("wurfSumme"),
-      btnWuerfeln = $("btnWuerfeln");
+      elErgebnisTitel = $("ergebnisTitel"), elErgebnisText = $("ergebnisText"),
+      btnWuerfeln = $("btnWuerfeln"), btnNochmal = $("btnNochmal");
 
 const w1 = WG.wuerfelEl(0), w2 = WG.wuerfelEl(0);
 $("wurfHalte").append(w1, w2);
@@ -638,6 +672,9 @@ let feldInfoTimer = 0;
 let botTimer = 0;
 let onlineTakt = 0;
 let onlineAktiv = true;
+let ergebnisSchluessel = "";
+let nochmalLaeuft = false;
+let onlineEpoch = 0;
 let spielEpoch = 0;
 let verlasse = false;
 const GAENSE_STILE = ["normal", "maedchen", "buben"];
@@ -678,6 +715,242 @@ const istGans = (feld) => feld > 0 && feld % 9 === 0 && feld <= 54;
 function spruchWeg() {
   const el = document.getElementById("tg-spruch");
   if (el) { el.style.opacity = "0"; el.style.transform = "translate(-50%,10px)"; }
+}
+
+/* ------------------------------- Klänge -------------------------------- */
+/* Alle Klänge laufen über die bestehende Toneinstellung (TGSound.an() prüft
+   Stumm und Audio; TGSound.lautstaerke() gilt auch für das Gänseschnattern).
+   Ohne sound.js bleibt das Spiel still und voll bedienbar. */
+const KLANG_ABSTAND = {};
+let gaenseAudio = null;
+
+function gaenseKlang(name, staerke, abstand) {
+  if (typeof TGSound === "undefined" || !TGSound) return false;
+  try {
+    if (typeof TGSound.an === "function" && !TGSound.an()) return false;
+  } catch (e) { return false; }
+  const jetzt = Date.now();
+  const frist = abstand == null ? 0 : abstand;
+  if (frist > 0 && KLANG_ABSTAND[name] && jetzt - KLANG_ABSTAND[name] < frist) return false;
+  KLANG_ABSTAND[name] = jetzt;
+  try {
+    return typeof TGSound.spielen === "function" ? TGSound.spielen(name, staerke == null ? 1 : staerke) : false;
+  } catch (e) { return false; }
+}
+
+function gaenseWuerfelKlang() {
+  if (typeof TGSound === "undefined" || !TGSound) return;
+  try {
+    if (typeof TGSound.an === "function" && !TGSound.an()) return;
+    if (typeof TGSound.wuerfel === "function") TGSound.wuerfel(2);
+  } catch (e) { /* Ton ist Beiwerk */ }
+}
+
+function gaenseSchrittKlang() {
+  /* Sehr leiser, warmer Holz-Klick; der Mindestabstand hält die Schritte
+     beim Feld-für-Feld-Laufen gleichmäßig und nie aufdringlich. */
+  gaenseKlang("holz-klick", 0.32, 70);
+}
+
+/* Fröhliches, weiches Gänseschnattern: drei kurze „ga“-Rufe mit hellem
+   Tonanstieg und sanftem Abfall. Die Soundbibliothek hat keinen Gänseklang;
+   daher entsteht er hier leise per Web Audio, gesteuert über TGSound. */
+function gaenseGansKlang() {
+  if (typeof TGSound === "undefined" || !TGSound) return;
+  let laut = 0.8;
+  try {
+    if (typeof TGSound.an === "function" && !TGSound.an()) return;
+    if (typeof TGSound.lautstaerke === "function") {
+      const wert = Number(TGSound.lautstaerke());
+      if (isFinite(wert)) laut = Math.max(0, Math.min(1, wert));
+    }
+  } catch (e) { return; }
+  if (laut <= 0) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { gaenseKlang("arcade-feder", 0.6, 200); return; }
+  try {
+    if (!gaenseAudio) gaenseAudio = new AC();
+    if (gaenseAudio.state === "suspended" && typeof gaenseAudio.resume === "function") {
+      const p = gaenseAudio.resume();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    }
+    const ctx = gaenseAudio;
+    const basis = ctx.currentTime + 0.03;
+    const spitze = 0.20 * Math.max(0.05, Math.min(1, laut));
+    const rufe = [
+      { t: 0.00,  f0: 520, f1: 610, f2: 470, d: 0.115, v: 0.88 },
+      { t: 0.155, f0: 545, f1: 635, f2: 485, d: 0.115, v: 1.00 },
+      { t: 0.320, f0: 500, f1: 585, f2: 445, d: 0.140, v: 0.72 }
+    ];
+    for (const r of rufe) {
+      const t0 = basis + r.t;
+      const osc = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      const g1 = ctx.createGain();
+      const g2 = ctx.createGain();
+      osc.type = "sawtooth";
+      osc2.type = "triangle";
+      osc.frequency.setValueAtTime(r.f0, t0);
+      osc.frequency.linearRampToValueAtTime(r.f1, t0 + 0.035);
+      osc.frequency.linearRampToValueAtTime(r.f2, t0 + r.d);
+      osc2.frequency.setValueAtTime(r.f0 * 0.5, t0);
+      osc2.frequency.linearRampToValueAtTime(r.f2 * 0.5, t0 + r.d);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1300, t0);
+      filter.Q.setValueAtTime(0.9, t0);
+      g1.gain.value = 0.55;
+      g2.gain.value = 0.40;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(spitze * r.v, t0 + 0.022);
+      gain.gain.setValueAtTime(spitze * r.v, t0 + Math.max(0.04, r.d - 0.045));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + r.d);
+      osc.connect(g1); g1.connect(filter);
+      osc2.connect(g2); g2.connect(filter);
+      filter.connect(gain); gain.connect(ctx.destination);
+      osc.start(t0); osc.stop(t0 + r.d + 0.02);
+      osc2.start(t0); osc2.stop(t0 + r.d + 0.02);
+    }
+  } catch (e) {
+    /* Ton ist Beiwerk; ersatzweise ein leiser, weicher Bibliotheksklang. */
+    gaenseKlang("arcade-feder", 0.6, 200);
+  }
+}
+
+function letzterWurfText(verlauf) {
+  if (!Array.isArray(verlauf)) return "";
+  for (let i = verlauf.length - 1; i >= 0; i--) {
+    const z = String(verlauf[i] || "");
+    if (z.indexOf(" würfelt ") >= 0) return z;
+  }
+  return "";
+}
+
+function zugEreignisse(text) {
+  const t = String(text || "");
+  const ev = [];
+  if (!t) return ev;
+  if (t.indexOf("Über das Ziel hinaus") >= 0) ev.push("ruecklauf");
+  if (t.indexOf("Die Brücke trägt") >= 0) ev.push("bruecke");
+  if (t.indexOf("Gänsefeld ") >= 0) ev.push("gans");
+  if (t.indexOf("Im Gasthaus") >= 0) ev.push("gasthaus");
+  if (t.indexOf("fällt in den Brunnen") >= 0) ev.push("brunnen");
+  if (t.indexOf("Das Labyrinth") >= 0) ev.push("labyrinth");
+  if (t.indexOf("Im Gefängnis") >= 0) ev.push("gefaengnis");
+  if (t.indexOf("Der Tod schickt") >= 0) ev.push("tod");
+  return ev;
+}
+
+function spieleZugKlaenge(ereignisse) {
+  if (!Array.isArray(ereignisse) || !ereignisse.length) return;
+  const hat = (n) => ereignisse.indexOf(n) >= 0;
+  const gans = hat("gans");
+  const bruecke = hat("bruecke");
+  const negativ = hat("ruecklauf") || hat("gasthaus") || hat("brunnen") ||
+    hat("labyrinth") || hat("gefaengnis") || hat("tod");
+  if (gans) {
+    gaenseGansKlang();
+    if (negativ) setTimeout(() => gaenseKlang("denk-falsch", 0.55, 250), 300);
+    else if (bruecke) setTimeout(() => gaenseKlang("denk-richtig", 0.7, 200), 300);
+    return;
+  }
+  if (negativ) { gaenseKlang("denk-falsch", 0.55, 250); return; }
+  if (bruecke) gaenseKlang("denk-richtig", 0.7, 200);
+}
+
+/* ------------------------------ Ergebnis ------------------------------- */
+function ergebnisLeisteZeigen(an) {
+  const zeig = !!an;
+  if (elEnde) elEnde.classList.toggle("wg-versteckt", !zeig);
+  document.body.classList.toggle("gaense-ende", zeig);
+}
+
+/* Blendet die Leiste nur aus; ergebnisSchluessel bleibt, damit wiederholtes
+   Online-Abfragen denselben Sieg-/Niederlagensound nicht erneut auslöst. */
+function ergebnisAusblenden() {
+  ergebnisLeisteZeigen(false);
+  if (elErgebnisTitel) elErgebnisTitel.textContent = "";
+  if (elErgebnisText) elErgebnisText.textContent = "";
+}
+
+function ergebnisInfos(sp) {
+  const spieler = (sp && Array.isArray(sp.spieler)) ? sp.spieler : [];
+  const sieger = spieler.find((p) => sp && p.id === sp.sieger) || null;
+  const siegerName = sieger && sieger.name ? String(sieger.name) : "";
+  if (ONLINE) {
+    const ich = spieler.find((p) => p.id === MYID) || null;
+    if (ich && sieger) {
+      const gewonnen = sieger.id === MYID;
+      return {
+        typ: gewonnen ? "sieg" : "niederlage",
+        titel: gewonnen ? "Du hast gewonnen!" : "Du hast verloren!",
+        text: "Gewinner: " + (siegerName || "Spieler"),
+        siegerName, gewonnen
+      };
+    }
+    return {
+      typ: "neutral",
+      titel: siegerName ? "Gewinner: " + siegerName : "Runde beendet.",
+      text: siegerName ? "Die Runde ist entschieden." : "Die Runde ist beendet.",
+      siegerName, gewonnen: false
+    };
+  }
+  if (sp && sp.modus === "bot") {
+    const mensch = spieler[0] || null;
+    const bot = spieler.find((p) => p.bot) || spieler[1] || null;
+    const botName = bot && bot.name ? String(bot.name) : "der Bot";
+    const gewonnen = !!(mensch && sieger && sieger.id === mensch.id);
+    return {
+      typ: gewonnen ? "sieg" : "niederlage",
+      titel: gewonnen ? "Du hast gewonnen!" : "Du hast verloren!",
+      text: gewonnen ? "Gegen " + botName + " gewonnen." : "Gewinner: " + (siegerName || botName),
+      siegerName, gewonnen
+    };
+  }
+  return {
+    typ: "sieg",
+    titel: siegerName ? siegerName + " hat gewonnen!" : "Runde beendet.",
+    text: siegerName ? "Gewinner: " + siegerName : "Alle Felder bis 63 erreicht.",
+    siegerName, gewonnen: true
+  };
+}
+
+function ergebnisAnzeigen(sp) {
+  if (!sp || sp.status !== "ende") {
+    ergebnisLeisteZeigen(false);
+    if (elErgebnisTitel) elErgebnisTitel.textContent = "";
+    if (elErgebnisText) elErgebnisText.textContent = "";
+    ergebnisSchluessel = "";
+    return null;
+  }
+  const info = ergebnisInfos(sp);
+  if (elErgebnisTitel) elErgebnisTitel.textContent = info.titel;
+  if (elErgebnisText) elErgebnisText.textContent = info.text;
+  ergebnisLeisteZeigen(true);
+  const key = [
+    ONLINE ? "online" : "lokal", sp.modus || "", sp.runde || 0,
+    spielerAnzahl(sp), sp.sieger || "", info.typ
+  ].join("|");
+  if (key !== ergebnisSchluessel) {
+    ergebnisSchluessel = key;
+    try {
+      if (info.typ === "sieg") {
+        if (window.TGErgebnis && typeof TGErgebnis.gewonnen === "function") TGErgebnis.gewonnen();
+        gaenseKlang("arcade-sieg", 0.85, 0);
+      } else if (info.typ === "niederlage") {
+        if (window.TGErgebnis && typeof TGErgebnis.verloren === "function") TGErgebnis.verloren();
+        gaenseKlang("arcade-niederlage", 0.7, 0);
+      } else {
+        gaenseKlang("arcade-ereignis", 0.6, 0);
+      }
+    } catch (e) { /* Ton und Spruch sind Beiwerk */ }
+  }
+  return info;
+}
+
+function spielerAnzahl(sp) {
+  return sp && Array.isArray(sp.spieler) ? sp.spieler.length : 0;
 }
 
 /* ------------------------------- Regeln -------------------------------- */
@@ -798,7 +1071,6 @@ function zugMachen(sp, sitz, a, b) {
     sp.sieger = s.id;
     sp.note = s.name + " erreicht Feld 63 und gewinnt.";
     apiEndeMelden(sp);
-    if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
     return;
   }
   naechster(sp);
@@ -1094,15 +1366,13 @@ function kopfZeichnen(sp) {
     d.textContent = z;
     elLog.appendChild(d);
   }
-  elEnde.classList.toggle("wg-versteckt", sp.status !== "ende");
-  document.body.classList.toggle("gaense-ende", sp.status === "ende");
   const meinZug = ONLINE ? !!(dran && dran.id === MYID) : (sp.status === "spiel" && !lokalBotDran(sp));
   btnWuerfeln.disabled = sperre || apiPausiert || !meinZug;
   const w = sp.wuerfel || [0, 0];
   elWurfSumme.textContent = w[0] && w[1] ? "Summe " + (w[0] + w[1]) : "Noch kein Wurf";
 }
 
-async function bewegen(sp, sitz, ziel, summe) {
+async function bewegen(sp, sitz, ziel, summe, schrittKlang) {
   const von = anzeige[sitz];
   if (ziel === von) { figurSetzen(sitz, ziel); return; }
   const landung = ziehen(von, summe || 0).pos;
@@ -1111,9 +1381,13 @@ async function bewegen(sp, sitz, ziel, summe) {
     if (summe && von + summe >= von) {
       // Feld für Feld bis zur Landung (bei Rücklauf über das Ziel bis 63).
       const ende = Math.min(FELDER, von + summe);
-      for (let f = von + 1; f <= ende; f++) { figurSetzen(sitz, f); await warte(85); }
+      for (let f = von + 1; f <= ende; f++) {
+        figurSetzen(sitz, f); if (schrittKlang) gaenseSchrittKlang(); await warte(85);
+      }
       if (landung !== ende) {
-        for (let f = FELDER - 1; f >= landung; f--) { figurSetzen(sitz, f); await warte(85); }
+        for (let f = FELDER - 1; f >= landung; f--) {
+          figurSetzen(sitz, f); if (schrittKlang) gaenseSchrittKlang(); await warte(85);
+        }
       }
     }
     if (ziel !== landung) {
@@ -1127,68 +1401,102 @@ async function bewegen(sp, sitz, ziel, summe) {
   }
 }
 
-async function standZeigen(sp, wuerfeln) {
+/* Ältere Online-Antworten (etwa eine Abfrage, die vor dem Klick auf
+   „Nochmal spielen“ unterwegs war) dürfen einen neueren Stand nicht
+   überschreiben. Verglichen werden Runde, Zugzahl und Status. */
+function onlineStandAelter(g, alt) {
+  if (!g || !alt) return false;
+  const gr = g.runde || 0, ar = alt.runde || 0;
+  if (gr !== ar) return gr < ar;
+  const gz = Number.isInteger(g.zuege) ? g.zuege : 0;
+  const az = Number.isInteger(alt.zuege) ? alt.zuege : 0;
+  if (gz !== az) return gz < az;
+  const rang = { invited: 0, spiel: 1, ende: 2 };
+  return (rang[g.status] || 0) < (rang[alt.status] || 0);
+}
+
+async function standZeigen(sp, wuerfeln, optionen) {
   const epoche = spielEpoch;
+  const opt = optionen || {};
+  const onlineAbbruch = () => opt.onlineEpoche != null && opt.onlineEpoche !== onlineEpoch;
   sperre = true;
+  ergebnisLeisteZeigen(false);
   brettBauen();
   brettAnpassen();
   if (wuerfeln && sp.wuerfel && sp.wuerfel[0]) {
     /* Ein echter Wurf mit zwei Würfeln: einmal klingen, auch wenn der Stand
        online vom Server kommt. Ohne Soundbibliothek bleibt alles wie vorher. */
-    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(2); } catch (e) {} }
+    gaenseWuerfelKlang();
     await Promise.all([WG.wuerfeln(w1, sp.wuerfel[0], 520), WG.wuerfeln(w2, sp.wuerfel[1], 640)]);
   } else {
     WG.setzeWuerfel(w1, (sp.wuerfel && sp.wuerfel[0]) || 0);
     WG.setzeWuerfel(w2, (sp.wuerfel && sp.wuerfel[1]) || 0);
   }
   if (epoche !== spielEpoch) { sperre = false; return; }
+  if (onlineAbbruch()) { if (!onlineGame) sperre = false; return; }
   spielerZeichnen(sp);
   kopfZeichnen(sp);
   for (let i = 0; i < sp.spieler.length; i++) {
     if (anzeige[i] !== sp.spieler[i].pos) {
       const summe = (sp.wuerfel && sp.wuerfel[0]) ? sp.wuerfel[0] + sp.wuerfel[1] : 0;
-      await bewegen(sp, i, sp.spieler[i].pos, summe);
+      await bewegen(sp, i, sp.spieler[i].pos, summe, !!opt.schritte);
       if (epoche !== spielEpoch) { sperre = false; return; }
+      if (onlineAbbruch()) { if (!onlineGame) sperre = false; return; }
     }
   }
+  if (onlineAbbruch()) { if (!onlineGame) sperre = false; return; }
   markiere(sp);
   sperre = false;
   kopfZeichnen(sp);
+  ergebnisAnzeigen(sp);
+  if (sp.status !== "ende" && Array.isArray(opt.ereignisse) && opt.ereignisse.length) {
+    spieleZugKlaenge(opt.ereignisse);
+  }
 }
 
 /* -------------------------------- lokal -------------------------------- */
-async function lokalWuerfeln() {
-  if (apiPausiert || sperre || !lokal || lokal.sp.status !== "spiel") return;
+/* Eine gemeinsame Würfelquelle für Mensch und Bot: gleiche Verteilung
+   (1 + floor(Math.random() * 6) je Würfel), gleicher Wurfweg, gleiche
+   Sonderfeldregeln in zugMachen und gleiche Anzeige. */
+function wuerfelAugen() {
+  return 1 + Math.floor(Math.random() * 6);
+}
+
+function wuerfelPaar() {
+  return [wuerfelAugen(), wuerfelAugen()];
+}
+
+/* Gemeinsamer Ablauf für Mensch und Bot. Nur der Auslöser unterscheidet sich:
+   ein Klick auf „Würfeln“ oder botPlanen() nach der Wartezeit. */
+async function lokalWurfAusfuehren() {
+  if (ONLINE || apiPausiert || sperre || !lokal) return;
   const sp = lokal.sp;
-  if (lokalBotDran(sp)) return;
+  if (!sp || sp.status !== "spiel") return;
   const sitz = sp.zug;
   const epoche = spielEpoch;
-  const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
+  const [a, b] = wuerfelPaar();
   sperre = true;
   kopfZeichnen(sp);
+  gaenseWuerfelKlang();
   await Promise.all([WG.wuerfeln(w1, a, 520), WG.wuerfeln(w2, b, 640)]);
   if (epoche !== spielEpoch || !lokal || lokal.sp !== sp) { sperre = false; return; }
   zugMachen(sp, sitz, a, b);
+  const ereignisse = zugEreignisse(letzterWurfText(sp.verlauf));
   sperre = false;
-  await standZeigen(sp, false);
+  await standZeigen(sp, false, { schritte: true, ereignisse: ereignisse });
   if (epoche === spielEpoch) botPlanen();
+}
+
+async function lokalWuerfeln() {
+  if (apiPausiert || sperre || !lokal || lokal.sp.status !== "spiel") return;
+  if (lokalBotDran(lokal.sp)) return;
+  await lokalWurfAusfuehren();
 }
 
 async function lokalBotWuerfeln() {
   if (ONLINE || apiPausiert || sperre || !lokal) return;
-  const sp = lokal.sp;
-  if (!lokalBotDran(sp)) return;
-  const sitz = sp.zug;
-  const epoche = spielEpoch;
-  const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
-  sperre = true;
-  kopfZeichnen(sp);
-  await Promise.all([WG.wuerfeln(w1, a, 520), WG.wuerfeln(w2, b, 640)]);
-  if (epoche !== spielEpoch || !lokal || lokal.sp !== sp) { sperre = false; return; }
-  zugMachen(sp, sitz, a, b);
-  sperre = false;
-  await standZeigen(sp, false);
-  if (epoche === spielEpoch) botPlanen();
+  if (!lokalBotDran(lokal.sp)) return;
+  await lokalWurfAusfuehren();
 }
 
 function lokalStarten(weiter, vorgabe) {
@@ -1210,7 +1518,8 @@ function lokalStarten(weiter, vorgabe) {
   apiEndeGemeldet = false;
   spruchWeg();
   feldInfoAus();
-  document.body.classList.remove("gaense-ende");
+  ergebnisAusblenden();
+  ergebnisSchluessel = "";
   $("startbildschirm").hidden = true;
   $("spielBereich").hidden = false;
   $("onlineLeiste").classList.add("wg-versteckt");
@@ -1243,6 +1552,8 @@ function onlineSichtbarkeit() {
 
 async function uebernehmen(g) {
   const alt = onlineGame;
+  if (g && onlineStandAelter(g, alt)) return;
+  const eigeneOnlineEpoche = ++onlineEpoch;
   onlineGame = g;
   if (!g) {
     elSpieler.innerHTML = "";
@@ -1252,7 +1563,8 @@ async function uebernehmen(g) {
     elBrett.querySelectorAll(".feld.wir, .start-feld.wir").forEach((d) => d.classList.remove("wir"));
     elWurfSumme.textContent = "Noch kein Wurf";
     feldInfoAus();
-    document.body.classList.remove("gaense-ende");
+    ergebnisAusblenden();
+    ergebnisSchluessel = "";
     notiz("Eröffne eine Runde – Mitspieler treten im Raum bei.");
     leisteOnline(null);
     return;
@@ -1260,6 +1572,8 @@ async function uebernehmen(g) {
   if (!alt || alt.runde !== g.runde) {
     spruchWeg();
     feldInfoAus();
+    ergebnisAusblenden();
+    ergebnisSchluessel = "";
     anzeige = [0, 0, 0, 0];
     brettBauen();
     figurenSichern(g.spieler.length);
@@ -1272,8 +1586,16 @@ async function uebernehmen(g) {
   }
   const neuerWurf = !alt || alt.zug !== g.zug || alt.runde !== g.runde ||
     !alt.wuerfel || alt.wuerfel[0] !== g.wuerfel[0] || alt.wuerfel[1] !== g.wuerfel[1];
-  await standZeigen(g, neuerWurf);
-  leisteOnline(g);
+  /* Klänge nur für einen wirklich neuen Wurf, nicht beim ersten Laden oder
+     bei wiederholtem Abfragen desselben Stands. */
+  const echterWurf = !!(alt && alt.runde === g.runde && neuerWurf && g.wuerfel && g.wuerfel[0]);
+  const neuerText = letzterWurfText(g.verlauf);
+  const vorherText = alt ? letzterWurfText(alt.verlauf) : "";
+  const ereignisse = (echterWurf && neuerText !== vorherText) ? zugEreignisse(neuerText) : [];
+  await standZeigen(g, neuerWurf, {
+    schritte: echterWurf, ereignisse: ereignisse, onlineEpoche: eigeneOnlineEpoche
+  });
+  if (eigeneOnlineEpoche === onlineEpoch) leisteOnline(g);
 }
 
 function leisteOnline(g) {
@@ -1321,10 +1643,24 @@ $("stilWahl").addEventListener("click", (e) => {
   wahlZeigen();
 });
 $("btnZurueck").addEventListener("click", gaenseVerlassen);
-$("btnNochmal").addEventListener("click", async () => {
+btnNochmal.addEventListener("click", async () => {
   if (!ONLINE) { lokalStarten(true); return; }
-  const r = await netz.schicke("naechste");
-  if (r.ok && r.game) await uebernehmen(r.game);
+  if (nochmalLaeuft) return;
+  nochmalLaeuft = true;
+  btnNochmal.disabled = true;
+  try {
+    const r = await netz.schicke("naechste");
+    if (r.ok && r.game) {
+      fehler("");
+      await uebernehmen(r.game);
+    } else {
+      /* Vielleicht hat der andere Spieler schon weitergedrückt: Stand holen. */
+      await onlineHohle();
+    }
+  } finally {
+    nochmalLaeuft = false;
+    btnNochmal.disabled = false;
+  }
 });
 $("btnErstellen").addEventListener("click", async () => {
   const r = await netz.schicke("create");
@@ -1464,6 +1800,7 @@ function gaenseSauberBeenden() {
   }
   onlineTakt = 0;
   spielEpoch++;
+  onlineEpoch++;
   lokal = null;
   onlineGame = null;
   anzeige = [0, 0, 0, 0];
@@ -1473,7 +1810,9 @@ function gaenseSauberBeenden() {
   apiTick = 0;
   apiEndeGemeldet = false;
   feldInfoAus();
-  document.body.classList.remove("api-pausiert", "gaense-ende");
+  document.body.classList.remove("api-pausiert");
+  ergebnisAusblenden();
+  ergebnisSchluessel = "";
   fehler("");
   elZug.textContent = "";
   elSpieler.innerHTML = "";
