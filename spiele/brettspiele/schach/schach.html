@@ -92,20 +92,15 @@ html[data-stil="buben"] .board{border-color:#3a424b}
 .square.check{background:#5a2020!important;box-shadow:inset 0 0 14px #ff525c}
 .square.legal::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:var(--akzent);opacity:.9;pointer-events:none}
 .square.capture::after{content:"";position:absolute;inset:5px;border:4px solid var(--akzent);border-radius:50%;pointer-events:none}
-.piece{display:flex;justify-content:center;align-items:center;width:84%;height:84%;border-radius:50%;font-size:clamp(22px,4.6vw,42px);line-height:1;user-select:none;pointer-events:none;font-weight:700}
-.piece.white{color:#16332a;background:radial-gradient(circle at 34% 26%,#fff9ea,#ddca9d 74%);border:2px solid #8a6f3e;box-shadow:0 3px 5px #0007}
-.piece.black{color:#f2d79c;background:radial-gradient(circle at 34% 26%,#1d4a3a,#0b241d 74%);border:2px solid #f0d59a;box-shadow:0 3px 5px #0007}
-html[data-stil="maedchen"] .piece{border-radius:46% 46% 52% 52%;box-shadow:0 3px 6px #b52a6340}
-html[data-stil="maedchen"] .piece.white{color:#8f2450;background:radial-gradient(circle at 34% 26%,#fff,#ffd9ec 76%);border-color:#ef7aa8}
-html[data-stil="maedchen"] .piece.black{color:#ffd0e4;background:radial-gradient(circle at 34% 26%,#8a2f63,#3a0f24 76%);border-color:#ff9ec4}
-html[data-stil="maedchen"] .piece::after{content:"♥";position:absolute;font-size:.34em;color:#ef7aa8;transform:translateY(1.55em)}
-html[data-stil="buben"] .piece{clip-path:polygon(50% 0,100% 26%,100% 74%,50% 100%,0 74%,0 26%);border-radius:0;box-shadow:none;filter:drop-shadow(0 3px 4px #000)}
-html[data-stil="buben"] .piece.white{color:#14181d;background:linear-gradient(145deg,#f2f5f7,#8e99a3);border:2px solid #c9d1d9}
-html[data-stil="buben"] .piece.black{color:#fff0f1;background:linear-gradient(145deg,#e02a35,#7e0d15);border:2px solid #ff8a90}
+.piece{display:block;height:97%;width:auto;max-width:none;max-height:97%;object-fit:contain;user-select:none;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 2px #0009) drop-shadow(0 1px 1px #0007)}
+html[data-stil="maedchen"] .piece{filter:drop-shadow(0 2px 2px #7a1e4655) drop-shadow(0 1px 1px #7a1e4644)}
+html[data-stil="buben"] .piece{filter:drop-shadow(0 2px 3px #000c) drop-shadow(0 1px 1px #000a)}
+html[data-stil="buben"] .piece.black{filter:drop-shadow(0 0 1px #c9d1d980) drop-shadow(0 2px 3px #000c)}
 html[data-stil="buben"] .square.legal::after{box-shadow:0 0 10px #6dff4a}
 .coordinates{display:flex;justify-content:space-around;color:var(--muted);font-size:12px;padding:3px 0;letter-spacing:.1em}
 .captured-label{color:var(--muted);font-size:12px;letter-spacing:.16em;text-transform:uppercase;margin:6px 0 2px}
-.captured{min-height:30px;padding:5px 7px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:19px;line-height:1.1;word-break:break-word}
+.captured{min-height:34px;padding:4px 7px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:1px 3px;line-height:1}
+.captured .piece{height:26px;width:auto;filter:drop-shadow(0 1px 1px #0008)}
 .history{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
 .history-title{font-size:12px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-bottom:5px;text-align:center}
 #moves{max-height:150px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;font-size:12px;color:var(--text);text-align:left}
@@ -118,7 +113,8 @@ button.control:hover:not(:disabled){border-color:var(--gold)}
 .promotion-box{background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:18px;box-shadow:0 20px 50px #000a;text-align:center}
 .promotion-box h3{margin-bottom:12px;font-size:15px;letter-spacing:.1em}
 .promotion-options{display:flex;gap:8px;justify-content:center}
-.promotion button{width:58px;height:58px;font-size:30px;background:var(--feld-hell);border:2px solid var(--gold);border-radius:10px;color:var(--figur-schwarz)}
+.promotion button{width:60px;height:60px;padding:3px;display:flex;align-items:center;justify-content:center;background:var(--feld-hell);border:2px solid var(--gold);border-radius:10px}
+.promotion button .piece{height:96%;width:auto;max-width:100%}
 .blatt{position:fixed;inset:0;z-index:25;background:#000b;display:none;align-items:center;justify-content:center;padding:14px}
 .blatt.show{display:flex}
 .blatt .innen{width:min(100%,520px);max-height:86dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:left;color:var(--text)}
@@ -145,8 +141,8 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
   .regeln-knopf,.heim-knopf{padding:7px 10px;font-size:11px}
   .player{padding:6px 9px;font-size:11px}
   #message{font-size:11px;min-height:30px;margin-bottom:5px}
-  .piece{font-size:clamp(18px,7.6vw,30px)}
-  .captured{font-size:16px;min-height:26px}
+  .captured{min-height:30px}
+  .captured .piece{height:23px}
   #moves{max-height:74px;font-size:11px}
   button.control{padding:9px 6px;font-size:11px}
   .history{padding:6px}
@@ -323,13 +319,26 @@ function tgBotNamenZiehen(anzahl, belegt) {
 }
 const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
 
-const symbols={
-  w:{K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"},
-  b:{K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"}
-};
 const names={K:"König",Q:"Dame",R:"Turm",B:"Läufer",N:"Springer",P:"Bauer"};
 const STUFEN=["leicht","mittel","schwer"];
 const STILE=["normal","maedchen","buben"];
+const FIGUR_SATZ={normal:"klassisch",maedchen:"maedchen",buben:"buben"};
+const FIGUR_TYP={K:"koenig",Q:"dame",R:"turm",B:"laeufer",N:"springer",P:"bauer"};
+const FIGUR_FARBE={w:"hell",b:"dunkel"};
+function figurPfad(color,type){
+  const satz=FIGUR_SATZ[Z.stil]||"klassisch";
+  const typ=FIGUR_TYP[type]||"bauer";
+  const farbe=FIGUR_FARBE[color]||"hell";
+  return "bilder/figur-"+satz+"-"+farbe+"-"+typ+".webp";
+}
+function figurBild(color,type,klasse,alt){
+  const img=document.createElement("img");
+  img.className="piece"+(klasse?" "+klasse:"");
+  img.src=figurPfad(color,type);
+  img.alt=alt||"";
+  img.draggable=false;
+  return img;
+}
 
 let state, selected=null, legalForSelected=[], history=[], captured={w:[],b:[]},
     lastMove=null, pendingPromotion=null, gameOver=false;
@@ -355,6 +364,7 @@ function stilSetzen(s){
   for(let i=0;i<knöpfe.length;i++){
     knöpfe[i].classList.toggle("aktiv",knöpfe[i].getAttribute("data-stil-wahl")===s);
   }
+  if(typeof state!=="undefined"&&state&&!Z.startbildschirm)render();
 }
 
 /* Regeln aus schach-regeln.js – dieselben wie im Server (schach.go). */
@@ -387,10 +397,7 @@ function render(){
     }
     const p=state.board[r][c];
     if(p){
-      const span=document.createElement("span");
-      span.className="piece "+(p.color==="w"?"white":"black");
-      span.textContent=symbols[p.color][p.type];
-      sq.appendChild(span);
+      sq.appendChild(figurBild(p.color,p.type,p.color==="w"?"white":"black",names[p.type]||""));
     }
     sq.addEventListener("click",()=>handleSquare(r,c));
     boardEl.appendChild(sq);
@@ -406,8 +413,14 @@ function render(){
 }
 
 function renderCaptured(){
-  $("capturedWhite").textContent=captured.w.map(p=>symbols.b[p.type]).join(" ");
-  $("capturedBlack").textContent=captured.b.map(p=>symbols.w[p.type]).join(" ");
+  const bereiche=[{el:$("capturedWhite"),liste:captured.w,ersatz:"b"},{el:$("capturedBlack"),liste:captured.b,ersatz:"w"}];
+  for(const b of bereiche){
+    b.el.innerHTML="";
+    for(const p of (b.liste||[])){
+      const farbe=(p&&(p.color==="w"||p.color==="b"))?p.color:b.ersatz;
+      b.el.appendChild(figurBild(farbe,p&&p.type,"",""));
+    }
+  }
 }
 function renderMoves(){
   const el=$("moves");
@@ -506,7 +519,9 @@ function zeigeUmwandlung(color){
   for(const type of ["Q","R","B","N"]){
     const btn=document.createElement("button");
     btn.type="button";
-    btn.textContent=symbols[color][type];
+    btn.title=names[type];
+    btn.setAttribute("aria-label",names[type]);
+    btn.appendChild(figurBild(color,type,"",""));
     btn.addEventListener("click",()=>{
       const move=pendingPromotion;
       pendingPromotion=null;

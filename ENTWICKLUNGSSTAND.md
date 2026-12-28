@@ -1,4 +1,16 @@
-﻿## 28.12.2026 · Spieleübersicht: Game Boy unter Weitere, 3D-Würfel-Mahjong als Favorit
+﻿## 28.12.2026 · Schach: drei 3D-Figurensätze eingebunden
+
+**Auftrag:** Schach auf die neuen 3D-Schachfiguren aus `I:\Downloads\Drei kunstvolle Schachsets auf Transparenz.png` umstellen: alle 36 Figuren der drei Sätze (Klassisch, Mädchen, Buben; je hell/dunkel) konturbasiert freistellen und als transparente WebP speichern, mit der vorhandenen Grafikstil-Auswahl verbinden, natürliche Größenverhältnisse und einheitliche Fußposition erhalten, mittig auf den Feldern ausrichten, geschlagene Figuren und Bauernumwandlung mit den neuen Grafiken zeigen; Regeln, Bots, Onlinefunktionen und Bedienung bleiben unverändert; Einzel- und Onlinepartie inklusive Rochade, Schlagen und Umwandlung prüfen.
+
+**Umsetzung:**
+- `spiele/brettspiele/schach/bilder/`: 36 transparente WebP-Dateien `figur-<satz>-<farbe>-<typ>.webp` (zusammen 476 KB), Reihenfolge und Zuordnung Bauer, Turm, Springer, Läufer, Dame, König; je Satz eine gemeinsame Leinwand (Klassisch 152×327, Mädchen 158×335, Buben 156×334), damit die natürlichen Größenverhältnisse erhalten bleiben; Figuren mittig, Fußlinie einheitlich; grüne Fußscheiben des klassischen Satzes entfernt, Nachbarstreifen an den Sockelrändern bereinigt, Alpha-Werte normalisiert.
+- `spiele/brettspiele/schach/schach.html`: alle Brettfiguren als `<img>` über die vorhandene Stilauswahl (`normal` → Klassisch, `maedchen`, `buben`), alte Glyphen-, Herzen- und Clip-Path-Darstellung entfernt; geschlagene Figuren und Umwandlungsoptionen ebenfalls mit den neuen Figurenbildern; Regeln, Bot, Online-Brücke und API unverändert.
+
+**Tests:** Chromium-Browserprüfung aller drei Stile auf Handy (390×844), Tablet (820×1180) und PC (1366×900): je 32 geladene Figurenbilder, 0 falsche Quellen, 0 Textglyphen, 0 px Überstand über das Feld, horizontale Mitte max. 0,01 px daneben, Fußabstand je Geräteklasse einheitlich (0,56 / 1,02 / 1,05 px), kein horizontaler Überlauf, keine JS- oder Bildfehler. Einzelspieler in allen drei Stilen: Rochade O-O, Schlagen und Umwandlung `gxh8=Q` mit korrekten geschlagenen Figuren; Computer antwortet in allen drei Stilen. Onlinepartie mit zwei Spielern über den lokalen Connector (Klassisch und Buben): Rochade O-O, Schlagen und Umwandlung `gxh8=N` (Springer) sowie geschlagene Figuren in beiden Stilen korrekt.
+
+**Veröffentlichung:** Beide Homepage-Ablagen bytegleich gespiegelt, auf `main` committet und gepusht; anschließend GitHub Pages und Render live geprüft.
+
+## 28.12.2026 · Spieleübersicht: Game Boy unter Weitere, 3D-Würfel-Mahjong als Favorit
 
 **Auftrag:** In der Spieleübersicht auf der Startseite (Spielhalle) und im Connector „Retro-Spiele“ in „Game Boy“ umbenennen, den Game-Boy-Link in die Kategorie „Weitere“ neben den C64-Emulator verschieben und „3D-Würfel-Mahjong“ an der bisherigen Retro-Favoritenposition (Platz 5) einsetzen. Andere Favoriten samt Reihenfolge und die vorherigen Änderungen mit Mensch ärgere dich nicht und Solitär bleiben erhalten; Links, Emulatorfunktionen und Spielstände bleiben unverändert, keine doppelten Einträge.
 
