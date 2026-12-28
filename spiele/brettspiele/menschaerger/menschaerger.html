@@ -563,6 +563,11 @@ const FARBEN = {
    SVG-Einheiten: Klassisch +30 %, Teddybären und Drachen +50 %.
    Die Ritter sind bereits hinterlegt und werden noch nicht verwendet. */
 const FIGUR_GROESSE = { normal:55.0, maedchen:63.2, buben:63.5, ritter:55.0 };
+/* Der sichtbare Sockel/Fuß soll mittig im Spielfeld stehen. Dafür rückt die
+   Figur um etwa 25 % des Felddurchmessers nach unten (Feld ≈ 0,66 × CELL,
+   also 12 SVG-Einheiten bei 800er-Brett). Der Wert ist proportional zur
+   Brettgröße; Schein, Auswahlringe und Trefferfläche bleiben am Feldmittelpunkt. */
+const FIGUR_VERSATZ_UNTEN = CELL * 0.66 * 0.25;
 const FIGUREN = {
   normal: {
     red:   {datei:"figur-klassisch-rot.webp",   w:223, h:282, fussX:112.5, fussY:261.2},
@@ -937,14 +942,15 @@ function steinMitSymbol(pi, fi, cx, cy, p, spielbar){
   const f = (FIGUREN[stil] && FIGUREN[stil][p.farbe]) || FIGUREN.normal.red;
   const c = farbe(p.farbe);
   const r = CELL * .29;
-  /* Proportionaler Maßstab: Standfläche (Sockel bzw. Füße) liegt mit ihrem
-     Mittelpunkt exakt auf dem Feldmittelpunkt. */
+  /* Proportionaler Maßstab: Die Figur wird am Fußpunkt verankert und um
+     FIGUR_VERSATZ_UNTEN nach unten gerückt. Auswahlringe und Trefferfläche
+     bleiben am Feldmittelpunkt (0,0); nur das Figurenbild wandert nach unten. */
   const hoehe = FIGUR_GROESSE[stil] || FIGUR_GROESSE.normal;
   const k = hoehe / f.h;
   const b = f.w * k;
   const h = f.h * k;
   const x = -f.fussX * k;
-  const y = -f.fussY * k;
+  const y = -f.fussY * k + FIGUR_VERSATZ_UNTEN;
   const g = svg("g", {
     class:"figur" + (spielbar ? " spielbar" : ""),
     "data-spieler":pi, "data-figur":fi, "data-symbol":c.symbol,
