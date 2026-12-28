@@ -168,6 +168,9 @@ func muehleBotAktionen(g *MuehleGame, farbe string) []muehleBotAktion {
 		return aktionen
 	}
 	eigene := muehleCount(g, farbe)
+	if eigene < 3 {
+		return aktionen
+	}
 	for i, feld := range g.State {
 		if feld != farbe {
 			continue

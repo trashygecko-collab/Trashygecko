@@ -188,6 +188,13 @@ func muehleHasMove(g *MuehleGame, color string) bool {
 	return false
 }
 
+// muehleSpielbar: In der Zugphase braucht man mindestens drei Steine und einen
+// erlaubten Zug. Weniger als drei Steine verliert sofort – auch wenn ein Stein
+// noch einen freien Nachbarn hätte.
+func muehleSpielbar(g *MuehleGame, color string) bool {
+	return muehleCount(g, color) >= 3 && muehleHasMove(g, color)
+}
+
 func muehleFinish(g *MuehleGame, winner string) {
 	g.Status = "finished"
 	g.Winner = winner
@@ -198,7 +205,7 @@ func muehleFinish(g *MuehleGame, winner string) {
 // muehleEndTurn wechselt den Zug und prüft, ob der neue Spieler ziehen kann.
 func muehleEndTurn(g *MuehleGame, color string) {
 	next := muehleOther(color)
-	if g.Phase == "moving" && !muehleHasMove(g, next) {
+	if g.Phase == "moving" && !muehleSpielbar(g, next) {
 		muehleFinish(g, color)
 		return
 	}
@@ -236,7 +243,7 @@ func muehleAdvance(g *MuehleGame, color string) {
 		// Der erste Zug der Zugphase kann bereits blockiert sein (acht eigene
 		// Steine, alle Nachbarpunkte besetzt). Dann ist die Partie entschieden;
 		// ohne diese Prüfung stünde der Spieler ohne erlaubten Zug da.
-		if !muehleHasMove(g, g.Current) {
+		if !muehleSpielbar(g, g.Current) {
 			muehleFinish(g, color)
 			return
 		}
@@ -423,6 +430,11 @@ func muehleHandler(w http.ResponseWriter, r *http.Request) {
 			if game.Phase != "moving" {
 				mu.Unlock()
 				http.Error(w, "Es wird noch gesetzt.", http.StatusConflict)
+				return
+			}
+			if muehleCount(game, color) < 3 {
+				mu.Unlock()
+				http.Error(w, "Mit weniger als drei Steinen ist kein Zug mehr möglich.", http.StatusConflict)
 				return
 			}
 			if input.From < 0 || input.From >= 24 || input.To < 0 || input.To >= 24 {

@@ -227,18 +227,22 @@ html[data-stil="buben"] .karte.blau .punkt{background-image:url("../../spielstei
 .punkt .marke{fill:#ffe08a;opacity:.85;pointer-events:none}
 .punkt.moeglich .ring{stroke:#fff0b8;stroke-width:3;opacity:.85;animation:pulsMoeglich 1.6s ease-in-out infinite}
 .punkt.gewaehlt .ring{stroke:#ffe9a8;stroke-width:4;opacity:1;filter:drop-shadow(0 0 2px #000000cc)}
-.punkt.schlagbar .ring{stroke:#ff9478;stroke-width:4.4;opacity:.95;filter:drop-shadow(0 0 2px #000000cc);animation:pulsSchlag .95s ease-in-out infinite}
+.punkt.schlagbar .ring{stroke:#ff5b3d;stroke-width:5.2;opacity:1;filter:drop-shadow(0 0 4px #ff2a1a);animation:pulsSchlag .95s ease-in-out infinite}
+.punkt.schlagbar .schlagRing{fill:none;stroke:#fff3d6;stroke-width:2.8;stroke-dasharray:6 4.5;stroke-linecap:round;opacity:.95;pointer-events:none;filter:drop-shadow(0 0 2px #000000cc);animation:pulsSchlag 1.15s ease-in-out infinite}
+.punkt.schlagbar .schlagMal{pointer-events:none}
+.punkt.schlagbar .schlagMalKreis{fill:#e83224;stroke:#fff;stroke-width:1.8}
+.punkt.schlagbar .schlagMalKreuz{fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round}
 .punkt:focus-visible .ring{stroke:#ffffff;stroke-width:3;opacity:.9}
 html[data-stil="maedchen"] .punkt.moeglich .ring,
 html[data-stil="maedchen"] .punkt.gewaehlt .ring{stroke:#ffe27a}
-html[data-stil="maedchen"] .punkt.schlagbar .ring{stroke:#c21f4a}
+html[data-stil="maedchen"] .punkt.schlagbar .ring{stroke:#e01b4a}
 html[data-stil="maedchen"] .punkt .marke{fill:#ffd86b}
 html[data-stil="buben"] .punkt.moeglich .ring{stroke:#7cf4ff}
 html[data-stil="buben"] .punkt.gewaehlt .ring{stroke:#d4ff5a}
-html[data-stil="buben"] .punkt.schlagbar .ring{stroke:#ff5560}
+html[data-stil="buben"] .punkt.schlagbar .ring{stroke:#ff4050}
 html[data-stil="buben"] .punkt .marke{fill:#57f0ff}
 @keyframes pulsMoeglich{0%,100%{opacity:.45}50%{opacity:.95}}
-@keyframes pulsSchlag{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes pulsSchlag{0%,100%{opacity:.72}50%{opacity:1}}
 .figur{pointer-events:none}
 .figur image{pointer-events:none;filter:drop-shadow(0 2px 2px #0008)}
 html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) drop-shadow(0 2px 2px #0008)}
@@ -688,11 +692,13 @@ function zeichneBrett() {
     g.setAttribute("tabindex", "0");
     g.setAttribute("transform", "translate(" + p.x.toFixed(2) + " " + p.y.toFixed(2) + ")");
     var belegt = Z.brett[i];
+    var schlagbar = Z.muehleOffen && belegt === andere(Z.amZug) && darfSchlagenIn(Z.brett, i, Z.amZug);
     var beschriftung = "Punkt " + (i + 1) + (belegt ? ", " + farbWort(belegt) : ", frei");
     if (ziele.indexOf(i) >= 0) beschriftung += ", möglich";
+    if (schlagbar) beschriftung += ", schlagbar";
     g.setAttribute("aria-label", beschriftung);
 
-    var rRing = belegt ? steinHalb + 2.6 : markeR + 5.0;
+    var rRing = schlagbar ? steinHalb + 4.2 : (belegt ? steinHalb + 2.6 : markeR + 5.0);
     var ring = document.createElementNS(NS, "circle");
     ring.setAttribute("class", "ring");
     ring.setAttribute("r", rRing.toFixed(2));
@@ -712,6 +718,26 @@ function zeichneBrett() {
       g.appendChild(figur);
     }
 
+    if (schlagbar) {
+      var schlagRing = document.createElementNS(NS, "circle");
+      schlagRing.setAttribute("class", "schlagRing");
+      schlagRing.setAttribute("r", (steinHalb + 8.0).toFixed(2));
+      g.appendChild(schlagRing);
+
+      var mal = document.createElementNS(NS, "g");
+      mal.setAttribute("class", "schlagMal");
+      mal.setAttribute("transform", "translate(" + (steinHalb * 0.74).toFixed(2) + " " + (-steinHalb * 0.74).toFixed(2) + ")");
+      var malKreis = document.createElementNS(NS, "circle");
+      malKreis.setAttribute("class", "schlagMalKreis");
+      malKreis.setAttribute("r", "6.6");
+      mal.appendChild(malKreis);
+      var malKreuz = document.createElementNS(NS, "path");
+      malKreuz.setAttribute("class", "schlagMalKreuz");
+      malKreuz.setAttribute("d", "M-2.7 -2.7L2.7 2.7M2.7 -2.7L-2.7 2.7");
+      mal.appendChild(malKreuz);
+      g.appendChild(mal);
+    }
+
     if (Z.letzter && (Z.letzter.nach === i || Z.letzter.von === i)) {
       var marke = document.createElementNS(NS, "circle");
       marke.setAttribute("class", "marke");
@@ -726,7 +752,6 @@ function zeichneBrett() {
     ziel.setAttribute("r", rZiel.toFixed(2));
     g.appendChild(ziel);
 
-    var schlagbar = Z.muehleOffen && belegt === andere(Z.amZug) && darfSchlagenIn(Z.brett, i, Z.amZug);
     if (Z.auswahl === i) g.classList.add("gewaehlt");
     if (ziele.indexOf(i) >= 0 && !schlagbar) g.classList.add("moeglich");
     if (schlagbar) g.classList.add("schlagbar");
@@ -859,7 +884,7 @@ function setzen(index) {
   klang("stein");
   if (istMuehleIn(Z.brett, index, Z.amZug)) {
     Z.muehleOffen = true;
-    Z.hinweis = "MÜHLE! " + nameVon(Z.amZug) + " darf einen gegnerischen Stein entfernen.";
+    Z.hinweis = "MÜHLE! " + nameVon(Z.amZug) + " darf einen gegnerischen Stein entfernen – wähle einen rot markierten Stein.";
     Z.hinweisArt = "gut";
   } else {
     Z.hinweis = nameVon(Z.amZug) + " setzt einen Stein.";
@@ -898,6 +923,7 @@ function ziehen(von, nach) {
   if (Z.beendet || Z.pausiert) return fehler("aktion-nicht-erlaubt");
   if (Z.phase !== "ziehen") return fehler("aktion-nicht-erlaubt");
   if (Z.muehleOffen) return fehler("aktion-nicht-erlaubt");
+  if (imBrett(Z.brett, Z.amZug) < 3) return fehler("aktion-nicht-erlaubt");
   if (!Number.isInteger(von) || !Number.isInteger(nach) || von < 0 || von > 23 || nach < 0 || nach > 23) return fehler("aktion-nicht-erlaubt");
   if (Z.brett[von] !== Z.amZug) return fehler("aktion-nicht-erlaubt");
   if (Z.brett[nach]) return fehler("aktion-nicht-erlaubt");
@@ -911,7 +937,7 @@ function ziehen(von, nach) {
   klang("stein");
   if (istMuehleIn(Z.brett, nach, Z.amZug)) {
     Z.muehleOffen = true;
-    Z.hinweis = "MÜHLE! " + nameVon(Z.amZug) + " darf einen gegnerischen Stein entfernen.";
+    Z.hinweis = "MÜHLE! " + nameVon(Z.amZug) + " darf einen gegnerischen Stein entfernen – wähle einen rot markierten Stein.";
     Z.hinweisArt = "gut";
   } else {
     Z.hinweis = nameVon(Z.amZug) + " zieht einen Stein.";
@@ -930,13 +956,13 @@ function weiter(farbe) {
     Z.auswahl = null;
     Z.hinweis = "Alle Steine sind gesetzt. Jetzt wird gezogen.";
     Z.hinweisArt = "";
-    if (!hatZugIn(Z.brett, Z.amZug, Z.phase)) { beenden(farbe); return; }
+    if (imBrett(Z.brett, Z.amZug) < 3 || !hatZugIn(Z.brett, Z.amZug, Z.phase)) { beenden(farbe); return; }
     merken();
     return;
   }
   Z.amZug = andere(farbe);
   Z.auswahl = null;
-  if (Z.phase === "ziehen" && !hatZugIn(Z.brett, Z.amZug, Z.phase)) { beenden(farbe); return; }
+  if (Z.phase === "ziehen" && (imBrett(Z.brett, Z.amZug) < 3 || !hatZugIn(Z.brett, Z.amZug, Z.phase))) { beenden(farbe); return; }
   merken();
 }
 
@@ -1018,6 +1044,7 @@ function simZuege(s, f) {
     for (i = 0; i < 24; i++) if (!s.b[i]) z.push({ art: "setzen", nach: i });
     return z;
   }
+  if (imBrett(s.b, f) < 3) return z;
   if (imBrett(s.b, f) === 3) {
     for (i = 0; i < 24; i++) if (!s.b[i]) {
       for (k = 0; k < 24; k++) if (s.b[k] === f) z.push({ art: "ziehen", von: k, nach: i });
@@ -1241,7 +1268,7 @@ function onlineStand(daten) {
     Z.hinweis = Z.gewinner ? nameVon(Z.gewinner) + " gewinnt!" : "Remis – dieselbe Stellung zum dritten Mal.";
     Z.hinweisArt = Z.gewinner ? "gut" : "";
   } else if (Z.muehleOffen) {
-    Z.hinweis = "Mühle! " + nameVon(Z.amZug) + " darf einen Stein schlagen.";
+    Z.hinweis = "Mühle! " + nameVon(Z.amZug) + " darf einen Stein schlagen – wähle einen rot markierten Stein.";
     Z.hinweisArt = "gut";
   } else if (Z.phase === "setzen") {
     Z.hinweis = nameVon(Z.amZug) + " setzt einen Stein.";
