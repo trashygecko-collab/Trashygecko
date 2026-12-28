@@ -833,3 +833,13 @@ Zusatzprüfung im echten Connector: 3 Stile × 3 Viewports (320 × 568, 390 × 8
 Zusatzprüfung auf 320 × 568: Parkfigur mit einer Sechs per Touch auf den Startplatz gezogen, Position in allen drei Designs bestätigt.
 
 Veröffentlichungssperre bestanden: Sync, go vet, sechs Plattform-Builds und vier Go-Testläufe. Vollständiger Projektabgleich 2846 Dateien.
+
+
+## 28.12.2026 – Schlangen und Leitern: Grafikprüfung
+
+- Chrome/Playwright: drei Stile auf 360 × 640, 800 × 1100 und 1440 × 900. Jeweils 100 Nummern, sechs Schlangen, sechs Leitern, Canvas-Darstellung und proportionale Skalierung geprüft; neun Bildschirmbilder gesichtet.
+- Kurze, lange und diagonale Verbindungen für alle drei Stile berechnet, sämtliche sieben Grafikvarianten je Stil berücksichtigt.
+- Lokale Bot-Partie je Stil: menschlicher und automatischer Zug erfolgreich, Spielstand und Stil bestätigt.
+- Vollständige Onlinepartie mit zwei getrennten Browserkontexten über den lokal gebauten Connector: 55 Würfe, nach jedem Zug identische Positionen, beide Clients melden denselben Sieger (100 zu 98). Klassisch und Mädchen; je Client vier Kletter- und zwei Rutschvorgänge beobachtet. Nach den ersten vier Würfen wurde die Browserzeit beschleunigt.
+- Mobiler Connector bei 390 × 844: Chatknopf in allen drei Stilen oberhalb des Spielrahmens; Öffnen und Schließen per Touch erfolgreich.
+- Physische Geräte und eine vollständige Bot-Partie wurden nicht geprüft. Die Online-Vollpartie erfolgte lokal.

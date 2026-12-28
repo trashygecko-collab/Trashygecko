@@ -11021,3 +11021,10 @@ Der Chatknopf ist bei diesem Spiel im Connector-Kopf angedockt. Die bereits vorh
 **Geprüft.** `node --check` des Inline-Skripts grün. Playwright/Chromium 1200×900: in 9 Szenen (3 Stile × Park/Lauf/Ziel) mit je 16 Figuren liegt der Fußpunkt exakt 11,996–12,003 SVG-Einheiten unter dem Feldmittelpunkt; alle Auswahlringe liegen mittig bei (0,0), alle Trefferflächen weichen höchstens 0,005 Einheiten vom Feldmittelpunkt ab; Figurenhöhen unverändert 55,0 / 63,2 / 63,5 Einheiten; 0 Seiten- und Konsolenfehler. Layout über acht Fenstergrößen (320×568 bis 1920×1080): Mindestabstand zur Kopfleiste 8,5 px, zur Fußleiste 12,4 px, kein Überlappen. Lauf-Szenen aller drei Stile als Bild gesichtet; Park- und Zielfelder über DOM-Messung geprüft. Keine umfangreiche Testsuite.
 
 **Spiegel und Veröffentlichung.** `menschaerger.html` und diese Doku wurden bytegleich nach `Documents/GitHub/Homepage` kopiert; Sicherung unter `arbeit/temp/2026-12-28-figuren-versatz/backup/menschaerger-vorher.html`. Commit und Push aus `Documents/GitHub/Homepage` auf `origin/main`; Live-Prüfung der Bytes auf GitHub Pages und Render nach dem Push.
+
+
+## 28.12.2026 – Schlangen und Leitern: drei grafische Spielwelten
+
+Die drei gelieferten Hintergründe werden als WebP eingebunden. `welt-grafik.js` definiert pro Stil die gemessenen neun Ablagen und Bodenebene sowie die horizontalen Feldgrenzen. Die 100 nummerierten Felder folgen dem bisherigen Laufweg. `welt-module.js` enthält die Anker der modularen Grafikteile. Aus dem gelieferten Bogen wurden 21 Motive konturbasiert getrennt und 63 modulare Kopf-/Körper-/Schwanz- bzw. Leiterteile gewonnen. Ein Canvas verbindet die Motive proportional entlang der tatsächlichen Feldkoordinaten, die Figurenbewegung verwendet dieselben Pfade. Vorhandene Spielsteine und Würfelkomponenten werden wiederverwendet. `mobil.js` dockt den Chatknopf für dieses Spiel oberhalb des Bretts an. Spielregeln, Bots und Go-API sind unverändert.
+
+Sicherung und Browserbilder: `Documents/arbeit/temp/schlangen-welten-20261228-134902`. Insgesamt 87 WebP-Dateien (6,66 MB).
