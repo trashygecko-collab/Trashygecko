@@ -51,6 +51,14 @@ const (
 	geckoServePause    = 1.0
 	geckoTrefferPause  = 0.18
 	geckoMaxRallye     = 12.0
+	// Trefferimpulse: moderat angehobener Vorwärts- und Aufwärtsanteil,
+	// etwas mehr Sprungschwung und ein Energieboden gegen wiederholte Treffer.
+	geckoTrefferVor       = 400.0
+	geckoTrefferLauf      = 0.21
+	geckoTrefferAuf       = 265.0
+	geckoTrefferAufHoehe  = 138.0
+	geckoTrefferSprungAuf = 64.0
+	geckoTrefferSprungVor = 10.0
 )
 
 type GeckoVolleySpieler struct {
@@ -505,23 +513,34 @@ func geckoSpielerTreffer(g *GeckoVolleyGame, sitz int) bool {
 	g.BallX = geckoClamp(g.BallX, geckoWandLinks+geckoBallR, geckoWandRechts-geckoBallR)
 
 	// Reflexion am Kreis: Einfallswinkel gleich Ausfallswinkel.
+	tempoVor := math.Hypot(g.BallVX, g.BallVY)
 	vn := g.BallVX*nx + g.BallVY*ny
 	rvx := g.BallVX - 2*vn*nx
 	rvy := g.BallVY - 2*vn*ny
 	// Vorwärtsanteil sichern, sonst fällt der Ball nach einem Kopftreffer
 	// wieder auf die eigene Seite.
 	vor := rvx * seite
-	mindest := 380 + math.Abs(p.VX)*0.2
+	mindest := geckoTrefferVor + math.Abs(p.VX)*geckoTrefferLauf
 	if vor < mindest {
 		rvx += seite * (mindest - vor)
 	}
 	// Oben getroffen steigt der Ball steiler als seitlich getroffen.
 	hoehe := geckoClamp((cy-ky)/grenze, 0, 1)
-	if lim := -250 - 130*hoehe; rvy > lim {
+	if lim := -geckoTrefferAuf - geckoTrefferAufHoehe*hoehe; rvy > lim {
 		rvy = lim
 	}
 	if p.VY < 0 {
-		rvy -= 60
+		rvy -= geckoTrefferSprungAuf
+		rvx += seite * geckoTrefferSprungVor
+	}
+	// Wiederholte Treffer dürfen den Ball nicht abbremsen: Das Ausgangstempo
+	// bleibt mindestens so hoch wie das Eintrefftempo. Die Richtung kommt
+	// weiterhin aus Kontaktpunkt und Spielerbewegung.
+	tempo := math.Hypot(rvx, rvy)
+	if tempo > 0.001 && tempo < tempoVor {
+		f := tempoVor / tempo
+		rvx *= f
+		rvy *= f
 	}
 	g.BallVX, g.BallVY = rvx, rvy
 	geckoBallBegrenzen(g)

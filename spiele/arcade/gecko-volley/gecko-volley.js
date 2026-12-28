@@ -25,6 +25,11 @@
   const SPEED = 360, JUMP = -760, GRAV = 1900;
   const ACCEL = 4200, DECEL = 5600, JUMP_BUFFER = 0.12, COYOTE = 0.09;
   const BALL_G = 1050, BALL_MAX = 1500, SERVE_TIME = 1.0, HIT_COOLDOWN = 0.18;
+  /* Trefferimpulse: moderat angehobener Vorwärts- und Aufwärtsanteil,
+     etwas mehr Sprungschwung und ein Energieboden gegen wiederholte Treffer. */
+  const HIT_VOR = 400, HIT_VOR_LAUF = 0.21;
+  const HIT_AUF = 265, HIT_AUF_HOEHE = 138;
+  const HIT_SPRUNG_AUF = 64, HIT_SPRUNG_VOR = 10;
   const MODI = ["computer", "lokal", "online"];
   const STUFEN = ["leicht", "normal", "schwer"];
   const ZIELE = [10, 15, 21];
@@ -697,21 +702,30 @@
     G.ball.x = clamp(G.ball.x, WALL_L + BALL_R, WALL_R - BALL_R);
     G.ball.y = clamp(G.ball.y, CEIL + BALL_R, FLOOR - BALL_R);
     // Reflexion am Kreis: Einfallswinkel gleich Ausfallswinkel.
+    const tempoVor = Math.hypot(G.ball.vx, G.ball.vy);
     const vn = G.ball.vx * nx + G.ball.vy * ny;
     let rvx = G.ball.vx - 2 * vn * nx;
     let rvy = G.ball.vy - 2 * vn * ny;
     // Vorwärtsanteil sichern, sonst fällt der Ball nach einem Kopftreffer
     // wieder auf die eigene Seite.
     const vor = rvx * richtung;
-    const mindest = 380 + Math.abs(p.vx) * 0.2;
+    const mindest = HIT_VOR + Math.abs(p.vx) * HIT_VOR_LAUF;
     if (vor < mindest) rvx += richtung * (mindest - vor);
     // Oben getroffen steigt der Ball steiler als seitlich getroffen.
     const hoehe = clamp((cy - ky) / grenze, 0, 1);
-    rvy = Math.min(rvy, -250 - 130 * hoehe);
-    if (p.vy < 0) rvy -= 60;
+    rvy = Math.min(rvy, -HIT_AUF - HIT_AUF_HOEHE * hoehe);
+    if (p.vy < 0) { rvy -= HIT_SPRUNG_AUF; rvx += richtung * HIT_SPRUNG_VOR; }
+    // Wiederholte Treffer dürfen den Ball nicht abbremsen: Das Ausgangstempo
+    // bleibt mindestens so hoch wie das Eintrefftempo. Die Richtung kommt
+    // weiterhin aus Kontaktpunkt und Spielerbewegung.
+    let tempo = Math.hypot(rvx, rvy);
+    if (tempo > 0.001 && tempo < tempoVor) {
+      const f = tempoVor / tempo;
+      rvx *= f; rvy *= f;
+      tempo = tempoVor;
+    }
+    if (tempo > BALL_MAX) { const f = BALL_MAX / tempo; rvx *= f; rvy *= f; }
     G.ball.vx = rvx; G.ball.vy = rvy;
-    const tempo = Math.hypot(G.ball.vx, G.ball.vy);
-    if (tempo > BALL_MAX) { G.ball.vx *= BALL_MAX / tempo; G.ball.vy *= BALL_MAX / tempo; }
     G.beruehrungen[p.seite]++;
     G.rallye++;
     G.tick++;

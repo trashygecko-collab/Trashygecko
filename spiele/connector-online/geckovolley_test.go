@@ -339,3 +339,95 @@ func TestGeckoVolleyNeuePartieNachEnde(t *testing.T) {
 		t.Fatalf("neue Partie: %+v", g)
 	}
 }
+func TestGeckoVolleyTrefferImpulseModerat(t *testing.T) {
+	// Kopfball auf einen stehenden Spieler: 400 vorwärts, 403 aufwärts.
+	g := geckoTestSpiel()
+	g.Spieler[0].X = 300
+	g.Spieler[0].Y = geckoSpielerY
+	g.Spieler[0].VX = 0
+	g.Spieler[0].VY = 0
+	cy := g.Spieler[0].Y + geckoBlobCY
+	g.BallX = 300
+	g.BallY = cy - (geckoBlobR + geckoBallR)
+	g.BallVX = 0
+	g.BallVY = 200
+	if !geckoSpielerTreffer(g, 0) {
+		t.Fatal("Kopftreffer wurde nicht erkannt")
+	}
+	if math.Abs(g.BallVX-geckoTrefferVor) > 0.01 {
+		t.Fatalf("Vorwärtsimpuls: %.2f, erwartet %.2f", g.BallVX, geckoTrefferVor)
+	}
+	if want := -geckoTrefferAuf - geckoTrefferAufHoehe; math.Abs(g.BallVY-want) > 0.01 {
+		t.Fatalf("Aufwärtsimpuls oben: %.2f, erwartet %.2f", g.BallVY, want)
+	}
+
+	// Seitlicher tiefer Treffer: mindestens 400 vorwärts, 265 aufwärts.
+	g = geckoTestSpiel()
+	g.Spieler[0].X = 300
+	g.Spieler[0].Y = geckoSpielerY
+	g.Spieler[0].VX = 0
+	g.Spieler[0].VY = 0
+	cy = g.Spieler[0].Y + geckoBlobCY
+	g.BallX = 300 + 55.12
+	g.BallY = cy + 34.44
+	g.BallVX = 0
+	g.BallVY = 200
+	if !geckoSpielerTreffer(g, 0) {
+		t.Fatal("seitlicher Treffer wurde nicht erkannt")
+	}
+	if math.Abs(g.BallVX-geckoTrefferVor) > 0.5 {
+		t.Fatalf("Vorwärtsimpuls tief: %.2f, erwartet mindestens %.2f", g.BallVX, geckoTrefferVor)
+	}
+	if g.BallVY > -geckoTrefferAuf+0.01 {
+		t.Fatalf("Aufwärtsimpuls tief zu schwach: %.2f", g.BallVY)
+	}
+
+	// Sprungtreffer: zusätzlich 64 aufwärts und 10 vorwärts.
+	g = geckoTestSpiel()
+	g.Spieler[0].X = 300
+	g.Spieler[0].Y = geckoSpielerY - 90
+	g.Spieler[0].VX = 0
+	g.Spieler[0].VY = -350
+	cy = g.Spieler[0].Y + geckoBlobCY
+	g.BallX = 300
+	g.BallY = cy - (geckoBlobR + geckoBallR)
+	g.BallVX = 0
+	g.BallVY = 100
+	if !geckoSpielerTreffer(g, 0) {
+		t.Fatal("Sprungtreffer wurde nicht erkannt")
+	}
+	if want := -geckoTrefferAuf - geckoTrefferAufHoehe - geckoTrefferSprungAuf; math.Abs(g.BallVY-want) > 0.01 {
+		t.Fatalf("Aufwärtsimpuls im Sprung: %.2f, erwartet %.2f", g.BallVY, want)
+	}
+	if want := geckoTrefferVor + geckoTrefferSprungVor; math.Abs(g.BallVX-want) > 0.01 {
+		t.Fatalf("Vorwärtsimpuls im Sprung: %.2f, erwartet %.2f", g.BallVX, want)
+	}
+}
+
+func TestGeckoVolleyTrefferVerliertKeinTempo(t *testing.T) {
+	// Schneller steigender Ball, den ein springender Spieler von unten trifft.
+	// Früher wurde die Aufwärtsbewegung gespiegelt und auf den Mindestwert
+	// gedrückt; der Energieboden hält das Ausgangstempo jetzt mindestens auf
+	// dem Eintrefftempo.
+	g := geckoTestSpiel()
+	g.Spieler[0].X = 300
+	g.Spieler[0].Y = 420
+	g.Spieler[0].VX = 0
+	g.Spieler[0].VY = -350
+	cy := g.Spieler[0].Y + geckoBlobCY
+	g.BallX = 300
+	g.BallY = cy - (geckoBlobR + geckoBallR)
+	g.BallVX = 100
+	g.BallVY = -700
+	tempoVor := math.Hypot(g.BallVX, g.BallVY)
+	if !geckoSpielerTreffer(g, 0) {
+		t.Fatal("Treffer wurde nicht erkannt")
+	}
+	tempoNach := math.Hypot(g.BallVX, g.BallVY)
+	if tempoNach+0.01 < tempoVor {
+		t.Fatalf("Tempo verloren: vorher %.2f, nachher %.2f", tempoVor, tempoNach)
+	}
+	if g.BallVY >= 0 {
+		t.Fatalf("Ball steigt nach dem Treffer nicht mehr: vy=%.2f", g.BallVY)
+	}
+}
