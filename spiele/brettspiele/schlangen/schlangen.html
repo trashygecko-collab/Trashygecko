@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <script src="../../token.js"></script>
+<script src="../../bot-namen.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a211b">
@@ -414,7 +415,9 @@ const P = new URLSearchParams(location.search);
 const ROOM = (P.get("room") || "").trim().toUpperCase();
 const ONLINE = P.get("modus") === "online" && /^TG-[A-Z0-9]{4,}$/.test(ROOM);
 const MYID = (P.get("id") || "").trim();
-const MYNAME = (P.get("name") || "").trim() || "Spieler";
+const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+const MENSCH_NAME = CONNECTOR_NAME || "Du";
+const MYNAME = CONNECTOR_NAME || (P.get("name") || "").trim() || "Spieler";
 
 const FELDER = 100, LEITERN = 6, SCHLANGEN = 6;
 const $ = (id) => document.getElementById(id);
@@ -504,9 +507,13 @@ function neuerStand(anzahl, namen, modus) {
   const botModus = modus === "bot";
   const { leitern, schlangen } = brettMachen();
   const spielerZahl = botModus ? 2 : anzahl;
+  const menschName = (namen && namen[0]) ? String(namen[0]).trim() : MENSCH_NAME;
+  const botName = botModus
+    ? (((window.TGBotNamen && TGBotNamen.ziehen) ? TGBotNamen.ziehen(1, [menschName])[0] : "") || "Mitspieler")
+    : "";
   const namensliste = botModus
-    ? [((namen && namen[0]) || "Du"), "Bot"]
-    : Array.from({ length: spielerZahl }, (_, i) => (namen && namen[i]) || ("Spieler " + (i + 1)));
+    ? [menschName, botName]
+    : Array.from({ length: spielerZahl }, (_, i) => (namen && namen[i]) || (i === 0 ? (CONNECTOR_NAME || "Spieler 1") : ("Spieler " + (i + 1))));
   return {
     runde: 1, zug: 0, wurf: 0, status: "spiel", sieger: "",
     modus: botModus ? "bot" : "lokal",
@@ -520,7 +527,7 @@ function neuerStand(anzahl, namen, modus) {
     })),
     verlauf: [],
     note: botModus
-      ? "Gegen den Bot: Wer Feld 100 genau erreicht, gewinnt. Leitern hoch, Schlangen hinunter."
+      ? "Gegen " + botName + ": Wer Feld 100 genau erreicht, gewinnt. Leitern hoch, Schlangen hinunter."
       : "Wer Feld 100 genau erreicht, gewinnt. Leitern hoch, Schlangen hinunter."
   };
 }
@@ -1430,7 +1437,7 @@ function kopfZeichnen(sp) {
     ? !!(dran && dran.id === MYID)
     : !!(dran && sp.modus === "bot" && !dran.bot);
   elZug.textContent = dran
-    ? "· " + (ichDran ? "du bist dran" : (dran.bot ? "Bot ist dran" : dran.name + " ist dran"))
+    ? "· " + (ichDran ? "du bist dran" : dran.name + " ist dran")
     : "";
   notiz(sp.note);
   elWurfText.textContent = sp.wurf ? "Gewürfelt: " + sp.wurf : "Würfel";
@@ -1867,7 +1874,7 @@ function start(konfiguration) {
   startNamen = k.namen !== undefined
     ? k.namen.map((n) => String(n).trim().slice(0, 14))
     : null;
-  if (zielModus === "bot" && startNamen) startNamen = [startNamen[0] || "Du", "Bot"];
+  if (zielModus === "bot" && startNamen) startNamen = [startNamen[0] || MENSCH_NAME];
 
   wahlZeigen();
   spielZeigen();

@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,">
 <title>SameGame</title>
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -541,6 +542,7 @@ const STIL_NAMEN=["normal","maedchen","buben"];
 const STIL_TEXTE={normal:"Klassisch",maedchen:"Mädchen",buben:"Buben"};
 const STIL_ALIASE={normal:"normal",klassisch:"normal",maedchen:"maedchen",buben:"buben"};
 let stil="normal";
+const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
 const LEGACY_STUFE={klein:"klein",mittel:"normal",gross:"gross",extra:"extra"};
 
 let einst={modus:"solo",groesse:"normal",schwierigkeit:"normal",form:"quadrate",darstellung:"kombiniert",thema:"edelsteine"};
@@ -548,7 +550,7 @@ let modalWerte=null;
 
 // ---------------------------------------------------------------- Spielzustand
 let modus="solo";               // solo | lokal | online
-let spieler=[{name:"Spieler 1",punkte:0,zuege:0},{name:"Spieler 2",punkte:0,zuege:0}];
+let spieler=[{name:MENSCH_NAME||"Spieler 1",punkte:0,zuege:0},{name:"Spieler 2",punkte:0,zuege:0}];
 let aktueller=0;
 let spalten=12, zeilen=10;
 let feld=[];                    // feld[zeile][spalte] = Farbindex oder -1
@@ -1021,7 +1023,7 @@ function startbildschirmZeigen(){
  animationenStoppen();
  amStart=true; pausiert=false; vorbei=false; sperre=false; runde=1; sieger=null;
  feld=[]; zuege=0; verlauf=[]; aktueller=0; modus=einst.modus==="lokal"?"lokal":"solo";
- spieler=[{name:"Spieler 1",punkte:0,zuege:0},{name:"Spieler 2",punkte:0,zuege:0}];
+ spieler=[{name:MENSCH_NAME||"Spieler 1",punkte:0,zuege:0},{name:"Spieler 2",punkte:0,zuege:0}];
  document.body.classList.remove("pausiert","online");
  $("meldung").hidden=true;
  $("startFehler").textContent="";
@@ -1047,7 +1049,7 @@ function neuesSpiel(naechste){
  spalten=m.sp; zeilen=m.ze;
  const farben=farbenAktuell();
  feld=neuesFeld(spalten,zeilen,farben);
- spieler=[{name:"Spieler 1",punkte:0,zuege:0},{name:"Spieler 2",punkte:0,zuege:0}];
+ spieler=[{name:MENSCH_NAME||"Spieler 1",punkte:0,zuege:0},{name:"Spieler 2",punkte:0,zuege:0}];
  aktueller=0; zuege=0; verlauf=[]; letzterFehler="";
  document.body.classList.remove("pausiert","online");
  $("btnPause").textContent="Pause";
@@ -1059,7 +1061,7 @@ function neuesSpiel(naechste){
  meldungZu();
  zeichne();
  $("hinweis").textContent=modus==="lokal"
-  ?"Spieler 1 beginnt. Nach jedem Zug ist der andere dran."
+  ?(spieler[0].name || "Spieler 1") + " beginnt. Nach jedem Zug ist der andere dran."
   :"Große Gruppen bringen viel: Punkte = (Steine − 2)².";
  $("startFehler").textContent="";
  Klang.spiele("minensuche-neustart", 200);
@@ -1221,7 +1223,7 @@ function onlineVorbereiten(){
 function onlineWartenZeichnen(){
  onlineVorbereiten();
  $("spielerLeiste").hidden=false; $("zugZeile").hidden=false;
- $("name0").textContent=onlineIch.name||"Spieler 1"; $("rolle0").textContent="Host";
+ $("name0").textContent=onlineIch.name || MENSCH_NAME || "Spieler 1"; $("rolle0").textContent="Host";
  $("name1").textContent="Gegner"; $("rolle1").textContent="Gast";
  $("punkte0").textContent="0"; $("punkte1").textContent="0";
  $("karte0").classList.remove("aktiv"); $("karte1").classList.remove("aktiv");

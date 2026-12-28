@@ -1241,6 +1241,8 @@ const params=new URLSearchParams(location.search);
 const ROOM=(params.get("room")||"").toUpperCase();
 const ID=params.get("id")||"";
 const NAME=params.get("name")||"Spieler";
+const MENSCH_NAME=(params.get("name")||"").trim() || "Spieler 1";
+function nameSicher(t){return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 // Nur der ausdrückliche Online-Modus verbindet. Der Connector setzt modus=online
 // für „Online spielen“ und für die Bot-Partie; „Spielen“ bleibt am Gerät, auch
 // wenn Raum und Kennung für das spätere Umschalten in der Adresse stehen.
@@ -2463,7 +2465,7 @@ function spielAufbauen(){
    onPunkte:(p)=>{ const el=document.getElementById("punkte"); if(el)el.textContent=p; },
    onEnde:(p)=>endeSolo(p)
   });
-  bretter.push({brett,canvas:$("feld1"),name:"Spieler 1"});
+  bretter.push({brett,canvas:$("feld1"),name:MENSCH_NAME});
   brett.neu();
 
   $("statusLinks").innerHTML='Punkte <b id="punkte">0</b>';
@@ -2492,14 +2494,16 @@ function spielAufbauen(){
     },
     onEnde:(p)=>endeDuell(nr,p)
    });
-   bretter.push({brett:b,canvas:$("feld"+nr),name:"Spieler "+nr});
+   bretter.push({brett:b,canvas:$("feld"+nr),name:nr===1?MENSCH_NAME:"Spieler 2"});
    b.neu();
   });
+  $("kopf1").firstChild.textContent=MENSCH_NAME;
+  $("kopf2").firstChild.textContent="Spieler 2";
 
-  $("statusLinks").innerHTML='Spieler 1 <b id="punkte1">0</b>';
+  $("statusLinks").innerHTML=nameSicher(MENSCH_NAME)+' <b id="punkte1">0</b>';
   $("statusRechts").innerHTML='Spieler 2 <b id="punkte2">0</b>';
   $("meldungTitel").textContent="BUBBLE SHOOTER";
-  $("meldungText").textContent="Zwei Felder: Spieler 1 links, Spieler 2 rechts. Jeder zielt in seinem Feld und schießt mit seinem Knopf darunter. Große Gruppen und Kombos schicken Steinreihen zum Gegner.";
+  $("meldungText").textContent="Zwei Felder: "+MENSCH_NAME+" links, Spieler 2 rechts. Jeder zielt in seinem Feld und schießt mit seinem Knopf darunter. Große Gruppen und Kombos schicken Steinreihen zum Gegner.";
   $("meldungKnopf").textContent="Duell starten";
   $("hinweis").textContent="Spieler 1: Pfeile + Leertaste, C wechselt Farbe. Spieler 2: A/D + W, V wechselt Farbe.";
   $("meldung").hidden=true;
@@ -2740,8 +2744,10 @@ function endeDuell(verlierer,punkte){
  const p1=s1.punkte, p2=s2.punkte;
  Ton.spiele("ende");
  apiEreignis("ende",{grund:"gewonnen", punkte:gewinner===1?p1:p2, level:gewinner===1?s1.stufe:s2.stufe, levelAnzahl:STUFEN_MAX, tick:tick, verlierer:verlierer});
- $("meldungTitel").textContent="Spieler "+gewinner+" gewinnt";
- $("meldungText").textContent="Spieler 1: "+p1+" Punkte (Stufe "+s1.stufe+") · Spieler 2: "+p2+" Punkte (Stufe "+s2.stufe+")";
+ const n1=bretter[0]&&bretter[0].name?bretter[0].name:"Spieler 1";
+ const n2=bretter[1]&&bretter[1].name?bretter[1].name:"Spieler 2";
+ $("meldungTitel").textContent=(gewinner===1?n1:n2)+" gewinnt";
+ $("meldungText").textContent=n1+": "+p1+" Punkte (Stufe "+s1.stufe+") · "+n2+": "+p2+" Punkte (Stufe "+s2.stufe+")";
  $("meldungKnopf").textContent="Nochmal";
  $("meldungKnopf").hidden=false;
  $("meldungKnopf").onclick=()=>{ neuStart(); starten(); };
@@ -3186,7 +3192,7 @@ function apiZustand(){
  if(ONLINE&&fern&&Array.isArray(fern.spieler)){
   fern.spieler.forEach(p=>spieler.push({name:p.name,punkte:p.punkte,verloren:!!p.verloren,stufe:p.stufe||1,combo:p.combo||0}));
  }else{
-  spieler.push({name:"Spieler 1",punkte:s?s.punkte:0,stufe:s?s.stufe:1,combo:s?s.combo:0});
+  spieler.push({name:MENSCH_NAME,punkte:s?s.punkte:0,stufe:s?s.stufe:1,combo:s?s.combo:0});
   if(modus==="duell"||bretter.length>1)spieler.push({name:"Spieler 2",punkte:s2?s2.punkte:0,stufe:s2?s2.stufe:1,combo:s2?s2.combo:0});
  }
  return {

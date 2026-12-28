@@ -19,6 +19,7 @@
   // Eigene Bot-Namen dieses Spiels (keine gemeinsame Datei, kein Connector).
   const BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Busenwunder|Kurvenwunder|Schürzenjäger|Lustmolch|Fummel-Vroni|Nippel-Norbert|Betthupferl|Pralle-Resi|Sitzpinkler|Pantoffelheld|Schmuddelkind|Lustknabe".split("|");
   function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt);
     const besetzt = new Set((belegt || []).map(n => String(n || "").trim()).filter(Boolean));
     const frei = BOT_NAMEN.filter(n => !besetzt.has(n));
     for (let i = frei.length - 1; i > 0; i--) {
@@ -28,6 +29,8 @@
     return frei.slice(0, Math.max(0, anzahl));
   }
 
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName
+    ? TGBotNamen.connectorName("") : "") || "Du";
   const VERSION = "2.0.0";
   const SUITS = ["♥", "♦", "♠", "♣"];
   const VALUES = ["7", "8", "9", "10", "B", "D", "K", "A"];
@@ -298,11 +301,11 @@
       const gegeben = Array.isArray(cfg.namen) ? cfg.namen : [];
       for (let i = 0; i < neueSpielerzahl; i++) {
         const n = String(gegeben[i] || "").trim();
-        namen.push(n || ("Spieler " + (i + 1)));
+        namen.push(n || (i === 0 ? MENSCH_NAME : "Spieler " + (i + 1)));
       }
     } else {
-      namen.push("Du");
-      namen.push(...botNamenZiehen(neueSpielerzahl - 1, ["Du"]));
+      namen.push(MENSCH_NAME);
+      namen.push(...botNamenZiehen(neueSpielerzahl - 1, [MENSCH_NAME]));
     }
 
     spiel = {
@@ -344,7 +347,7 @@
     if (erste) spiel.discard.push(erste);
     spiel.top = spiel.discard[spiel.discard.length - 1] || null;
     spiel.note = spiel.modus === "bot"
-      ? "Du beginnst. Lege eine passende Karte oder ziehe."
+      ? spiel.players[0].name + " beginnt. Lege eine passende Karte oder ziehe."
       : spiel.players[0].name + " beginnt. Gerät weitergeben und Karten aufdecken.";
 
     tick = 0;

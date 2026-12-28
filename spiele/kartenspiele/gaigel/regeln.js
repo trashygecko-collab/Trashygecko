@@ -57,7 +57,7 @@
   const SITZ_NAME = ["Süd", "West", "Nord", "Ost"];
   const TEAM_NAME = ["Nord-Süd", "Ost-West"];
   const TEAM_KURZ = ["N-S", "O-W"];
-  const BOT_NAMEN = ["West", "Nord", "Ost"];
+  const BOT_NAMEN = ["Klappstuhl", "Denkpause", "Toastbrot"];
   const SPIELER = 4;
   const HANDKARTEN = 5;
   const STICHE_GESAMT = 12;

@@ -465,7 +465,8 @@ const FARBEN={
  3:{haupt:"#7fe08a",hell:"#c6f5cc",dunkel:"#2f7a3b"},
  4:{haupt:"#c9a0ff",hell:"#e7d6ff",dunkel:"#6b45a3"}
 };
-const NAMEN={1:"Spieler 1",2:"Spieler 2",3:"Spieler 3",4:"Spieler 4"};
+const MENSCH_NAME=(params.get("name")||"").trim() || "Spieler 1";
+const NAMEN={1:MENSCH_NAME,2:"Spieler 2",3:"Spieler 3",4:"Spieler 4"};
 const ECKEN=[[1,1],[13,11],[1,11],[13,1]];
 
 // ------------------------------------------------------------------ Zustand

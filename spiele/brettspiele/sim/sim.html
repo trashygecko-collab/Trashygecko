@@ -6,6 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>SIM – Neon Duel</title>
+<script src="../../bot-namen.js"></script>
 <style>
 :root{
   --bg:#0a211b;
@@ -501,15 +502,25 @@ let runde = 1;
 let sieger = null;
 let siegerName = "";
 
-const NAMEN = { red: "KUPFER", blue: "GOLD" };
+const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+const MENSCH_NAME = CONNECTOR_NAME || "KUPFER";
+const NAMEN = { red: MENSCH_NAME, blue: CONNECTOR_NAME ? "Spieler 2" : "GOLD" };
 const SPIELER_IDS = { red: "s0", blue: "s1" };
+function namenAnzeigen(){
+  const r=document.getElementById("redPlayer"), b=document.getElementById("bluePlayer");
+  if(r){ const s=r.querySelector("strong"); if(s)s.textContent=NAMEN.red; const sm=r.querySelector("small"); if(sm)sm.textContent="Spieler"; }
+  if(b){ const s=b.querySelector("strong"); if(s)s.textContent=NAMEN.blue; const sm=b.querySelector("small"); if(sm)sm.textContent="Spieler"; }
+  const leg=document.querySelectorAll(".legend span");
+  function setText(span,text){ if(!span)return; for(const n of span.childNodes){ if(n.nodeType===3){ n.textContent=" "+text; return; } } span.appendChild(document.createTextNode(" "+text)); }
+  setText(leg[0],NAMEN.red); setText(leg[1],NAMEN.blue);
+}
 
 /* Über den Connector geöffnet (?room=TG-XXXX&name=...&id=...) spielt man gegen
    einen zweiten Spieler. Ohne diese Parameter bleibt alles lokal. */
 const onlineParams=new URLSearchParams(location.search);
 const onlineRoom=(onlineParams.get("room")||"").trim().toUpperCase();
 const ONLINE=onlineParams.get("modus")==="online"&&/^TG-[A-Z0-9]{4,}$/.test(onlineRoom);
-const onlineName=(onlineParams.get("name")||"").trim()||"Spieler";
+const onlineName=(onlineParams.get("name")||"").trim()||CONNECTOR_NAME||"Spieler";
 let onlineID=(onlineParams.get("id")||"").trim();
 if(ONLINE&&!onlineID){
   try{onlineID=sessionStorage.getItem("tg-player-id")||"";}catch(e){}
@@ -637,7 +648,7 @@ function updateDisplay(){
 
   status.className="status "+current;
   status.textContent=
-    current==="red" ? "KUPFER IST AM ZUG" : "GOLD IST AM ZUG";
+    (current==="red" ? NAMEN.red : NAMEN.blue)+" IST AM ZUG";
 
   document.getElementById("info").textContent=
     "Wähle eine freie Verbindungslinie!";
@@ -648,13 +659,13 @@ function showWinner(loser,winner){
 
   status.className="status win";
   status.textContent=
-    (winner==="red" ? "KUPFER" : "GOLD")+" GEWINNT! 🎉";
+    NAMEN[winner]+" GEWINNT! 🎉";
 
   document.getElementById("redPlayer").classList.remove("active");
   document.getElementById("bluePlayer").classList.remove("active");
 
   document.getElementById("info").textContent=
-    (loser==="red" ? "Kupfer" : "Gold")+
+    NAMEN[loser]+
     " hat ein eigenes Dreieck gebildet und verloren!";
 }
 
@@ -804,7 +815,7 @@ const api = Object.freeze({
       stile:STILE.slice(),
       punkte:6,
       linien:15,
-      spieler:[{id:"s0",name:"KUPFER"},{id:"s1",name:"GOLD"}]
+      spieler:[{id:"s0",name:NAMEN.red},{id:"s1",name:NAMEN.blue}]
     };
   },
   zustand:function(){
@@ -823,8 +834,8 @@ const api = Object.freeze({
       dreieck:winningEdges.slice(),
       linien:edges.map((e,i)=>({index:i,von:e.a+1,bis:e.b+1,farbe:e.color})),
       spieler:[
-        {id:"s0",name:"KUPFER",farbe:"red",zuege:zuege.red,dran:current==="red"},
-        {id:"s1",name:"GOLD",farbe:"blue",zuege:zuege.blue,dran:current==="blue"}
+        {id:"s0",name:NAMEN.red,farbe:"red",zuege:zuege.red,dran:current==="red"},
+        {id:"s1",name:NAMEN.blue,farbe:"blue",zuege:zuege.blue,dran:current==="blue"}
       ],
       belegt:edges.filter(e=>e.color).length
     };
@@ -962,6 +973,9 @@ function applyOnlineState(game){
     return;
   }
 
+  if(game.redName)NAMEN.red=String(game.redName);
+  if(game.blueName)NAMEN.blue=String(game.blueName);
+  namenAnzeigen();
   edges.forEach((edge,i)=>{ edge.color=(game.edges&&game.edges[i])||null; });
   moveCount=edges.filter(edge=>edge.color).length;
   current=game.current;
@@ -1051,6 +1065,7 @@ if(ONLINE){
   spielZeigen();
   startOnlineTable();
 }else{
+  namenAnzeigen();
   startbildschirmZeigen();
   drawBoard();
   updateCounter();

@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <script src="../../token.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="../../stil.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -456,14 +457,18 @@ let paused=false;
 let amStart=false;
 let spielEnde=null;
 let zuege=0;
-let namen=["Kupfer","Gold"];
+const CONNECTOR_NAME=(window.TGBotNamen&&TGBotNamen.connectorName)?TGBotNamen.connectorName(""):"";
+let namen=[CONNECTOR_NAME||"Kupfer",CONNECTOR_NAME?"Spieler 2":"Gold"];
+{ const f1=document.getElementById("name1"), f2=document.getElementById("name2");
+  if(f1&&CONNECTOR_NAME)f1.value=CONNECTOR_NAME;
+  if(f2&&CONNECTOR_NAME)f2.value="Spieler 2"; }
 
 /* Über den Connector geöffnet (?room=TG-XXXX&name=...&id=...) spielt man gegen
    einen zweiten Spieler. Ohne diese Parameter bleibt alles lokal. */
 const onlineParams=new URLSearchParams(location.search);
 const onlineRoom=(onlineParams.get("room")||"").trim().toUpperCase();
 const ONLINE=onlineParams.get("modus")==="online"&&/^TG-[A-Z0-9]{4,}$/.test(onlineRoom);
-const onlineName=(onlineParams.get("name")||"").trim()||"Spieler";
+const onlineName=(onlineParams.get("name")||"").trim()||CONNECTOR_NAME||"Spieler";
 let onlineID=(onlineParams.get("id")||"").trim();
 if(ONLINE&&!onlineID){
   try{onlineID=sessionStorage.getItem("tg-player-id")||"";}catch(e){}
@@ -868,10 +873,10 @@ function namenZeigen(){
   const b=document.getElementById("labelBlue");
   const c=document.getElementById("storeNameRed");
   const d=document.getElementById("storeNameBlue");
-  if(a) a.textContent="SPIELER "+namen[0].toUpperCase();
-  if(b) b.textContent="SPIELER "+namen[1].toUpperCase();
-  if(c) c.textContent=namen[0].toUpperCase();
-  if(d) d.textContent=namen[1].toUpperCase();
+  if(a) a.textContent="SPIELER "+namen[0];
+  if(b) b.textContent="SPIELER "+namen[1];
+  if(c) c.textContent=namen[0];
+  if(d) d.textContent=namen[1];
 }
 
 function startbildschirmZeigen(){
@@ -893,9 +898,10 @@ function spielZeigen(){
 }
 
 function setzeNamen(liste){
+  const standard1=CONNECTOR_NAME||"Kupfer", standard2=CONNECTOR_NAME?"Spieler 2":"Gold";
   namen=[
-    String(liste[0]||"Kupfer").trim().slice(0,14)||"Kupfer",
-    String(liste[1]||"Gold").trim().slice(0,14)||"Gold"
+    String(liste[0]||standard1).trim().slice(0,14)||standard1,
+    String(liste[1]||standard2).trim().slice(0,14)||standard2
   ];
   const f1=document.getElementById("name1"), f2=document.getElementById("name2");
   if(f1) f1.value=namen[0];

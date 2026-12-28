@@ -730,6 +730,7 @@ html[data-stil="buben"] #einsatzText,html[data-stil="buben"] #dranText,html[data
 <div class="blitz" id="blitz" hidden><div class="kasten" id="blitzText">KEIN SCHIFF IN SICHT!</div></div>
 
 <script src="../../token.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="shipcrew-regeln.js"></script>
 <script>
 "use strict";
@@ -777,6 +778,12 @@ const ONLINE = PARAMS.get("modus") === "online" && PARAMS.has("room") && PARAMS.
 const ROOM = PARAMS.get("room") || "";
 const ICH = ONLINE ? (PARAMS.get("id") || "") : "mensch";
 const API = "/api/shipcrew";
+function connectorName(fallback){
+  if (window.TGBotNamen && TGBotNamen.connectorName) {
+    return TGBotNamen.connectorName(fallback === undefined ? "Du" : fallback);
+  }
+  return fallback === undefined ? "Du" : fallback;
+}
 
 let G = null;
 let busy = false;
@@ -1177,10 +1184,11 @@ function lokalNeueSpieler() {
   const gesamt = Math.max(2, Math.min(6, Number($("lokalSpieler").value) || 2));
   lokalSpielerZahl = gesamt;
   const botAnzahl = lokalModus === "bot" ? gesamt - 1 : 0;
-  const botNamen = botAnzahl > 0 ? botNamenZiehen(botAnzahl, ["Du"]) : [];
+  const meinName = lokalModus === "bot" ? connectorName("Du") : (connectorName("") || "Spieler 1");
+  const botNamen = botAnzahl > 0 ? botNamenZiehen(botAnzahl, [meinName]) : [];
   const namen = lokalModus === "bot"
-    ? ["Du"].concat(botNamen)
-    : Array.from({ length: gesamt }, (_, i) => "Spieler " + (i + 1));
+    ? [meinName].concat(botNamen)
+    : Array.from({ length: gesamt }, (_, i) => i === 0 ? meinName : "Spieler " + (i + 1));
   return namen.map((name, i) => ({
     id: i === 0 ? "mensch" : (lokalModus === "bot" ? "bot-" + i : "p" + i),
     name: name,
@@ -1521,7 +1529,7 @@ function zeigeBlitz(text, zeile) {
 /* ---- Online ---- */
 async function nachAnmelden() {
   const ich = G ? G.players.find((p) => p.id === ICH) : null;
-  const name = ich ? ich.name : (PARAMS.get("name") || "Spieler");
+  const name = ich ? ich.name : (PARAMS.get("name") || connectorName("Spieler"));
   try {
     await fetch("/api/presence", {
       method: "POST",

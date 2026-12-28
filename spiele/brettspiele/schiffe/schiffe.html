@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <script src="../../token.js"></script>
+<script src="../../bot-namen.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123a52">
@@ -641,7 +642,9 @@ function tgBotNamenZiehen(anzahl, belegt) {
   return frei.slice(0, Math.max(0, anzahl));
 }
 let ICH="lokal";
-let NAME="Spieler";
+const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+const MENSCH_NAME = CONNECTOR_NAME || "Spieler 1";
+let NAME=MENSCH_NAME;
 let onlineMarke="";
 let onlineHinweis="";
 let zugGesendet=false;
@@ -940,7 +943,7 @@ function feldName(x,y){ return SPALTEN[x]+(y+1); }
 function lokalNeuePartie(stufe){
  if(BOT_STUFEN.indexOf(stufe)<0)stufe=lokalStufe;
  lokalStufe=stufe;
- const botName=tgBotNamenZiehen(1)[0];
+ const botName=tgBotNamenZiehen(1,[MENSCH_NAME])[0]||"Mitspieler";
  const ueberBox=$("uebergabe"); if(ueberBox)ueberBox.hidden=true;
  aufraeumen();
  pausiert=false;
@@ -955,7 +958,7 @@ function lokalNeuePartie(stufe){
   hostId:ICH,status:"setzen",zug:-1,zugId:null,meldung:"",art:"",note:"",
   sieger:"",
   spieler:[
-   {id:ICH,name:NAME||"Du",ready:true,fertig:false,treffer:0,versenkt:0},
+   {id:ICH,name:MENSCH_NAME,ready:true,fertig:false,treffer:0,versenkt:0},
    {id:BOT_ID,name:botName,ready:true,fertig:true,treffer:0,versenkt:0}
   ],
   eigen:{fertig:false,schiffe:[],beschuss:botFeld(0)},
@@ -1880,7 +1883,7 @@ function zeichneSpiel(){
  $("feindName").textContent=(game.feind&&game.feind.name)||"Gegner";
  const zweiSpieler=modus==="zwei"&&!ONLINE;
  const eigenName=$("eigenName");
- if(eigenName)eigenName.textContent=zweiSpieler?NAME:"Dein Feld";
+ if(eigenName)eigenName.textContent=zweiSpieler?NAME:MENSCH_NAME;
  $("feindInfo").textContent=zweiSpieler
   ?(zug?NAME+" ist dran – klick auf ein Feld":"Gerät wird übergeben …")
   :(zug?"Du bist dran – klick auf ein Feld":(botDenkt?(game.spieler[1].name+" zielt …"):"Der Gegner ist dran"));
@@ -2373,7 +2376,7 @@ function zweiNeuePartie(){
  tick=0;
  untergegangen=new Set();
  spruchStand=null;
- hs={namen:["Spieler 1","Spieler 2"],flotten:[null,null],
+ hs={namen:[CONNECTOR_NAME||"Spieler 1","Spieler 2"],flotten:[null,null],
   beschuss:[botFeld(0),botFeld(0)],fertig:[false,false],
   amZug:0,phase:"setzen",ende:false,verdeckt:false,meldung:"",art:""};
  setzung=SCHIFFE.map(()=>null);

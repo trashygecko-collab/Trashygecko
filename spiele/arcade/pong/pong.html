@@ -248,6 +248,7 @@ body[data-stil="maedchen"] .kopf-status b{color:#a52659}
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
+<script src="../../bot-namen.js"></script>
 <link rel="stylesheet" href="../../spiel-ui.css">
 <script defer src="../../spiel-ui.js" data-api="Pong"></script>
 </head>
@@ -329,7 +330,7 @@ body[data-stil="maedchen"] .kopf-status b{color:#a52659}
     <span class="status-klein">Rallye <b id="rallye">0</b> · Längste <b id="best">0</b></span>
    </div>
    <div class="status-spieler oben">
-    <span class="status-name" id="nameOben">Computer</span>
+    <span class="status-name" id="nameOben">Gegner</span>
     <span class="status-punkte" id="punkteOben">0</span>
    </div>
   </div>
@@ -409,7 +410,8 @@ function botNamenZiehen(anzahl, belegt) {
  }
  return frei.slice(0, Math.max(0, anzahl));
 }
-let botName = botNamenZiehen(1)[0];
+const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+let botName = botNamenZiehen(1, [MENSCH_NAME || "Du"])[0] || "Gegner";
 const STUFEN_TEXT = {
  leicht: "Leicht – gemütlich, große Lücken.",
  mittel: "Mittel – wacher Gegner, kleine Lücken.",
@@ -841,8 +843,8 @@ function wahlAktualisieren() {
 }
 
 function namenLokal() {
- if (modus === "duell") return ["Spieler 1", "Spieler 2"];
- return ["Du", botName];
+ if (modus === "duell") return [MENSCH_NAME || "Spieler 1", "Spieler 2"];
+ return [MENSCH_NAME || "Du", botName];
 }
 
 /* ---------------------------------------------------------------- Zeichnen */
@@ -922,7 +924,7 @@ function zeichne(now) {
    gegnerX: geg,
    unten: du >= 0 && sp[du] ? sp[du].punkte : 0,
    oben: du >= 0 && sp[1 - du] ? sp[1 - du].punkte : 0,
-   untenName: "Du",
+   untenName: du >= 0 && sp[du] ? sp[du].name : (MENSCH_NAME || "Du"),
    obenName: du >= 0 && sp[1 - du] ? sp[1 - du].name : "Gegner",
    ball: b
   }, ctx, now);
@@ -968,7 +970,7 @@ function neueLokalePartie(neuerModus, neueStufe) {
  O = null;
  if (MODI.indexOf(neuerModus) >= 0 && neuerModus !== "online") modus = neuerModus;
  if (STUFEN.indexOf(neueStufe) >= 0) stufe = neueStufe;
- if (modus === "bot") botName = botNamenZiehen(1)[0];
+ if (modus === "bot") botName = botNamenZiehen(1, [MENSCH_NAME || "Du"])[0] || "Gegner";
  zustand = "laeuft";
  punkte = [0, 0];
  rallye = 0;
@@ -1070,7 +1072,7 @@ function ende() {
   punkte: punkte[0], gegnerPunkte: punkte[1], level: 1, levelAnzahl: 1, rallye: beste, modus: modus, tick: tick
  });
  zeigeMeldung({
-  titel: modus === "duell" ? (gewonnen ? "Spieler 1 gewinnt" : "Spieler 2 gewinnt") : (gewonnen ? "Gewonnen" : "Verloren"),
+  titel: modus === "duell" ? (function () { var n = namenLokal(); return (gewonnen ? n[0] : n[1]) + " gewinnt"; })() : (gewonnen ? "Gewonnen" : "Verloren"),
   text: "Endstand " + punkte[0] + " : " + punkte[1] + " · Längste Rallye " + beste,
   knoepfe: [
    { label: "Nochmal", haupt: true, aktion: () => neueLokalePartie(modus, stufe) },
@@ -1304,9 +1306,9 @@ function schlaegerSenden() {
 function aktualisiere() {
  const sp = online ? onlineSpieler() : [];
  const du = online && Number.isInteger(O && O.du) ? O.du : -1;
- let untenName = "Du", obenName = "Computer";
+ let untenName = MENSCH_NAME || "Du", obenName = "Gegner";
  if (online) {
-  untenName = du >= 0 && sp[du] ? sp[du].name : "Du";
+  untenName = du >= 0 && sp[du] ? sp[du].name : (MENSCH_NAME || "Du");
   obenName = du >= 0 && sp[1 - du] ? sp[1 - du].name : "Gegner";
   $("punkteUnten").textContent = du >= 0 && sp[du] ? sp[du].punkte : 0;
   $("punkteOben").textContent = du >= 0 && sp[1 - du] ? sp[1 - du].punkte : 0;

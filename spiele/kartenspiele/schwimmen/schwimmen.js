@@ -4,6 +4,8 @@
 (function () {
   "use strict";
 
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName
+    ? TGBotNamen.connectorName("") : "") || "Du";
   const VERSION = "2.0.0";
   const MAX_SPIELER = 9;
   const LEBEN = 3;
@@ -33,6 +35,7 @@
     "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
   ];
   function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt);
     const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
     const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
     for (let i = frei.length - 1; i > 0; i--) {
@@ -173,7 +176,7 @@
     const ergebnis = [];
     for (let i = 0; i < anzahl; i++) {
       let name = typeof liste[i] === "string" ? liste[i].trim() : "";
-      if (!name) name = modus === "bot" && i === 0 ? "Du" : "Spieler " + (i + 1);
+      if (!name) name = i === 0 ? MENSCH_NAME : "Spieler " + (i + 1);
       ergebnis.push(name.slice(0, 18));
     }
     return ergebnis;
@@ -1269,7 +1272,7 @@
         stil: stil
       };
       if (wahl.modus === "bot") {
-        konfig.namen = [$("nameMensch").value.trim() || "Du"];
+        konfig.namen = [$("nameMensch").value.trim() || MENSCH_NAME];
       } else {
         konfig.namen = Array.from($("namenFelder").querySelectorAll("input"))
           .map((el) => el.value.trim() || "Spieler");
@@ -1351,6 +1354,10 @@
           if ($("start").hidden === false) renderStart();
         }
       });
+    }
+    if ($("nameMensch") && TGBotNamen && TGBotNamen.connectorName) {
+      const cname = TGBotNamen.connectorName("");
+      if (cname) $("nameMensch").value = cname;
     }
     baueNamensfelder();
     bindeBedienung();

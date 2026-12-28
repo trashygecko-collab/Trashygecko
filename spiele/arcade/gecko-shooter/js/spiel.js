@@ -10,6 +10,7 @@
   var I = window.GeckoShooter.__intern;
   var API = window.GeckoShooter;
   var WELTEN = ["normal", "maedchen", "buben"];
+  var MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
   var WELT_STIL_NAMEN = { normal: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
   var STIL_ZU_WELT = { klassisch: "normal", normal: "normal", maedchen: "maedchen", buben: "buben" };
   var LEVEL_LISTE = Array.isArray(I.level) && I.level.length ? I.level : [];
@@ -929,7 +930,7 @@
     spiel.magazin = startW.magazin;
     spiel.reserve = startW.reserve;
     if (istZwei || istOnline) {
-      var name1 = "Spieler 1", name2 = "Spieler 2";
+      var name1 = MENSCH_NAME || "Spieler 1", name2 = "Spieler 2";
       if (istOnline) {
         if (online.rolle === "host") {
           name1 = online.eigeneName || "Spieler 1";

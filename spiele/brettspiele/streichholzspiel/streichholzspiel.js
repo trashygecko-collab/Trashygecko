@@ -47,7 +47,11 @@
   let tick = 0;
   let winner = "";
   let loser = "";
-  let namen = { red: "KUPFER", blue: "GOLD" };
+  function lokaleNamen() {
+    var n = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("Spieler 1") : "Spieler 1";
+    return { red: n || "Spieler 1", blue: "Spieler 2" };
+  }
+  let namen = lokaleNamen();
   let endGemeldet = false;
   let letzteSpielId = "";
 
@@ -119,11 +123,11 @@
   }
 
   function nameOf(farbe) {
-    return farbe === "red" ? namen.red : farbe === "blue" ? namen.blue : "";
+    return farbe === "red" ? (namen.red || "Spieler 1") : farbe === "blue" ? (namen.blue || "Spieler 2") : "";
   }
 
   function aktionName(farbe) {
-    return nameOf(farbe) || (farbe === "red" ? "KUPFER" : "GOLD");
+    return nameOf(farbe) || (farbe === "red" ? "Spieler 1" : "Spieler 2");
   }
 
   function resetZustand() {
@@ -272,7 +276,7 @@
     modus = "lokal";
     onlineModus = false;
     onlineInfo = null;
-    namen = { red: "KUPFER", blue: "GOLD" };
+    namen = lokaleNamen();
     startbildschirm = false;
     laeuft = true;
     beendet = false;
@@ -329,7 +333,7 @@
     onlineInfo = null;
     modus = "lokal";
     startbildschirm = true;
-    namen = { red: "KUPFER", blue: "GOLD" };
+    namen = lokaleNamen();
     render();
     return ok();
   }
@@ -422,7 +426,7 @@
     startbildschirm = false;
     laeuft = true;
     beendet = false;
-    namen = { red: "KUPFER", blue: "GOLD" };
+    namen = lokaleNamen();
     Klang.spiele("minensuche-neustart", 180);
     drawMatches();
     render();
@@ -449,8 +453,9 @@
       letzteSpielId = spielId;
       endGemeldet = false;
     }
-    namen.red = String(g.redName || "KUPFER");
-    namen.blue = String(g.blueName || "GOLD");
+    var ersatz = lokaleNamen();
+    namen.red = String(g.redName || ersatz.red);
+    namen.blue = String(g.blueName || ersatz.blue);
     total = Number(g.total) > 0 ? Number(g.total) : TOTAL;
     maxNehmen = Number(g.maxnehmen) > 0 ? Number(g.maxnehmen) : 3;
     letzter = g.letzter === "gewinnt" ? "gewinnt" : "verliert";

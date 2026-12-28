@@ -2,6 +2,15 @@
    Regeln und Bot-Entscheidungen kommen ausschließlich aus regeln.js und bot.js. */
 (function () {
   "use strict";
+
+  /* Name des Menschen aus dem Connector, Bot-Namen aus der gemeinsamen
+     Namensbibliothek (../../bot-namen.js). */
+  var MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName)
+    ? (TGBotNamen.connectorName("") || "Du") : "Du";
+  function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt || [MENSCH_NAME]);
+    return [];
+  }
   if (window.Skat) return;
   const R = window.SkatRegeln;
   const B = window.SkatBot;
@@ -223,7 +232,7 @@
     uebernehmeKonfig(opts);
     const spielOpts = {
       seed: opts.seed !== undefined ? opts.seed : Math.floor(Math.random() * 2147483647),
-      namen: ["Du", R.BOT_NAMEN[0], R.BOT_NAMEN[1]],
+      namen: [MENSCH_NAME].concat(botNamenZiehen(2, [MENSCH_NAME])),
       bots: [false, true, true],
       stufen: [konfig.stufe, konfig.stufe, konfig.stufe],
       ramsch: !!konfig.ramsch,

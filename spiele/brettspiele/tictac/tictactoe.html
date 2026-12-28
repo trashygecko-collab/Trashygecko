@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b241d">
 <title>Tic Tac Toe</title>
+<script src="../../bot-namen.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
 <style>
 /* ===========================================================================
@@ -641,6 +642,9 @@ var Klang = (function () {
 (function () {
   "use strict";
 
+var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+var MENSCH_NAME = CONNECTOR_NAME || "Du";
+
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
   "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
@@ -1043,14 +1047,14 @@ function tgBotNamenZiehen(anzahl, belegt) {
       } else if (S.status === "finished") {
         zeichen = "";
         if (S.sieger === "draw") { klasse = "status"; text = "Unentschieden – keiner gewinnt."; }
-        else if (S.mark && S.sieger === S.mark) { klasse = "status gewonnen"; text = "Du gewinnst!"; }
+        else if (S.mark && S.sieger === S.mark) { klasse = "status gewonnen"; text = MENSCH_NAME + " gewinnt!"; }
         else { klasse = "status"; text = (S.gegner || "Der Gegner") + " gewinnt."; }
       } else if (!S.mark) {
         zeichen = "…"; klasse = "status"; text = "Warte auf Mitspieler …";
       } else if (S.amZug === S.mark) {
         zeichen = symbolBild(S.mark);
         klasse = "status " + (S.mark === "X" ? "ist-x" : "ist-o");
-        text = "Du bist dran.";
+        text = MENSCH_NAME + " ist dran.";
       } else {
         zeichen = symbolBild(S.amZug);
         klasse = "status " + (S.amZug === "X" ? "ist-x" : "ist-o");
@@ -1060,11 +1064,11 @@ function tgBotNamenZiehen(anzahl, belegt) {
       zeichen = "";
       klasse = "status gewonnen";
       if (S.sieger === "draw") text = "Unentschieden – keiner gewinnt.";
-      else if (S.modus === "bot") text = S.sieger === "X" ? "Du gewinnst!" : (S.botName || "Gegner") + " gewinnt.";
+      else if (S.modus === "bot") text = S.sieger === "X" ? MENSCH_NAME + " gewinnt!" : (S.botName || "Gegner") + " gewinnt.";
       else text = wer(S.sieger) + " gewinnt!";
     } else if (S.modus === "bot") {
       if (S.amZug === "X") {
-        zeichen = symbolBild("X"); klasse = "status ist-x"; text = "Du bist dran – " + (S.botName || "Gegner") + " wartet.";
+        zeichen = symbolBild("X"); klasse = "status ist-x"; text = MENSCH_NAME + " ist dran – " + (S.botName || "Gegner") + " wartet.";
       } else {
         zeichen = symbolBild("O"); klasse = "status ist-o"; text = (S.botName || "Gegner") + " denkt …";
       }
@@ -1281,7 +1285,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     }
     var werte = [];
     if (!pause) {
-      werte.push({ wert: S.sieger === "draw" ? "–" : (S.sieger === "X" ? (bot ? "Du" : "Kreuz") : (bot ? (S.botName || "Gegner") : "Kreis")), was: "Sieger" });
+      werte.push({ wert: S.sieger === "draw" ? "–" : (S.sieger === "X" ? (bot ? MENSCH_NAME : "Kreuz") : (bot ? (S.botName || "Gegner") : "Kreis")), was: "Sieger" });
       werte.push({ wert: String(S.zuege), was: "Züge" });
     }
     el.blattWerte.innerHTML = "";
@@ -1318,7 +1322,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     S.mark = "";
     S.gegner = "";
     S.marke = "";
-    S.botName = S.modus === "bot" ? tgBotNamenZiehen(1)[0] : "";
+    S.botName = S.modus === "bot" ? tgBotNamenZiehen(1, [MENSCH_NAME])[0] : "";
     S.brett = leeresBrett();
     S.amZug = "X";
     S.status = "active";
@@ -1330,7 +1334,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     S.pausiert = false;
     S.laeuft = true;
     S.startbildschirm = false;
-    S.hinweis = S.modus === "bot" ? "Du spielst gegen " + (S.botName || "den Gegner") + " – du bist Kreuz und beginnst." : "Kreuz beginnt.";
+    S.hinweis = S.modus === "bot" ? MENSCH_NAME + " spielt gegen " + (S.botName || "den Gegner") + " – " + MENSCH_NAME + " ist Kreuz und beginnt." : "Kreuz beginnt.";
     blattSchliessen();
     zeigeBildschirm("spiel");
     zeichne();
@@ -1521,7 +1525,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     S.mark = "";
     S.gegner = "";
     S.marke = "";
-    S.botName = S.modus === "bot" ? tgBotNamenZiehen(1)[0] : "";
+    S.botName = S.modus === "bot" ? tgBotNamenZiehen(1, [MENSCH_NAME])[0] : "";
     S.brett = leeresBrett();
     S.amZug = "X";
     S.status = "idle";

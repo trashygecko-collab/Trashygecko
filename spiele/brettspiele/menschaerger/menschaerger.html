@@ -12,6 +12,7 @@
 <script src="brett-koordinaten.js"></script>
 <link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <script src="../../wuerfel-common.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
@@ -502,6 +503,16 @@ const EINSTELLUNG_SCHLUESSEL = "menschaerger-einstellung";
 const STILE = ["normal", "maedchen", "buben"];
 const STUFEN = ["leicht", "mittel", "schwer"];
 const MODI = ["menschen", "bot"];
+
+/* Der Connector gibt seinen eingestellten Namen in der Adresse mit (?name=…)
+   und legt ihn zusätzlich im Speicher ab. Ohne Connector bleibt die bisherige
+   Bezeichnung. Bot-Namen kommen ausschließlich aus der gemeinsamen
+   Namensbibliothek und werden einmal je Seite gezogen. */
+const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName)
+  ? TGBotNamen.connectorName("") : "";
+const MENSCH_NAME = CONNECTOR_NAME || "Spieler 1";
+const BOT_NAMEN_SITZUNG = (window.TGBotNamen && TGBotNamen.ziehen)
+  ? TGBotNamen.ziehen(3, [MENSCH_NAME]) : [];
 
 /* ---------- Brett: dieselbe Geometrie wie die bisherige Fassung ---------- */
 const CELL = 800 / 11;
@@ -1545,8 +1556,10 @@ function zeichneFarbwahl(){
     zeile.className = "farbzeile";
     const wer = document.createElement("span");
     wer.className = "wer";
-    wer.textContent = (S.modus === "bot" && i > 0)
-      ? "Computer" + (S.anzahl > 2 ? " " + i : "") : "Spieler " + (i + 1);
+    wer.textContent = i === 0 ? MENSCH_NAME
+      : (S.modus === "bot"
+        ? (BOT_NAMEN_SITZUNG[i - 1] || "Mitspieler")
+        : "Spieler " + (i + 1));
     zeile.appendChild(wer);
     const punkte = document.createElement("span");
     punkte.className = "farbpunkte";
@@ -1576,10 +1589,20 @@ function spielerAnlegen(anzahl, modus, namen, farben){
     vorgabe.every(f => FARBEN_ALLE.includes(f)) &&
     new Set(vorgabe).size === anzahl;
   const reihe = brauchbar ? vorgabe : (FARB_REIHENFOLGE[anzahl] || FARB_REIHENFOLGE[2]);
+  const vorgegeben = Array.isArray(namen) ? namen.map(n => String(n == null ? "" : n).trim()) : [];
+  const menschName = vorgegeben[0] || MENSCH_NAME;
+  const bots = [];
+  if (modus === "bot"){
+    const belegt = [menschName].concat(vorgegeben.slice(1, anzahl));
+    const nachschub = (window.TGBotNamen && TGBotNamen.ziehen)
+      ? TGBotNamen.ziehen(anzahl, belegt) : [];
+    for (let i = 1; i < anzahl; i++){
+      bots[i] = vorgegeben[i] || BOT_NAMEN_SITZUNG[i - 1] || nachschub.shift() || "Mitspieler";
+    }
+  }
   return reihe.map((f, i) => ({
     farbe:f,
-    name: (namen && namen[i]) ? String(namen[i])
-      : (modus === "bot" && i > 0 ? "Computer" + (anzahl > 2 ? " " + i : "") : "Spieler " + (i + 1)),
+    name: vorgegeben[i] || (i === 0 ? menschName : (modus === "bot" ? bots[i] : "Spieler " + (i + 1))),
     mensch: modus === "menschen" ? true : i === 0,
     figuren:[0, -1, -1, -1]
   }));
@@ -1905,11 +1928,22 @@ function laden(d){
   onlineAusblenden();
   alleTimerAus();
   if (meldungTimer){ clearTimeout(meldungTimer); meldungTimer = null; }
-  S.spieler = d.spieler.map(p => ({
-    farbe: p.farbe, name: String(p.name || "Spieler"),
-    mensch: p.mensch !== false,
-    figuren: (Array.isArray(p.figuren) ? p.figuren.slice(0, 4) : [0,-1,-1,-1]).map(Number)
-  }));
+  const besetzt = [];
+  S.spieler = d.spieler.map(p => {
+    const mensch = p.mensch !== false;
+    let name = String(p.name || "").trim();
+    if (!name){
+      if (mensch) name = MENSCH_NAME;
+      else if (window.TGBotNamen && TGBotNamen.ziehen) name = TGBotNamen.ziehen(1, besetzt)[0] || "Mitspieler";
+      else name = "Mitspieler";
+    }
+    besetzt.push(name);
+    return {
+      farbe: p.farbe, name: name,
+      mensch: mensch,
+      figuren: (Array.isArray(p.figuren) ? p.figuren.slice(0, 4) : [0,-1,-1,-1]).map(Number)
+    };
+  });
   S.anzahl = S.spieler.length;
   S.amZug = Number(d.amZug) || 0;
   const wurfVorher = S.wurf;
@@ -2178,7 +2212,7 @@ if (new URLSearchParams(location.search).has("debug")){
    Spiel bleibt im Einzelbetrieb. */
 const ONLINE_RAUM = (new URLSearchParams(location.search).get("room") || "").trim().toUpperCase();
 const ONLINE_ID = (new URLSearchParams(location.search).get("id") || "").trim();
-const ONLINE_NAME = (new URLSearchParams(location.search).get("name") || "").trim() || "Spieler";
+const ONLINE_NAME = CONNECTOR_NAME || "Spieler";
 if (/^TG-[A-Z0-9]{4,}$/.test(ONLINE_RAUM) && ONLINE_ID && window.WG){
   WG.leben({ room:ONLINE_RAUM, id:ONLINE_ID, name:ONLINE_NAME });
 }

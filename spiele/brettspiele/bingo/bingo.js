@@ -96,7 +96,8 @@ var Klang = (function () {
 
   // --------------------------------------------------------------- lokal
   function lokaleNamen(modus) {
-    return modus === "zwei" ? ["Spieler 1", "Spieler 2"] : ["Du"];
+    var name = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+    return modus === "zwei" ? [name || "Spieler 1", "Spieler 2"] : [name || "Du"];
   }
   function lokaleNotiz(modus) {
     return modus === "zwei"
@@ -600,7 +601,7 @@ var Klang = (function () {
       pausiert: laeuft && l.pausiert,
       note: l.note,
       spieler: l.spieler.map((s, i) => ({
-        name: l.modus === "zwei" ? s.name : "Du",
+        name: l.modus === "zwei" ? s.name : (l.spieler[0] && l.spieler[0].name ? l.spieler[0].name : "Du"),
         anzahl: s.anzahl, linien: s.linien, gewonnen: s.gewonnen,
         eigenen: l.modus !== "zwei", farbe: l.modus === "zwei" ? i : -1
       }))
@@ -701,8 +702,8 @@ var Klang = (function () {
       const binIch = !!(ich && sieger === onlineInfo.id);
       if (sieger) {
         if (binIch) {
-          zeigeEnde("Geschafft!", "BINGO! Du gewinnst!",
-            "Du hast zuerst eine volle Reihe. Die Runde ist beendet.", false);
+          zeigeEnde("Geschafft!", "BINGO! " + (siegerName || onlineInfo.name || "Du") + " gewinnt!",
+            (siegerName || onlineInfo.name || "Du") + " hat zuerst eine volle Reihe. Die Runde ist beendet.", false);
         } else {
           zeigeEnde("Bingo!", siegerName + " gewinnt!",
             siegerName + " hatte zuerst eine volle Reihe. Die Runde ist beendet.", false);

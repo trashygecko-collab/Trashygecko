@@ -753,7 +753,7 @@ function showOnlineResult(){
     if(!meins)return;
     const zeilen=spieler.map(s=>{
       const res=s.done||(s.id===playerId?myDone:null);
-      return (s.id===playerId?"Du":(s.name||"Spieler"))+": "+(res?formatTime(res.time)+" · "+res.mistakes+" Fehler":"läuft noch");
+      return ((s.name || (s.id===playerId ? playerName : "Spieler")))+": "+(res?formatTime(res.time)+" · "+res.mistakes+" Fehler":"läuft noch");
     });
     const gewinner=onlineGame.gewinnerId||"";
     let title,text;

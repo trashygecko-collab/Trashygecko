@@ -5,7 +5,13 @@
 (() => {
   "use strict";
   const R = window.CaboRegeln || CaboRegeln, B = window.CaboBot || CaboBot;
-  const VERSION = "2.0", BLICK_MS = 2600, BOT_NAMEN = ["Mia", "Ben", "Lea", "Tom"];
+  const VERSION = "2.0", BLICK_MS = 2600;
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName)
+    ? (TGBotNamen.connectorName("") || "Du") : "Du";
+  function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt || [MENSCH_NAME]);
+    return [];
+  }
   let ICH = 0;
   const $ = (id) => document.getElementById(id);
   const el = {
@@ -933,9 +939,10 @@
     if (timer) { clearTimeout(timer); timer = 0; }
     online = false; onlineInfo = null; onlineStand = null; onlineSicht = null; ICH = 0;
     aufgedecktLeeren(); blickGesehen = new Set(); blickRunde = -1; letztesEreignis = "";
-    const name = ($("name").value || "Du").trim().slice(0, 14) || "Du";
+    const name = ($("name").value || MENSCH_NAME).trim().slice(0, 14) || MENSCH_NAME;
     const namen = [name];
-    for (let i = 0; i < spielerZahl - 1; i++) namen.push(BOT_NAMEN[i]);
+    const boten = botNamenZiehen(Math.max(0, spielerZahl - 1), [name]);
+    for (let i = 0; i < spielerZahl - 1; i++) namen.push(boten[i] || MENSCH_NAME);
     g = R.neuesSpiel({ namen, bots: namen.map((_, i) => i > 0), stufe });
     if (window.Kartensound) Kartensound.mischen();
     modus = null; auswahl = []; swapA = null; swapZ = null; fehlerText = ""; ergebnisOffen = false;
@@ -1173,6 +1180,10 @@
     if (e.key === "Escape" && !el.hilfe.hidden) el.hilfe.hidden = true;
   });
 
+  if ($("name") && window.TGBotNamen && TGBotNamen.connectorName) {
+    const cname = TGBotNamen.connectorName("");
+    if (cname) $("name").value = cname;
+  }
   startbildschirmAktualisieren();
   stilUebernehmen();
   if (window.TGStil && TGStil.beiWechsel) TGStil.beiWechsel(() => stilUebernehmen());

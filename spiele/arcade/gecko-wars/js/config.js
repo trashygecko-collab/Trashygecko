@@ -368,14 +368,17 @@
   function createDefaultPlayers(config) {
     var players = [];
     var humanCount = config.mode === 'local' ? config.playerCount : 1;
-    var botNamen = config.mode === 'bots' ? botNamenZiehen(config.playerCount - humanCount, ['Du']) : [];
+    var cn = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName('') : '';
+    var menschName = config.mode === 'bots' ? (cn || 'Du') : (cn || 'Spieler 1');
+    var botNamen = config.mode === 'bots' ? botNamenZiehen(config.playerCount - humanCount, [menschName]) : [];
     for (var i = 0; i < config.playerCount; i++) {
       var isBot = config.mode === 'bots' ? i >= humanCount : false;
+      var name = config.mode === 'bots'
+        ? (i === 0 ? menschName : (botNamen[i - humanCount] || ('Mitspieler ' + i)))
+        : (i === 0 ? menschName : 'Spieler ' + (i + 1));
       players.push({
         id: 'player-' + (i + 1),
-        name: config.mode === 'bots'
-          ? (i === 0 ? 'Du' : botNamen[i - humanCount])
-          : 'Spieler ' + (i + 1),
+        name: name,
         isBot: isBot,
         colorIndex: i
       });

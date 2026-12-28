@@ -163,6 +163,12 @@ const Klang=(()=>{
   let blattArt = "";
   let bannerKey = "";
   let startHinweisText = "";
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+  function neuerBotName(belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(1, belegt || [])[0] || "Gegner";
+    return "Gegner";
+  }
+  let aktuellerBotName = neuerBotName([MENSCH_NAME || "Du"]);
   let drehung = 0;
   let bot = { t: 0 };
   let akk = 0;
@@ -259,8 +265,10 @@ const Klang=(()=>{
   }
 
   function starteLokal(m, s, z) {
-    const p0 = neuerPusher(m === "computer" ? "Du" : "Spieler 1", 0);
-    const p1 = neuerPusher(m === "computer" ? "Gecko-Bot " + BOT[s].name : "Spieler 2", 1);
+    const mensch = MENSCH_NAME || (m === "computer" ? "Du" : "Spieler 1");
+    if (m === "computer") aktuellerBotName = neuerBotName([mensch]);
+    const p0 = neuerPusher(mensch, 0);
+    const p1 = neuerPusher(m === "computer" ? aktuellerBotName : "Spieler 2", 1);
     L = {
       modus: m, stufe: s, ziel: z, status: "spiel", phase: "aufschlag", pause: PAUSE_START,
       punkte: [0, 0], puck: { x: MITTE_X, y: MITTE_Y, vx: 0, vy: 0 },
@@ -1349,10 +1357,11 @@ const Klang=(()=>{
   function namenAnzeige() {
     if (modus === "online") {
       if (onlineStand && onlineStand.spieler.length >= 2) return [onlineStand.spieler[0].name, onlineStand.spieler[1].name];
-      return ["Host", "Gast"];
+      return [MENSCH_NAME || "Host", "Gast"];
     }
-    if (modus === "computer") return ["Du", "Gecko-Bot " + BOT[stufe].name];
-    return ["Spieler 1", "Spieler 2"];
+    if (!startbildschirm && L && L.spieler && L.spieler.length >= 2) return [L.spieler[0].name, L.spieler[1].name];
+    if (modus === "computer") return [MENSCH_NAME || "Du", aktuellerBotName];
+    return [MENSCH_NAME || "Spieler 1", "Spieler 2"];
   }
   function rollenAnzeige() {
     if (modus === "online") return ["Host · links", "Gast · rechts"];

@@ -31,6 +31,8 @@ var Klang = (function () {
 
   var $ = function (id) { return document.getElementById(id); };
   var PARAMS = new URLSearchParams(location.search);
+  var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+  var MENSCH_NAME = CONNECTOR_NAME || "Spieler 1";
   var ONLINE = PARAMS.get("modus") === "online" && PARAMS.has("room") && PARAMS.has("id");
   var API = "/api/halma";
 
@@ -258,10 +260,15 @@ var Klang = (function () {
     S.anzahl = anzahl;
     S.gegner = gegner;
     S.farben = HB.Design.aktuell().figuren;
+    var botNamen = (window.TGBotNamen && TGBotNamen.ziehen)
+      ? TGBotNamen.ziehen(anzahl, [MENSCH_NAME]) : [];
+    var botNr = 0;
     S.spieler = S.plaetze.map(function (p, k) {
       var computer = (gegner === "computer" && k > 0) || (solo && k === 1);
-      return { name: computer ? "Computer" + (k > 1 ? " " + k : "") : "Spieler " + (k + 1),
-               art: computer ? "computer" : "mensch", stufe: S.stufe };
+      var name;
+      if (computer) name = botNamen[botNr++] || "Mitspieler";
+      else name = k === 0 ? MENSCH_NAME : "Spieler " + (k + 1);
+      return { name: name, art: computer ? "computer" : "mensch", stufe: S.stufe };
     });
     S.current = 0;
     zugStandZuruecksetzen();
@@ -283,7 +290,7 @@ var Klang = (function () {
     S.belegung = HB.Raetsel.aufstellung(a, S.brett);
     S.plaetze = [0];
     S.farben = HB.Design.aktuell().figuren;
-    S.spieler = [{ name: "Du", art: "mensch" }];
+    S.spieler = [{ name: CONNECTOR_NAME || "Du", art: "mensch" }];
     S.current = 0;
     zugStandZuruecksetzen();
     S.raetselZuege = 0;
@@ -676,7 +683,7 @@ var Klang = (function () {
       punkt.style.background = S.farben[k % S.farben.length].farbe;
       var name = document.createElement("span");
       name.className = "name";
-      name.textContent = p.name + (p.art === "computer" ? " (Computer)" : "");
+      name.textContent = p.name;
       var stand = document.createElement("span");
       stand.className = "stand";
       var imZiel = 0, gesamt = 0;

@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <script src="../../token.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../wuerfel-common.js"></script>
@@ -482,7 +483,10 @@ const P = new URLSearchParams(location.search);
 const ROOM = (P.get("room") || "").trim().toUpperCase();
 const ONLINE = P.get("modus") === "online" && /^TG-[A-Z0-9]{4,}$/.test(ROOM);
 const MYID = (P.get("id") || "").trim();
-const MYNAME = (P.get("name") || "").trim() || "Spieler";
+const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+const MENSCH_NAME = CONNECTOR_NAME || "Du";
+const MYNAME = CONNECTOR_NAME || (P.get("name") || "").trim() || "Spieler";
+const BOT_VORSCHAU = (window.TGBotNamen && TGBotNamen.ziehen) ? (TGBotNamen.ziehen(1, [MENSCH_NAME])[0] || "Mitspieler") : "Mitspieler";
 
 const HAND = 7;
 const BOT_NAMEN = [
@@ -613,7 +617,7 @@ let apiPausiert = false, apiTick = 0, apiEndeGemeldet = false;
 let apiEndeMelden = function () {};
 let letzteKette = [];
 
-const lokalNamen = () => lokal.modus === "computer" ? ["Du", lokal.botName || "Gegner"] : ["Spieler 1", "Spieler 2"];
+const lokalNamen = () => lokal.modus === "computer" ? [MENSCH_NAME, lokal.botName || "Mitspieler"] : [CONNECTOR_NAME || "Spieler 1", "Spieler 2"];
 const stufeIndex = (stufe) => Math.max(0, STUFEN.indexOf(stufe || "mittel"));
 
 function botTimerStoppen() {
@@ -631,7 +635,7 @@ function lokalStarten(modus, stufe) {
   lokal = {
     sp, modus, stufe: neueStufe, handOffen: modus === "computer", runde,
     ergebnisRunde: 0,
-    botName: modus === "computer" ? (gleichePartie && lokal.botName ? lokal.botName : botNamenZiehen(1, ["Du"])[0]) : "",
+    botName: modus === "computer" ? (gleichePartie && lokal.botName ? lokal.botName : (botNamenZiehen(1, [MENSCH_NAME])[0] || "Mitspieler")) : "",
     botTimer: null
   };
   wahl = null;
@@ -659,9 +663,9 @@ function endePruefen() {
   if (sp.gewinner >= 0) {
     const punkte = sp.letztePunkte;
     const sieger = lokal.modus === "computer"
-      ? (sp.gewinner === 0 ? "Du" : "Der Bot")
+      ? (sp.gewinner === 0 ? MENSCH_NAME : (lokal.botName || "Der Bot"))
       : wer[sp.gewinner];
-    const verb = sieger === "Du" ? "gewinnst" : "gewinnt";
+    const verb = "gewinnt";
     const grund = sp.endeGrund === "blockiert" ? " mit der kleineren Augensumme" : "";
     sp.note = sieger + " " + verb + " die Runde" + grund + "! +" + punkte + (punkte === 1 ? " Punkt." : " Punkte.");
   } else {
@@ -1043,7 +1047,7 @@ function zeichneHand(hand, darf, passtFn, leerText, info) {
 }
 
 function zeigeSpielerLeiste(gegnerName, gegnerPunkte, gegnerRunden, gegnerSteine, gegnerDran, ichName, ichPunkte, ichRunden, ichDran) {
-  elGegnerName.textContent = gegnerName || "Gegner";
+  elGegnerName.textContent = gegnerName || "Mitspieler";
   elGegnerPunkte.textContent = (gegnerPunkte || 0) + " Punkte" + (gegnerRunden ? " · " + gegnerRunden + (gegnerRunden === 1 ? " Sieg" : " Siege") : "");
   elGegnerZug.textContent = gegnerDran ? "am Zug" : (ichDran ? "du bist dran" : "wartet");
   elGegnerZug.classList.toggle("aktiv", !!gegnerDran);
@@ -1174,7 +1178,7 @@ function zeichneOnline() {
     elHand.innerHTML = "";
     elHandTitel.textContent = "Deine Steine";
     elTalon.textContent = "";
-    zeigeSpielerLeiste("Gegner", 0, 0, 0, false, "Du", 0, 0, false);
+    zeigeSpielerLeiste(BOT_VORSCHAU, 0, 0, 0, false, MENSCH_NAME, 0, 0, false);
     notiz("Eröffne eine Runde – Mitspieler treten im Raum bei.");
     standZeigen([], [], []);
     ergebnisZeigen("");
@@ -1199,17 +1203,16 @@ function zeichneOnline() {
 
   elLage.textContent = "Runde " + g.runde + (g.status === "spiel" ? " · Läuft" : g.status === "invited" ? " · Warte" : " · Beendet");
   elLage.className = "lage" + (g.status === "spiel" ? " lauft" : "");
-  zeigeSpielerLeiste(gegner ? gegner.name : "Gegner", gegner ? gegner.punkte : 0, gegner ? gegner.runden : 0,
-    gegner ? gegner.anzahl : 0, gegnerDran, "Du", ich ? ich.punkte : 0, ich ? ich.runden : 0, meinZug);
+  zeigeSpielerLeiste(gegner ? gegner.name : "Mitspieler", gegner ? gegner.punkte : 0, gegner ? gegner.runden : 0,
+    gegner ? gegner.anzahl : 0, gegnerDran, ich && ich.name ? ich.name : "Du", ich ? ich.punkte : 0, ich ? ich.runden : 0, meinZug);
 
   if (g.status === "invited") elZug.textContent = "Warte auf Mitspieler";
-  else if (g.status === "spiel") elZug.textContent = dran ? (dran.id === MYID ? "Du bist am Zug" : dran.name + " ist am Zug") : "";
+  else if (g.status === "spiel") elZug.textContent = dran ? (dran.name ? dran.name + " ist am Zug" : "Du bist am Zug") : "";
   else elZug.textContent = "Runde beendet";
   if (g.status === "spiel" && g.kette.length === 0 && g.startSitz >= 0) {
     const startSpieler = g.spieler[g.startSitz];
     const startStein = g.startStein ? steinText(g.startStein) : "";
-    elZug.textContent = startSpieler && startSpieler.id === MYID ? "Du beginnst mit " + startStein
-      : (startSpieler ? startSpieler.name : "Gegner") + " beginnt mit " + startStein;
+    elZug.textContent = (startSpieler && startSpieler.name ? startSpieler.name : "Mitspieler") + " beginnt mit " + startStein;
   }
 
   const gewinner = g.gewinner >= 0 ? g.spieler[g.gewinner] : null;
@@ -1437,7 +1440,7 @@ function dominoStartbildschirm() {
   elStartOverlay.classList.remove("versteckt");
   elRegelnModal.classList.add("versteckt");
   zeichneKette([], 0, { leerText: "Noch kein Stein auf dem Tisch." });
-  zeigeSpielerLeiste("Gegner", 0, 0, 0, false, "Du", 0, 0, false);
+  zeigeSpielerLeiste(BOT_VORSCHAU, 0, 0, 0, false, MENSCH_NAME, 0, 0, false);
   btnZiehen.disabled = true;
   btnPassen.disabled = true;
   btnZiehen.textContent = "Ziehen";

@@ -8,6 +8,7 @@
 <meta name="color-scheme" content="dark">
 <title>Gänsespiel</title>
 <script src="../../stil.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="../../wuerfel/wuerfel.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../wuerfel/wuerfel.css">
@@ -574,7 +575,9 @@ const P = new URLSearchParams(location.search);
 const ROOM = (P.get("room") || "").trim().toUpperCase();
 const ONLINE = P.get("modus") === "online" && /^TG-[A-Z0-9]{4,}$/.test(ROOM);
 const MYID = (P.get("id") || "").trim();
-const MYNAME = (P.get("name") || "").trim();
+const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+const MENSCH_NAME = CONNECTOR_NAME || "Du";
+const MYNAME = CONNECTOR_NAME || (P.get("name") || "").trim();
 
 const FELDER = 63;
 const BRUECKE = [6, 12], GASTHAUS = 19, BRUNNEN = 31, LABYRINTH = [42, 30],
@@ -623,14 +626,19 @@ function spruchWeg() {
 /* ------------------------------- Regeln -------------------------------- */
 function neuerStand(anzahl, modus) {
   const botModus = modus === "bot";
-  const namen = botModus ? ["Du", "Bot"] : Array.from({ length: anzahl }, (_, i) => "Spieler " + (i + 1));
+  const botName = botModus
+    ? (((window.TGBotNamen && TGBotNamen.ziehen) ? TGBotNamen.ziehen(1, [MENSCH_NAME])[0] : "") || "Mitspieler")
+    : "";
+  const namen = botModus
+    ? [MENSCH_NAME, botName]
+    : Array.from({ length: anzahl }, (_, i) => i === 0 ? (CONNECTOR_NAME || "Spieler 1") : "Spieler " + (i + 1));
   return {
     runde: 1, zug: 0, wuerfel: [0, 0], status: "spiel", sieger: "", verlauf: [],
     modus: botModus ? "bot" : "lokal",
     spieler: namen.map((name, i) => ({
       id: "s" + i, name: name, farbe: i, pos: 0, aussetzen: 0, imBrunnen: false, bot: botModus && i === 1
     })),
-    note: botModus ? "Zwei Würfel gegen den Bot. Wer Feld 63 erreicht, gewinnt." : "Zwei Würfel. Wer Feld 63 erreicht, gewinnt."
+    note: botModus ? "Zwei Würfel gegen " + botName + ". Wer Feld 63 erreicht, gewinnt." : "Zwei Würfel. Wer Feld 63 erreicht, gewinnt."
   };
 }
 

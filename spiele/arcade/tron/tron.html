@@ -312,7 +312,12 @@ const params=new URLSearchParams(location.search);
 const ROOM=(params.get("room")||"").toUpperCase();
 const ID=params.get("id")||"";
 const NAME=params.get("name")||"Spieler";
+const MENSCH_NAME=(params.get("name")||"").trim() || "Spieler 1";
 const ONLINE=params.get("modus")==="online"&&!!(ROOM&&ID);
+function nameFuer(nr){
+ if(ONLINE&&typeof fern!=="undefined"&&fern&&Array.isArray(fern.spieler)){ const p=fern.spieler[nr-1]; if(p&&p.name)return p.name; }
+ return nr===1?MENSCH_NAME:"Spieler 2";
+}
 
 /* Hochkant-Handy: hohes Feld (32 × 44), sonst das breite (44 × 32). Startplätze
    und Zeichnen rechnen überall mit SPALTEN/ZEILEN, darum reicht das Umschalten. */
@@ -403,6 +408,9 @@ function neuePartie(){
 function zeigeStand(){
  $("p1Stand").textContent=sieg1;
  $("p2Stand").textContent=sieg2;
+ const z1=$("zeile1"), z2=$("zeile2");
+ if(z1&&z1.firstChild)z1.firstChild.nodeValue=nameFuer(1)+" ";
+ if(z2&&z2.firstChild)z2.firstChild.nodeValue=nameFuer(2)+" ";
  $("rundeNr").textContent=runde;
  $("ziel").textContent=ZIEL;
 }
@@ -701,7 +709,7 @@ function rundeVorbei(gewinner){
   Klang.spiele("sieg", 400);
   apiEreignis("ende",{grund:"gewonnen",punkte:sieg1+sieg2,level:1,levelAnzahl:1,tick:tick});
   meldung("PARTIE VORBEI",
-   "Spieler "+wer+" gewinnt das Match mit "+Math.max(sieg1,sieg2)+" zu "+Math.min(sieg1,sieg2)+" Runden.",
+   nameFuer(wer)+" gewinnt das Match mit "+Math.max(sieg1,sieg2)+" zu "+Math.min(sieg1,sieg2)+" Runden.",
    "Neue Partie");
   $("hinweis").textContent="Tippen oder Leertaste startet eine neue Partie.";
  } else {
@@ -709,7 +717,7 @@ function rundeVorbei(gewinner){
   if(gewinner!==0)Klang.spiele("punkt", 150);
   const text=gewinner===0
    ? "Kopf an Kopf – beide Renner sind gestorben. Runde "+runde+" wird wiederholt."
-   : "Spieler "+gewinner+" gewinnt die Runde "+runde+".";
+   : nameFuer(gewinner)+" gewinnt die Runde "+runde+".";
   meldung("RUNDE "+runde,text+" Stand: "+sieg1+" zu "+sieg2+".","Nächste Runde");
   $("hinweis").textContent="Tippen oder Leertaste für die nächste Runde.";
  }
@@ -812,8 +820,8 @@ function zeichne(){
   ctx.fillStyle=F.label;
   ctx.font="13px 'Atkinson Hyperlegible', sans-serif";
   ctx.textAlign="center";
-  ctx.fillText("Spieler 1",W*0.25,H-14);
-  ctx.fillText("Spieler 2",W*0.75,H-14);
+  ctx.fillText(nameFuer(1),W*0.25,H-14);
+  ctx.fillText(nameFuer(2),W*0.75,H-14);
  }
 }
 

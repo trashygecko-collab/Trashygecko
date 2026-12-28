@@ -10,6 +10,7 @@
 <script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="risiko-regeln.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -796,6 +797,9 @@ html[data-risiko-stil="buben"] .wurfText.erobert{color:#ffb15b;font-weight:700;t
 (function () {
   "use strict";
 
+  var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+  var MENSCH_NAME = CONNECTOR_NAME || "Du";
+
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
   "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
@@ -820,6 +824,42 @@ function tgBotNamenZiehen(anzahl, belegt) {
   }
   return frei.slice(0, Math.max(0, anzahl));
 }
+
+  function botNameGueltig(wert) {
+    var liste = (window.TGBotNamen && TGBotNamen.namen) ? TGBotNamen.namen : BOT_NAMEN;
+    return liste.indexOf(wert) >= 0;
+  }
+  function botNameZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt);
+    return tgBotNamenZiehen(anzahl, belegt);
+  }
+  /* Bestimmt die Sitznamen für Vorschau und Start. Menschen behalten ihren
+     Namen (Sitz 0 aus dem Connector), Bots kommen ausschließlich aus der
+     gemeinsamen Namensbibliothek, doppelt wird kein Name vergeben. */
+  function namenFuerTisch(n, menschen, quelle) {
+    quelle = quelle || einst.namen || [];
+    var namen = new Array(n), belegt = [], fehlend = [];
+    for (var i = 0; i < n; i++) {
+      var wert = String(quelle[i] || "").trim();
+      if (i < menschen) {
+        if (!wert || (i === 0 && wert === "Du" && CONNECTOR_NAME)) wert = i === 0 ? MENSCH_NAME : "Spieler " + (i + 1);
+        if (belegt.indexOf(wert) >= 0) wert = i === 0 ? MENSCH_NAME : "Spieler " + (i + 1);
+        namen[i] = wert;
+        belegt.push(wert);
+      } else if (!wert || !botNameGueltig(wert) || belegt.indexOf(wert) >= 0) {
+        fehlend.push(i);
+      } else {
+        namen[i] = wert;
+        belegt.push(wert);
+      }
+    }
+    var neue = botNameZiehen(fehlend.length, belegt);
+    for (var k = 0; k < fehlend.length; k++) {
+      namen[fehlend[k]] = neue[k] || ("Mitspieler " + (fehlend[k] + 1));
+      belegt.push(namen[fehlend[k]]);
+    }
+    return namen;
+  }
 
   /* =====================================================================
      1. WELTKARTE
@@ -1917,7 +1957,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   var trefferPunkte = {};
   var trefferBereit = false;
   var einst = { modus: "welt", anzahl: 2, menschen: 1, stufe: "mittel",
-    namen: ["Du"].concat(tgBotNamenZiehen(5)) };
+    namen: [MENSCH_NAME].concat(botNameZiehen(5, [MENSCH_NAME])) };
 
   /* Chips sehr kleiner Gebiete rücken etwas ab, damit sie sich in Europa
      und bei Inseln nicht überdecken; ein dünner Strich zeigt den Bezug. */
@@ -3006,10 +3046,11 @@ function tgBotNamenZiehen(anzahl, belegt) {
     }
     var stufe = (document.getElementById("selStufe") && document.getElementById("selStufe").value) || einst.stufe || "mittel";
     var zeilen = [];
+    var tischNamen = namenFuerTisch(n, menschen, einst.namen);
+    einst.namen = tischNamen.slice();
     for (var i = 0; i < n; i++) {
       var mensch = i < menschen;
-      var standard = mensch ? (i === 0 ? "Du" : "Spieler " + (i + 1)) : tgBotNamenZiehen(1)[0];
-      var name = (einst.namen[i] || standard);
+      var name = tischNamen[i];
       var team = einst.modus === "team" ? " · Team " + (i % 2 === 0 ? "A" : "B") : "";
       var rolle = mensch ? "Mensch" : "KI (" + stufe + " · " +
         CHARAKTER_TEXT[CHARAKTER[(i - menschen) % CHARAKTER.length]] + ")";
@@ -3038,13 +3079,12 @@ function tgBotNamenZiehen(anzahl, belegt) {
     einst.anzahl = n;
     einst.menschen = menschen;
     einst.stufe = stufe;
-    var namen = [], ki = [];
-    for (var i = 0; i < n; i++) {
-      var mensch = i < menschen;
-      var standard = mensch ? (i === 0 ? "Du" : "Spieler " + (i + 1)) : tgBotNamenZiehen(1)[0];
-      namen.push(((konfig.namen && konfig.namen[i]) || einst.namen[i] || standard).trim() || standard);
-      ki.push(!mensch);
-    }
+    var quelle = [];
+    for (var q = 0; q < n; q++) quelle[q] = (konfig.namen && konfig.namen[q]) ? konfig.namen[q] : einst.namen[q];
+    var namen = namenFuerTisch(n, menschen, quelle);
+    einst.namen = namen.slice();
+    var ki = [];
+    for (var i = 0; i < n; i++) ki.push(i >= menschen);
     deckStapel = [];
     S.log = [];
     S.kartenWahl = [];

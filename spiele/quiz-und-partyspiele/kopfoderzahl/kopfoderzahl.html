@@ -8,6 +8,7 @@
 <title>Kopf oder Zahl – Münze, Hoch oder Tief &amp; Orakel</title>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <style>
 /* =========================================================================
    Kopf oder Zahl – drei Modi, drei Ansichten (klassisch / Mädchen / Buben).
@@ -735,15 +736,17 @@ var ROLLEN = {
 var TEXT_KOPF = { kopf: "Kopf", zahl: "Zahl" };
 var TEXT_HOCH = { hoch: "Hoch", tief: "Tief" };
 
+var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+var MENSCH_NAME = CONNECTOR_NAME || "Du";
 var S = {
  version: VERSION, stil: "klassisch",
  online: false, status: "start",
  modus: "", phase: "menue", runde: 0,
  spieler: [
-  { id: "", name: "Spieler 1" },
+  { id: "", name: MENSCH_NAME },
   { id: "", name: "Wartet auf Mitspieler …" }
  ],
- ichId: "", ichName: "Du", ichSitz: 0, hostId: "",
+ ichId: "", ichName: MENSCH_NAME, ichSitz: 0, hostId: "",
  ergebnis: null, wahl: "", frage: "", kopfId: "", zahlId: "",
  startbildschirm: true, lokalMenue: true,
  anzeige: "bereit", animKey: "", rohResultKey: "",
@@ -881,10 +884,10 @@ function setzeSpieler(liste) {
   if (roh && istObjekt(roh)) {
    S.spieler.push({
     id: String(roh.id || ""),
-    name: String(roh.name && String(roh.name).length ? roh.name : (i === 0 ? "Spieler 1" : "Spieler 2"))
+    name: String(roh.name && String(roh.name).length ? roh.name : (i === 0 ? (S.ichName || MENSCH_NAME) : "Spieler 2"))
    });
   } else {
-   S.spieler.push({ id: "", name: i === 0 ? (alt[0] && alt[0].name) || "Spieler 1" : "Wartet auf Mitspieler …" });
+   S.spieler.push({ id: "", name: i === 0 ? (alt[0] && alt[0].name) || S.ichName || MENSCH_NAME : "Wartet auf Mitspieler …" });
   }
  }
  if (S.ichId) {
@@ -1130,7 +1133,7 @@ function starteOnline(info) {
   S.startbildschirm = false;
   S.hostId = "";
   S.spieler = [
-   { id: "", name: "Spieler 1" },
+   { id: "", name: S.ichName || MENSCH_NAME },
    { id: "", name: "Wartet auf Mitspieler …" }
   ];
  }
@@ -1176,7 +1179,7 @@ function standUebernehmen(game) {
   S.kopfId = "";
   S.zahlId = "";
   S.spieler = [
-   { id: "", name: "Spieler 1" },
+   { id: "", name: S.ichName || MENSCH_NAME },
    { id: "", name: "Wartet auf Mitspieler …" }
   ];
   zeichneAlles();
@@ -1192,7 +1195,7 @@ function standUebernehmen(game) {
   S.phase = "menue";
   S.status = "invited";
   S.spieler = [
-   { id: "", name: "Spieler 1" },
+   { id: "", name: S.ichName || MENSCH_NAME },
    { id: "", name: "Wartet auf Mitspieler …" }
   ];
  }
@@ -1389,7 +1392,7 @@ function zeichneRollen(ziel, modus, e, ansicht) {
   tipp.className = "rolle ich" + (ansicht === "ergebnis" && e ? (e.richtig ? " richtig" : " falsch") : "");
   var tn = document.createElement("span");
   tn.className = "r-name";
-  tn.textContent = "Du";
+  tn.textContent = S.ichName || MENSCH_NAME || "Du";
   var tw = document.createElement("span");
   tw.className = "r-wert";
   tw.textContent = rollenText(S.wahl);
@@ -1828,7 +1831,7 @@ function init() {
   S.lokalMenue = true;
   S.phase = "menue";
   S.spieler = [
-   { id: "", name: "Spieler 1" },
+   { id: "", name: S.ichName || MENSCH_NAME },
    { id: "", name: "Wartet auf Mitspieler …" }
   ];
  }

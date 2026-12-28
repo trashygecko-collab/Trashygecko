@@ -506,6 +506,7 @@ html[data-stil="buben"] .form-hex{display:inline}
 </div>
 
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="../../spiel-start.js"></script>
 <script src="../../regeln.js"></script>
 <script src="muehle-regeln.js"></script>
@@ -623,10 +624,11 @@ function ereignis(name, detail) {
 }
 
 /* ---------- Namen ---------- */
+var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
 function nameVon(f) {
   if (Z.online) return (f === "red" ? Z.onlineRot : Z.onlineBlau) || (f === "red" ? "Kupfer" : "Gold");
-  if (Z.modus === "bot") return f === "red" ? "Du" : (Z.botName || "Gegner");
-  return f === "red" ? "Spieler 1" : "Spieler 2";
+  if (Z.modus === "bot") return f === "red" ? (CONNECTOR_NAME || "Du") : (Z.botName || "Mitspieler");
+  return f === "red" ? (CONNECTOR_NAME || "Spieler 1") : "Spieler 2";
 }
 function farbWort(f) { return f === "red" ? "Kupfer" : "Gold"; }
 function ichFarbe() {
@@ -846,7 +848,9 @@ function moeglicheZiele() {
    ============================================================ */
 function neuePartie() {
   loescheBot();
-  Z.botName = Z.modus === "bot" && !Z.online ? botNamenZiehen(1, ["Du"])[0] : "";
+  Z.botName = Z.modus === "bot" && !Z.online
+    ? ((window.TGBotNamen && TGBotNamen.ziehen) ? TGBotNamen.ziehen(1, [CONNECTOR_NAME || "Du"])[0] : botNamenZiehen(1, [CONNECTOR_NAME || "Du"])[0])
+    : "";
   Z.brett = new Array(24).fill(null);
   Z.amZug = "red";
   Z.phase = "setzen";
@@ -865,8 +869,8 @@ function neuePartie() {
   Z.endeGemeldet = false;
   blattZu();
   Z.hinweis = Z.modus === "bot"
-    ? "Du beginnst. Setze deinen ersten Stein auf einen freien Punkt."
-    : "Spieler 1 beginnt. Setze einen Stein auf einen freien Punkt.";
+    ? nameVon("red") + " beginnt. Setze deinen ersten Stein auf einen freien Punkt."
+    : nameVon("red") + " beginnt. Setze einen Stein auf einen freien Punkt.";
   Z.hinweisArt = "";
   zeichne();
   botPruefen();

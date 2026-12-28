@@ -11,6 +11,8 @@
 (function () {
   "use strict";
 
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName
+    ? TGBotNamen.connectorName("") : "") || "Du";
   const VERSION = "2.0.0";
   const STILE = ["normal", "maedchen", "buben"];
   const STUFEN = ["leicht", "mittel", "schwer"];
@@ -67,6 +69,7 @@
     "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
   ];
   function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt);
     const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
     const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
     for (let i = frei.length - 1; i > 0; i--) {
@@ -374,8 +377,8 @@
 
     const bot = modus === "bot";
     const namen = bot
-      ? ["Du", botNamenZiehen(1, ["Du"])[0] || "Klappstuhl"]
-      : ["Spieler 1", "Spieler 2"];
+      ? [MENSCH_NAME, botNamenZiehen(1, [MENSCH_NAME])[0] || "Klappstuhl"]
+      : [MENSCH_NAME, "Spieler 2"];
     const ids = bot ? ["du", "computer"] : ["mensch-1", "mensch-2"];
     spiel = {
       id: "", hostId: ids[0], status: "spiel", runde: 0, geber: 1, vorhand: 0,

@@ -53,7 +53,7 @@
   var ABSAGE_TEXT = { keine90: "keine 90", keine60: "keine 60", keine30: "keine 30", schwarz: "schwarz" };
   var ABSAGE_STUFE = { keine90: 1, keine60: 2, keine30: 3, schwarz: 4 };
   var GEGEN_SCHWELLE = [120, 90, 60, 30];
-  var BOT_NAMEN = ["Anna", "Bert", "Carl"];
+  var BOT_NAMEN = ["Klappstuhl", "Denkpause", "Toastbrot"];
 
   /* --------------------------------------------------------------- Karten */
   function neuesDeck() {

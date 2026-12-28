@@ -537,6 +537,7 @@ html[data-stil="buben"] .figur.dame::after{content:"✦";color:#1a1d22;text-shad
 </div>
 
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="../../regeln.js"></script>
 <script src="../../zurueck.js"></script>
 <script src="dame-regeln.js"></script>
@@ -758,10 +759,11 @@ function zeichneBrett() {
   }
 }
 
+var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
 function nameVon(f) {
   if (Z.online) return f === "red" ? (Z.onlineSpiel && Z.onlineSpiel.redName) || "Rot" : (Z.onlineSpiel && Z.onlineSpiel.blueName) || "Blau";
-  if (Z.modus === "bot") return f === "red" ? "Du" : (Z.botName || "Gegner");
-  return f === "red" ? "Rot" : "Blau";
+  if (Z.modus === "bot") return f === "red" ? (CONNECTOR_NAME || "Du") : (Z.botName || "Mitspieler");
+  return f === "red" ? (CONNECTOR_NAME || "Rot") : "Blau";
 }
 
 function zeichneSpieler() {
@@ -865,7 +867,9 @@ function zeichneStart() {
    ============================================================ */
 function neuePartie() {
   loescheBot();
-  Z.botName = Z.modus === "bot" && !Z.online ? botNamenZiehen(1, ["Du"])[0] : "";
+  Z.botName = Z.modus === "bot" && !Z.online
+    ? ((window.TGBotNamen && TGBotNamen.ziehen) ? TGBotNamen.ziehen(1, [CONNECTOR_NAME || "Du"])[0] : botNamenZiehen(1, [CONNECTOR_NAME || "Du"])[0])
+    : "";
   Z.brett = DameRegeln.neuesBrett();
   Z.amZug = "red";
   Z.auswahl = null; Z.ziele = []; Z.kette = null;

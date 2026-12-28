@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -471,7 +472,7 @@ html[data-stil="buben"] .karte-hinten{background:repeating-linear-gradient(-45de
     </div>
     <div class="spieler-karte" id="karteSpielerB">
      <div class="spieler-kopf"><span class="spieler-tag" id="tagB">GEGNER</span><span class="fuehrt-chip" id="chipB" hidden>FÜHRT</span></div>
-     <span class="spieler-name" id="nameB">Bot</span>
+     <span class="spieler-name" id="nameB">Gegner</span>
      <span class="spieler-punkte" id="punkteB">0</span>
     </div>
    </div>
@@ -563,6 +564,7 @@ var VERSION = "1.0";
 var WAHLEN = ["schere", "stein", "papier"];
 var WAHL_TEXT = { schere: "Schere", stein: "Stein", papier: "Papier" };
 var WAHL_KONTER = { schere: "stein", stein: "papier", papier: "schere" };
+var MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("Du") : "Du";
 var VARIANTEN = {
  b3: { name: "Best of 3", ziel: 2 },
  b5: { name: "Best of 5", ziel: 3 },
@@ -573,7 +575,7 @@ var VARIANTEN = {
 var S = {
  stil: "klassisch",
  online: false, modus: "bot",
- ichId: "", ichName: "Du", ichSitz: 0, hostId: "",
+ ichId: "", ichName: MENSCH_NAME, ichSitz: 0, hostId: "",
  variante: "b3", varianteName: "Best of 3", ziel: 2,
  status: "start", phase: "waehlen", runde: 1,
  spieler: [
@@ -740,19 +742,21 @@ function botVorbereiten() {
 /* ---------------------------------------------------------------- Lokales Spiel */
 function meinSpieler() { return S.spieler[S.ichSitz] || S.spieler[0]; }
 function gegnerSpieler() { return S.spieler[1 - S.ichSitz] || S.spieler[1 - S.ichSitz] || S.spieler[0]; }
+function botName() { var p = S.spieler[1]; return p && p.name ? p.name : "Gegner"; }
 
 function starteBotPartie() {
  clearAlleTimer();
  var v = VARIANTEN[S.variante] ? S.variante : "b3";
  S.variante = v; S.varianteName = VARIANTEN[v].name; S.ziel = VARIANTEN[v].ziel;
  S.online = false; S.modus = "bot";
- S.ichId = "mensch"; S.ichName = "Du"; S.ichSitz = 0; S.hostId = "mensch";
+ S.ichId = "mensch"; S.ichName = MENSCH_NAME; S.ichSitz = 0; S.hostId = "mensch";
  S.status = "active"; S.phase = "waehlen"; S.runde = 1;
  S.ergebnis = null; S.siegerId = ""; S.note = "Runde 1 – wählt geheim.";
   Klang.spiele("minensuche-neustart", 180);
+ var botNameWert = (window.TGBotNamen && TGBotNamen.ziehen) ? (TGBotNamen.ziehen(1, [MENSCH_NAME])[0] || "Gegner") : "Gegner";
  S.spieler = [
-  { id: "mensch", name: "Du", punkte: 0, gewaehlt: false },
-  { id: "bot", name: "Bot", punkte: 0, gewaehlt: false }
+  { id: "mensch", name: MENSCH_NAME, punkte: 0, gewaehlt: false },
+  { id: "bot", name: botNameWert, punkte: 0, gewaehlt: false }
  ];
  S.botHistorie = []; S.strategieBeutel = []; S.letzteStrategie = "";
  S.botGeheim = ""; S.botStrategie = "";
@@ -781,7 +785,7 @@ function waehleLokal(wahl) {
  if (S.spieler[0].gewaehlt) return false;
  Klang.spiele("bejeweled-select", 120);
  S.meineWahl = wahl; S.deineWahl = wahl; S.spieler[0].gewaehlt = true;
- S.note = "Deine Wahl steht. Der Bot wählt …";
+ S.note = "Deine Wahl steht. " + botName() + " wählt …";
  zeichneAlles();
  timerWeg(botTimer);
  botTimer = window.setTimeout(function () {
@@ -805,7 +809,7 @@ function loeseRundeAufLokal() {
  var wB = S.botGeheim;
  if (!wA || !wB) return;
  var sieger = sspGewinner(wA, wB);
- var text = sieger === "a" ? "Du gewinnst die Runde." : (sieger === "b" ? "Der Bot gewinnt die Runde." : "Unentschieden – niemand bekommt einen Punkt.");
+ var text = sieger === "a" ? (S.spieler[0].name === "Du" ? "Du gewinnst die Runde." : S.spieler[0].name + " gewinnt die Runde.") : (sieger === "b" ? botName() + " gewinnt die Runde." : "Unentschieden – niemand bekommt einen Punkt.");
  if (sieger === "a") S.spieler[0].punkte++;
  else if (sieger === "b") S.spieler[1].punkte++;
  S.phase = "aufgedeckt";
@@ -820,7 +824,7 @@ function loeseRundeAufLokal() {
  if (S.spieler[0].punkte >= S.ziel || S.spieler[1].punkte >= S.ziel) {
   S.status = "finished";
   S.siegerId = S.spieler[0].punkte >= S.ziel ? "mensch" : "bot";
-  S.note = text + " " + (S.siegerId === "mensch" ? "Du gewinnst" : "Der Bot gewinnt") +
+  S.note = text + " " + (S.siegerId === "mensch" ? (S.spieler[0].name === "Du" ? "Du gewinnst" : S.spieler[0].name + " gewinnt") : botName() + " gewinnt") +
    " die Partie " + S.spieler[0].punkte + ":" + S.spieler[1].punkte + ".";
  } else {
   S.note = text;
@@ -896,7 +900,7 @@ function starteOnline(info) {
   S.ergebnis = null; S.siegerId = ""; S.hostId = "";
   S.variante = "b3"; S.varianteName = VARIANTEN.b3.name; S.ziel = VARIANTEN.b3.ziel;
   S.spieler = [
-   { id: "", name: "Spieler 1", punkte: 0, gewaehlt: false },
+   { id: "", name: S.ichName || MENSCH_NAME, punkte: 0, gewaehlt: false },
    { id: "", name: "Wartet auf Mitspieler …", punkte: 0, gewaehlt: false }
   ];
   S.ichSitz = 0; S.botGeheim = ""; S.botStrategie = ""; S.botHistorie = [];
@@ -924,7 +928,7 @@ function standUebernehmen(game) {
   S.status = "invited"; S.phase = "waehlen"; S.runde = 1; S.ergebnis = null; S.siegerId = "";
   S.variante = "b3"; S.varianteName = VARIANTEN.b3.name; S.ziel = VARIANTEN.b3.ziel;
   S.spieler = [
-   { id: "", name: "Spieler 1", punkte: 0, gewaehlt: false },
+   { id: "", name: S.ichName || MENSCH_NAME, punkte: 0, gewaehlt: false },
    { id: "", name: "Wartet auf Mitspieler …", punkte: 0, gewaehlt: false }
   ];
   S.kartenKey = "";
@@ -1119,7 +1123,7 @@ function zeichneKartenTexte(reveal) {
   var vornEl = side === 0 ? el.vornA : el.vornB;
   var karte = side === 0 ? el.karteA : el.karteB;
   var istIch = side === S.ichSitz;
-  labelEl.textContent = istIch ? "Deine Wahl" : (S.modus === "bot" ? "Bot" : "Gegner");
+  labelEl.textContent = istIch ? "Deine Wahl" : ((p && p.name) ? p.name : "Gegner");
   var wahl = null;
   if (reveal && e) wahl = side === 0 ? e.wahlA : e.wahlB;
   var gewaehlt = !!(p && p.gewaehlt);

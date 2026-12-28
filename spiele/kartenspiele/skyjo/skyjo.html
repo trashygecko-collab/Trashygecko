@@ -5,6 +5,7 @@
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../kartensound.js"></script>
+<script src="../../bot-namen.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>SKYJO</title>
@@ -511,7 +512,8 @@ let botTimer = 0;
 let online = null;         // {id, name}
 function zielWert() { return sp && Number(sp.ziel) > 0 ? Number(sp.ziel) : ZIEL; }
 
-/* Eigene Bot-Namen dieses Spiels – bewusst hier und nicht im Connector. */
+/* Bot-Namen aus der gemeinsamen Namensbibliothek (../../bot-namen.js). */
+const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName ? TGBotNamen.connectorName("") : "") || "Du";
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
   "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
@@ -528,6 +530,7 @@ const BOT_NAMEN = [
   "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
 ];
 function botNamenZiehen(anzahl, belegt) {
+  if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt);
   const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
   const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
   for (let i = frei.length - 1; i > 0; i--) {
@@ -578,7 +581,7 @@ function partieBauen(anzahlSpieler, anzahlMenschen, stufe) {
   const menschen = Math.max(1, Math.min(n, anzahlMenschen));
   const spieler = [];
   const menschenNamen = [];
-  for (let i = 0; i < menschen; i++) menschenNamen.push(menschen === 1 ? "Du" : "Spieler " + (i + 1));
+  for (let i = 0; i < menschen; i++) menschenNamen.push(i === 0 ? MENSCH_NAME : "Spieler " + (i + 1));
   const botNamen = botNamenZiehen(n - menschen, menschenNamen);
   for (let i = 0; i < n; i++) {
     const mensch = i < menschen;
@@ -1565,7 +1568,7 @@ function starten(konf) {
       stilVonAussen = true;
       stilAnwenden();
     }
-    online = { id: k.online.id, name: typeof k.online.name === "string" ? k.online.name : "Du" };
+    online = { id: k.online.id, name: typeof k.online.name === "string" ? k.online.name : MENSCH_NAME };
     sp = { modus: "online", online: true, spieler: [], deck: [], ablage: [], zug: 0, phase: "warten",
       gezogen: null, quelle: "", runde: 1, startSpieler: 0, finisher: -1, restZuege: 0,
       sieger: null, notiz: "Warte auf den Tisch …", letzteRunde: null, ende: false, setupFertig: [] };

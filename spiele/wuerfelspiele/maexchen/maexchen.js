@@ -136,13 +136,14 @@
     return stilAusZentral(window.TGStil && TGStil.hole ? TGStil.hole() : "klassisch");
   }
 
-  function connectorName() {
+  function connectorName(fallback) {
     let name = "";
     try { name = new URLSearchParams(location.search).get("name") || ""; } catch (e) { /* egal */ }
     if (!name) { try { name = sessionStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
     if (!name) { try { name = localStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
     name = String(name || "").trim().slice(0, 18);
-    return name || "Du";
+    if (name) return name;
+    return fallback === undefined ? "Du" : fallback;
   }
 
   function farbe(i) { return FARBEN[i % FARBEN.length]; }
@@ -157,14 +158,14 @@
   function neuesSpiel(modus, stufe, anzahl, namensliste) {
     const spieler = [];
     if (modus === "bot") {
-      const meinName = (namensliste && namensliste[0]) || "Du";
+      const meinName = (namensliste && namensliste[0]) || connectorName();
       const botNamen = botNamenZiehen(2, [meinName]);
       spieler.push(neuerSpieler("p0", meinName, 0, false, ""));
       spieler.push(neuerSpieler("bot-1", botNamen[0] || "Klappstuhl", 1, true, stufe));
       spieler.push(neuerSpieler("bot-2", botNamen[1] || "Denkpause", 2, true, stufe));
     } else {
       for (let i = 0; i < anzahl; i++) {
-        const name = (namensliste && namensliste[i]) || (i === 0 ? "Du" : "Spieler " + (i + 1));
+        const name = (namensliste && namensliste[i]) || (i === 0 ? (connectorName("") || "Spieler 1") : "Spieler " + (i + 1));
         spieler.push(neuerSpieler("p" + i, name, i, false, ""));
       }
     }
@@ -558,7 +559,9 @@
     const liste = k.namen ? k.namen.slice() : [];
     if (liste.length === 0) {
       if (modus === "lokal") {
-        for (let i = 0; i < anzahl; i++) liste.push("Spieler " + (i + 1));
+        for (let i = 0; i < anzahl; i++) {
+          liste.push(i === 0 ? (connectorName("") || "Spieler 1") : "Spieler " + (i + 1));
+        }
       } else {
         liste.push(connectorName());
       }

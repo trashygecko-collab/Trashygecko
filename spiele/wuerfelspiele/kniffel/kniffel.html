@@ -764,6 +764,7 @@ html[data-stil="buben"] .die.leer::after{color:#6f7780}
 
 <script src="../../netz.js"></script>
 <script src="kniffel-regeln.js"></script>
+<script src="../../bot-namen.js"></script>
 <script>
 "use strict";
 
@@ -777,6 +778,12 @@ const categories = KniffelRegeln.KATEGORIEN.map(k => ({
 const colors=["var(--spieler-0)","var(--spieler-1)","var(--spieler-2)","var(--spieler-3)","var(--spieler-4)","var(--spieler-5)"];
 const AUGEN=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 const $=id=>document.getElementById(id);
+function connectorName(fallback){
+  if (window.TGBotNamen && TGBotNamen.connectorName) {
+    return TGBotNamen.connectorName(fallback === undefined ? "Du" : fallback);
+  }
+  return fallback === undefined ? "Du" : fallback;
+}
 
 /* Eigene, lokale Bot-Namen für Kniffel. Keine gemeinsame Datei, keine API. */
 const BOT_NAMEN = [
@@ -882,9 +889,11 @@ function startGame(){
   if(spielModus==="bot") $("playerCount").value=String(count);
   botStufe=$("botStufe").value||"mittel";
   const botAnzahl=spielModus==="bot"?count-1:0;
-  const namen=botNamenZiehen(botAnzahl,["Du"]);
+  const menschName=connectorName("Du");
+  const namen=botNamenZiehen(botAnzahl,[menschName]);
+  const connName=connectorName("");
   players=Array.from({length:count},(_,i)=>({
-    name:spielModus==="bot"?(i===0?"Du":namen[i-1]):("Spieler "+(i+1)),
+    name:spielModus==="bot"?(i===0?menschName:namen[i-1]):(i===0?(connName||"Spieler 1"):("Spieler "+(i+1))),
     bot:spielModus==="bot"&&i>0,
     stufe:spielModus==="bot"&&i>0?botStufe:"",
     color:colors[i],

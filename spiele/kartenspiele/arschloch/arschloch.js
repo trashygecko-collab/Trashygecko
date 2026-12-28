@@ -24,6 +24,7 @@
   // Eigene Bot-Namen dieses Spiels (keine gemeinsame Datei, kein Connector).
   var BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Busenwunder|Kurvenwunder|Schürzenjäger|Lustmolch|Fummel-Vroni|Nippel-Norbert|Betthupferl|Pralle-Resi|Sitzpinkler|Pantoffelheld|Schmuddelkind|Lustknabe".split("|");
   function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt);
     var besetzt = new Set((belegt || []).map(function (n) { return String(n || "").trim(); }).filter(Boolean));
     var frei = BOT_NAMEN.filter(function (n) { return !besetzt.has(n); });
     for (var i = frei.length - 1; i > 0; i--) {
@@ -33,6 +34,8 @@
     return frei.slice(0, Math.max(0, anzahl));
   }
 
+  var MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName
+    ? TGBotNamen.connectorName("") : "") || "Du";
   var API_VERSION = "2.0.0";
   var MIN = 3, MAX = 9, EINZEL_MAX = 6;
   var STUFEN = ["leicht", "mittel", "schwer"];
@@ -51,7 +54,7 @@
     modus: "computer",            // computer | lokal | online
     stufe: "mittel",
     anzahl: 4,
-    namen: ["Du"],
+    namen: [MENSCH_NAME],
     stil: "normal",
     stilWahl: true,
     sp: null,                     // lokaler Stand
@@ -148,7 +151,7 @@
     var liste = [];
     for (var i = 0; i < anzahl; i++) {
       var name = String(S.namen[i] || "").trim();
-      liste.push(name || (i === 0 ? "Du" : "Spieler " + (i + 1)));
+      liste.push(name || (i === 0 ? MENSCH_NAME : "Spieler " + (i + 1)));
     }
     return liste;
   }
@@ -268,7 +271,7 @@
       var input = document.createElement("input");
       input.type = "text";
       input.maxLength = 18;
-      input.value = S.namen[i] || (i === 0 ? "Du" : "Spieler " + (i + 1));
+      input.value = S.namen[i] || (i === 0 ? MENSCH_NAME : "Spieler " + (i + 1));
       input.addEventListener("input", function (index, feld) {
         return function () { S.namen[index] = feld.value; };
       }(i, input));
@@ -696,13 +699,13 @@
   function namenFuerLokal() {
     if (S.modus === "computer") {
       var anzahlBots = Math.max(MIN, Math.min(EINZEL_MAX, Number(S.anzahl) || MIN)) - 1;
-      var mensch = String(S.namen[0] || "").trim() || "Du";
+      var mensch = String(S.namen[0] || "").trim() || MENSCH_NAME;
       return [mensch].concat(botNamenZiehen(anzahlBots, [mensch]));
     }
     var anzahl = Math.max(MIN, Math.min(MAX, S.anzahl));
     var liste = namensListe(anzahl);
     for (var i = 0; i < liste.length; i++) {
-      if (!String(S.namen[i] || "").trim()) liste[i] = i === 0 ? "Du" : "Spieler " + (i + 1);
+      if (!String(S.namen[i] || "").trim()) liste[i] = i === 0 ? MENSCH_NAME : "Spieler " + (i + 1);
     }
     return liste;
   }
@@ -1730,7 +1733,7 @@
   /* -------------------------------------------------------- Initialisierung */
   function initialisieren() {
     S.stil = stilLaden();
-    S.namen[0] = S.namen[0] || "Du";
+    S.namen[0] = S.namen[0] || MENSCH_NAME;
     stilSetzen(S.stil, false);
     modiBauen();
     stufenBauen();

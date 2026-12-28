@@ -338,6 +338,7 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
 <script src="../../sound.js"></script>
 <script src="../../spiel-start.js"></script>
 <script src="../../regeln.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="pig-regeln.js"></script>
 <script>
 (() => {
@@ -588,15 +589,29 @@ function neuerSpieler(name, bot, farbe, stufe) {
   return { name, bot: !!bot, stufe: stufe || "normal", punkte: 0, runde: 0, farbe };
 }
 
+function connectorName(fallback) {
+  if (window.TGBotNamen && TGBotNamen.connectorName) {
+    return TGBotNamen.connectorName(fallback === undefined ? "Du" : fallback);
+  }
+  return fallback === undefined ? "Du" : fallback;
+}
+
 function partieBauen() {
   const liste = [];
   if (auswahl.modus === "lokal") {
     const n = Math.max(2, auswahl.spieler);
-    for (let i = 0; i < n; i++) liste.push(neuerSpieler("Spieler " + (i + 1), false, i));
+    const connName = connectorName("");
+    for (let i = 0; i < n; i++) {
+      liste.push(neuerSpieler(i === 0 && connName ? connName : "Spieler " + (i + 1), false, i));
+    }
   } else {
     const bots = Math.max(1, Math.min(3, auswahl.bots));
-    liste.push(neuerSpieler("Du", false, 0));
-    for (let i = 0; i < bots; i++) liste.push(neuerSpieler("Bot " + (i + 1), true, i + 1, auswahl.stufe));
+    const menschName = connectorName("Du");
+    const botNamen = (window.TGBotNamen && TGBotNamen.ziehen) ? TGBotNamen.ziehen(bots, [menschName]) : [];
+    liste.push(neuerSpieler(menschName, false, 0));
+    for (let i = 0; i < bots; i++) {
+      liste.push(neuerSpieler(botNamen[i] || "Mitspieler", true, i + 1, auswahl.stufe));
+    }
   }
   return {
     modus: auswahl.modus, stufe: auswahl.stufe, stil: auswahl.stil,

@@ -29,7 +29,7 @@
   var GRUNDWERT = { karo: 9, herz: 10, pik: 11, kreuz: 12, grand: 24 };
   var NULLWERT = { null: 23, nullHand: 35, nullOuvert: 46, nullOuvertHand: 59 };
   var TRUMPF_FOLGE = [14, 10, 13, 12, 9, 8, 7];
-  var BOT_NAMEN = ["Rosi", "Manfred", "Theo"];
+  var BOT_NAMEN = ["Klappstuhl", "Denkpause", "Toastbrot"];
   var RUMSCH_HAUSREGEL = "Ramsch (Hausregel): Nur die vier Buben sind Trumpf (Kreuz > Pik > Herz > Karo), Fehlfarben A, 10, K, D, 9, 8, 7. Der Skat bleibt verdeckt und zählt dem Spieler mit dem letzten Stich. Wer die meisten Augen hat, verliert und schreibt seine Augen als Minuspunkte; bei Gleichstand schreiben alle Betroffenen ihren Betrag. Keine Sonderwertung für Jungfrau oder Durchmarsch.";
 
   /* --------------------------------------------------------------- Karten */

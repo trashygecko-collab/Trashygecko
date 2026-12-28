@@ -46,7 +46,7 @@
     9: "9", 10: "10", 11: "B", 12: "D", 13: "K", 14: "A"
   };
   const MELDBARE_WERTE = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-  const BOT_NAMEN = ["Mia", "Ben", "Lea"];
+  const BOT_NAMEN = ["Klappstuhl", "Denkpause", "Toastbrot"];
   const HANDKARTEN = 11;
   const SPIELER = 4;
   const MIN_SPIELER = 4;

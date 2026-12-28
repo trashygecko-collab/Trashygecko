@@ -55,7 +55,8 @@
     }
     return frei.slice(0, Math.max(0, anzahl));
   }
-  let botName = botNamenZiehen(1)[0];
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+  let botName = botNamenZiehen(1, [MENSCH_NAME || "Du"])[0] || "Gegner";
 
   const $ = (id) => document.getElementById(id);
   const feld = $("feld");
@@ -328,7 +329,7 @@
       modus: m, stufe: s, ziel: z, steuerung,
       laeuft: false, paused: false, status: "start", startbildschirm: false,
       online: false, onlineId: "", onlineDu: -1,
-      players: [neuerSpieler(0, "Du"), neuerSpieler(1, m === "lokal" ? "Spieler 2" : botName)],
+      players: [neuerSpieler(0, MENSCH_NAME || "Du"), neuerSpieler(1, m === "lokal" ? "Spieler 2" : botName)],
       ball: { x: 260, y: 414, vx: 0, vy: 0, rotation: 0, trail: [] },
       punkte: [0, 0], aufschlag: 0, aufschlagWartet: false, beruehrungen: [0, 0], rallye: 0, runde: 1,
       tick: 0, aufschlaege: 0, serveTimer: SERVE_TIME, pointTimer: 0, punktWer: 0, punktGrund: "",
@@ -353,8 +354,8 @@
     G.aufschlagWartet = aufschlagVonMensch(0);
     G.startbildschirm = false;
     G.endeGemeldet = false;
-    if (m === "computer") botName = botNamenZiehen(1)[0];
-    G.players[0].name = m === "lokal" ? "Spieler 1" : "Du";
+    if (m === "computer") botName = botNamenZiehen(1, [MENSCH_NAME || "Du"])[0] || "Gegner";
+    G.players[0].name = m === "lokal" ? (MENSCH_NAME || "Spieler 1") : (MENSCH_NAME || "Du");
     G.players[1].name = m === "lokal" ? "Spieler 2" : botName;
     dokumentFokusLoesen();
     hudSignatur = ""; hudPunkte = [0, 0];
@@ -379,7 +380,7 @@
     G.laeuft = false;
     G.status = "online";
     G.startbildschirm = false;
-    G.players[0].name = "Du";
+    G.players[0].name = MENSCH_NAME || "Du";
     G.players[1].name = "Gegner";
     onlineView = null;
     onlineDu = -1;

@@ -124,55 +124,19 @@
 <script src="js/raetsel.js"></script>
 <script src="js/lernen.js"></script>
 <script src="js/design.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="js/main.js"></script>
 <script>
-/* Lokale Bot-Namen für Halma – nur diese Seite, keine Connector-Abhängigkeit. */
 (function () {
   "use strict";
-  const BOT_NAMEN = [
-    "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
-    "KeinPlan", "FastWach", "Huch", "Gießkanne", "GuckNurZu",
-    "Blumentopf", "BisschenMüde", "Büroklammer", "SendHelp", "Oopsie",
-    "Kunibert", "Rüdiger", "Gottfried", "Detlef", "Waltraud",
-    "Brunhilde", "Kunigunde", "Gertrud", "Pumpernickel", "Bimmel",
-    "Schimmelpfennig", "Krawinkel", "Mumpitz", "Kevin", "Chantal",
-    "Jacqueline", "Bärbel", "Horst", "Karlheinz", "Herbert",
-    "Dieter", "Willi", "Hannelore", "Anneliese", "Ingeborg",
-    "Brigitte", "Hanspeter", "Klausdieter", "Annegret", "Lieselotte",
-    "Sepp", "Schorsch", "Vroni", "Resi", "Zensi",
-    "Traudl", "Frauke", "Poppo", "Busenwunder", "Kurvenwunder",
-    "Schürzenjäger", "Lustmolch", "Fummel-Vroni", "Nippel-Norbert", "Betthupferl",
-    "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
-  ];
-  function ziehen(anzahl, belegt) {
-    const besetzt = new Set((belegt || []).filter(Boolean));
-    const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
-    for (let i = frei.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = frei[i]; frei[i] = frei[j]; frei[j] = t;
-    }
-    return frei.slice(0, Math.max(0, anzahl));
-  }
-  function umbenennen() {
-    const S = window.HB && HB.Main && HB.Main.zustand ? HB.Main.zustand() : null;
-    if (!S || !Array.isArray(S.spieler)) return;
-    const menschen = S.spieler.filter((p) => p.art !== "computer").map((p) => p.name);
-    const namen = ziehen(S.spieler.filter((p) => p.art === "computer").length, menschen);
-    let k = 0;
-    S.spieler.forEach((p) => {
-      if (p.art === "computer") p.name = namen[k++] || "Gegner";
-    });
-    if (HB.Main.stilGewechselt) HB.Main.stilGewechselt();
-  }
+  /* "Neu" im Solo-Modus setzt dieselbe Variante und Gegnerart. Die Namen der
+     Spieler vergibt main.js beim Partiestart (Mensch aus dem Connector, Bots
+     aus der gemeinsamen Namensbibliothek). */
   const neu = document.getElementById("neuKnopf");
   if (neu) neu.addEventListener("click", () => {
     const S = window.HB && HB.Main && HB.Main.zustand ? HB.Main.zustand() : null;
     if (S && S.modus === "solo") { S.variante = "solo"; S.gegner = "computer"; }
   }, true);
-  ["startKnopf", "neuKnopf"].forEach((id) => {
-    const b = document.getElementById(id);
-    if (b) b.addEventListener("click", () => setTimeout(umbenennen, 0));
-  });
 })();
 </script>
 <script src="../../zurueck.js"></script>

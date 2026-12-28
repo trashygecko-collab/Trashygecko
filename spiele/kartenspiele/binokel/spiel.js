@@ -3,6 +3,15 @@
    Die Gestaltung kommt aus binokel.css und folgt html[data-stil] (TGStil aus ../../stil.js). */
 (() => {
   "use strict";
+
+  /* Name des Menschen aus dem Connector, Bot-Namen aus der gemeinsamen
+     Namensbibliothek (../../bot-namen.js). */
+  var MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName)
+    ? (TGBotNamen.connectorName("") || "Du") : "Du";
+  function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt || [MENSCH_NAME]);
+    return [];
+  }
   const R = window.BinokelRegeln;
   const B = window.BinokelBot;
   const $ = (id) => document.getElementById(id);
@@ -170,7 +179,7 @@
     fehlerText = ""; botNotiz = ""; auswahl = []; ergebnisGezeigt = "";
     state = R.neuesSpiel({
       bots: [false, true, true, true],
-      namen: ["Du", "West", "Nord", "Ost"],
+      namen: [MENSCH_NAME].concat(botNamenZiehen(3, [MENSCH_NAME])),
       stufe: konfig.stufe, ziel: Number(config.ziel || konfig.ziel), seed: config.seed
     });
     if (window.Kartensound) Kartensound.mischen();
@@ -560,7 +569,7 @@
   }
   function zeichneHand(s, ich) {
     const p = s.spieler[ich];
-    el.handName.textContent = R.SITZ_NAME[ich] + " · " + (online && p ? p.name : (ich === 0 ? "Du" : (p ? p.name : "")));
+    el.handName.textContent = R.SITZ_NAME[ich] + " · " + (online && p ? p.name : (p ? p.name : (ich === 0 ? MENSCH_NAME : "")));
     const teile = ["Runde " + s.runde];
     if (ich === s.geber) teile.push("Geber");
     if (ich === s.vorhand) teile.push("Vorhand");

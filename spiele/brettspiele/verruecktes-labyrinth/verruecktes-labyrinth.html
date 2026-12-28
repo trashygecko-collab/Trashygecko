@@ -7,6 +7,7 @@
 <script src="../../sound.js"></script>
 <meta name="theme-color" content="#0d241d">
 <title>Das verrückte Labyrinth – TrashyGecko</title>
+<script src="../../bot-namen.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
 <style>
 *{box-sizing:border-box}
@@ -435,6 +436,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
   }
   return frei.slice(0, Math.max(0, anzahl));
 }
+var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+var MENSCH_NAME = CONNECTOR_NAME || "Du";
 
   /* =====================================================================
      1. THEMENWELTEN
@@ -1260,7 +1263,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
     mische(vorrat);
 
     S.figuren = [];
-    var botNamen = S.modus === "solo" ? tgBotNamenZiehen(Math.max(0, S.spielerzahl - 1), [einst && einst.namen ? einst.namen[0] : "Du"]) : [];
+    var soloMensch = (einst && einst.namen && einst.namen[0]) ? String(einst.namen[0]) : MENSCH_NAME;
+    var botNamen = S.modus === "solo" ? tgBotNamenZiehen(Math.max(0, S.spielerzahl - 1), [soloMensch]) : [];
     var proSpieler = S.spielerzahl * S.aufgaben;
     for (k = 0; k < S.spielerzahl; k++) {
       var auf = [];
@@ -1269,8 +1273,9 @@ function tgBotNamenZiehen(anzahl, belegt) {
         i: starts[k],
         heim: starts[k],
         farbe: FIGURFARBEN[k % 4],
-        name: (einst && einst.namen && einst.namen[k]) ? einst.namen[k]
-          : (S.modus === "solo" ? (k === 0 ? "Du" : (botNamen[k - 1] || "Gegner")) : "Spieler " + (k + 1)),
+        name: (einst && einst.namen && einst.namen[k]) ? String(einst.namen[k])
+          : (S.modus === "solo" ? (k === 0 ? soloMensch : (botNamen[k - 1] || "Mitspieler"))
+            : (k === 0 ? (CONNECTOR_NAME || "Spieler 1") : "Spieler " + (k + 1))),
         ki: S.modus === "solo" && k > 0,
         auf: auf,
         erledigt: 0

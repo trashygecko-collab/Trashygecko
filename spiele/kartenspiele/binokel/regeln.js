@@ -23,7 +23,7 @@
   var SITZ_NAME = ["Süd", "West", "Nord", "Ost"];
   var TEAM_NAME = ["Nord-Süd", "Ost-West"];
   var TEAM_KURZ = ["N-S", "O-W"];
-  var BOT_NAMEN = ["Du", "West", "Nord", "Ost"];
+  var BOT_NAMEN = ["Du", "Klappstuhl", "Denkpause", "Toastbrot"];
   var SPIELER = 4;
   var HANDKARTEN = 11;
   var DABB = 4;

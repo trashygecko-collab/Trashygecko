@@ -30,7 +30,7 @@
   var SPIEL_RANG = { rufspiel: 1, wenz: 2, solo: 3, tout: 4 };
   var SPIELART_TEXT = { rufspiel: "Rufspiel", wenz: "Wenz", solo: "Farbsolo", tout: "Tout" };
   var GRUNDWERT = { rufspiel: 1, wenz: 5, solo: 5, tout: 10 };
-  var BOT_NAMEN = ["Luis", "Mirl", "Fritz"];
+  var BOT_NAMEN = ["Klappstuhl", "Denkpause", "Toastbrot"];
   var RUF_FARBEN = ["eichel", "gras", "schellen"];
   var TRUMPF_FOLGE = [14, 10, 13, 9, 8, 7];
   var WENZ_FOLGE = [14, 10, 13, 12, 9, 8, 7];

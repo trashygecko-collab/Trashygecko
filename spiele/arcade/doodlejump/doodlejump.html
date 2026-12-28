@@ -341,6 +341,7 @@ body.vollbild-an #app{max-width:none;width:100vw;height:100vh;border:0;border-ra
 </div>
 
 <script src="../../spiel-start.js"></script>
+<script src="../../bot-namen.js"></script>
 <script>
 (() => {
 "use strict";
@@ -886,7 +887,7 @@ function botsStarten(){
  bots=[];
  if(modus!=="bot")return;
  const s=BOT_STUFEN[botStufe]||BOT_STUFEN.normal;
- const namen=botNamenZiehen(botAnzahl);
+ const namen=botNamenZiehen(botAnzahl, [(window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") || "Du" : "Du"]);
  for(let i=0;i<botAnzahl;i++){
   bots.push({name:namen[i]||botNamenZiehen(1)[0],tempo:rnd(s.tempo[0],s.tempo[1]),
    ziel:Math.round(rnd(s.ziel[0],s.ziel[1])),hoehe:0,punkte:0,tot:false,pause:rnd(0.3,1.6)});
@@ -932,7 +933,15 @@ function rennenZeigen(){
  el.hidden=false;
  el.innerHTML='<span class="rennen-titel">'+(modus==="online"?"Online-Rennen":"Bots")+'</span>'
   +liste.map(g=>'<span class="rennen-punkt'+(g.tot?" tot":"")+'"><b>'+esc(g.name)+'</b>'+g.hoehe+' m</span>').join("")
-  +'<span class="rennen-punkt"><b>Du</b>'+Math.floor(hoeheJetzt())+' m</span>';
+  +'<span class="rennen-punkt"><b>'+esc(eigenerAnzeigeName())+'</b>'+Math.floor(hoeheJetzt())+' m</span>';
+}
+
+function eigenerAnzeigeName(){
+ if(modus==="online"&&onlineStand&&Array.isArray(onlineStand.spieler)){
+  const s=onlineStand.spieler.find(x=>x&&x.ich);
+  if(s&&s.name)return s.name;
+ }
+ return (window.TGBotNamen && TGBotNamen.connectorName) ? (TGBotNamen.connectorName("") || "Du") : "Du";
 }
 
 function onlineEigenerPlatz(){

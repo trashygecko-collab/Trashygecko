@@ -43,7 +43,7 @@
     0: "Joker", 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8",
     9: "9", 10: "10", 11: "B", 12: "D", 13: "K", 14: "A"
   };
-  const BOT_NAMEN = ["Mia", "Ben", "Lea"];
+  const BOT_NAMEN = ["Klappstuhl", "Denkpause", "Toastbrot"];
   const START_AUGEN = 40;
   const HANDKARTEN = 13;
   const MAX_SPIELER = 4;

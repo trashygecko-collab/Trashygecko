@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../schrift.css">
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <style>
 :root,html[data-stil="normal"]{
  --bg:#0a211b;--bg2:#123329;--flaeche:#0f2b23;--flaeche2:#123b2e;
@@ -392,6 +393,12 @@ var BEST_SCHLUESSEL = "memoryBest2";
 var BILANZ_SCHLUESSEL = "memoryBilanz2";
 var SICHT_MIN = 1450;
 var BOT_DENKZEIT = 600;
+var MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("Du") : "Du";
+var BOT_NAME = "";
+function botNameFuerPartie() {
+ if (!BOT_NAME) BOT_NAME = botNamenZiehen(1, [MENSCH_NAME])[0] || "Gegner";
+ return BOT_NAME;
+}
 /* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
 var BOT_NAMEN = [
  "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
@@ -469,7 +476,7 @@ var S = {
  startbildschirm: true, laeuft: false, pausiert: false,
  online: false, mark: "", gegner: "", marke: "",
  karten: [], offen: [], letzte: [], zuege: 0, punkte: { red: 0, blue: 0 },
- turn: "red", status: "idle", winner: "", namen: { red: "Du", blue: "Gegner" },
+ turn: "red", status: "idle", winner: "", namen: { red: MENSCH_NAME, blue: "Gegner" },
  botWeiss: {}, botReihe: [], gesperrt: false, gesendet: false,
  hinweis: "", endeGemeldet: false, gesamt: 0, startZeit: 0, timer: null,
  sichtBis: 0, aufSeit: {}, zeigeAktiv: false, zeigeBis: 0, zeigeSchluessel: "", zuletztGezeigt: "",
@@ -622,8 +629,8 @@ function zeigeStart(an) {
 /* ---------------------------------------------------------------- Partie */
 function namenSetzen() {
  if (S.online) return;
- S.namen.red = "Du";
- S.namen.blue = S.modus === "bot" ? botNamenZiehen(1, ["Du"])[0] : "Spieler 2";
+ S.namen.red = MENSCH_NAME;
+ S.namen.blue = S.modus === "bot" ? botNameFuerPartie() : "Spieler 2";
 }
 
 function neuesBrett() {
@@ -1211,8 +1218,8 @@ function standUebernehmen(d) {
  S.mark = mark;
  S.gegner = typeof d.gegner === "string" ? d.gegner : "";
  S.marke = typeof d.marke === "string" ? d.marke : "";
- S.namen.red = mark === "red" ? "Du" : (g.redName || "Rot");
- S.namen.blue = mark === "blue" ? "Du" : (g.blueName || "Blau");
+ S.namen.red = g.redName || (mark === "red" ? (MENSCH_NAME || "Rot") : (S.gegner || "Rot"));
+ S.namen.blue = g.blueName || (mark === "blue" ? (MENSCH_NAME || "Blau") : (S.gegner || "Blau"));
  S.punkte = { red: Number(g.punkte && g.punkte[0]) || 0, blue: Number(g.punkte && g.punkte[1]) || 0 };
  S.zuege = (Number(g.zuege && g.zuege[0]) || 0) + (Number(g.zuege && g.zuege[1]) || 0);
  S.turn = g.turn === "blue" ? "blue" : "red";
@@ -1355,8 +1362,8 @@ function start(optionen) {
    if (o.online.mark === "red" || o.online.mark === "blue") S.mark = o.online.mark;
    if (typeof o.online.gegner === "string" && o.online.gegner) S.gegner = o.online.gegner;
    if (typeof o.online.marke === "string" && o.online.marke) S.marke = o.online.marke;
-   if (S.mark === "red") { S.namen.red = "Du"; S.namen.blue = S.gegner || "Blau"; }
-   else if (S.mark === "blue") { S.namen.blue = "Du"; S.namen.red = S.gegner || "Rot"; }
+   if (S.mark === "red") { S.namen.red = MENSCH_NAME || "Rot"; S.namen.blue = S.gegner || "Blau"; }
+   else if (S.mark === "blue") { S.namen.blue = MENSCH_NAME || "Blau"; S.namen.red = S.gegner || "Rot"; }
    return { ok: true, gestartet: false, stil: S.stil, online: true, mark: S.mark, modus: "online" };
   }
   starteOnline(o.online);

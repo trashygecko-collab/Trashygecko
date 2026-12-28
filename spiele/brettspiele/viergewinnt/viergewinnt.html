@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081e18">
 <title>Vier gewinnt – TrashyGecko</title>
+<script src="../../bot-namen.js"></script>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
 <style>
@@ -353,6 +354,9 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
 (function () {
   "use strict";
 
+var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+var MENSCH_NAME = CONNECTOR_NAME || "Du";
+
 var Klang = (function () {
   var bereit = false, letzte = {};
   function oeffnen() { bereit = true; }
@@ -482,11 +486,11 @@ function tgBotNamenZiehen(anzahl, belegt) {
   function idx(r, c) { return r * COLS + c; }
   function farbeText(f) {
     if (S.online) {
-      if (f === S.mark) return "Du";
+      if (f === S.mark) return MENSCH_NAME;
       if (S.gegner && f !== S.mark) return S.gegner;
       return f === "red" ? "Rot" : "Gelb";
     }
-    if (S.modus === "bot") return f === "red" ? "Du" : (S.botName || "Gegner");
+    if (S.modus === "bot") return f === "red" ? MENSCH_NAME : (S.botName || "Gegner");
     return f === "red" ? "Rot" : "Gelb";
   }
   function andere(f) { return f === "red" ? "blue" : "red"; }
@@ -643,9 +647,9 @@ function tgBotNamenZiehen(anzahl, belegt) {
     } else if (S.status === "active") {
       text = farbeText(S.amZug) + " ist am Zug.";
       stein = S.amZug;
-      if (S.online && S.amZug === S.mark) text += " Du bist dran.";
+      if (S.online && S.amZug === S.mark) text = MENSCH_NAME + " ist am Zug und dran.";
       else if (S.online) text += " Bitte warten.";
-      else if (S.modus === "bot" && S.amZug === "red") text = "Du bist am Zug – gegen " + (S.botName || "Gegner") + ".";
+      else if (S.modus === "bot" && S.amZug === "red") text = MENSCH_NAME + " ist am Zug – gegen " + (S.botName || "Gegner") + ".";
       else if (botAmZug()) text = (S.botName || "Gegner") + " denkt …";
     } else if (S.online && S.status === "invited") {
       text = "Warte auf den Mitspieler.";
@@ -725,11 +729,11 @@ function tgBotNamenZiehen(anzahl, belegt) {
     S.amZug = "red";
     S.status = "active";
     S.sieger = "";
-    if (S.modus === "bot") S.botName = tgBotNamenZiehen(1)[0];
+    if (S.modus === "bot") S.botName = tgBotNamenZiehen(1, [MENSCH_NAME])[0];
     S.winning = [];
     S.zuege = 0;
     S.letzterZug = null;
-    S.hinweis = S.modus === "bot" ? "Du spielst gegen " + (S.botName || "den Gegner") + " – du spielst Rot und beginnst." : "Rot beginnt.";
+    S.hinweis = S.modus === "bot" ? MENSCH_NAME + " spielt gegen " + (S.botName || "den Gegner") + " – " + MENSCH_NAME + " spielt Rot und beginnt." : "Rot beginnt.";
     S.endeGemeldet = false;
     blattZu();
     zeigeStart(false);
@@ -856,7 +860,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
       text = S.sieger === S.mark ? "Vier in einer Reihe – der Tisch gehört dir." : farbeText(S.sieger) + " hat vier in einer Reihe.";
     } else if (S.modus === "bot") {
       titel = S.sieger === "red" ? "Gewonnen" : (S.botName || "Gegner") + " gewinnt";
-      text = S.sieger === "red" ? "Du hast " + (S.botName || "den Gegner") + " auf " + STUFEN_TEXT[S.stufe] + " geschlagen." : (S.botName || "Der Gegner") + " auf " + STUFEN_TEXT[S.stufe] + " hatte die bessere Reihe.";
+      text = S.sieger === "red" ? MENSCH_NAME + " hat " + (S.botName || "den Gegner") + " auf " + STUFEN_TEXT[S.stufe] + " geschlagen." : (S.botName || "Der Gegner") + " auf " + STUFEN_TEXT[S.stufe] + " hatte die bessere Reihe.";
     } else {
       titel = farbeText(S.sieger) + " gewinnt";
       text = "Vier in einer Reihe – die Partie ist entschieden.";

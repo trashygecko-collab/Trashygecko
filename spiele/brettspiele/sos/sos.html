@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1018">
 <title>SOS · Trashy Gecko</title>
+<script src="../../bot-namen.js"></script>
 <link rel="icon" href="data:,">
 <style>
 *,*::before,*::after{box-sizing:border-box}
@@ -444,6 +445,12 @@ var BOT_EXTRA_MS = 560;
 var ANIM_MS = 1900;
 var GESENDET_MS = 2800;
 var el = {};
+var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+var MENSCH_NAME = CONNECTOR_NAME || "Du";
+function neuerBotName() {
+ return (window.TGBotNamen && TGBotNamen.ziehen) ? (TGBotNamen.ziehen(1, [MENSCH_NAME])[0] || "Mitspieler") : "Mitspieler";
+}
+var BOT_START_NAME = neuerBotName();
 var S = {
  version: VERSION,
  stil: 'klassisch',
@@ -455,9 +462,9 @@ var S = {
  groesse: 6,
  groesseWahl: 6,
  stufe: 'mittel',
- spieler: [{ id: '', name: 'Du' }, { id: '', name: 'Bot' }],
+ spieler: [{ id: '', name: MENSCH_NAME }, { id: '', name: BOT_START_NAME }],
  ichId: '',
- ichName: 'Du',
+ ichName: MENSCH_NAME,
  ichSitz: 0,
  hostId: '',
  feld: [],
@@ -703,14 +710,16 @@ function gueltigerStil(w) {
 }
 function eigenerSitz() { return S.online ? S.ichSitz : 0; }
 function spielerName(sitz) {
- if (!S.online) return sitz === 0 ? 'Du' : 'Bot';
  var p = S.spieler[sitz];
+ if (!S.online) {
+  if (p && p.name) return p.name;
+  return sitz === 0 ? MENSCH_NAME : BOT_START_NAME;
+ }
  if (p && p.name) return p.name;
- return sitz === 0 ? 'Spieler 1' : 'Spieler 2';
+ return sitz === 0 ? (S.ichName || MENSCH_NAME || 'Spieler 1') : 'Spieler 2';
 }
 function dranName(sitz) {
- if (S.online) return sitz === S.ichSitz ? 'Du' : spielerName(sitz);
- return sitz === 0 ? 'Du' : spielerName(sitz);
+ return spielerName(sitz);
 }
 function onlineWartend() {
  if (!S.online) return false;
@@ -782,9 +791,9 @@ function neuesLokalesSpiel(groesse, stufe) {
  S.groesse = n;
  S.groesseWahl = n;
  S.stufe = st;
- S.spieler = [{ id: 'mensch', name: 'Du' }, { id: 'bot', name: 'Bot' }];
+ S.spieler = [{ id: 'mensch', name: MENSCH_NAME }, { id: 'bot', name: neuerBotName() }];
  S.ichId = 'mensch';
- S.ichName = 'Du';
+ S.ichName = MENSCH_NAME;
  S.ichSitz = 0;
  S.hostId = 'mensch';
  S.feld = neuesFeld(n);
@@ -876,9 +885,9 @@ function zumStartLokal() {
  S.modus = 'bot';
  S.startbildschirm = true;
  S.lokalMenue = false;
- S.spieler = [{ id: 'mensch', name: 'Du' }, { id: 'bot', name: 'Bot' }];
+ S.spieler = [{ id: 'mensch', name: MENSCH_NAME }, { id: 'bot', name: neuerBotName() }];
  S.ichId = 'mensch';
- S.ichName = 'Du';
+ S.ichName = MENSCH_NAME;
  S.ichSitz = 0;
  S.hostId = 'mensch';
  S.feld = [];
@@ -922,7 +931,7 @@ function starteOnline(info) {
   S.hostId = '';
   S.gesendet = false;
   S.note = '';
-  S.spieler = [{ id: '', name: 'Spieler 1' }, { id: '', name: 'Wartet auf Mitspieler …' }];
+  S.spieler = [{ id: '', name: S.ichName || MENSCH_NAME || 'Spieler 1' }, { id: '', name: 'Wartet auf Mitspieler …' }];
  }
  if (istObjekt(info)) {
   if (typeof info.id === 'string' && info.id) S.ichId = info.id;
@@ -944,10 +953,10 @@ function setzeSpielerOnline(liste) {
   if (roh && istObjekt(roh)) {
    return {
     id: typeof roh.id === 'string' ? roh.id : '',
-    name: typeof roh.name === 'string' && roh.name ? roh.name : (i === 0 ? 'Spieler 1' : 'Spieler 2')
+    name: typeof roh.name === 'string' && roh.name ? roh.name : (i === 0 ? (S.ichName || MENSCH_NAME || 'Spieler 1') : 'Spieler 2')
    };
   }
-  return { id: '', name: i === 0 ? 'Spieler 1' : 'Wartet auf Mitspieler …' };
+  return { id: '', name: i === 0 ? (S.ichName || MENSCH_NAME || 'Spieler 1') : 'Wartet auf Mitspieler …' };
  });
 }
 
@@ -957,7 +966,7 @@ function aktiviereOnlineWartend() {
  S.status = 'invited';
  S.phase = 'menue';
  S.modus = 'online';
- S.spieler = [{ id: '', name: 'Spieler 1' }, { id: '', name: 'Wartet auf Mitspieler …' }];
+ S.spieler = [{ id: '', name: S.ichName || MENSCH_NAME || 'Spieler 1' }, { id: '', name: 'Wartet auf Mitspieler …' }];
  S.feld = [];
  S.besitzer = [];
  S.punkte = [0, 0];
@@ -989,7 +998,7 @@ function standUebernehmen(daten) {
   if (!S.online && !onlineRahmen) return { ok: false, fehler: 'nicht-online' };
   if (!S.online) {
    S.online = true;
-   S.ichName = S.ichName || 'Du';
+   S.ichName = S.ichName || MENSCH_NAME;
    S.ichId = S.ichId || '';
    S.startbildschirm = false;
   }
@@ -1000,12 +1009,12 @@ function standUebernehmen(daten) {
   if (!onlineRahmen) return { ok: false, fehler: 'nicht-online' };
   S.online = true;
   S.startbildschirm = false;
-  S.ichName = S.ichName || 'Du';
+  S.ichName = S.ichName || MENSCH_NAME;
   S.ichId = S.ichId || '';
   S.lokalMenue = true;
   S.phase = 'menue';
   S.status = 'invited';
-  S.spieler = [{ id: '', name: 'Spieler 1' }, { id: '', name: 'Wartet auf Mitspieler …' }];
+  S.spieler = [{ id: '', name: S.ichName || MENSCH_NAME || 'Spieler 1' }, { id: '', name: 'Wartet auf Mitspieler …' }];
  }
  var status = (g.status === 'active' || g.status === 'invited') ? g.status : 'invited';
  var phase = (status === 'active' && (g.phase === 'menue' || g.phase === 'spiel' || g.phase === 'ende')) ? g.phase : 'menue';
@@ -1199,9 +1208,9 @@ function freieText(f) {
  return f + ' freie Felder';
 }
 function rollenText(sitz) {
- if (S.online) return sitz === S.ichSitz ? 'Du' : 'Gegner';
- if (sitz === 1) return 'Bot · ' + STUFEN_TEXT[S.stufe];
- return 'Spieler 1';
+ if (S.online) return spielerName(sitz);
+ if (sitz === 1) return spielerName(1) + ' · ' + STUFEN_TEXT[S.stufe];
+ return spielerName(0);
 }
 function richtungText(r) {
  if (r === 'waagerecht') return 'waagerecht';
@@ -1338,17 +1347,15 @@ function zeichneSpiel() {
  } else if (online && S.gesendet) {
   zugText = 'Zug wird gesendet …';
  } else if (letzte && letzte.extra && letzte.spieler === S.amZug) {
-  var werBin = S.amZug === eigenerSitz();
   var praefix = letzte.punkte > 1 ? letzte.punkte + '× SOS! ' : 'SOS! ';
-  zugText = praefix + (werBin ? 'Du bist noch einmal am Zug.' : spielerName(S.amZug) + ' ist noch einmal am Zug.');
+  zugText = praefix + spielerName(S.amZug) + ' ist noch einmal am Zug.';
  } else {
-  var wer = S.amZug === eigenerSitz();
-  zugText = wer ? 'Du bist am Zug' : spielerName(S.amZug) + ' ist am Zug';
+  zugText = spielerName(S.amZug) + ' ist am Zug';
  }
  el.zugText.textContent = zugText;
  var hinweis = '';
  if (S.phase === 'spiel' && letzte && letzte.extra && letzte.spieler === S.amZug) {
-  hinweis = S.amZug === eigenerSitz() ? 'Du bist noch einmal dran.' : spielerName(S.amZug) + ' ist noch einmal dran.';
+  hinweis = spielerName(S.amZug) + ' ist noch einmal dran.';
  }
  if (S.phase === 'spiel' && online && S.gesendet) hinweis = 'Zug wird gesendet …';
  el.zugHinweis.textContent = hinweis;
@@ -1478,7 +1485,6 @@ function zeichneEnde() {
  var s = S.sieger;
  var titel;
  if (s === 2) titel = 'Unentschieden';
- else if (s === eigenerSitz()) titel = 'Du gewinnst!';
  else titel = spielerName(s) + ' gewinnt!';
  el.endeTitel.textContent = titel;
  el.endeText.textContent = 'Endstand ' + S.punkte[0] + ' : ' + S.punkte[1];
@@ -1712,7 +1718,7 @@ function init() {
   S.phase = 'menue';
   S.startbildschirm = false;
   S.lokalMenue = true;
-  S.spieler = [{ id: '', name: 'Spieler 1' }, { id: '', name: 'Wartet auf Mitspieler …' }];
+  S.spieler = [{ id: '', name: S.ichName || MENSCH_NAME || 'Spieler 1' }, { id: '', name: 'Wartet auf Mitspieler …' }];
  }
  bindeEvents();
  zeichneAlles();

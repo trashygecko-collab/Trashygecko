@@ -29,6 +29,7 @@
   KATALOG.kategorien.forEach(k => { KATS[k.id] = k.name; });
   const FRAGEN = Array.isArray(KATALOG.fragen) ? KATALOG.fragen.slice() : [];
   const MAX_RUNDEN = 20;
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("Du") : "Du";
   const ZEIT_MS = 30000;
   const PAUSE_ZEIT = 2800;
   const TYP_FALLBACK = {
@@ -298,14 +299,14 @@
 
   /* --------------------------------------------------------------- Start */
   function neueSpieler() {
-    const namen = botNamenZiehen(Z.boten);
+    const namen = botNamenZiehen(Z.boten, [MENSCH_NAME]);
     const liste = [{
-      id: "du", name: "Du", punkte: 0, antwort: null, antwortZeit: 0,
+      id: "du", name: MENSCH_NAME, punkte: 0, antwort: null, antwortZeit: 0,
       punkteRunde: 0, richtig: false, bot: false
     }];
     for (let i = 0; i < Z.boten; i++) {
       liste.push({
-        id: "bot-" + (i + 1), name: namen[i] || botNamenZiehen(1)[0], punkte: 0,
+        id: "bot-" + (i + 1), name: namen[i] || botNamenZiehen(1, [MENSCH_NAME].concat(namen.slice(0, i)))[0], punkte: 0,
         antwort: null, antwortZeit: 0, punkteRunde: 0, richtig: false,
         bot: true, stufe: Z.stufe
       });

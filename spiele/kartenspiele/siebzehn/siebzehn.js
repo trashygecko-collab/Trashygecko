@@ -14,6 +14,8 @@
   "use strict";
 
   const VERSION = "2.0.0";
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName
+    ? TGBotNamen.connectorName("") : "") || "Du";
   const STILE = ["normal", "maedchen", "buben"];
   const STUFEN = ["leicht", "mittel", "schwer"];
   const KASSE_START = SiebzehnRegeln.kasse;
@@ -81,6 +83,7 @@
     "Pralle-Resi", "Sitzpinkler", "Pantoffelheld", "Schmuddelkind", "Lustknabe"
   ];
   function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt);
     const besetzt = new Set((belegt || []).map((n) => String(n || "").trim()).filter(Boolean));
     const frei = BOT_NAMEN.filter((n) => !besetzt.has(n));
     for (let i = frei.length - 1; i > 0; i--) {
@@ -630,12 +633,12 @@
     const zahl = bot ? 3 : Math.max(2, Math.min(MAX_SPIELER, anzahl || 2));
     const spieler = [];
     if (bot) {
-      const botNamen = botNamenZiehen(2, ["Du"]);
-      spieler.push(neueSpieler("du", "Du", false));
+      const botNamen = botNamenZiehen(2, [MENSCH_NAME]);
+      spieler.push(neueSpieler("du", MENSCH_NAME, false));
       spieler.push(neueSpieler("computer-1", botNamen[0] || "Klappstuhl", true));
       spieler.push(neueSpieler("computer-2", botNamen[1] || "Denkpause", true));
     } else {
-      for (let i = 0; i < zahl; i++) spieler.push(neueSpieler("mensch-" + (i + 1), "Spieler " + (i + 1), false));
+      for (let i = 0; i < zahl; i++) spieler.push(neueSpieler("mensch-" + (i + 1), i === 0 ? MENSCH_NAME : "Spieler " + (i + 1), false));
     }
 
     spiel = {

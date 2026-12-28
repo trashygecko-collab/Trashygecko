@@ -683,6 +683,7 @@ html[data-stil="buben"] .haken{font-size:14px;border-radius:6px}
 
 <script src="../../zurueck.js"></script>
 <script src="../../regeln.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="chicago-regeln.js"></script>
 <script>
 "use strict";
@@ -696,6 +697,12 @@ const AUGEN = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2,
 const STILE = ["normal", "maedchen", "buben"];
 const STUFEN = ["leicht", "mittel", "schwer"];
 const STUFEN_NAME = { leicht: "Leicht", mittel: "Normal", schwer: "Schwer" };
+function connectorName(fallback){
+  if (window.TGBotNamen && TGBotNamen.connectorName) {
+    return TGBotNamen.connectorName(fallback === undefined ? "Du" : fallback);
+  }
+  return fallback === undefined ? "Du" : fallback;
+}
 /* Eigene Bot-Namen dieses Spiels – bewusst hier und nicht im Connector. */
 const BOT_NAMEN = [
   "Klappstuhl", "Denkpause", "Toastbrot", "BinGleichWeg", "WarIchNicht",
@@ -1981,11 +1988,15 @@ function neuePartie() {
   const art = artOk(WAHL.art) ? WAHL.art : "klassisch";
   const sitze = [];
   if (WAHL.modus === "bot") {
-    sitze.push({ name: "Du", bot: false });
-    const botNamen = botNamenZiehen(WAHL.bots, ["Du"]);
+    const menschName = connectorName("Du");
+    sitze.push({ name: menschName, bot: false });
+    const botNamen = botNamenZiehen(WAHL.bots, [menschName]);
     for (let i = 0; i < WAHL.bots; i++) sitze.push({ name: botNamen[i] || "Klappstuhl", bot: true });
   } else {
-    for (let i = 0; i < WAHL.spieler; i++) sitze.push({ name: "Spieler " + (i + 1), bot: false });
+    const connName = connectorName("");
+    for (let i = 0; i < WAHL.spieler; i++) {
+      sitze.push({ name: i === 0 ? (connName || "Spieler 1") : "Spieler " + (i + 1), bot: false });
+    }
   }
   const startDeckel = art === "kneipe" ? 5 : 0;
   const spieler = sitze.map((s, i) => ({

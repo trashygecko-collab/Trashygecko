@@ -272,6 +272,7 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
 </div>
 
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="schach-regeln.js"></script>
 <script>
 "use strict";
@@ -320,6 +321,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
   }
   return frei.slice(0, Math.max(0, anzahl));
 }
+const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
 
 const symbols={
   w:{K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙"},
@@ -420,20 +422,25 @@ function renderMoves(){
   el.scrollTop=el.scrollHeight;
 }
 function setMessage(text){ $("message").textContent=text; }
-function farbName(c){
-  if(c==="w")return "Weiß";
-  if(Z.online)return "Schwarz";
-  return Z.modus==="bot"?Z.botName:"Schwarz";
-}
-/* Nur die Anzeige: Online zählt die Farbe aus dem Serverstand, nicht der
-   lokale Modus. Der Gast ist Schwarz und sieht „DU (SCHWARZ)“.*/
-function spielerAnzeige(farbe){
-  if(Z.online){
-    if(meineFarbe()===farbe)return farbe==="w"?"DU (WEISS)":"DU (SCHWARZ)";
-    return farbe==="w"?"WEISS":"SCHWARZ";
+function onlineSpielerName(farbe){
+  const g=Z.onlineSpiel;
+  if(g){
+    if(farbe==="w")return g.redName||Z.onlineName||"Weiß";
+    return g.blueName||"Schwarz";
   }
-  if(farbe==="w")return Z.modus==="bot"?"DU (WEISS)":"WEISS";
-  return Z.modus==="bot"?Z.botName:"SCHWARZ";
+  return Z.onlineName||(farbe==="w"?"Weiß":"Schwarz");
+}
+function farbName(c){
+  if(Z.online)return onlineSpielerName(c);
+  if(c==="w")return Z.modus==="bot"?(CONNECTOR_NAME||"Du"):(CONNECTOR_NAME||"Weiß");
+  return Z.modus==="bot"?(Z.botName||"Mitspieler"):"Schwarz";
+}
+/* Anzeige der beiden Sitznamen. Online kommen sie aus dem Serverstand
+   (redName/blueName), damit alle Teilnehmer dieselben Namen sehen. */
+function spielerAnzeige(farbe){
+  if(Z.online)return onlineSpielerName(farbe);
+  if(farbe==="w")return Z.modus==="bot"?(CONNECTOR_NAME||"Du"):(CONNECTOR_NAME||"Weiß");
+  return Z.modus==="bot"?(Z.botName||"Mitspieler"):"Schwarz";
 }
 
 function spielfeldZeigen(){
@@ -613,7 +620,7 @@ function restartGame(starten){
   pendingPromotion=null;gameOver=false;Z.endeGemeldet=false;Z.gesendet=false;
   clearTimeout(Z.botTimer);Z.botDenkt=false;
   Z.laeuft=starten!==false;
-  if(starten!==false&&Z.modus==="bot")Z.botName=tgBotNamenZiehen(1)[0];
+  if(starten!==false&&Z.modus==="bot")Z.botName=(window.TGBotNamen&&TGBotNamen.ziehen?TGBotNamen.ziehen(1,[CONNECTOR_NAME||"Du"])[0]:tgBotNamenZiehen(1,[CONNECTOR_NAME||"Du"])[0]);
   $("promotion").classList.remove("show");
   blattZu("endeBlatt");
   setMessage("Weiß beginnt – wähle eine Figur.");

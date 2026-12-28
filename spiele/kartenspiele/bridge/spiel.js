@@ -4,6 +4,15 @@
    html[data-stil] (TGStil aus ../../stil.js); eine eigene Stilwahl gibt es nicht. */
 (() => {
   "use strict";
+
+  /* Name des Menschen aus dem Connector, Bot-Namen aus der gemeinsamen
+     Namensbibliothek (../../bot-namen.js). */
+  var MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName)
+    ? (TGBotNamen.connectorName("") || "Du") : "Du";
+  function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt || [MENSCH_NAME]);
+    return [];
+  }
   const R = window.BridgeRegeln;
   const B = window.BridgeBot;
   const $ = (id) => document.getElementById(id);
@@ -129,7 +138,8 @@
     if (online) return false;
     if (timer) { clearTimeout(timer); timer = 0; }
     uebernehmeKonfig(opts);
-    const spielOpts = { stufe: konfig.stufe, rubber: konfig.rubber };
+    const spielOpts = { stufe: konfig.stufe, rubber: konfig.rubber,
+      namen: [MENSCH_NAME].concat(botNamenZiehen(3, [MENSCH_NAME])) };
     if (opts.seed !== undefined) spielOpts.seed = opts.seed;
     if (opts.geber !== undefined) spielOpts.geber = opts.geber;
     state = R.neuesSpiel(spielOpts);

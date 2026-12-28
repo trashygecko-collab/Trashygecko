@@ -102,7 +102,7 @@ const CaboRegeln = (() => {
   // ---------------------------------------------------------------- Aufbau
   function neuesSpiel(o) {
     const opt = o || {};
-    const namen = (opt.namen || ["Du", "Mia", "Ben"]).slice(0, MAX_SPIELER);
+    const namen = (opt.namen || ["Du", "Klappstuhl", "Denkpause", "Toastbrot"]).slice(0, MAX_SPIELER);
     const bots = opt.bots || namen.map((_, i) => i > 0);
     const rnd = opt.rnd || Math.random;
     const g = {

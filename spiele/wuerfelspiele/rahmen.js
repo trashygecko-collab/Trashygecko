@@ -321,25 +321,55 @@
   /* Automatische Namen: Der Mensch kommt aus dem Connector (URL-Parameter
      oder gespeicherte Spieleridentität), Bots aus der Bot-Bibliothek des
      Spiels, am Gerät heißen alle Spieler 1, 2, 3 … */
-  function connectorName() {
-    var name = "";
-    try {
-      var q = new URLSearchParams(window.location.search).get("name");
-      if (q) name = q;
-    } catch (e) { /* ohne URLSearchParams bleibt der Speicher */ }
-    if (!name) { try { name = sessionStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
-    if (!name) { try { name = localStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
-    name = String(name || "").trim();
-    return name || "Du";
+  function istPlatzhalterName(wert) {
+    return /^(Bot|Computer|Spieler|Gegner)\s*\d*$/i.test(String(wert || "").trim());
   }
 
+  function connectorName(fallback) {
+    var name = "";
+    if (window.TGBotNamen && TGBotNamen.connectorName) {
+      name = TGBotNamen.connectorName("");
+    } else {
+      try {
+        var q = new URLSearchParams(window.location.search).get("name");
+        if (q) name = q;
+      } catch (e) { /* ohne URLSearchParams bleibt der Speicher */ }
+      if (!name) { try { name = sessionStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
+      if (!name) { try { name = localStorage.getItem("tg-player-name") || ""; } catch (e) { /* egal */ } }
+      name = String(name || "").trim();
+    }
+    if (name) return name;
+    return fallback === undefined ? "Du" : fallback;
+  }
+
+  /* Bots bekommen ihre Namen ausschließlich aus der gemeinsamen
+     Namensbibliothek (spiel.botNamenZiehen bzw. window.TGBotNamen), nie
+     Platzhalter wie „Bot 1“. Namen sind je Partie eindeutig und nie der
+     Name des Menschen. */
   function botNamenFuer(anzahl, mensch) {
     var namen = [];
+    var belegt = [String(mensch || "").trim().toLowerCase()];
     if (spiel && spiel.botNamenZiehen) {
       try { namen = spiel.botNamenZiehen(anzahl, [mensch]) || []; } catch (e) { namen = []; }
     }
-    for (var i = namen.length; i < anzahl; i++) namen.push("Bot " + (i + 1));
-    return namen.slice(0, Math.max(0, anzahl));
+    var sauber = [];
+    for (var i = 0; i < namen.length; i++) {
+      var n = String(namen[i] || "").trim();
+      var k = n.toLowerCase();
+      if (!n || istPlatzhalterName(n) || belegt.indexOf(k) >= 0) continue;
+      belegt.push(k);
+      sauber.push(n);
+    }
+    if (sauber.length < anzahl && window.TGBotNamen && TGBotNamen.ziehen) {
+      var rest = TGBotNamen.ziehen(anzahl - sauber.length, belegt) || [];
+      for (var j = 0; j < rest.length; j++) {
+        var r = String(rest[j] || "").trim();
+        if (!r || istPlatzhalterName(r) || belegt.indexOf(r.toLowerCase()) >= 0) continue;
+        belegt.push(r.toLowerCase());
+        sauber.push(r);
+      }
+    }
+    return sauber.slice(0, Math.max(0, anzahl));
   }
 
   function anzahlBegrenzen(wert) {
@@ -375,7 +405,10 @@
       return [mensch].concat(botNamenFuer(spielerAnzahl - 1, mensch));
     }
     var namen = [];
-    for (var i = 0; i < spielerAnzahl; i++) namen.push("Spieler " + (i + 1));
+    var conn = connectorName("");
+    for (var i = 0; i < spielerAnzahl; i++) {
+      namen.push(i === 0 && conn && !istPlatzhalterName(conn) ? conn : "Spieler " + (i + 1));
+    }
     return namen;
   }
 
@@ -388,7 +421,11 @@
     var botDaten = null;
     if (z.botModus) {
       var mensch = namen[0] || connectorName();
-      var bots = botNamenFuer(Math.max(0, namen.length - 1), mensch);
+      var vorhandeneBots = namen.slice(1).filter(function (n) {
+        return n && !istPlatzhalterName(n);
+      });
+      var bots = vorhandeneBots.length === Math.max(0, namen.length - 1)
+        ? vorhandeneBots : botNamenFuer(Math.max(0, namen.length - 1), mensch);
       namen = [mensch].concat(bots);
       botDaten = { stufe: z.botStufe || botStufe, anzahl: bots.length };
     }
@@ -398,6 +435,14 @@
   function starteMit(namen, varianten, botDaten) {
     clearTimeout(botTimer);
     botTimer = null;
+    if (Array.isArray(namen)) {
+      namen = namen.map(function (n) { return String(n == null ? "" : n).trim(); });
+      var connName = connectorName("");
+      for (var si = 0; si < namen.length; si++) {
+        if (si === 0 && connName && (!namen[si] || istPlatzhalterName(namen[si]))) namen[si] = connName;
+        else if (!namen[si]) namen[si] = "Spieler " + (si + 1);
+      }
+    }
     var grenzen = spielerGrenzen();
     if (Array.isArray(namen) && namen.length >= grenzen.min && namen.length <= grenzen.max) {
       spielerAnzahl = namen.length;
@@ -421,9 +466,18 @@
     if (botDaten) {
       z.botModus = true;
       z.botStufe = botDaten.stufe || "mittel";
+      var belegtBots = [String(z.spieler[0] ? z.spieler[0].name : "").trim().toLowerCase()];
       z.spieler.forEach(function (p, i) {
         p.bot = i > 0;
         p.stufe = p.bot ? z.botStufe : "";
+        if (p.bot) {
+          var k = String(p.name || "").trim().toLowerCase();
+          if (!p.name || istPlatzhalterName(p.name) || belegtBots.indexOf(k) >= 0) {
+            var ersatz = (window.TGBotNamen && TGBotNamen.ziehen) ? TGBotNamen.ziehen(1, belegtBots)[0] : "";
+            if (ersatz) p.name = ersatz;
+          }
+          belegtBots.push(String(p.name || "").trim().toLowerCase());
+        }
       });
     }
     spiel.start(z);

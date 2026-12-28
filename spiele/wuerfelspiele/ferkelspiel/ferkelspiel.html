@@ -155,6 +155,7 @@
 <script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
+<script src="../../bot-namen.js"></script>
 <script src="ferkel-regeln.js"></script>
 <script>
 (() => {
@@ -573,16 +574,27 @@ async function spieleEffekt(effekt) {
 /* ======================================================================
    Lokale Partie
    ====================================================================== */
+function connectorName(fallback) {
+  if (window.TGBotNamen && TGBotNamen.connectorName) {
+    return TGBotNamen.connectorName(fallback === undefined ? "Du" : fallback);
+  }
+  return fallback === undefined ? "Du" : fallback;
+}
+
 function lokaleSpielerListe() {
   const liste = [];
   if (auswahl.modus === "bot") {
-    liste.push({ id: "mensch", name: "Du", bot: false });
+    const menschName = connectorName("Du");
+    const botAnzahl = Math.max(0, auswahl.spieler - 1);
+    const botNamen = (window.TGBotNamen && TGBotNamen.ziehen) ? TGBotNamen.ziehen(botAnzahl, [menschName]) : [];
+    liste.push({ id: "mensch", name: menschName, bot: false });
     for (let i = 1; i < auswahl.spieler; i++) {
-      liste.push({ id: "bot-" + i, name: "Bot " + i, bot: true, stufe: auswahl.stufe });
+      liste.push({ id: "bot-" + i, name: botNamen[i - 1] || "Mitspieler", bot: true, stufe: auswahl.stufe });
     }
   } else {
+    const connName = connectorName("");
     for (let i = 0; i < auswahl.spieler; i++) {
-      liste.push({ id: "mensch-" + i, name: "Spieler " + (i + 1), bot: false });
+      liste.push({ id: "mensch-" + i, name: i === 0 && connName ? connName : "Spieler " + (i + 1), bot: false });
     }
   }
   return liste;

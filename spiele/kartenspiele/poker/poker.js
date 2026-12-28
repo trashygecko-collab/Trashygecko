@@ -18,6 +18,7 @@
   // Eigene Bot-Namen dieses Spiels (keine gemeinsame Datei, kein Connector).
   const BOT_NAMEN = "Klappstuhl|Denkpause|Toastbrot|BinGleichWeg|WarIchNicht|KeinPlan|FastWach|Huch|Gießkanne|GuckNurZu|Blumentopf|BisschenMüde|Büroklammer|SendHelp|Oopsie|Kunibert|Rüdiger|Gottfried|Detlef|Waltraud|Brunhilde|Kunigunde|Gertrud|Pumpernickel|Bimmel|Schimmelpfennig|Krawinkel|Mumpitz|Kevin|Chantal|Jacqueline|Bärbel|Horst|Karlheinz|Herbert|Dieter|Willi|Hannelore|Anneliese|Ingeborg|Brigitte|Hanspeter|Klausdieter|Annegret|Lieselotte|Sepp|Schorsch|Vroni|Resi|Zensi|Traudl|Frauke|Poppo|Busenwunder|Kurvenwunder|Schürzenjäger|Lustmolch|Fummel-Vroni|Nippel-Norbert|Betthupferl|Pralle-Resi|Sitzpinkler|Pantoffelheld|Schmuddelkind|Lustknabe".split("|");
   function botNamenZiehen(anzahl, belegt) {
+    if (window.TGBotNamen && TGBotNamen.ziehen) return TGBotNamen.ziehen(anzahl, belegt);
     const besetzt = new Set((belegt || []).map(n => String(n || "").trim()).filter(Boolean));
     const frei = BOT_NAMEN.filter(n => !besetzt.has(n));
     for (let i = frei.length - 1; i > 0; i--) {
@@ -27,6 +28,8 @@
     return frei.slice(0, Math.max(0, anzahl));
   }
 
+  const MENSCH_NAME = (window.TGBotNamen && TGBotNamen.connectorName
+    ? TGBotNamen.connectorName("") : "") || "Du";
   const VERSION = "2.1.0";
   const STILE = ["normal", "maedchen", "buben"];
   const START_CHIPS = 1000;
@@ -804,8 +807,8 @@
     const spieler = [];
     const gegner = Array.isArray(r.gegner) ? r.gegner : [];
     if (modus === "bot") {
-      spieler.push(neuerSpieler("du", "Du", false));
-      const botNamen = botNamenZiehen(anzahl - 1, ["Du"]);
+      spieler.push(neuerSpieler("du", MENSCH_NAME, false));
+      const botNamen = botNamenZiehen(anzahl - 1, [MENSCH_NAME]);
       for (let i = 1; i < anzahl; i++) {
         const g = gegner[i - 1] || {};
         spieler.push(neuerSpieler("bot-" + i, botNamen[i - 1], true, START_CHIPS, {
@@ -814,7 +817,7 @@
         }));
       }
     } else {
-      for (let i = 0; i < anzahl; i++) spieler.push(neuerSpieler("spieler-" + (i + 1), "Spieler " + (i + 1), false));
+      for (let i = 0; i < anzahl; i++) spieler.push(neuerSpieler("spieler-" + (i + 1), i === 0 ? MENSCH_NAME : "Spieler " + (i + 1), false));
     }
     const reihenfolge = Array.isArray(r.reihenfolge) && r.reihenfolge.length ? r.reihenfolge.slice() : KLEIDUNG_STANDARD.slice();
     const kleidungMax = Number.isInteger(Number(r.kleidungMax)) ? Number(r.kleidungMax) : 6;

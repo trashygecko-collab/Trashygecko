@@ -58,6 +58,13 @@ var Klang = (function () {
 })();
 
 var VERSION = "2.0.0";
+var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+var MENSCH_NAME = CONNECTOR_NAME || "Du";
+var BOT_NAME = "";
+function botNameFuerPartie() {
+ if (!BOT_NAME) BOT_NAME = (window.TGBotNamen && TGBotNamen.ziehen) ? (TGBotNamen.ziehen(1, [MENSCH_NAME])[0] || "Gegner") : "Gegner";
+ return BOT_NAME;
+}
 
 var FIGUREN_PAKET = Object.freeze({
  bildPfad: "bilder/{id}.png",
@@ -173,7 +180,7 @@ var S = {
  online: false, onlineRahmen: false,
  modus: "", stufe: "leicht",
  ansicht: "start", // start | auswahl | warten | spiel
- spieler: [{ id: "", name: "Spieler 1" }, { id: "", name: "Spieler 2" }],
+ spieler: [{ id: "", name: MENSCH_NAME }, { id: "", name: "Spieler 2" }],
  geheim: ["", ""],
  ausgeschlossen: [[], []],
  amZug: 0, phase: "", runde: 0, tick: 0,
@@ -250,10 +257,9 @@ function ansichtSitz() {
 }
 function spielerName(sitz) {
  if (sitz !== 0 && sitz !== 1) return "";
- if (S.modus === "bot" && !S.online) return sitz === 0 ? "Du" : "Bot";
  var p = S.spieler[sitz];
  if (p && p.name) return p.name;
- return "Spieler " + (sitz + 1);
+ return sitz === 0 ? MENSCH_NAME : "Gegner";
 }
 function onlineAmZugSitz() {
  for (var i = 0; i < S.spieler.length; i++) if (S.spieler[i] && S.spieler[i].id && S.spieler[i].id === S.amZugId) return i;
@@ -750,7 +756,7 @@ function starteBotRunde(menschGeheim) {
  rundeZuruecksetzen();
  S.online = false; S.modus = "bot";
  S.runde = 1;
- S.spieler = [{ id: "", name: "Du" }, { id: "", name: "Bot" }];
+ S.spieler = [{ id: "", name: MENSCH_NAME }, { id: "", name: botNameFuerPartie() }];
  S.geheim = [menschGeheim, botGeheim];
  S.phase = "frage"; S.amZug = 0; S.aktiverSitz = 0;
  S.laeuft = true;
@@ -774,7 +780,7 @@ function starteSofortRunde(modus) {
  }
  var a = zufallsFigur(null);
  var b = zufallsFigur([a]);
- if (!S.spieler[0].name || S.spieler[0].name === "Du" || S.spieler[0].name === "Bot") S.spieler[0].name = "Spieler 1";
+ if (!S.spieler[0].name || S.spieler[0].name === "Du" || S.spieler[0].name === "Bot" || S.spieler[0].name === "Spieler 1") S.spieler[0].name = MENSCH_NAME;
  if (!S.spieler[1].name || S.spieler[1].name === "Du" || S.spieler[1].name === "Bot") S.spieler[1].name = "Spieler 2";
  starteLokalRunde(a, b);
 }
@@ -794,9 +800,9 @@ function starteAuswahl(modus) {
  S.auswahlSitz = 0; S.auswahlWahl = ""; S.auswahlFehler = ""; S.frageEntwurf = "";
  S.bot.kandidaten = []; S.bot.gefragt = {}; S.bot.fragen = 0; S.bot.letztePredicate = null; S.bot.denkt = false;
  S.endGemeldet = false; S.sendGesperrt = ""; sperreTimerWeg();
- if (modus === "bot") S.spieler = [{ id: "", name: "Du" }, { id: "", name: "Bot" }];
+ if (modus === "bot") S.spieler = [{ id: "", name: MENSCH_NAME }, { id: "", name: botNameFuerPartie() }];
  else {
-  if (!S.spieler[0] || !S.spieler[0].name || S.spieler[0].name === "Du" || S.spieler[0].name === "Bot") S.spieler[0] = { id: "", name: "Spieler 1" };
+  if (!S.spieler[0] || !S.spieler[0].name || S.spieler[0].name === "Du" || S.spieler[0].name === "Bot" || S.spieler[0].name === "Spieler 1") S.spieler[0] = { id: "", name: MENSCH_NAME };
   if (!S.spieler[1] || !S.spieler[1].name || S.spieler[1].name === "Du" || S.spieler[1].name === "Bot") S.spieler[1] = { id: "", name: "Spieler 2" };
  }
  S.ansicht = "auswahl"; S.startbildschirm = false;
@@ -1043,7 +1049,7 @@ function botZugAusfuehren() {
  S.bot.fragen++;
  S.bot.letztePredicate = p;
  S.bot.denkt = false;
- S.offeneFrage = { nr: S.verlauf.length + 1, vonSitz: 1, vonName: "Bot", text: p.text };
+ S.offeneFrage = { nr: S.verlauf.length + 1, vonSitz: 1, vonName: spielerName(1), text: p.text };
  S.phase = "antwort";
  S.amZug = 1;
  S.tick++;
@@ -1055,7 +1061,7 @@ function botTippAbgeben(figur) {
  S.tick++;
  S.verlauf.push({
   nr: S.verlauf.length + 1, runde: S.runde, art: "tipp",
-  vonSitz: 1, vonId: "", vonName: "Bot", figur: figur,
+  vonSitz: 1, vonId: "", vonName: spielerName(1), figur: figur,
   antwort: richtig ? "richtig" : "falsch", antwortSitz: -1
  });
  beendeRunde(richtig ? 1 : 0, richtig ? "richtig" : "falsch", 1);
@@ -1113,7 +1119,7 @@ function resetOnlineFelder() {
  alleTimerWeg();
  S.status = "invited"; S.phase = ""; S.amZugId = ""; S.ichSitz = 0; S.hostId = ""; S.note = "";
  S.standKey = ""; S.sendGesperrt = "";
- S.spieler = [{ id: "", name: "Spieler 1" }, { id: "", name: "Wartet auf Mitspieler …" }];
+ S.spieler = [{ id: "", name: S.ichName || MENSCH_NAME }, { id: "", name: "Wartet auf Mitspieler …" }];
  S.geheim = ["", ""]; S.ausgeschlossen = [[], []];
  S.verlauf = []; S.offeneFrage = null; S.siegerSitz = -1; S.grund = "";
  S.runde = 0; S.tick = 0; S.laeuft = false; S.pausiert = false;
@@ -1850,7 +1856,7 @@ function zumStart() {
  S.auswahlSitz = 0; S.auswahlWahl = ""; S.auswahlFehler = ""; S.frageEntwurf = "";
  S.bot.kandidaten = []; S.bot.gefragt = {}; S.bot.fragen = 0; S.bot.letztePredicate = null; S.bot.denkt = false;
  S.endGemeldet = false; S.sendGesperrt = ""; sperreTimerWeg();
- S.spieler = [{ id: "", name: "Spieler 1" }, { id: "", name: "Spieler 2" }];
+ S.spieler = [{ id: "", name: MENSCH_NAME }, { id: "", name: "Spieler 2" }];
  zeichneAlles();
  return { ok: true };
 }
