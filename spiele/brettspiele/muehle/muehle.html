@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mühle</title>
+<link rel="preload" href="../../schrift/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../schrift/atkinson-hyperlegible-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
 <link rel="stylesheet" href="../../regeln.css">
@@ -89,6 +91,7 @@ h1,h2{margin:0}
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
   padding:7px 12px;border-radius:13px;background:var(--panel);
   border:1px solid var(--panel-rand);box-shadow:0 4px 14px #00000033;
+  min-height:46.3px;
 }
 .kopf h1{font-size:clamp(17px,2.4vw,24px);letter-spacing:.22em;font-weight:700;color:var(--titel)}
 /* Auf dem Startbildschirm steht der Titel einmal im Start-Hero; in der Spielansicht im Kopf. */
@@ -157,11 +160,13 @@ html[data-stil="maedchen"] .seg[aria-pressed="true"]{color:#fff}
 }
 .stilwahl[aria-pressed="true"]{outline:2px solid var(--akzent);outline-offset:1px}
 .stilwahl .probe{display:flex;gap:4px}
-.stilwahl .probe i{width:13px;height:13px;display:block}
-.stilwahl .probe i:nth-child(1){border-radius:50%}
-.stilwahl .probe i:nth-child(2){border-radius:50%}
-html[data-stil="maedchen"] .stilwahl .probe i{border-radius:50% 50% 45% 45%}
-html[data-stil="buben"] .stilwahl .probe i{border-radius:3px}
+.stilwahl .probe i{width:13px;height:13px;display:block;background-position:center;background-size:contain;background-repeat:no-repeat}
+.stilwahl[data-stil="normal"] .probe i:nth-child(1){background-image:url("../../spielsteine/ringe-hell.webp")}
+.stilwahl[data-stil="normal"] .probe i:nth-child(2){background-image:url("../../spielsteine/ringe-dunkel.webp")}
+.stilwahl[data-stil="maedchen"] .probe i:nth-child(1){background-image:url("../../spielsteine/teddy-hell.webp")}
+.stilwahl[data-stil="maedchen"] .probe i:nth-child(2){background-image:url("../../spielsteine/teddy-dunkel.webp")}
+.stilwahl[data-stil="buben"] .probe i:nth-child(1){background-image:url("../../spielsteine/totenkopf-hell.webp")}
+.stilwahl[data-stil="buben"] .probe i:nth-child(2){background-image:url("../../spielsteine/totenkopf-dunkel.webp")}
 
 .start-fuss{grid-column:1/-1;display:grid;gap:8px}
 .los{
@@ -186,13 +191,15 @@ html[data-stil="buben"] .los{color:#fff;background:linear-gradient(180deg,#b3222
   transition:border-color .2s,box-shadow .2s;
 }
 .karte .punkt{
-  width:20px;height:20px;border-radius:50%;flex:0 0 auto;
-  box-shadow:inset 0 -3px 5px #00000055,inset 0 2px 3px #ffffff55,0 2px 4px #00000055;
+  width:20px;height:20px;flex:0 0 auto;
+  background-position:center;background-size:contain;background-repeat:no-repeat;
 }
-.karte.rot .punkt{background:var(--rot)}
-.karte.blau .punkt{background:var(--blau)}
-html[data-stil="maedchen"] .karte .punkt{border-radius:48% 48% 42% 42%;box-shadow:inset 0 -3px 5px #8f2b5244,inset 0 2px 3px #ffffffaa}
-html[data-stil="buben"] .karte .punkt{border-radius:4px;box-shadow:inset 0 -3px 5px #000000aa,inset 0 2px 3px #ffffff44}
+.karte.rot .punkt{background-image:url("../../spielsteine/ringe-hell.webp")}
+.karte.blau .punkt{background-image:url("../../spielsteine/ringe-dunkel.webp")}
+html[data-stil="maedchen"] .karte.rot .punkt{background-image:url("../../spielsteine/teddy-hell.webp")}
+html[data-stil="maedchen"] .karte.blau .punkt{background-image:url("../../spielsteine/teddy-dunkel.webp")}
+html[data-stil="buben"] .karte.rot .punkt{background-image:url("../../spielsteine/totenkopf-hell.webp")}
+html[data-stil="buben"] .karte.blau .punkt{background-image:url("../../spielsteine/totenkopf-dunkel.webp")}
 .karte .txt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .karte .nm{font-size:clamp(12px,1.4vw,14px);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .karte .st{font-size:11px;color:var(--muted);white-space:nowrap}
@@ -283,7 +290,7 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
 }
 @media (max-width:560px){
   .seite{padding:6px;gap:6px}
-  .kopf{padding:6px 9px;border-radius:11px}
+  .kopf{padding:6px 9px;border-radius:11px;min-height:44px}
   .kopf .unter{display:none}
   .karte{padding:6px 8px;gap:7px}
   .karte .st{font-size:10px}
@@ -295,7 +302,7 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
 }
 @media (orientation:landscape) and (max-height:560px){
   .seite{padding:5px 8px;gap:4px}
-  .kopf{padding:4px 9px}
+  .kopf{padding:4px 9px;min-height:40.3px}
   .kopf h1{font-size:15px;letter-spacing:.16em}
   .karte{padding:4px 8px}
   .karte .zahl{font-size:19px}
@@ -316,6 +323,10 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
   .seg{min-height:34px;padding:5px}
   .los{min-height:42px}
 }
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse){
+  .kopf{min-height:56px}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none !important;transition:none !important}
 }
@@ -323,7 +334,7 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
 <link rel="stylesheet" href="../../spiel-ui.css">
 <script defer src="../../spiel-ui.js" data-api="Muehle"></script>
 </head>
-<body>
+<body class="zeigt-start">
 
 <div class="seite">
   <header class="kopf">
@@ -336,7 +347,7 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
   </header>
 
   <!-- ============ Startbildschirm ============ -->
-  <section class="start" id="start" aria-label="Start">
+  <section class="start tg-einstieg" id="start" aria-label="Start">
     <div class="start-hero">
       <span class="start-marke">Brettspiel · zwei Spieler</span>
       <div class="start-titel">MÜHLE</div>
@@ -375,9 +386,9 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
       <div class="feld" id="feldStil">
         <span class="marke">Grafikstil</span>
         <div class="stile" id="segStil">
-          <button type="button" class="stilwahl" data-stil="normal" aria-pressed="true"><span class="probe" data-probe="normal"></span>Klassisch</button>
-          <button type="button" class="stilwahl" data-stil="maedchen" aria-pressed="false"><span class="probe" data-probe="maedchen"></span>Mädchen</button>
-          <button type="button" class="stilwahl" data-stil="buben" aria-pressed="false"><span class="probe" data-probe="buben"></span>Buben</button>
+          <button type="button" class="stilwahl" data-stil="normal" aria-pressed="true"><span class="probe" data-probe="normal"><i></i><i></i></span>Klassisch</button>
+          <button type="button" class="stilwahl" data-stil="maedchen" aria-pressed="false"><span class="probe" data-probe="maedchen"><i></i><i></i></span>Mädchen</button>
+          <button type="button" class="stilwahl" data-stil="buben" aria-pressed="false"><span class="probe" data-probe="buben"><i></i><i></i></span>Buben</button>
         </div>
       </div>
     </div>
@@ -652,16 +663,6 @@ function zeichneStart() {
   Array.prototype.forEach.call($("segStil").querySelectorAll("[data-stil]"), function (b) {
     b.setAttribute("aria-pressed", b.getAttribute("data-stil") === Z.stil ? "true" : "false");
   });
-  document.querySelectorAll(".stilwahl").forEach(function (b) {
-    var p = b.querySelector(".probe");
-    if (!p || p.childNodes.length) return;
-    var farben = { normal: ["#c1784f", "#d9bc7c"], maedchen: ["#ff6fa8", "#9a5fe0"], buben: ["#c9202c", "#9aa3ad"] }[b.getAttribute("data-stil")] || ["#e8cd8e"];
-    farben.forEach(function (f) {
-      var i = document.createElement("i");
-      i.style.background = f;
-      p.appendChild(i);
-    });
-  });
 }
 
 function zeichneSpiel() {
@@ -690,7 +691,7 @@ var MUEHLE_MOTIVE = { normal: "ringe", maedchen: "teddy", buben: "totenkopf" };
 function steinBildMuehle(farbe) {
   var stil = Z.stil || document.documentElement.getAttribute("data-stil") || "normal";
   var motiv = MUEHLE_MOTIVE[stil] || "ringe";
-  var variante = farbe === "red" ? "rot" : "gelb";
+  var variante = farbe === "red" ? "hell" : "dunkel";
   return window.TGSteine ? TGSteine.bild(motiv + "-" + variante) : "../../spielsteine/" + motiv + "-" + variante + ".webp";
 }
 

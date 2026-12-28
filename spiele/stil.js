@@ -176,11 +176,11 @@
       ".tg-start-stil__knoepfe button:hover{background:rgba(127,127,127,.24);border-color:rgba(128,128,128,.85);transform:none}" +
       ".tg-start-stil__knoepfe button:active{transform:translateY(1px)}" +
       ".tg-start-stil__knoepfe button:focus-visible{outline:2px solid currentColor;outline-offset:2px}" +
-      ".tg-start-stil__knoepfe button[aria-pressed=\"true\"]{border-color:#e8cd8e;background:#e8cd8e;color:#0b241d;" +
+      "html .tg-start-stil__knoepfe button[aria-pressed=\"true\"]{border-color:#e8cd8e;background:#e8cd8e;color:#0b241d;" +
       "font-weight:700;box-shadow:none}" +
-      ".tg-start-stil__knoepfe button[data-stil=\"maedchen\"][aria-pressed=\"true\"]{" +
+      "html .tg-start-stil__knoepfe button[data-stil=\"maedchen\"][aria-pressed=\"true\"]{" +
       "border-color:#ef8ab5;background:linear-gradient(#ffd0e4,#ff9ec4);color:#43182c}" +
-      ".tg-start-stil__knoepfe button[data-stil=\"buben\"][aria-pressed=\"true\"]{" +
+      "html .tg-start-stil__knoepfe button[data-stil=\"buben\"][aria-pressed=\"true\"]{" +
       "border-color:#e0242f;background:#e0242f;color:#ffffff}" +
       "@media (max-width:420px){.tg-start-stil{padding:9px 10px;gap:6px}" +
       ".tg-start-stil__titel{font-size:var(--tg-marke, 11px)}.tg-start-stil__knoepfe button{font-size:var(--tg-knopf-klein, 12px);padding:8px 4px}}";
@@ -193,6 +193,20 @@
     ziel.classList.add("tg-start-stil");
     ziel.setAttribute("role", "group");
     ziel.setAttribute("aria-label", "Grafikstil");
+
+    var vorhandeneReihe = ziel.querySelector(".tg-start-stil__knoepfe");
+    if (vorhandeneReihe) {
+      var vorhandeneKnoepfe = vorhandeneReihe.querySelectorAll("button[data-stil]");
+      for (var v = 0; v < vorhandeneKnoepfe.length; v++) {
+        (function (knopf) {
+          knopf.addEventListener("click", function () { setze(knopf.dataset.stil); });
+        })(vorhandeneKnoepfe[v]);
+      }
+      ziel.dataset.tgStartBereit = "1";
+      zeigeKnopfZustand(ziel, hole());
+      return ziel;
+    }
+
     ziel.innerHTML = "";
 
     var titel = document.createElement("span");
@@ -250,6 +264,10 @@
     var startStellen = document.querySelectorAll("[data-tg-start-stil]");
     for (var j = 0; j < startStellen.length; j++) startSteuerung(startStellen[j]);
   }
+
+  /* Die Regeln der Startseiten-Auswahl stehen sofort bereit, damit eine
+     bereits im HTML stehende Auswahl schon beim ersten Zeichnen gleich aussieht. */
+  startStyle();
 
   window.TGStil = {
     schluessel: SCHLUESSEL,

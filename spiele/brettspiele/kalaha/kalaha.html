@@ -365,13 +365,15 @@ html[data-stil="normal"] .primary:active, html:not([data-stil]) body:not([data-s
 }
 .store .beads{width:82%;max-width:82%;gap:3px}
 .store .bead{width:100%;height:auto}
-.pit.red .bead,.store.red .bead,html[data-stil="klassisch"] .pit.red .bead,html[data-stil="klassisch"] .store.red .bead{background-image:url("../../spielsteine/glatt-rot.webp")}
-.pit.blue .bead,.store.blue .bead,html[data-stil="klassisch"] .pit.blue .bead,html[data-stil="klassisch"] .store.blue .bead{background-image:url("../../spielsteine/glatt-gelb.webp")}
-html[data-stil="maedchen"] .pit.red .bead,html[data-stil="maedchen"] .store.red .bead{background-image:url("../../spielsteine/herz-rot.webp")}
-html[data-stil="maedchen"] .pit.blue .bead,html[data-stil="maedchen"] .store.blue .bead{background-image:url("../../spielsteine/herz-gelb.webp")}
-html[data-stil="buben"] .pit.red .bead,html[data-stil="buben"] .store.red .bead{background-image:url("../../spielsteine/pentagramm-rot.webp")}
-html[data-stil="buben"] .pit.blue .bead,html[data-stil="buben"] .store.blue .bead{background-image:url("../../spielsteine/pentagramm-gelb.webp")}
+.pit.red .bead,.store.red .bead,html[data-stil="klassisch"] .pit.red .bead,html[data-stil="klassisch"] .store.red .bead{background-image:url("../../spielsteine/glatt-hell.webp")}
+.pit.blue .bead,.store.blue .bead,html[data-stil="klassisch"] .pit.blue .bead,html[data-stil="klassisch"] .store.blue .bead{background-image:url("../../spielsteine/glatt-dunkel.webp")}
+html[data-stil="maedchen"] .pit.red .bead,html[data-stil="maedchen"] .store.red .bead{background-image:url("../../spielsteine/herz-hell.webp")}
+html[data-stil="maedchen"] .pit.blue .bead,html[data-stil="maedchen"] .store.blue .bead{background-image:url("../../spielsteine/herz-dunkel.webp")}
+html[data-stil="buben"] .pit.red .bead,html[data-stil="buben"] .store.red .bead{background-image:url("../../spielsteine/pentagramm-hell.webp")}
+html[data-stil="buben"] .pit.blue .bead,html[data-stil="buben"] .store.blue .bead{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 </style>
+<link rel="preload" href="../../schrift/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../schrift/atkinson-hyperlegible-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../schrift.css">
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 <link rel="stylesheet" href="../../spiel-ui.css">
@@ -379,13 +381,21 @@ html[data-stil="buben"] .pit.blue .bead,html[data-stil="buben"] .store.blue .bea
 </head>
 <body>
 
-<section class="start" id="startbildschirm" aria-label="Startbildschirm Kalaha">
+<section class="start tg-einstieg" id="startbildschirm" aria-label="Startbildschirm Kalaha">
   <h1>KALAHA</h1>
   <p class="unter">Sechs Mulden je Seite · zwei Spieler</p>
   <p>Verteilt die Steine eurer Mulden gegen den Uhrzeigersinn. Landet der letzte Stein im eigenen Sammelbecken, gibt es einen Bonuszug. Wer am Ende mehr Steine gesammelt hat, gewinnt.</p>
   <label for="name1">Spieler 1 <input id="name1" maxlength="14" autocomplete="off" value="Kupfer"></label>
   <label for="name2">Spieler 2 <input id="name2" maxlength="14" autocomplete="off" value="Gold"></label>
-  <div data-tg-start-stil></div>
+  <div data-tg-start-stil class="tg-start-stil" role="group" aria-label="Grafikstil">
+    <span class="tg-start-stil__titel">Grafikstil wählen</span>
+    <div class="tg-start-stil__knoepfe">
+      <button type="button" data-stil="klassisch" aria-pressed="true">Klassisch</button>
+      <button type="button" data-stil="maedchen" aria-pressed="false">Mädchen</button>
+      <button type="button" data-stil="buben" aria-pressed="false">Buben</button>
+    </div>
+  </div>
+  <button type="button" class="tg-regelknopf" data-tg-regeln>Regeln</button>
   <button type="button" class="primary action" id="btnStart">Partie starten</button>
   <p class="startfehler" id="startFehler" role="status"></p>
 </section>

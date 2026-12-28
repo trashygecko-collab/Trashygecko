@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#081e18">
 <title>Vier gewinnt – TrashyGecko</title>
 <script src="../../bot-namen.js"></script>
+<link rel="preload" href="../../schrift/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../schrift/atkinson-hyperlegible-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
 <style>
@@ -123,7 +125,10 @@ html[data-stil="buben"] .block{border-color:#343b42}
 .wahl-text{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .wahl--klein{flex:0 1 116px;text-align:center;font-weight:700;min-height:40px;padding:9px}
 .wahl--stil{flex:1 1 130px;min-height:54px;position:relative;padding-left:36px}
-.wahl--stil::before{content:"";position:absolute;left:12px;top:50%;width:15px;height:15px;margin-top:-8px;border-radius:50%;background:var(--stil-farbe,#142);box-shadow:0 0 0 2px #ffffff22}
+.wahl--stil::before{content:"";position:absolute;left:12px;top:50%;width:15px;height:15px;margin-top:-8px;background-position:center;background-size:contain;background-repeat:no-repeat}
+.wahl--stil[data-stil="normal"]::before{background-image:url("../../spielsteine/ringe-hell.webp")}
+.wahl--stil[data-stil="maedchen"]::before{background-image:url("../../spielsteine/teddy-hell.webp")}
+.wahl--stil[data-stil="buben"]::before{background-image:url("../../spielsteine/drache-hell.webp")}
 html[data-stil="maedchen"] .wahl[aria-pressed="true"]{background:#ffe7f1;box-shadow:inset 0 0 0 1px #df6f9b,0 6px 16px #c9648c22}
 html[data-stil="buben"] .wahl{border-radius:5px;text-transform:uppercase;font-size:12px;letter-spacing:.04em}
 html[data-stil="buben"] .wahl[aria-pressed="true"]{background:#261015;border-color:#a52a35;box-shadow:inset 0 0 0 1px #a52a35,0 0 18px #9e1f2933}
@@ -143,9 +148,15 @@ html[data-stil="buben"] #knopfStarten{background:linear-gradient(#b5222e,#741018
   padding:9px 13px;border:1px solid var(--linie);border-radius:12px;
   background:var(--flaeche);font-size:13.5px;box-shadow:0 5px 18px #0002;
 }
-.status__stein{width:17px;height:17px;border-radius:50%;flex:none;background:var(--rot);box-shadow:inset 0 -2px 0 #0004,0 0 0 2px #ffffff1c}
-.status__stein.blau{background:var(--gelb)}
-.status__stein.beide{background:conic-gradient(var(--rot) 0 50%,var(--gelb) 50%)}
+.status__stein{width:17px;height:17px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat;background-image:url("../../spielsteine/ringe-hell.webp")}
+.status__stein.blau{background-image:url("../../spielsteine/ringe-dunkel.webp")}
+.status__stein.beide{background-image:url("../../spielsteine/ringe-hell.webp"),url("../../spielsteine/ringe-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
+html[data-stil="maedchen"] .status__stein{background-image:url("../../spielsteine/teddy-hell.webp")}
+html[data-stil="maedchen"] .status__stein.blau{background-image:url("../../spielsteine/teddy-dunkel.webp")}
+html[data-stil="maedchen"] .status__stein.beide{background-image:url("../../spielsteine/teddy-hell.webp"),url("../../spielsteine/teddy-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
+html[data-stil="buben"] .status__stein{background-image:url("../../spielsteine/drache-hell.webp")}
+html[data-stil="buben"] .status__stein.blau{background-image:url("../../spielsteine/drache-dunkel.webp")}
+html[data-stil="buben"] .status__stein.beide{background-image:url("../../spielsteine/drache-hell.webp"),url("../../spielsteine/drache-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
 .status__text{min-width:0;flex:1}
 .status__zuege{color:var(--muted);font-size:11px;white-space:nowrap}
 .brettrahmen{
@@ -169,13 +180,14 @@ html[data-stil="buben"] .spalte{border-radius:2px}
 .spalte.voll{cursor:not-allowed}
 .spalte::before{
   content:"";position:absolute;left:50%;top:0;width:78%;aspect-ratio:1;
-  transform:translate(-50%,0);border-radius:50%;opacity:0;pointer-events:none;
+  transform:translate(-50%,0);opacity:0;pointer-events:none;
+  background-position:center;background-size:contain;background-repeat:no-repeat;
   transition:opacity .15s;z-index:2;
 }
 .brett.dran .spalte:not(.voll):hover::before,.brett.dran .spalte:not(.voll):focus-visible::before{opacity:.62}
-html[data-stil="normal"] .spalte::before{background:var(--rot);box-shadow:inset 0 -3px #0004,0 0 0 2px #fff3}
-html[data-stil="maedchen"] .spalte::before{background:var(--rot);box-shadow:inset 0 -3px #0002,0 0 0 2px #fff}
-html[data-stil="buben"] .spalte::before{background:var(--rot);border-radius:3px;box-shadow:0 0 14px #c32632aa}
+html[data-stil="normal"] .spalte::before{background-image:url("../../spielsteine/ringe-hell.webp")}
+html[data-stil="maedchen"] .spalte::before{background-image:url("../../spielsteine/teddy-hell.webp")}
+html[data-stil="buben"] .spalte::before{background-image:url("../../spielsteine/drache-hell.webp")}
 .feld{
   border-radius:50%;background:radial-gradient(circle at 42% 34%,var(--loch-rand),var(--loch) 68%);
   box-shadow:inset 0 3px 7px #0008,0 1px #ffffff12;position:relative;
@@ -189,12 +201,12 @@ html[data-stil="buben"] .feld{border-radius:4px;box-shadow:inset 0 3px 8px #000,
   box-shadow:0 2px 5px #0006;
 }
 .stein::after{display:none}
-html[data-stil="normal"] .stein.rot{background-image:url("../../spielsteine/ringe-rot.webp")}
-html[data-stil="normal"] .stein.blau{background-image:url("../../spielsteine/ringe-gelb.webp")}
-html[data-stil="maedchen"] .stein.rot{background-image:url("../../spielsteine/teddy-rot.webp")}
-html[data-stil="maedchen"] .stein.blau{background-image:url("../../spielsteine/teddy-gelb.webp")}
-html[data-stil="buben"] .stein.rot{background-image:url("../../spielsteine/drache-rot.webp")}
-html[data-stil="buben"] .stein.blau{background-image:url("../../spielsteine/drache-gelb.webp")}
+html[data-stil="normal"] .stein.rot{background-image:url("../../spielsteine/ringe-hell.webp")}
+html[data-stil="normal"] .stein.blau{background-image:url("../../spielsteine/ringe-dunkel.webp")}
+html[data-stil="maedchen"] .stein.rot{background-image:url("../../spielsteine/teddy-hell.webp")}
+html[data-stil="maedchen"] .stein.blau{background-image:url("../../spielsteine/teddy-dunkel.webp")}
+html[data-stil="buben"] .stein.rot{background-image:url("../../spielsteine/drache-hell.webp")}
+html[data-stil="buben"] .stein.blau{background-image:url("../../spielsteine/drache-dunkel.webp")}
 .stein.neu{animation:fallen .42s cubic-bezier(.3,.72,.4,1) both}
 @keyframes fallen{from{transform:translateY(calc(-1 * var(--fall,500px)));opacity:.85}to{transform:none;opacity:1}}
 html[data-stil="buben"] .stein.neu{animation-name:fallen}
@@ -220,6 +232,9 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
   .wahl{min-height:42px;padding:6px 9px}.start__fuss{margin-top:10px}#knopfStarten{padding:10px 24px}
   .spiel{gap:5px;padding:5px 0}.hinweis{display:none}
 }
+@media (max-width:767px){
+  #startBildschirm.start .wahl--stil{padding-left:34px!important;padding-right:4px!important}
+}
 @media (max-width:560px){
   .kopf h1{font-size:16px}.kopf h1 span{display:none}.kopf{padding-inline:10px}
   main{padding-inline:8px}.start{padding:16px 13px;border-radius:18px}
@@ -244,7 +259,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
   </header>
 
   <main>
-    <section class="start" id="startBildschirm" aria-labelledby="startTitel">
+    <section class="start tg-einstieg" id="startBildschirm" aria-labelledby="startTitel">
       <div class="start__kopf">
         <p class="marke" id="startMarke">Brettspiel · 7 × 6</p>
         <h1 id="startTitel">Vier gewinnt</h1>
@@ -288,6 +303,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
       <p class="warten" id="startWarten"><b>Du sitzt am Tisch.</b><br>Sobald jemand mitspielt, geht es hier von selbst los – die Einladung steht im Chat des Connectors.</p>
 
       <div class="start__fuss">
+        <button type="button" class="tg-regelknopf" data-tg-regeln>Regeln</button>
         <button class="knopf knopf--haupt" id="knopfStarten" type="button">Partie starten</button>
       </div>
       <p class="start__bilanz" id="startBilanz"></p>
