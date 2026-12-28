@@ -57,17 +57,36 @@ html[data-stil="buben"]{
 
 /* ------------------------------- Figuren ------------------------------- */
 .figuren .figur{
-  position:absolute;width:clamp(15px,calc(2.6vmin + 4px),26px);height:clamp(15px,calc(2.6vmin + 4px),26px);
-  transform:translate(-50%,-50%) rotate(var(--neigung,0deg)) scale(var(--skala,1));
+  position:absolute;width:var(--fig-w,5.2%);height:var(--fig-h,5.2%);
+  --fx:var(--fuss-x,50%);
+  transform:translate(calc(-1 * var(--fx)),calc(-1 * var(--fuss-y,100%))) rotate(var(--neigung,0deg)) scale(var(--skala,1));
+  transform-origin:var(--fx) var(--fuss-y,100%);
   transition:left .11s linear,top .11s linear,transform .12s ease;
   z-index:3;pointer-events:none;background:none;border:0;border-radius:0;box-shadow:none;
-  filter:drop-shadow(0 2px 2px #00000099);
 }
-.figuren .figur svg{width:100%;height:100%;display:block;overflow:visible}
+.figuren .figur.links{--fx:var(--fuss-x-l,50%)}
+.figuren .figur::before{
+  content:"";position:absolute;left:var(--fx);top:var(--fuss-y,100%);
+  width:58%;height:11%;transform:translate(-50%,-50%);border-radius:50%;z-index:0;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.55) 0%,rgba(0,0,0,.32) 45%,rgba(0,0,0,0) 74%);
+  pointer-events:none;
+}
+.figuren .figur-wippe{position:relative;z-index:1;display:block;width:100%;height:100%;
+  transform-origin:var(--fx) var(--fuss-y,100%);
+  filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 1px #fff)}
+.figuren .figur img{width:100%;height:100%;display:block;object-fit:contain;transform-origin:50% 50%}
+.figuren .figur.links img{transform:scaleX(-1)}
 .figuren .figur.sofort,.figuren .figur.pfad{transition:none!important}
-.figuren .figur.dran{filter:drop-shadow(0 0 4px var(--wg-gold)) drop-shadow(0 2px 2px #000000aa)}
-.figuren .figur.klettert{filter:drop-shadow(0 0 5px var(--wg-gold)) drop-shadow(0 2px 2px #000000aa)}
-.figuren .figur.rutscht{filter:drop-shadow(0 0 5px #ff9a6a) drop-shadow(0 2px 2px #000000aa)}
+.figuren .figur.laeuft .figur-wippe{animation:figurWippen .21s linear infinite}
+.figuren .figur.dran .figur-wippe{filter:drop-shadow(0 0 4px var(--wg-gold)) drop-shadow(0 2px 2px #000000aa)}
+.figuren .figur.klettert .figur-wippe{filter:drop-shadow(0 0 5px var(--wg-gold)) drop-shadow(0 2px 2px #000000aa)}
+.figuren .figur.rutscht .figur-wippe{filter:drop-shadow(0 0 5px #ff9a6a) drop-shadow(0 2px 2px #000000aa)}
+@keyframes figurWippen{
+  0%,100%{transform:translateY(0) rotate(-1.8deg)}
+  25%{transform:translateY(-3.5%) rotate(1.6deg)}
+  50%{transform:translateY(0) rotate(1.8deg)}
+  75%{transform:translateY(-3.5%) rotate(-1.6deg)}
+}
 
 /* ------------------------------- Karte --------------------------------- */
 .wg-karte{padding:10px;gap:8px;border-radius:16px;box-shadow:0 8px 22px #00000033;
@@ -85,9 +104,11 @@ html[data-stil="buben"]{
 .wg-spieler{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
 .wg-sp{position:relative;display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:9px;
   font-size:12px;min-width:0}
-.wg-sp .figur{position:static;width:20px;height:20px;transform:none;transition:none;filter:none;
+.wg-sp .figur{position:static;width:22px;height:22px;transform:none;transition:none;filter:none;
   flex:0 0 auto;box-shadow:none;border:0;background:none}
-.wg-sp .figur svg{width:100%;height:100%;display:block;overflow:visible}
+.wg-sp .figur::before{display:none}
+.wg-sp .figur .figur-wippe{width:100%;height:100%;filter:none;transform:none;animation:none}
+.wg-sp .figur img{width:100%;height:100%;display:block;object-fit:contain;transform:none}
 .wg-sp .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .wg-sp b{font-size:11px;white-space:nowrap;color:var(--wg-gold)}
 .wg-sp.dran{border-color:var(--wg-gold);background:var(--wg-btn-dran);
@@ -242,7 +263,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
   .wg-karte{padding:8px 8px 30px;gap:6px;border-radius:14px}
   .wg-spieler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible}
   .wg-sp{flex-wrap:wrap;row-gap:0;padding:4px 7px;font-size:12px}
-  .wg-sp .figur{width:18px;height:18px}
+  .wg-sp .figur{width:20px;height:20px}
   .wg-sp b{flex:1 1 100%;padding-left:25px;font-size:11px;line-height:1.2}
   .wg-sp .dran-marke{display:none!important}
   .wg-log{display:none}
@@ -271,6 +292,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 .gluehwurm{animation:glimmen 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @media(prefers-reduced-motion:reduce){
   .figuren .figur,.figuren .figur.sofort,.figuren .figur.pfad{transition:none}
+  .figuren .figur.laeuft .figur-wippe{animation:none}
   .gluehwurm{animation:none!important}
 }
 /* Quadratisches Weltbild mit separatem Startstreifen, keine Felderabdeckung. */
@@ -281,9 +303,8 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 .wege-bild{filter:drop-shadow(0 4px 3px #000b)}
 .feldnummer.leiterstart rect{stroke:#d9ffae;stroke-width:3;stroke-opacity:1}
 .feldnummer.schlangenstart rect{stroke:#ffb29c;stroke-width:3;stroke-opacity:1}
-.figuren .figur{width:5.2%;height:4.91%;filter:drop-shadow(0 2px 2px #000) drop-shadow(0 0 1px #fff)}
 .figuren .figur img,.wg-sp .figur img{width:100%;height:100%;display:block;object-fit:contain}
-.figuren .figur.dran{filter:drop-shadow(0 0 3px #fff7c0) drop-shadow(0 2px 2px #000)}
+.figuren .figur.dran .figur-wippe{filter:drop-shadow(0 0 3px #fff7c0) drop-shadow(0 2px 2px #000)}
 @media(max-width:880px) and (orientation:portrait){
  html,body{height:auto;min-height:100%;overflow:auto}
  body{padding:4px 0}
@@ -659,10 +680,66 @@ function wegeZeichnen(sp) {
 }
 
 /* ------------------------------ Figuren --------------------------------- */
+/* Die vier plastischen Figuren aus „Mensch ärgere dich nicht“: Klassisch
+   Ritter, Mädchen Teddybär, Buben Drache. fussX/fussY sind der Mittelpunkt
+   der Standfläche in Quellpixeln; die Figur wird daran auf dem Feld verankert. */
+const FIGUR_PFAD = "../menschaerger/";
+const FIGUR_FARBEN = ["rot", "gelb", "gruen", "blau"];
+const FIGUR_HOEHE = { normal: 56, maedchen: 48, buben: 51 };
+const FIGUREN_3D = {
+  normal: { teile: {
+    rot:   { datei: "figur-ritter-rot.webp",   w: 223, h: 327, fussX: 104.5, fussY: 307.3 },
+    gelb:  { datei: "figur-ritter-gelb.webp",  w: 215, h: 324, fussX: 103.5, fussY: 304.1 },
+    gruen: { datei: "figur-ritter-gruen.webp", w: 219, h: 325, fussX: 103.0, fussY: 303.8 },
+    blau:  { datei: "figur-ritter-blau.webp",  w: 219, h: 325, fussX: 103.0, fussY: 305.3 }
+  } },
+  maedchen: { teile: {
+    rot:   { datei: "figur-maedchen-rot.webp",   w: 229, h: 280, fussX: 116.0, fussY: 265.3 },
+    gelb:  { datei: "figur-maedchen-gelb.webp",  w: 235, h: 278, fussX: 118.5, fussY: 262.6 },
+    gruen: { datei: "figur-maedchen-gruen.webp", w: 233, h: 278, fussX: 118.0, fussY: 263.1 },
+    blau:  { datei: "figur-maedchen-blau.webp",  w: 232, h: 280, fussX: 118.0, fussY: 265.6 }
+  } },
+  buben: { teile: {
+    rot:   { datei: "figur-buben-rot.webp",   w: 269, h: 297, fussX: 146.5, fussY: 277.9 },
+    gelb:  { datei: "figur-buben-gelb.webp",  w: 271, h: 296, fussX: 149.0, fussY: 277.6 },
+    gruen: { datei: "figur-buben-gruen.webp", w: 266, h: 294, fussX: 146.5, fussY: 276.6 },
+    blau:  { datei: "figur-buben-blau.webp",  w: 269, h: 294, fussX: 149.0, fussY: 276.9 }
+  } }
+};
+const figurBilder = new Map();
+function figurenVorladen(stil) {
+  const s = FIGUREN_3D[stil] ? stil : "normal";
+  FIGUR_FARBEN.forEach((farbe) => {
+    const url = FIGUR_PFAD + FIGUREN_3D[s].teile[farbe].datei;
+    if (!figurBilder.has(url)) {
+      const im = new Image();
+      im.src = url;
+      figurBilder.set(url, im);
+    }
+  });
+}
+function figurTeil(nr, stil) {
+  const s = FIGUREN_3D[stil] ? stil : "normal";
+  const farbe = FIGUR_FARBEN[((nr % 4) + 4) % 4];
+  return FIGUREN_3D[s].teile[farbe];
+}
 function figurGrafik(nr) {
-  const motiv={normal:"glatt",maedchen:"teddy",buben:"drache"}[aktuellerStil()]||"glatt";
-  const variante=["rot","hell","gelb","dunkel"][nr%4];
-  return `<img alt="" draggable="false" src="${TGSteine.bild(motiv+"-"+variante)}">`;
+  const teil = figurTeil(nr, aktuellerStil());
+  return `<span class="figur-wippe"><img alt="" draggable="false" src="${FIGUR_PFAD}${teil.datei}"></span>`;
+}
+function figurGestalt(f, nr) {
+  const stil = FIGUREN_3D[aktuellerStil()] ? aktuellerStil() : "normal";
+  const teil = figurTeil(nr, stil);
+  const hoehe = FIGUR_HOEHE[stil] || FIGUR_HOEHE.normal;
+  const breite = teil.w * hoehe / teil.h;
+  const fx = teil.fussX / teil.w * 100;
+  const fy = teil.fussY / teil.h * 100;
+  f.style.setProperty("--fig-w", (breite / VIEW_W * 100).toFixed(3) + "%");
+  f.style.setProperty("--fig-h", (hoehe / VIEW_H * 100).toFixed(3) + "%");
+  f.style.setProperty("--fuss-x", fx.toFixed(2) + "%");
+  f.style.setProperty("--fuss-x-l", (100 - fx).toFixed(2) + "%");
+  f.style.setProperty("--fuss-y", fy.toFixed(2) + "%");
+  f.innerHTML = figurGrafik(nr);
 }
 
 function figurEl(sitz, name, farbe) {
@@ -670,16 +747,35 @@ function figurEl(sitz, name, farbe) {
   f.className = "figur";
   f.dataset.sitz = sitz;
   const nr = (farbe === undefined ? sitz : farbe) % 4;
-  f.style.setProperty("--farbe", "var(--fig-" + nr + ")");
   f.title = name || "";
   f.setAttribute("aria-label", name || "Figur");
-  f.dataset.farbe=nr;
-  f.innerHTML = figurGrafik(nr);
+  f.dataset.farbe = nr;
+  f.dataset.blick = "rechts";
+  figurGestalt(f, nr);
   return f;
 }
 
 function figurenStilAnwenden() {
-  elFiguren.querySelectorAll(".figur").forEach((f) => { f.innerHTML = figurGrafik(Number(f.dataset.farbe||0)); });
+  figurenVorladen(aktuellerStil());
+  document.querySelectorAll(".figuren .figur, .wg-sp .figur").forEach((f) => {
+    figurGestalt(f, Number(f.dataset.farbe || 0));
+  });
+}
+
+/* Fußpunkt: auf den Regalböden und Stein-/Holzflächen knapp hinter der
+   Vorderkante, in 1024er-Bildpixeln gemessen. */
+const FUSS_VERSATZ = -6;
+const START_FUSS_Y = 1049;
+function feldFuss(nr, stil) {
+  const c = SchlangenWelten.feld(nr, stil || aktuellerStil());
+  return { x: c.x, y: c.y + 20 + FUSS_VERSATZ * (1000 / 1024) };
+}
+function figurBlick(sitz, richtung) {
+  const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
+  if (!f || !richtung) return;
+  const links = richtung < 0;
+  f.classList.toggle("links", links);
+  f.dataset.blick = links ? "links" : "rechts";
 }
 
 function figurenSichern(anzahl) {
@@ -708,9 +804,9 @@ function figurSetzenXY(sitz, x, y, sofort) {
 function figurSetzen(sitz, pos, weich) {
   if (!pos) {
     const slot = START_SLOTS[sitz % START_SLOTS.length];
-    figurSetzenXY(sitz, slot.x, slot.y, !weich);
+    figurSetzenXY(sitz, slot.x, START_FUSS_Y, !weich);
   } else {
-    const c = feldMitte(pos);
+    const c = feldFuss(pos);
     figurSetzenXY(sitz, c.x, c.y, !weich);
   }
 }
@@ -732,15 +828,15 @@ function figurenAnordnen(sp, sofort) {
     let x, y, skala = 1;
     if (!pos) {
       const slot = START_SLOTS[i % START_SLOTS.length];
-      x = slot.x; y = slot.y;
+      x = slot.x; y = START_FUSS_Y;
     } else {
-      const c = feldMitte(pos);
+      const c = feldFuss(pos);
       const g = gruppen.get(pos) || [i];
       const n = g.length, idx = g.indexOf(i);
       let ox = 0, oy = 0;
-      if (n === 2) { ox = idx === 0 ? -18 : 18; skala = .95; }
-      else if (n === 3) { const arr = [[0, -18], [-18, 14], [18, 14]]; ox = arr[idx % 3][0]; oy = arr[idx % 3][1]; skala = .86; }
-      else if (n >= 4) { const arr = [[-17, -17], [17, -17], [-17, 17], [17, 17]]; ox = arr[idx % 4][0]; oy = arr[idx % 4][1]; skala = .8; }
+      if (n === 2) { ox = idx === 0 ? -16 : 16; skala = .95; }
+      else if (n === 3) { const arr = [[-20, -3], [0, -3], [20, -3]]; ox = arr[idx % 3][0]; oy = arr[idx % 3][1]; skala = .86; }
+      else if (n >= 4) { const arr = [[-16, -4], [16, -4], [-16, 4], [16, 4]]; ox = arr[idx % 4][0]; oy = arr[idx % 4][1]; skala = .78; }
       x = c.x + ox; y = c.y + oy;
     }
     f.style.setProperty("--skala", skala);
@@ -761,19 +857,32 @@ function punktAufPolylinie(punkte, t) {
 async function pfadBewegen(sitz, art, daten, sp) {
   const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
   if (!f || !daten.punkte || daten.punkte.length < 2) return;
+  const punkte = daten.punkte.map((p) => ({
+    x: p.x, y: p.y + 20 + FUSS_VERSATZ * (1000 / 1024)
+  }));
+  for (let i = 1; i < punkte.length; i++) {
+    const dx = punkte[i].x - punkte[i - 1].x;
+    if (Math.abs(dx) > 0.5) { figurBlick(sitz, dx > 0 ? 1 : -1); break; }
+  }
   f.classList.add("pfad");
   f.classList.add(art === "leiter" ? "klettert" : "rutscht");
   f.style.zIndex = 12;
   const dauer = art === "leiter" ? 600 : 720;
   const rungCount = daten.rungCount || 8;
   const start = performance.now();
+  let letzteX = null;
   await new Promise((resolve) => {
     function frame(now) {
       const t = Math.min(1, (now - start) / dauer);
       const e = art === "leiter"
         ? (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)
         : (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-      const pos = punktAufPolylinie(daten.punkte, e);
+      const pos = punktAufPolylinie(punkte, e);
+      if (letzteX !== null) {
+        const dx = pos.x - letzteX;
+        if (Math.abs(dx) > 0.03) figurBlick(sitz, dx > 0 ? 1 : -1);
+      }
+      letzteX = pos.x;
       const neigung = art === "leiter"
         ? Math.sin(e * rungCount * Math.PI * 2) * 6
         : Math.sin(e * Math.PI * 3) * 10;
@@ -803,18 +912,32 @@ async function bewegen(sp, sitz, ziel, wurf) {
     if (l && l.ziel === ziel) { landung = von; pfad = { art: "leiter", daten: l }; }
     else if (s && s.ziel === ziel) { landung = von; pfad = { art: "schlange", daten: s }; }
   }
+  const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
   if (landung !== von) {
     const richtung = landung > von ? 1 : -1;
-    for (let f = von + richtung; richtung > 0 ? f <= landung : f >= landung; f += richtung) {
-      anzeige[sitz] = f;
+    if (f) f.classList.add("laeuft");
+    for (let feldNr = von + richtung; richtung > 0 ? feldNr <= landung : feldNr >= landung; feldNr += richtung) {
+      const vorher = feldNr - richtung;
+      const dx = vorher >= 1
+        ? feldMitte(feldNr).x - feldMitte(vorher).x
+        : feldMitte(feldNr).x - START_SLOTS[sitz % START_SLOTS.length].x;
+      if (Math.abs(dx) > 0.5) figurBlick(sitz, dx > 0 ? 1 : -1);
+      else {
+        const reihe = Math.floor((feldNr - 1) / 10);
+        const reihenRichtung = reihe % 2 === 0 ? 1 : -1;
+        figurBlick(sitz, richtung > 0 ? reihenRichtung : -reihenRichtung);
+      }
+      anzeige[sitz] = feldNr;
       figurenAnordnen(sp);
       await warte(105);
     }
   }
   if (pfad) {
     await warte(50);
+    if (f) f.classList.add("laeuft");
     await pfadBewegen(sitz, pfad.art, pfad.daten, sp);
   }
+  if (f) f.classList.remove("laeuft");
   anzeige[sitz] = ziel;
   figurenAnordnen(sp);
 }
@@ -1049,6 +1172,7 @@ $("btnLos").addEventListener("click", async () => {
 });
 
 stilAnwenden();
+figurenVorladen(aktuellerStil());
 rasterBauen();
 
 if (window.TGStil && typeof TGStil.beiWechsel === "function") {
