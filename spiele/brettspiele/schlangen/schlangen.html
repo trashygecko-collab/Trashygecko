@@ -34,13 +34,7 @@ html[data-stil="buben"]{
 
 /* ------------------------------- Rahmen -------------------------------- */
 .wg-app{width:min(1240px,100%);gap:8px}
-.wg-kopf{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:8px 10px}
-.kopf-links{display:flex;align-items:baseline;gap:10px;min-width:0;margin-right:0}
-.wg-titel{font-size:clamp(18px,2.2vw,26px);letter-spacing:1.2px;color:var(--wg-gold);
-  text-shadow:0 1px 0 #0006;white-space:nowrap}
-.kopf-links small{font-size:12px;color:var(--wg-muted);white-space:nowrap}
-#onlineLeiste{order:2}
-#btnRegeln{order:1;min-height:34px;padding:5px 11px;font-size:12.5px}
+#onlineLeiste{flex:0 0 auto;justify-content:flex-start}
 .wg-mitte{grid-template-columns:minmax(0,1fr) minmax(270px,300px);gap:10px}
 .wg-flaeche{
   background:radial-gradient(ellipse at 50% 35%,var(--wg-flaeche-1) 0%,var(--wg-flaeche-2) 65%,var(--wg-bg) 100%);
@@ -124,17 +118,6 @@ html[data-stil="buben"] .wurf-zone .wuerfel{
   box-shadow:0 4px 0 #0a0d10,0 6px 12px #00000088,inset 0 1px 0 #ffffff22;
 }
 html[data-stil="buben"] .wurf-zone .wuerfel i.an{background:radial-gradient(circle at 35% 30%,#e8ff9a,#c8ff3d 70%);box-shadow:0 0 6px #c8ff3d88}
-
-/* ------------------------------- Regeln -------------------------------- */
-.modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;
-  background:#00000099;backdrop-filter:blur(3px)}
-.modal-panel{width:min(540px,100%);max-height:88dvh;overflow:auto;padding:18px 20px;
-  background:linear-gradient(160deg,var(--wg-karte-1),var(--wg-karte-2));color:var(--wg-ink);
-  border:1px solid var(--wg-gold);border-radius:16px;box-shadow:0 18px 50px #000000aa}
-.modal-panel h2{margin:0 0 10px;font-size:20px;color:var(--wg-gold);letter-spacing:.5px}
-.modal-panel ul{margin:0 0 14px;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
-.modal-panel li::marker{color:var(--wg-gold)}
-.modal-panel .wg-btn{width:100%;min-height:44px;font-size:15px}
 
 /* ------------------------------- Start --------------------------------- */
 .start-rahmen{width:100%;min-height:calc(100vh - 16px);min-height:calc(100dvh - 16px);display:flex;align-items:flex-start;justify-content:center;
@@ -252,12 +235,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 /* ------------------------------- Mobil --------------------------------- */
 @media(max-width:880px){
   .wg-app{gap:6px}
-  .wg-kopf{gap:6px;align-items:center}
-  .kopf-links{flex:0 1 auto;min-width:0;margin-right:0;gap:6px}
-  .kopf-links small{display:none}
-  .wg-titel{font-size:16px;letter-spacing:.5px}
-  #btnRegeln{order:1;margin-left:0;min-height:34px;padding:4px 8px;font-size:12px}
-  #onlineLeiste{order:3;flex:1 1 100%;width:100%;gap:8px}
+  #onlineLeiste{width:100%;gap:8px;padding-inline:6px}
   #onlineLeiste .wg-btn{flex:1 1 45%;min-height:44px;font-size:14px}
   .wg-mitte{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(80px,1fr) auto;gap:6px}
   .wg-flaeche{padding:8px;border-radius:14px;gap:4px}
@@ -309,9 +287,8 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 @media(max-width:880px) and (orientation:portrait){
  html,body{height:auto;min-height:100%;overflow:auto}
  body{padding:4px 0}
- .wg-app{height:auto;min-height:100dvh;gap:4px}
- .wg-mitte{grid-template-rows:auto auto;gap:5px}
- .wg-kopf{padding-inline:6px}
+ .wg-app{height:auto;min-height:calc(100dvh - 8px);gap:4px}
+ .wg-mitte{grid-template-rows:auto auto;gap:5px;align-content:start}
  .wg-flaeche{padding:0;gap:0}
  .brett-rahmen{container-type:normal;flex:none}
  .brett{width:100%;height:auto}
@@ -331,7 +308,7 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
     <p>Würfelt reihum und zieht eure Figur vorwärts. Leitern tragen hinauf,
        Schlangen ziehen hinunter – wer Feld 100 genau erreicht, gewinnt.</p>
     <details class="start-hilfe">
-      <summary>So geht's</summary>
+      <summary>Anleitung</summary>
       <ul class="start-liste">
         <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
         <li>Sechs Leitern hinauf, sechs Schlangen hinunter.</li>
@@ -370,17 +347,10 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
 </section>
 
 <main class="wg-app" id="spielFeld">
-  <header class="wg-kopf">
-    <div class="kopf-links">
-      <b class="wg-titel">Schlangen &amp; Leitern</b>
-      <small id="lage">Keine Runde</small>
-    </div>
-    <div class="wg-leiste wg-versteckt" id="onlineLeiste">
-      <button class="wg-btn haupt" id="btnErstellen" type="button">Runde eröffnen</button>
-      <button class="wg-btn" id="btnLos" type="button">Los</button>
-    </div>
-    <button class="wg-btn" id="btnRegeln" type="button" aria-haspopup="dialog" aria-label="Spielregeln">Regeln</button>
-  </header>
+  <div class="wg-leiste wg-versteckt" id="onlineLeiste">
+    <button class="wg-btn haupt" id="btnErstellen" type="button">Runde eröffnen</button>
+    <button class="wg-btn" id="btnLos" type="button">Los</button>
+  </div>
 
   <section class="wg-mitte">
     <div class="wg-flaeche">
@@ -413,21 +383,6 @@ html[data-stil="buben"] .startfehler{color:#ff6b74}
   </section>
 </main>
 
-<div class="modal wg-versteckt" id="regelnModal" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
-  <div class="modal-panel">
-    <h2 id="regelnTitel">Schlangen und Leitern – Regeln</h2>
-    <ul>
-      <li>Alle spielen auf 100 Feldern in zehn Reihen, abwechselnd von links nach rechts und zurück.</li>
-      <li>Gewürfelt wird mit einem Würfel. Die Figur zieht Feld für Feld vorwärts.</li>
-      <li><b>Leitern</b> tragen dich hinauf, <b>Schlangen</b> ziehen dich hinunter.</li>
-      <li>Zu weit gewürfelt? Dann bleibt die Figur auf ihrem Feld stehen.</li>
-      <li>Wer Feld 100 mit der genauen Augenzahl erreicht, gewinnt die Runde.</li>
-      <li>Gespielt wird mit 2–4 Spielern reihum – gegen einen Bot oder mit mehreren Spielern, lokal oder online über den Connector.</li>
-    </ul>
-    <button class="wg-btn haupt" id="btnRegelnSchliessen" type="button">Schließen</button>
-  </div>
-</div>
-
 <script src="../../sound.js"></script>
 <script src="../../wuerfel-common.js"></script>
 <script>
@@ -448,9 +403,9 @@ const FELDER = 100, LEITERN = 6, SCHLANGEN = 6;
 const $ = (id) => document.getElementById(id);
 const elBrettSvg = $("brettSvg"), elFiguren = $("figuren"),
       elSpieler = $("spieler"), elNotiz = $("notiz"), elLog = $("log"),
-      elLage = $("lage"), elZug = $("zugText"), elRunde = $("rundenTitel"),
+      elZug = $("zugText"), elRunde = $("rundenTitel"),
       elEnde = $("ende"), elFehler = $("fehler"), btnWuerfeln = $("btnWuerfeln"),
-      elWurfText = $("wurfText"), elRegelnModal = $("regelnModal");
+      elWurfText = $("wurfText");
 let elWege = null;
 
 const dice = WG.wuerfelEl(0);
@@ -487,7 +442,7 @@ function spruchWeg() {
   if (el) { el.style.opacity = "0"; el.style.transform = "translate(-50%,10px)"; }
 }
 
-/* ------------------------------- Regeln -------------------------------- */
+/* ---------------------------- Hilfsfunktionen --------------------------- */
 function mischen(liste) {
   const a = liste.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -886,7 +841,6 @@ function spielerZeichnen(sp) {
 
 function kopfZeichnen(sp) {
   elRunde.textContent = "Runde " + sp.runde;
-  elLage.textContent = sp.status === "spiel" ? "Läuft" : sp.status === "ende" ? "Runde vorbei" : "Wartet";
   const dran = sp.status === "spiel" ? sp.spieler[sp.zug] : null;
   const ichDran = ONLINE
     ? !!(dran && dran.id === MYID)
@@ -1094,18 +1048,6 @@ $("btnLos").addEventListener("click", async () => {
   if (r.ok && r.game) await uebernehmen(r.game);
 });
 
-function regelnZeigen(an) {
-  elRegelnModal.classList.toggle("wg-versteckt", !an);
-  if (an) $("btnRegelnSchliessen").focus();
-  else $("btnRegeln").focus();
-}
-$("btnRegeln").addEventListener("click", () => regelnZeigen(true));
-$("btnRegelnSchliessen").addEventListener("click", () => regelnZeigen(false));
-elRegelnModal.addEventListener("click", (e) => { if (e.target === elRegelnModal) regelnZeigen(false); });
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !elRegelnModal.classList.contains("wg-versteckt")) regelnZeigen(false);
-});
-
 stilAnwenden();
 rasterBauen();
 
@@ -1234,7 +1176,6 @@ function startbildschirmZeigen() {
   elEnde.classList.add("wg-versteckt");
   elLog.innerHTML = "";
   elZug.textContent = "";
-  elLage.textContent = "Keine Runde";
   elRunde.textContent = "Runde 1";
   elWurfText.textContent = "Würfel";
   btnWuerfeln.disabled = true;

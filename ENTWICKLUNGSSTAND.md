@@ -1,4 +1,23 @@
-﻿## 28.12.2026 · Das verrückte Labyrinth: 40 Schatzgrafiken, sieben Materialwelten, Ritter und Handy-Layout
+﻿## 28.12.2026 · Schlangen und Leitern: Spieloberfläche aufgeräumt, Brett vergrößert
+
+**Auftrag:** Bei „Schlangen & Leitern“ überflüssige Elemente der Spieloberfläche entfernen: doppelte Überschrift „Schlangen & Leitern“ im Spiel, Statusanzeige „Läuft“ und Schaltfläche „Regeln“ einschließlich des dafür reservierten Platzes. Die frei werdende Fläche dem Spielfeld geben, keine leeren Kopfzeilen, Container oder Abstände zurücklassen, auf Handy, Tablet und PC prüfen, die Navigation des Connectors erhalten, Grafiken, Animationen und Spielmechanik nicht ändern; beide Ablagen abgleichen, committen, pushen und veröffentlichen.
+
+**Umsetzung:**
+- Ursache in `spiele/brettspiele/schlangen/schlangen.html`: Die Kopfzeile `.wg-kopf` trug die Überschrift `.wg-titel`, die Statusanzeige `#lage` („Läuft“) und die Schaltfläche `#btnRegeln`; Titel, Status und Regeln-Knopf belegten zusammen mit dem Regelmodal `.modal` 70 Zeilen HTML, CSS und JS.
+- Kopfzeile samt CSS, Regelmodal, `regelnZeigen()` und Escape-Zuhörern vollständig entfernt; `kopfZeichnen()` setzt weiterhin Runde, Zugtext, Würfel, Protokoll, Rundenende und Würfelknopf. Die Online-Leiste `#onlineLeiste` mit „Runde eröffnen“ und „Los“ bleibt als eigenständiges Element erhalten, ist offline per `wg-versteckt` unsichtbar und beansprucht dann keinen Platz; im mobilen Hochformat ist ihre Flex-Basis korrigiert, damit sie als direktes Kind der Spalte nur ihre natürliche Höhe (44 px) einnimmt.
+- Startseite: Der von `spiel-ui.js` automatisch injizierte zweite „Regeln“-Knopf (`.tg-regelknopf`) entfällt; die aufklappbare Anleitung (`details.start-hilfe`, jetzt „Anleitung“) wird von der gemeinsamen Spiele-UI als vorhandener Regelzugang erkannt und enthält die drei Regelhinweise weiter.
+- Mobil im Hochformat (≤ 880 px): `.wg-mitte` mit `align-content:start`, damit das Brett oben beginnt statt in einer gestreckten Zeile mittig mit leerem Rand zu sitzen; `.wg-app` mit `min-height:calc(100dvh - 8px)`, damit die Seite auf 320/360/390/412 px exakt ohne Überlauf passt.
+- Grafiken, Animationen, Spielmechanik, Würfel, Bot, Online-API und Connector-Navigation unverändert; `spiel-ui.js`, Basislayout und Grafikmodule nicht geändert.
+
+**Geprüft (Chromium/Playwright, lokal):**
+- Eigenständig nach Spielstart bei 320, 360, 390, 412 px (DPR 2), Tablet 768/820 px hoch, Tablet quer 1024×768, PC 1366×900 und 1920×1080: kein `.wg-kopf`, kein `.wg-titel`, kein `#lage`, kein `#btnRegeln`, kein Regelmodal, keine sichtbare Schaltfläche „Regeln“, kein Text „Läuft“, keine JS- oder Konsolenfehler.
+- Brettgröße (vorher → nachher): PC 1366 px 789,6 × 837 → 834 × 884 px (+44,4 px Breite, +47 px Höhe, beginnt bei y = 8 statt 55); Tablet quer 669,8 × 710 → 698 × 739,9 px (+28,2 px); PC 1920 px und Tablet/Handy hoch bleiben breitenbegrenzt bei 930 × 985,8 / 768 × 814,1 / 820 × 869,2 / 320–412 px, beginnen aber bei y = 4 statt 34–100 px. Karte und Brett ohne Überlauf, scrollWidth = innerWidth überall.
+- Handy hoch: scrollHeight = innerHeight bei 320 (568), 360 (640), 390 (844) und 412 (915); Tablet 820: 1180 = 1180; Tablet 768: 1033 statt 1024 (9 px statt vorher 47 px); Tablet quer/PC ohne Scrollen (768/768, 900/900, 1080/1080). Leerraum über dem Brett im Hochformat beseitigt (Brett y = 4).
+- Startseite: kein injizierter Regelknopf mehr, „Anleitung“ öffnet die drei Regelhinweise, „SPIEL STARTEN“ unverändert; Bot-Partie mit Würfeln getestet (Wurf, Zug und Bot-Zug im Protokoll, keine Fehler); Online-Leiste testweise sichtbar: PC 32 px hoch, Handy 44 px hoch, beide Knöpfe sichtbar, kein Überlauf.
+- Connector lokal (Port 8797), PC 1366×900 und Handy 390×844: Rahmen lädt Schlangen & Leitern, Connector-Navigation (Zurück, Ton, Vollbild, Schließen, Chat) sichtbar, im Spiel keine Überschrift, kein Status, kein Regelknopf, keine Fehler; Handy-Brett 390 × 413,4 px randlos ab y = 4.
+- Spiegel: `schlangen.html` in beiden Ablagen bytegleich (beide CRLF); `spiel-ui.js`, Connector und andere Spiele nicht geändert. Live-Prüfung nach dem Push.
+
+## 28.12.2026 · Das verrückte Labyrinth: 40 Schatzgrafiken, sieben Materialwelten, Ritter und Handy-Layout
 
 **Auftrag:** Das verrückte Labyrinth vollständig grafisch überarbeiten: 40 Motive aus zwei 5×4-Grafikbögen konturbasiert freistellen und in allen sieben Themenwelten einsetzen, alte Canvas-Symbole und Medaillons ersetzen, vier Ritter aus „Mensch ärgere dich nicht“ verwenden, Kacheln prozedural aufwerten, Handy- und Tablet-Layout mit kompakten Pfeilen vergrößern, Mechanik, Bots, Connector, API und Online-Synchronisation unverändert lassen, alles visuell prüfen, beide Ablagen abgleichen und veröffentlichen.
 
