@@ -124,7 +124,7 @@ html.tg-im-connector .leiste .marke{display:none}
   background:none;touch-action:manipulation;
   border-radius:0;
   forced-color-adjust:none;-webkit-forced-color-adjust:none;
-  overflow:hidden;
+  overflow:visible;
 }
 .treffer{fill:transparent;cursor:pointer}
 .figur{cursor:pointer}
@@ -553,6 +553,37 @@ const FARBEN = {
     blue:  {name:"Blau", hex:"#247bd4", saum:"#e6ecef", ink:"#f2f7ff", ton:"#1d4a8a", licht:"#93c2f7", symbol:"monster",   symbolName:"Monster"}
   }
 };
+/* Neue Spielfiguren aus dem 4×4-Grafikbogen, verlustfrei als WebP.
+   w/h = Bildgröße, fussX/fussY = Fuß-/Sockelpunkt in Quellpixeln.
+   Die Ritter sind bereits hinterlegt und werden noch nicht verwendet. */
+const FIGUR_HOEHE = 41;
+const FIGUREN = {
+  normal: {
+    red:   {datei:"figur-klassisch-rot.webp",   w:227, h:286, fussX:114.5, fussY:277},
+    yellow:{datei:"figur-klassisch-gelb.webp",  w:228, h:286, fussX:114.5, fussY:278},
+    green: {datei:"figur-klassisch-gruen.webp", w:224, h:286, fussX:114.0, fussY:277},
+    blue:  {datei:"figur-klassisch-blau.webp",  w:225, h:286, fussX:113.0, fussY:277}
+  },
+  maedchen: {
+    red:   {datei:"figur-maedchen-rot.webp",   w:233, h:284, fussX:118.0, fussY:276},
+    yellow:{datei:"figur-maedchen-gelb.webp",  w:239, h:282, fussX:120.5, fussY:274},
+    green: {datei:"figur-maedchen-gruen.webp", w:237, h:282, fussX:120.0, fussY:275},
+    blue:  {datei:"figur-maedchen-blau.webp",  w:236, h:284, fussX:120.0, fussY:276}
+  },
+  buben: {
+    red:   {datei:"figur-buben-rot.webp",   w:273, h:301, fussX:148.5, fussY:290},
+    yellow:{datei:"figur-buben-gelb.webp",  w:275, h:300, fussX:151.0, fussY:293},
+    green: {datei:"figur-buben-gruen.webp", w:270, h:298, fussX:148.5, fussY:288},
+    blue:  {datei:"figur-buben-blau.webp",  w:273, h:298, fussX:151.0, fussY:289}
+  },
+  ritter: {
+    red:   {datei:"figur-ritter-rot.webp",   w:227, h:331, fussX:106.5, fussY:321},
+    yellow:{datei:"figur-ritter-gelb.webp",  w:219, h:328, fussX:105.5, fussY:318},
+    green: {datei:"figur-ritter-gruen.webp", w:223, h:329, fussX:105.0, fussY:318},
+    blue:  {datei:"figur-ritter-blau.webp",  w:223, h:329, fussX:105.0, fussY:319}
+  }
+};
+const FIGUR_NAME = {normal:"Holzfigur", maedchen:"Teddybär", buben:"Drache", ritter:"Ritter"};
 const FARB_REIHENFOLGE = {
   2:["red","yellow"],
   3:["red","green","yellow"],
@@ -889,76 +920,39 @@ function steinGradienten(defs){
 }
 
 function steinMitSymbol(pi, fi, cx, cy, p, spielbar){
+  const stil = FIGUREN[S.stil] ? S.stil : "normal";
+  const f = (FIGUREN[stil] && FIGUREN[stil][p.farbe]) || FIGUREN.normal.red;
   const c = farbe(p.farbe);
-  const stil = S.stil || "normal";
   const r = CELL * .29;
+  /* Proportionaler Maßstab: Fuß/Sockel liegt exakt auf dem Feldmittelpunkt. */
+  const k = FIGUR_HOEHE / f.fussY;
+  const b = f.w * k;
+  const h = f.h * k;
+  const x = -f.fussX * k;
+  const y = -f.fussY * k;
   const g = svg("g", {
     class:"figur" + (spielbar ? " spielbar" : ""),
     "data-spieler":pi, "data-figur":fi, "data-symbol":c.symbol,
+    "data-stil":stil,
     transform:"translate(" + cx.toFixed(2) + " " + cy.toFixed(2) + ")"
   });
   const t = svg("title");
-  t.textContent = p.name + " – Figur " + (fi + 1) + " · " + c.symbolName;
+  t.textContent = p.name + " – Figur " + (fi + 1) + " · " + (FIGUR_NAME[stil] || "Figur");
   g.appendChild(t);
 
-  const stein = knoten("g", {class:"stein"}, [
-    /* Schatten: zwei Ellipsen, damit der Stein auf dem Feld liegt */
-    svg("ellipse", {cx:0, cy:r * .74, rx:r * 1.24, ry:r * .48, fill:"#000", opacity:.16}),
-    svg("ellipse", {cx:0, cy:r * .62, rx:r * .96, ry:r * .32, fill:"#000", opacity:.34}),
-    /* Mantel: Zylinderwand mit Licht oben und Schatten unten */
-    svg("circle", {r:r + 1.4, fill:"#101010", stroke:"#fff9df", "stroke-width":2.4}),
-    svg("circle", {r:r - .7, fill:"url(#st-" + stil + "-" + p.farbe + "-wand)", stroke:"#141414", "stroke-width":1.5}),
-    svg("path", {d:"M" + (-r * .90) + " " + (r * .34) + " A " + r + " " + r + " 0 0 0 " + (r * .90) + " " + (r * .34),
-      fill:"none", stroke:"#000", "stroke-opacity":.20, "stroke-width":r * .12}),
-    /* Oberseite mit Fase und Innenschatten unten */
-    svg("circle", {r:r * .82, fill:"url(#st-" + stil + "-" + p.farbe + "-oben)"}),
-    svg("path", {d:"M" + (-r * .66) + " " + (r * .36) + " A " + (r * .8) + " " + (r * .8) + " 0 0 0 " + (r * .66) + " " + (r * .36),
-      fill:"none", stroke:"#000", "stroke-opacity":.16, "stroke-width":r * .09}),
-    svg("path", {d:"M" + (-r * .66) + " " + (-r * .36) + " A " + (r * .8) + " " + (r * .8) + " 0 0 1 " + (r * .66) + " " + (-r * .36),
-      fill:"none", stroke:"#fff", "stroke-opacity":.34, "stroke-width":r * .055}),
-    svg("circle", {r:r * .80, fill:"none", stroke:"#000", "stroke-opacity":.24, "stroke-width":r * .04}),
-    /* eingeritzter Ring */
-    svg("circle", {r:r * .62, fill:"none", stroke:"#000", "stroke-opacity":.16, "stroke-width":r * .035}),
-    svg("circle", {r:r * .585, fill:"none", stroke:"#fff", "stroke-opacity":.14, "stroke-width":r * .028}),
-    /* Glanz */
-    svg("circle", {r:r * .80, fill:"url(#st-" + stil + "-" + p.farbe + "-glanz)"}),
-    svg("ellipse", {cx:-r * .30, cy:-r * .40, rx:r * .26, ry:r * .10, fill:"#fff", opacity:.30,
-      transform:"rotate(-32)"}),
-    svg("circle", {cx:-r * .36, cy:-r * .45, r:r * .05, fill:"#fff", opacity:.55}),
-    /* zurückgeworfenes Licht unten */
-    svg("path", {d:"M" + (-r * .58) + " " + (r * .50) + " A " + r + " " + r + " 0 0 0 " + (r * .58) + " " + (r * .50),
-      fill:"none", stroke:c.licht, "stroke-opacity":.38, "stroke-width":r * .10}),
-    /* Randlinie des Steins */
-    svg("circle", {r:r * .99, fill:"none", stroke:"#000", "stroke-opacity":.30, "stroke-width":r * .03})
-  ]);
-  /* Der weiche Schein liegt HINTER dem Stein und pulsiert mit; der Ring
-     darüber bleibt auch auf hellen Blütenfeldern erkennbar. */
+  /* Der weiche Schein liegt HINTER der Figur; der eingebrannte Kontaktschatten
+     steckt bereits in der WebP-Grafik. */
   if (spielbar) g.appendChild(svg("circle", {class:"figur-schein", r:r * 1.28}));
-  g.appendChild(stein);
-
-  /* Zierrat je Welt: feine Goldlinie, weiße Porzellankante oder Eisenring */
-  if (stil === "normal"){
-    g.appendChild(svg("circle", {r:r * .90, fill:"none", stroke:"#e8cd8e", "stroke-width":r * .022, "stroke-opacity":.62}));
-    g.appendChild(svg("circle", {r:r * .955, fill:"none", stroke:"#e8cd8e", "stroke-width":r * .012, "stroke-opacity":.32}));
-  } else if (stil === "maedchen"){
-    g.appendChild(svg("circle", {r:r * .90, fill:"none", stroke:"#ffffff", "stroke-width":r * .045, "stroke-opacity":.92}));
-    g.appendChild(svg("path", {d:"M" + (-r * .52) + " " + (-r * .70) + " l" + (r * .11) + " " + (-r * .11),
-      stroke:"#fff", "stroke-width":r * .05, "stroke-linecap":"round", opacity:.85}));
-  } else {
-    g.appendChild(svg("circle", {r:r * .895, fill:"none", stroke:"#0a0d11", "stroke-width":r * .06, "stroke-opacity":.85}));
-    g.appendChild(svg("circle", {r:r * .94, fill:"none", stroke:c.hex, "stroke-width":r * .025, "stroke-opacity":.45}));
-  }
-
-  /* Symbol auf der Oberseite: erst ein weicher Reliefschatten, dann die Marke */
-  const tiefe = symbolGrosse(0, r * .085, r * 1.02, c.symbol, "#000", "#000", "figur-symbol-tiefe");
-  tiefe.setAttribute("opacity", ".30");
-  g.appendChild(tiefe);
-  g.appendChild(symbolGrosse(0, r * .02, r * 1.02, c.symbol, c.ink, c.hex, "figur-symbol"));
+  g.appendChild(knoten("g", {class:"stein"}, [
+    svg("image", {
+      href:f.datei, x:x.toFixed(2), y:y.toFixed(2),
+      width:b.toFixed(2), height:h.toFixed(2),
+      preserveAspectRatio:"xMidYMid meet",
+      class:"figur-bild"
+    })
+  ]));
 
   if (spielbar){
-    /* Dunkler Halo plus heller Blinkring: sichtbar auf hellen Beeten und
-       dunklem Tisch, ohne die Figur oder den Klickbereich zu verändern. */
-    /* Knapp außerhalb des Steins: bleibt auch am Rand des Brettes sichtbar. */
     g.appendChild(svg("circle", {class:"figur-ring-halo", r:r * 1.09}));
     g.appendChild(svg("circle", {class:"figur-ring", r:r * 1.09}));
   }
@@ -984,7 +978,7 @@ function zeichneFiguren(){
       const gruppe = gruppen.get(pos.coords.join(",")) || [];
       if (gruppe.length > 1){
         const i = gruppe.findIndex(g => g.pi === pi && g.fi === fi);
-        const versatz = [[0,0],[-13,-13],[13,-13],[-13,13],[13,13]][Math.min(i, 4)];
+        const versatz = [[0,0],[-12,0],[12,0],[-6,6],[6,6]][Math.min(i, 4)];
         cx += versatz[0]; cy += versatz[1];
       }
       const spielbar = pi === S.amZug && S.phase === "auswahl" && S.auswahl.some(z => z.figur === fi);
