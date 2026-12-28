@@ -8441,6 +8441,26 @@ function ueberKarte(e, akzent) {
   const modi = document.createElement("div");
   modi.className = "u-modi";
 
+  // Game Boy bleibt wie bisher direkt erreichbar: im Raum mit Raumkennung
+  // im Spielrahmen, sonst als normale Seite.
+  if (e.pfad === "retro/dingbat/index.html") {
+    modi.appendChild(uModusZeile("Spielen", function () {
+      const raum = String(activeRoom || "").trim();
+      const ich = String(sessionID || "").trim();
+      if (raum && ich && typeof spielOeffnen === "function") {
+        const p = new URLSearchParams({ room: raum, id: ich });
+        if (typeof playerName === "function") p.set("name", playerName());
+        spielOeffnen("Game Boy", "/spiele/retro/dingbat/index.html?" + p.toString(), {
+          mehrspieler: true, gameId: "dingbat", pfad: "/spiele/retro/dingbat/index.html",
+          modus: "", art: ""
+        });
+        return;
+      }
+      window.location.href = "/spiele/retro/dingbat/index.html";
+    }, true));
+    karte.appendChild(modi);
+    return karte;
+  }
   // Einzelspieler und Mitspieler am Gerät öffnen dieselbe Spielseite.
   // Die Beschriftung sagt, wer am Gerät mitspielt: allein, zu mehreren oder
   // beides (dann öffnet die Seite ihre eigene Auswahl).
@@ -9004,37 +9024,6 @@ function uebersichtZeichnen(ziel, filter) {
       hl.forEach(function (x) {
         const a = document.createElement("a");
         a.className = "ueber-hl";
-        // Statt der Flipper-Kachel steht hier der Weg zu den Retro-Spielen.
-        // Der Link bleibt ein normaler Link; im Raum öffnet er die Übersicht
-        // wie bisher im Spielrahmen.
-        if (x.e.pfad === "arcade/flipper/flipper.html") {
-          a.href = "/spiele/retro/dingbat/index.html";
-          a.title = "Retro-Spiele – Game Boy und GBA im Connector-Raum";
-          a.onclick = function (ev) {
-            const raum = String(activeRoom || "").trim();
-            const ich = String(sessionID || "").trim();
-            if (!raum || !ich || typeof spielOeffnen !== "function") return;
-            ev.preventDefault();
-            const p = new URLSearchParams({ room: raum, id: ich });
-            if (typeof playerName === "function") p.set("name", playerName());
-            spielOeffnen("Retro (GB/GBA)", "/spiele/retro/dingbat/index.html?" + p.toString(), {
-              mehrspieler: true, gameId: "dingbat", pfad: "/spiele/retro/dingbat/index.html",
-              modus: "", art: ""
-            });
-          };
-          const streifen = document.createElement("span");
-          streifen.className = "ueber-hl-bild ueber-hl-platz";
-          streifen.setAttribute("aria-hidden", "true");
-          a.appendChild(streifen);
-          const text = document.createElement("div");
-          text.className = "ueber-hl-text";
-          const n = document.createElement("b");
-          n.textContent = "Retro-Spiele";
-          text.appendChild(n);
-          a.append(text);
-          reihe.appendChild(a);
-          return;
-        }
         // Kein eigener Startweg: Die Kachel holt die Spielkarte in den Blick,
         // dort stehen alle Modi – auch „Online spielen“ mit Tisch und
         // Einladung. Vorher öffnete sie das Spiel ohne Tisch, dem niemand

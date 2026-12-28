@@ -1,4 +1,16 @@
-﻿## 28.12.2026 · Brettspiele: gemeinsame Spielsteinbibliothek aus 16 Reliefmotiven
+﻿## 28.12.2026 · Spieleübersicht: Game Boy unter Weitere, 3D-Würfel-Mahjong als Favorit
+
+**Auftrag:** In der Spieleübersicht auf der Startseite (Spielhalle) und im Connector „Retro-Spiele“ in „Game Boy“ umbenennen, den Game-Boy-Link in die Kategorie „Weitere“ neben den C64-Emulator verschieben und „3D-Würfel-Mahjong“ an der bisherigen Retro-Favoritenposition (Platz 5) einsetzen. Andere Favoriten samt Reihenfolge und die vorherigen Änderungen mit Mensch ärgere dich nicht und Solitär bleiben erhalten; Links, Emulatorfunktionen und Spielstände bleiben unverändert, keine doppelten Einträge.
+
+**Umsetzung:**
+- `spiele/spieldaten.js`: Eintrag `Game Boy` (`retro/dingbat/index.html`, Kategorie `extras`, Suchbegriffe) mit Beschreibung ergänzt; `HIGHLIGHTS` an Position 5 von Flipper/Retro auf `puzzlespiele/wuerfel-mahjong/wuerfel-mahjong.html` mit Vorschaubild umgestellt.
+- `spiele/spiele.html`: Highlight `3D-Würfel-Mahjong` mit neuem Vorschaubild `bilder/highlights/wuerfel-mahjong.jpg` (1392×752, 127.857 Bytes) an Position 5 vor Scherzshow und GECKO WARS eingefügt; Extras-Karte `Game Boy` (`retro/dingbat/index.html`) neben `C64-Spiele` ergänzt, Extras-Zähler 10 → 11, Gesamtzahl 108 → 109.
+- `spiele/connector/connector.html` und bytegleiche Kopie `spiele/connector-online/connector.html`: Sonderfall der alten Retro-Kachel entfernt; Game-Boy-Karte erscheint unter „Weitere“ und behält beim Öffnen den bisherigen Weg (`spielOeffnen` mit `gameId: "dingbat"` und Raumkennung im Raum, sonst `/spiele/retro/dingbat/index.html`). Emulatorseiten und -funktionen bleiben unverändert.
+
+**Tests:** Kurzer Browsercheck (Chromium, 1400×1000): Spielhalle ohne JS-Fehler, 7 Highlights in Reihenfolge [Mahjong, 10.000, Mensch ärgere dich nicht, Solitär, 3D-Würfel-Mahjong, Scherzshow, GECKO WARS], neues Bild geladen (1392 px), 11 Extras-Karten mit Game Boy als letzter Karte, keine doppelten Einträge. Connector-Übersicht direkt gezeichnet: Favoriten [Mahjong, 10.000, Mensch ärgere dich nicht, Solitär, 3D-Würfel-Mahjong, Scherzshow], „Weitere“ mit 6 Karten inklusive C64-Spiele und Game Boy (je einmal), keine „Retro-Spiele“-Anzeige mehr; Klick auf Game Boy öffnet `/spiele/retro/dingbat/index.html`.
+
+**Veröffentlichung:** Beide Homepage-Ablagen bytegleich gespiegelt, auf `main` committet und gepusht; anschließend GitHub Pages und Render geprüft.
+## 28.12.2026 · Brettspiele: gemeinsame Spielsteinbibliothek aus 16 Reliefmotiven
 
 **Auftrag:** Die 16 Spielsteine aus `I:\Downloads\Glänzende Spielsteine mit Reliefmotiven.png` einzeln an ihren Konturen ausschneiden, als transparente WebPs mit einheitlicher Größe und Ausrichtung ablegen, zusätzliche Spielerfarben nur am Grundmaterial umfärben und die neue zentrale Bibliothek in Dame, Mühle, Backgammon, Go, Reversi, Kalaha und Vier gewinnt einbinden. Danach alle sieben Spiele in Klassisch, Mädchen und Buben auf Handy, Tablet und PC prüfen, GitHub-Spiegel abgleichen sowie committen, pushen und veröffentlichen. Regeln, Spielfeldhintergründe, Onlinefunktionen und bestehende Spielmechaniken bleiben unverändert.
 

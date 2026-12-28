@@ -159,7 +159,8 @@ window.TGSpieldaten = (function () {
     ["Würfelbecher", "werkzeuge/wuerfel/wuerfel.html", "extras", "", "würfel becher sechs festhalten"],
     ["Sanduhr", "werkzeuge/sanduhr/sanduhr.html", "extras", "", "sanduhr timer laufzeit"],
     ["Taschenrechner", "werkzeuge/rechner/rechner.html", "extras", "", "rechner taschenrechner neon"],
-    ["C64-Spiele", "retro/c64/index.html", "extras", "lokal zwei controller", "c64 commodore retro emulator joystick touch bubble bobble"]
+    ["C64-Spiele", "retro/c64/index.html", "extras", "lokal zwei controller", "c64 commodore retro emulator joystick touch bubble bobble"],
+    ["Game Boy", "retro/dingbat/index.html", "extras", "", "game boy gba dingbat retro emulator roms link kabel"]
   ];
  var TEXTE = {
     "arcade/gecko-wars/index.html": "Rundenbasierte Artillerie: Winkel, Kraft und Gelände im Duell der Geckos.",
@@ -275,7 +276,8 @@ window.TGSpieldaten = (function () {
     "werkzeuge/wuerfel/wuerfel.html": "Sechs Würfel, einzeln festhalten.",
     "werkzeuge/sanduhr/sanduhr.html": "Neon-Sanduhr mit Laufzeit.",
     "werkzeuge/rechner/rechner.html": "Neon-Taschenrechner.",
-    "retro/c64/index.html": "Eigene C64-Auswahl mit Emulator, zwei Joystick-Ports und Touch-Steuerung."
+    "retro/c64/index.html": "Eigene C64-Auswahl mit Emulator, zwei Joystick-Ports und Touch-Steuerung.",
+    "retro/dingbat/index.html": "Game Boy und GBA mit ROM-Auswahl und Link-Kabel für zwei Spieler."
   };
  var HIGHLIGHTS = [
     { pfad: "puzzlespiele/mahjong/mahjong.html", bild: "bilder/highlights/mahjong.jpg",
@@ -286,8 +288,8 @@ window.TGSpieldaten = (function () {
       text: "Würfeln, rauswerfen und als Erster im Ziel – der Klassiker für zwei bis vier Spieler." },
     { pfad: "kartenspiele/solitaer/solitaer.html", bild: "bilder/highlights/solitaer.jpg",
       text: "Klondike, Spider und mehr – Kartenlegen in Ruhe." },
-    { pfad: "arcade/flipper/flipper.html",
-      text: "Retro-Spiele – Game Boy und GBA im Connector-Raum." },
+    { pfad: "puzzlespiele/wuerfel-mahjong/wuerfel-mahjong.html", bild: "bilder/highlights/wuerfel-mahjong.jpg",
+      text: "Tierpaare auf einem drehbaren 3D-Würfel finden." },
     { pfad: "quiz-und-partyspiele/quizshow/quizshow.html", bild: "bilder/highlights/quizshow.jpg",
       text: "Scherzshow mit Moderator: Fragen, Antworten, Punkte – auch mit Freunden." }
   ];
