@@ -10,19 +10,19 @@
   --bg:#0d2f26;--panel:#0a211b;--line:#2c5a49;--gold:#e8cd8e;--text:#f6edda;--muted:#a9c3b6;
   --feld-hell:#c9b489;--feld-dunkel:#174034;--figur-weiss:#f6edda;--figur-schwarz:#0b241d;
   --knopf:#0f2b23;--knopf-text:#e8cd8e;--akzent:#e8cd8e;--schatten:#0006;
-  --coord-auf-hell:#174034;--coord-auf-dunkel:#c9b489;
+  --coord-auf-hell:#3b1a08;--coord-auf-dunkel:#f6e2ba;
 }
 html[data-stil="maedchen"]{
   --bg:#f7d9e8;--panel:#fff6fa;--line:#ef7aa8;--gold:#b0286a;--text:#3a0f24;--muted:#7a2f4f;
   --feld-hell:#fff6fa;--feld-dunkel:#ffd0e4;--figur-weiss:#8f2450;--figur-schwarz:#ffd0e4;
   --knopf:#fff6fa;--knopf-text:#8f2450;--akzent:#b06bff;--schatten:#b52a6340;
-  --coord-auf-hell:#7a2f4f;--coord-auf-dunkel:#6b1f45;
+  --coord-auf-hell:#6b1f45;--coord-auf-dunkel:#fff3f9;
 }
 html[data-stil="buben"]{
   --bg:#080b0f;--panel:#111418;--line:#333b44;--gold:#c9d1d9;--text:#e6e9ec;--muted:#9aa4ae;
   --feld-hell:#2b323a;--feld-dunkel:#12161b;--figur-weiss:#eef1f3;--figur-schwarz:#ff525c;
   --knopf:#1b1e23;--knopf-text:#ff8a90;--akzent:#6dff4a;--schatten:#000a;
-  --coord-auf-hell:#c9d1d9;--coord-auf-dunkel:#9aa4ae;
+  --coord-auf-hell:#12171d;--coord-auf-dunkel:#e2e9f0;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -55,14 +55,11 @@ html[data-stil="maedchen"] .wahlknopf.aktiv{background:#ffb3d4;border-color:#ef7
 .stile{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stil{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px 8px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--text);font-size:12px;font-weight:700}
 .stil.aktiv{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
-.stil .probe{width:100%;height:34px;border-radius:7px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;overflow:hidden;border:1px solid #0003}
-.stil .probe i{display:block}
-.stil[data-stil-wahl="normal"] .probe i:nth-child(1),.stil[data-stil-wahl="normal"] .probe i:nth-child(4){background:#c9b489}
-.stil[data-stil-wahl="normal"] .probe i:nth-child(2),.stil[data-stil-wahl="normal"] .probe i:nth-child(3){background:#174034}
-.stil[data-stil-wahl="maedchen"] .probe i:nth-child(1),.stil[data-stil-wahl="maedchen"] .probe i:nth-child(4){background:#fff6fa}
-.stil[data-stil-wahl="maedchen"] .probe i:nth-child(2),.stil[data-stil-wahl="maedchen"] .probe i:nth-child(3){background:#ffd0e4}
-.stil[data-stil-wahl="buben"] .probe i:nth-child(1),.stil[data-stil-wahl="buben"] .probe i:nth-child(4){background:#2b323a}
-.stil[data-stil-wahl="buben"] .probe i:nth-child(2),.stil[data-stil-wahl="buben"] .probe i:nth-child(3){background:#12161b}
+.stil .probe{width:100%;height:34px;border-radius:7px;overflow:hidden;border:1px solid #0003;background-size:cover;background-position:center;background-repeat:no-repeat}
+.stil .probe i{display:none}
+.stil[data-stil-wahl="normal"] .probe{background-image:url("../bretter/brett-klassisch.webp")}
+.stil[data-stil-wahl="maedchen"] .probe{background-image:url("../bretter/brett-maedchen.webp")}
+.stil[data-stil-wahl="buben"] .probe{background-image:url("../bretter/brett-buben.webp")}
 .startknopf{width:100%;margin-top:6px;padding:16px;border-radius:12px;border:1px solid var(--gold);background:var(--gold);color:#0b241d;font-size:16px;font-weight:800;letter-spacing:.14em}
 html[data-stil="maedchen"] .startknopf{background:#ffb3d4;border-color:#ef7aa8;color:#5c0f38}
 html[data-stil="buben"] .startknopf{background:#e0242f;border-color:#ff525c;color:#fff}
@@ -70,7 +67,7 @@ html[data-stil="buben"] .startknopf{background:#e0242f;border-color:#ff525c;colo
 @media(max-width:380px){.kurz{display:none}.start-karte{padding:14px 12px}.start-kopf{margin-bottom:8px}}
 
 /* ---------- Spiel ---------- */
-.game{width:min(100%,940px);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 264px;grid-template-areas:"kopf kopf" "brett seite";gap:12px;text-align:left}
+.game{width:min(100%,1240px);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 252px;grid-template-areas:"kopf kopf" "brett seite";gap:12px;text-align:left}
 .kopf{grid-area:kopf;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 12px}
 .kopf .titel{font-size:18px;letter-spacing:.18em;color:var(--gold);font-weight:800}
 .kopf .knopfreihe{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -84,24 +81,28 @@ html[data-stil="buben"] .player.active{color:#ff8a90;border-color:#e0242f}
 #message{min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--gold);font-size:13px;line-height:1.35;margin:0 0 8px;padding:6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:9px}
 html[data-stil="maedchen"] #message{color:#8f2450}
 html[data-stil="buben"] #message{color:#ff8a90}
-.board-wrap{width:100%;max-width:min(66vh,560px);margin:0 auto}
-.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;border:3px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 12px 28px var(--schatten)}
-html[data-stil="maedchen"] .board{border-color:#ef7aa8}
-html[data-stil="buben"] .board{border-color:#3a424b}
-.square{position:relative;display:flex;justify-content:center;align-items:center;min-width:0;aspect-ratio:1;border:0;padding:0;background:var(--feld-hell);-webkit-tap-highlight-color:transparent}
-.square.dark{background:var(--feld-dunkel)}
-.square.selected{background:var(--akzent)!important;box-shadow:inset 0 0 0 3px var(--gold)}
-.square.last{box-shadow:inset 0 0 0 99px #e8cd8e22}
-.square.check{background:#5a2020!important;box-shadow:inset 0 0 14px #ff525c}
-.square.legal::after{content:"";position:absolute;width:26%;height:26%;border-radius:50%;background:var(--akzent);opacity:.9;pointer-events:none}
-.square.capture::after{content:"";position:absolute;inset:5px;border:4px solid var(--akzent);border-radius:50%;pointer-events:none}
-.piece{display:block;height:97%;width:auto;max-width:none;max-height:97%;object-fit:contain;user-select:none;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 2px #0009) drop-shadow(0 1px 1px #0007)}
+.board-wrap{width:100%;max-width:min(calc(100dvh - 232px),960px);margin:0 auto}
+.board{position:relative;display:block;width:100%;aspect-ratio:1;border:0;border-radius:0;background:center/100% 100% no-repeat;box-shadow:none;overflow:visible}
+.square{position:absolute;display:block;border:0;padding:0;margin:0;background:transparent;overflow:visible;z-index:calc(1 + var(--reihe,0));-webkit-tap-highlight-color:transparent;border-radius:0}
+.square.last{background:var(--last-fill,rgba(232,205,142,.22))}
+.square.selected{background:var(--sel-fill,rgba(255,224,130,.46));box-shadow:inset 0 0 0 2px var(--sel-rand,#5a3408),inset 0 0 0 5px var(--akzent),inset 0 0 18px var(--sel-glow,rgba(255,228,150,.55));border-radius:4px}
+.square.check{background:radial-gradient(circle at 50% 52%,rgba(255,70,70,.62) 0%,rgba(200,30,30,.36) 55%,rgba(160,20,20,.12) 100%);border-radius:4px}
+html[data-stil="maedchen"] .square.last{--last-fill:rgba(176,107,255,.26)}
+html[data-stil="maedchen"] .square.selected{--sel-fill:rgba(176,107,255,.42);--sel-rand:#4a1e70;--sel-glow:rgba(225,200,255,.6)}
+html[data-stil="buben"] .square.last{--last-fill:rgba(109,255,74,.16)}
+html[data-stil="buben"] .square.selected{--sel-fill:rgba(109,255,74,.34);--sel-rand:#0d3a06;--sel-glow:rgba(109,255,74,.55)}
+.square.besetzt::before{content:"";position:absolute;left:50%;bottom:4.5%;width:68%;height:15%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.42) 0%,rgba(0,0,0,.12) 55%,transparent 74%);pointer-events:none;z-index:1}
+html[data-stil="maedchen"] .square.besetzt::before{background:radial-gradient(ellipse at center,rgba(90,20,50,.36) 0%,rgba(90,20,50,.12) 55%,transparent 74%)}
+.square.legal::after{content:"";position:absolute;left:50%;top:50%;width:27%;height:27%;transform:translate(-50%,-50%);border-radius:50%;background:var(--akzent);box-shadow:0 0 0 2px #0006,0 0 10px var(--akzent);opacity:.95;pointer-events:none;z-index:5}
+.square.capture::after{content:"";position:absolute;inset:5%;border:4px solid var(--akzent);border-radius:50%;box-shadow:0 0 0 1px #0007,inset 0 0 6px #0006;pointer-events:none;z-index:5}
+html[data-stil="buben"] .square.legal::after{box-shadow:0 0 12px #6dff4a}
+.piece{display:block;width:auto;max-width:none;object-fit:contain;user-select:none;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 3px 2px #000b) drop-shadow(0 1px 1px #0008)}
+.board .piece{position:absolute;left:50%;bottom:4.5%;height:124%;max-height:none;transform:translateX(-50%);z-index:2}
 html[data-stil="maedchen"] .piece{filter:drop-shadow(0 2px 2px #7a1e4655) drop-shadow(0 1px 1px #7a1e4644)}
 html[data-stil="buben"] .piece{filter:drop-shadow(0 2px 3px #000c) drop-shadow(0 1px 1px #000a)}
 html[data-stil="buben"] .piece.black{filter:drop-shadow(0 0 1px #c9d1d980) drop-shadow(0 2px 3px #000c)}
-html[data-stil="buben"] .square.legal::after{box-shadow:0 0 10px #6dff4a}
 .coordinates{display:flex;justify-content:space-around;color:var(--muted);font-size:12px;padding:3px 0;letter-spacing:.1em}
-.coord{display:none;position:absolute;font-size:clamp(9px,2.5vw,11px);font-weight:700;line-height:1;pointer-events:none;opacity:.9;z-index:2;font-variant-numeric:tabular-nums}
+.coord{display:none;position:absolute;font-size:clamp(9px,2.5vw,11px);font-weight:700;line-height:1;pointer-events:none;opacity:.95;z-index:6;font-variant-numeric:tabular-nums;text-shadow:0 1px 1px #0007}
 .coord-reihe{left:2px;top:2px}
 .coord-datei{right:2px;bottom:2px}
 .square.light .coord{color:var(--coord-auf-hell)}
@@ -139,7 +140,7 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
   .seite .controls{grid-column:1/-1;order:5}
   .history{grid-column:2;grid-row:1/3}
   .captured-label,.captured{grid-column:1}
-  .board-wrap{max-width:min(78vw,calc(100dvh - 270px),540px)}
+  .board-wrap{max-width:min(88vw,calc(100dvh - 270px),620px)}
   #moves{max-height:100px}
 }
 @media(max-width:430px){
@@ -156,7 +157,7 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
   .history{padding:6px}
 }
 @media(max-height:640px){
-  .board-wrap{max-width:min(70vw,calc(100dvh - 235px),460px)}
+  .board-wrap{max-width:min(80vw,calc(100dvh - 150px),520px)}
   #moves{max-height:66px}
 }
 /* Hochformat Handy/Tablet: Brett randlos, Koordinaten platzsparend im Feld. */
@@ -167,10 +168,9 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
   body.schach-spiel.schach-schmal .brettseite .status{margin:0 5px 5px}
   body.schach-spiel.schach-schmal .brettseite #message{margin:0 5px 5px}
   body.schach-spiel.schach-schmal .board-wrap{width:100%;max-width:none;margin:0}
-  body.schach-spiel.schach-schmal .board{width:100%;border:0;border-radius:0;box-shadow:none;grid-template-columns:repeat(8,minmax(0,1fr))}
+  body.schach-spiel.schach-schmal .board{width:100%;box-shadow:none}
   body.schach-spiel.schach-schmal .coordinates{display:none}
   body.schach-spiel.schach-schmal .coord{display:block}
-  body.schach-spiel.schach-schmal .board .piece{height:100%;max-height:100%}
   body.schach-spiel.schach-schmal .seite{margin:0 5px}
 }
 
@@ -291,6 +291,7 @@ html[data-stil="buben"] .blatt .schliessen{background:#e0242f;border-color:#ff52
 
 <script src="../../sound.js"></script>
 <script src="../../bot-namen.js"></script>
+<script src="../bretter/bretter.js"></script>
 <script src="schach-regeln.js"></script>
 <script>
 "use strict";
@@ -401,14 +402,21 @@ const {
    ============================================================ */
 function render(){
   const boardEl=$("board");
-  boardEl.innerHTML="";
+  const geo=window.Spielbretter?Spielbretter.schach(Z.stil):{bild:"../bretter/brett-klassisch.webp",radius:2.7};
+  boardEl.style.backgroundImage="url(\""+geo.bild+"\")";
+    boardEl.innerHTML="";
   const king=findKing(state,state.turn);
   const check=king&&inCheck(state,state.turn);
 
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=state.board[r][c];
+    const z=window.Spielbretter?Spielbretter.zelle(Z.stil,r,c):{links:c*12.5,oben:r*12.5,breite:12.5,hoehe:12.5};
     const sq=document.createElement("button");
     sq.type="button";
     sq.className="square "+((r+c)%2===0?"light":"dark");
+    sq.style.left=z.links+"%";sq.style.top=z.oben+"%";sq.style.width=z.breite+"%";sq.style.height=z.hoehe+"%";
+    sq.style.setProperty("--reihe",String(r));
+    if(p)sq.classList.add("besetzt");
     if(selected&&selected.r===r&&selected.c===c)sq.classList.add("selected");
     if(lastMove&&((lastMove.from.r===r&&lastMove.from.c===c)||(lastMove.to.r===r&&lastMove.to.c===c)))sq.classList.add("last");
     if(check&&king.r===r&&king.c===c)sq.classList.add("check");
@@ -419,7 +427,6 @@ function render(){
     }
     if(c===0){const cr=document.createElement("span");cr.className="coord coord-reihe";cr.setAttribute("aria-hidden","true");cr.textContent=String(8-r);sq.appendChild(cr);}
     if(r===7){const cd=document.createElement("span");cd.className="coord coord-datei";cd.setAttribute("aria-hidden","true");cd.textContent="ABCDEFGH"[c];sq.appendChild(cd);}
-    const p=state.board[r][c];
     if(p){
       sq.appendChild(figurBild(p.color,p.type,p.color==="w"?"white":"black",names[p.type]||""));
     }

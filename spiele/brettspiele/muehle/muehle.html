@@ -214,39 +214,38 @@ html[data-stil="buben"] .karte.blau .punkt{background-image:url("../../spielstei
 .gegen b{font-size:13px}
 
 .buehne{
-  position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;
 }
 .brettRahmen{
-  position:relative;border-radius:20px;padding:6px;
-  background:var(--rahmen-bg);border:1px solid var(--panel-rand);
-  box-shadow:var(--brett-schatten);line-height:0;
+  position:relative;line-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;
 }
-#brett{display:block;width:100%;height:100%;border-radius:15px;touch-action:manipulation}
-.deko{display:none}
-html[data-stil="normal"] .deko-normal,
-html[data-stil="maedchen"] .deko-maedchen,
-html[data-stil="buben"] .deko-buben{display:inline}
-.deko .feld{fill:var(--feld)}
-.deko-normal .orna{fill:none;stroke:#e8cd8e66;stroke-width:4;stroke-linecap:round}
-.deko-maedchen .herz{fill:#ef7aa8;opacity:.5}
-.deko-buben .nieten circle{fill:#5b646e;stroke:#0a0d11;stroke-width:2}
-.deko-buben .warn{fill:#e0242f;opacity:.5}
+#brett{display:block;width:100%;height:100%;border-radius:0;overflow:visible;touch-action:manipulation}
 
-.achse{stroke:var(--linie);stroke-width:6;stroke-linecap:round}
-html[data-stil="buben"] .achse{stroke-width:5}
+#linien line{pointer-events:none;stroke-linecap:round}
+.achse-schatten{stroke:#000}
 .punkt .ziel{fill:transparent;cursor:pointer}
 .punkt .loch{fill:var(--loch);stroke:var(--loch-rand);stroke-width:3}
-html[data-stil="maedchen"] .punkt .loch{stroke-width:2;stroke-dasharray:1 7;stroke-linecap:round}
+html[data-stil="normal"] .punkt .loch{fill:#1b0b04;stroke:#d8b06a;stroke-width:2.6}
+html[data-stil="maedchen"] .punkt .loch{fill:#9c3b69;stroke:#f5d27c;stroke-width:3}
+html[data-stil="buben"] .punkt .loch{fill:#07090c;stroke:#aab6c4;stroke-width:3}
 .punkt .ring{fill:none;stroke:transparent;stroke-width:4}
 .punkt.moeglich .loch{stroke:var(--gold);stroke-width:5;stroke-dasharray:none}
-.punkt.moeglich .ring{stroke:var(--gold);opacity:.55;animation:puls 1.1s ease-in-out infinite}
+.punkt.moeglich .ring{stroke:var(--gold);stroke-width:3.2;opacity:.32;animation:puls 1.1s ease-in-out infinite}
 .punkt.schlagbar .loch{stroke:var(--schlecht);stroke-width:5}
 .punkt.schlagbar .ring{stroke:var(--schlecht);opacity:.7;animation:puls .9s ease-in-out infinite}
 .punkt.gewaehlt .ring{stroke:var(--gold);stroke-width:4;opacity:1}
 .punkt.gewaehlt .figur{transform:translateY(-4px)}
 .punkt.letzte .marke{fill:var(--gold);opacity:.85}
-html[data-stil="maedchen"] .punkt.letzte .marke{fill:var(--akzent)}
-html[data-stil="buben"] .punkt.letzte .marke{fill:var(--gold-hell)}
+html[data-stil="maedchen"] .punkt.moeglich .loch,
+html[data-stil="maedchen"] .punkt.gewaehlt .loch{stroke:#ffd86b}
+html[data-stil="maedchen"] .punkt.moeglich .ring,
+html[data-stil="maedchen"] .punkt.gewaehlt .ring{stroke:#ffd86b}
+html[data-stil="maedchen"] .punkt.letzte .marke{fill:#ffd86b}
+html[data-stil="buben"] .punkt.moeglich .loch,
+html[data-stil="buben"] .punkt.gewaehlt .loch{stroke:#ff5560}
+html[data-stil="buben"] .punkt.moeglich .ring,
+html[data-stil="buben"] .punkt.gewaehlt .ring{stroke:#ff5560}
+html[data-stil="buben"] .punkt.letzte .marke{fill:#ff5560}
 @keyframes puls{0%,100%{opacity:.35}50%{opacity:1}}
 .figur{transition:transform .15s ease;pointer-events:none}
 .figur image{pointer-events:none;filter:drop-shadow(0 2px 2px #0008)}
@@ -287,16 +286,21 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
   .start{grid-template-columns:1fr;align-content:start}
   .start-hero{height:auto}
   .start-szene{display:none}
+  .seite{padding-left:0;padding-right:0}
+  .kopf,.spieler,.hinweis,.knoepfe{margin-left:8px;margin-right:8px}
+  .spieler{width:auto;margin-top:0;margin-bottom:0}
+  .buehne{width:100%}
 }
 @media (max-width:560px){
-  .seite{padding:6px;gap:6px}
+  .seite{padding:5px 0;gap:6px}
+  .kopf,.spieler,.hinweis,.knoepfe{margin-left:5px;margin-right:5px}
   .kopf{padding:6px 9px;border-radius:11px;min-height:44px}
   .kopf .unter{display:none}
   .karte{padding:6px 8px;gap:7px}
   .karte .st{font-size:10px}
   .gegen{font-size:12px}
   .buehne{padding:0}
-  .brettRahmen{padding:4px;border-radius:16px}
+  .brettRahmen{padding:0;border-radius:0}
   .start-titel{font-size:32px}
   .start-hero{padding:12px}
 }
@@ -423,51 +427,11 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
       <div class="brettRahmen" id="brettRahmen">
         <svg id="brett" viewBox="0 0 700 700" role="group" aria-label="Mühlebrett mit 24 Punkten">
           <defs>
-            <pattern id="punkteMuster" width="46" height="46" patternUnits="userSpaceOnUse">
-              <circle cx="9" cy="9" r="2.3" fill="#ef7aa8" opacity=".2"></circle>
-            </pattern>
-            <pattern id="warnMuster" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="13" height="26" fill="#e0242f"></rect>
-              <rect x="13" width="13" height="26" fill="#111316"></rect>
-            </pattern>
-            <linearGradient id="holz" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#7d5535"></stop><stop offset=".5" stop-color="#5a3a22"></stop><stop offset="1" stop-color="#3b2414"></stop>
-            </linearGradient>
-            <linearGradient id="stahl" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#3b4249"></stop><stop offset=".5" stop-color="#22272d"></stop><stop offset="1" stop-color="#12161a"></stop>
-            </linearGradient>
-            <linearGradient id="rosaRahmen" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#ffdbea"></stop><stop offset=".5" stop-color="#f6b9cf"></stop><stop offset="1" stop-color="#e79ab8"></stop>
+            <linearGradient id="stahlLinie" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#66727f"></stop><stop offset=".45" stop-color="#eef4fa"></stop><stop offset=".72" stop-color="#8593a2"></stop><stop offset="1" stop-color="#cbd5df"></stop>
             </linearGradient>
           </defs>
-
-          <g class="deko deko-normal">
-            <rect x="8" y="8" width="684" height="684" rx="34" fill="url(#holz)"></rect>
-            <rect class="feld" x="30" y="30" width="640" height="640" rx="22"></rect>
-            <path class="orna" d="M52 104Q52 52 104 52M596 52q52 0 52 52M648 596q0 52-52 52M104 648q-52 0-52-52"></path>
-          </g>
-
-          <g class="deko deko-maedchen">
-            <rect x="8" y="8" width="684" height="684" rx="42" fill="url(#rosaRahmen)"></rect>
-            <rect class="feld" x="30" y="30" width="640" height="640" rx="32"></rect>
-            <rect x="30" y="30" width="640" height="640" rx="32" fill="url(#punkteMuster)"></rect>
-            <path class="herz" d="M80 110c-16-12-27-21-27-33 0-12 9-21 20-21 7 0 12 4 17 9 5-5 10-9 17-9 11 0 20 9 20 21 0 12-11 21-27 33l-10 8z"></path>
-            <path class="herz" d="M620 110c-16-12-27-21-27-33 0-12 9-21 20-21 7 0 12 4 17 9 5-5 10-9 17-9 11 0 20 9 20 21 0 12-11 21-27 33l-10 8z"></path>
-            <path class="herz" d="M80 590c-16-12-27-21-27-33 0-12 9-21 20-21 7 0 12 4 17 9 5-5 10-9 17-9 11 0 20 9 20 21 0 12-11 21-27 33l-10 8z"></path>
-            <path class="herz" d="M620 590c-16-12-27-21-27-33 0-12 9-21 20-21 7 0 12 4 17 9 5-5 10-9 17-9 11 0 20 9 20 21 0 12-11 21-27 33l-10 8z"></path>
-          </g>
-
-          <g class="deko deko-buben">
-            <rect x="8" y="8" width="684" height="684" rx="20" fill="url(#stahl)"></rect>
-            <rect class="feld" x="30" y="30" width="640" height="640" rx="12"></rect>
-            <g class="nieten">
-              <circle cx="56" cy="56" r="7"></circle><circle cx="644" cy="56" r="7"></circle>
-              <circle cx="56" cy="644" r="7"></circle><circle cx="644" cy="644" r="7"></circle>
-              <circle cx="350" cy="56" r="6"></circle><circle cx="350" cy="644" r="6"></circle>
-            </g>
-            <rect class="warn" x="60" y="662" width="580" height="12" fill="url(#warnMuster)"></rect>
-          </g>
-
+          <image id="brettBild" x="0" y="0" width="700" height="700" preserveAspectRatio="none" href="../bretter/muehle-klassisch.webp"></image>
           <g id="linien"></g>
           <g id="punkte"></g>
         </svg>
@@ -509,6 +473,7 @@ html[data-stil="buben"] .figur.red image{filter:drop-shadow(0 0 4px #e0242f88) d
 <script src="../../spiel-start.js"></script>
 <script src="../../regeln.js"></script>
 <script src="../../spielsteine/steine.js"></script>
+<script src="../bretter/bretter.js"></script>
 <script src="muehle-regeln.js"></script>
 <script src="../../zurueck.js"></script>
 <script>
@@ -695,21 +660,82 @@ function steinBildMuehle(farbe) {
   return window.TGSteine ? TGSteine.bild(motiv + "-" + variante) : "../../spielsteine/" + motiv + "-" + variante + ".webp";
 }
 
+var LINIEN_STIL = {
+  normal: {
+    schatten: { farbe: "#120502", breite: 9.5, deckung: .72, dx: 0, dy: 1.8 },
+    kern: { farbe: "#1a0903", breite: 5.6, deckung: .95, dx: 0, dy: 0 },
+    glanz: { farbe: "#dfa964", breite: 2.1, deckung: .62, dx: 0, dy: 1.7 }
+  },
+  maedchen: {
+    schatten: { farbe: "#6b3b05", breite: 9, deckung: .62, dx: 0, dy: 2.0 },
+    kern: { farbe: "#f2c65a", breite: 5.6, deckung: 1, dx: 0, dy: 0 },
+    glanz: { farbe: "#fff6cf", breite: 1.9, deckung: .9, dx: 0, dy: -1.3 }
+  },
+  buben: {
+    schatten: { farbe: "#000000", breite: 10.5, deckung: .82, dx: 0, dy: 3.0 },
+    kante: { farbe: "#2b333c", breite: 8.2, deckung: 1, dx: 0, dy: 0 },
+    kern: { farbe: "url(#stahlLinie)", breite: 5.8, deckung: 1, dx: 0, dy: 0 },
+    glanz: { farbe: "#f4f9ff", breite: 1.7, deckung: .85, dx: -0.8, dy: -1.6 }
+  }
+};
+
+function muehleGeometrie() {
+  var g = window.Spielbretter ? Spielbretter.muehle(Z.stil) : null;
+  if (!g) {
+    return {
+      geo: null,
+      liste: PUNKTE.map(function (p) { return { x: p.x * 100 + 50, y: p.y * 100 + 50 }; }),
+      sx: 100, sy: 100, abstand: 100
+    };
+  }
+  var pad = Math.min(g.w, g.h) * 0.055;
+  var x0 = g.x + pad, y0 = g.y + pad;
+  var sx = (g.w - 2 * pad) / 6, sy = (g.h - 2 * pad) / 6;
+  return {
+    geo: g,
+    liste: PUNKTE.map(function (p) { return { x: x0 + p.x * sx, y: y0 + p.y * sy }; }),
+    sx: sx, sy: sy, abstand: Math.min(sx, sy)
+  };
+}
+
 function zeichneBrett() {
   var linien = $("linien"), punkte = $("punkte"), i;
   linien.innerHTML = "";
   punkte.innerHTML = "";
+  var geom = muehleGeometrie();
+  var bild = $("brettBild");
+  if (bild && geom.geo) bild.setAttribute("href", geom.geo.bild);
+  var ls = LINIEN_STIL[Z.stil] || LINIEN_STIL.normal;
+
+  function achseLinie(a, c, klasse, stil) {
+    var l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", geom.liste[a].x);
+    l.setAttribute("y1", geom.liste[a].y);
+    l.setAttribute("x2", geom.liste[c].x);
+    l.setAttribute("y2", geom.liste[c].y);
+    l.setAttribute("class", klasse);
+    l.setAttribute("stroke", stil.farbe);
+    l.setAttribute("stroke-width", stil.breite);
+    l.setAttribute("opacity", stil.deckung);
+    if (stil.dx || stil.dy) l.setAttribute("transform", "translate(" + stil.dx + " " + stil.dy + ")");
+    linien.appendChild(l);
+  }
 
   for (i = 0; i < KANTEN.length; i++) {
     var a = KANTEN[i][0], c = KANTEN[i][1];
-    var l = document.createElementNS(NS, "line");
-    l.setAttribute("x1", PUNKTE[a].x * 100 + 50);
-    l.setAttribute("y1", PUNKTE[a].y * 100 + 50);
-    l.setAttribute("x2", PUNKTE[c].x * 100 + 50);
-    l.setAttribute("y2", PUNKTE[c].y * 100 + 50);
-    l.setAttribute("class", "achse");
-    linien.appendChild(l);
+    achseLinie(a, c, "achse-schatten", ls.schatten);
+    if (ls.kante) achseLinie(a, c, "achse-kante", ls.kante);
+    achseLinie(a, c, "achse", ls.kern);
+    achseLinie(a, c, "achse-glanz", ls.glanz);
   }
+
+  var abstand = geom.abstand;
+  var rRing = abstand * 0.45;
+  var rLoch = abstand * 0.33;
+  var rStein = abstand * 0.395;
+  var rZiel = abstand * 0.53;
+  var rMarke = Math.max(5, abstand * 0.07);
+  var markePos = abstand * 0.43;
 
   var ziele = moeglicheZiele();
   for (i = 0; i < 24; i++) {
@@ -718,7 +744,7 @@ function zeichneBrett() {
     g.setAttribute("data-i", String(i));
     g.setAttribute("role", "button");
     g.setAttribute("tabindex", "0");
-    g.setAttribute("transform", "translate(" + (PUNKTE[i].x * 100 + 50) + " " + (PUNKTE[i].y * 100 + 50) + ")");
+    g.setAttribute("transform", "translate(" + geom.liste[i].x + " " + geom.liste[i].y + ")");
     var belegt = Z.brett[i];
     var beschriftung = "Punkt " + (i + 1) + (belegt ? ", " + farbWort(belegt) : ", frei");
     if (ziele.indexOf(i) >= 0) beschriftung += ", möglich";
@@ -726,39 +752,39 @@ function zeichneBrett() {
 
     var ring = document.createElementNS(NS, "circle");
     ring.setAttribute("class", "ring");
-    ring.setAttribute("r", "40");
+    ring.setAttribute("r", rRing.toFixed(1));
     g.appendChild(ring);
 
     var loch = document.createElementNS(NS, "circle");
     loch.setAttribute("class", "loch");
-    loch.setAttribute("r", "30");
+    loch.setAttribute("r", rLoch.toFixed(1));
     g.appendChild(loch);
 
     if (belegt) {
       var figur = document.createElementNS(NS, "g");
       figur.setAttribute("class", "figur " + belegt);
-      var bild = document.createElementNS(NS, "image");
-      bild.setAttribute("href", steinBildMuehle(belegt));
-      bild.setAttribute("x", "-34");
-      bild.setAttribute("y", "-34");
-      bild.setAttribute("width", "68");
-      bild.setAttribute("height", "68");
-      bild.setAttribute("preserveAspectRatio", "xMidYMid meet");
-      figur.appendChild(bild);
+      var stein = document.createElementNS(NS, "image");
+      stein.setAttribute("href", steinBildMuehle(belegt));
+      stein.setAttribute("x", (-rStein).toFixed(1));
+      stein.setAttribute("y", (-rStein).toFixed(1));
+      stein.setAttribute("width", (2 * rStein).toFixed(1));
+      stein.setAttribute("height", (2 * rStein).toFixed(1));
+      stein.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      figur.appendChild(stein);
       g.appendChild(figur);
     }
 
     var ziel = document.createElementNS(NS, "circle");
     ziel.setAttribute("class", "ziel");
-    ziel.setAttribute("r", "46");
+    ziel.setAttribute("r", rZiel.toFixed(1));
     g.appendChild(ziel);
 
     if (Z.letzter && (Z.letzter.nach === i || Z.letzter.von === i)) {
       var marke = document.createElementNS(NS, "circle");
       marke.setAttribute("class", "marke");
-      marke.setAttribute("cx", "34");
-      marke.setAttribute("cy", "-34");
-      marke.setAttribute("r", "6");
+      marke.setAttribute("cx", markePos.toFixed(1));
+      marke.setAttribute("cy", (-markePos).toFixed(1));
+      marke.setAttribute("r", rMarke.toFixed(1));
       g.appendChild(marke);
     }
 
@@ -1696,7 +1722,7 @@ function passeBrett() {
   var huelle = $("buehne"), rahmen = $("brettRahmen");
   if (!huelle || !rahmen || Z.startbildschirm) return;
   var r = huelle.getBoundingClientRect();
-  var kante = Math.max(220, Math.min(r.width, r.height) - 10);
+  var kante = Math.max(160, Math.floor(Math.min(r.width, r.height)));
   rahmen.style.width = kante + "px";
   rahmen.style.height = kante + "px";
 }

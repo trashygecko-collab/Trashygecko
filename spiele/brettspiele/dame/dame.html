@@ -218,57 +218,36 @@ html[data-stil="buben"] .karte.blau .punkt{background-image:url("../../spielstei
 .gegen{display:grid;place-items:center;color:var(--muted);font-size:11px;letter-spacing:.14em}
 .gegen b{font-size:13px}
 
-.buehne{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center}
-.brettRahmen{
-  position:relative;border-radius:18px;padding:7px;line-height:0;
-  background:linear-gradient(150deg,var(--brett-rand),var(--brett-rand-2));
-  box-shadow:0 14px 34px var(--schatten),inset 0 1px 0 #ffffff26;
-}
-html[data-stil="maedchen"] .brettRahmen{
-  padding:8px;border-radius:22px;
-  background:linear-gradient(150deg,#ffd6e7,#e08bb4 55%,#c25f8c);
-  box-shadow:0 12px 30px #b03a6e33,inset 0 2px 0 #ffffffaa;
-}
-html[data-stil="buben"] .brettRahmen{
-  background:linear-gradient(150deg,#5a636d,#2a3037 45%,#14181d);
-  box-shadow:0 12px 30px #000000aa,inset 0 1px 0 #ffffff1f,0 0 24px #e0242f1f;
-}
-html[data-stil="buben"] .brettRahmen::after{
-  content:"";position:absolute;inset:-4px;border-radius:22px;pointer-events:none;
-  border:1px solid #e0242f55;
-}
+.buehne{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;width:100%}
+.brettRahmen{position:relative;line-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 .brett{
-  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));
-  width:100%;height:auto;aspect-ratio:1/1;
-  border-radius:12px;overflow:hidden;touch-action:manipulation;
-  box-shadow:inset 0 0 0 1px #00000055;
+  position:relative;display:block;width:100%;height:100%;aspect-ratio:1/1;
+  border-radius:0;overflow:visible;touch-action:manipulation;
+  background:center/100% 100% no-repeat;
 }
 .feld{
-  position:relative;display:grid;place-items:center;border:0;padding:0;margin:0;
-  min-width:0;min-height:0;background:var(--dunkel);border-radius:0;
+  position:absolute;display:grid;place-items:center;border:0;padding:0;margin:0;
+  background:transparent;border-radius:0;
   appearance:none;-webkit-appearance:none;
 }
-.feld.hell{background:var(--hell)}
-html[data-stil="maedchen"] .feld.hell{
-  background:linear-gradient(135deg,#fffdfe,#fff3f8);
-}
-html[data-stil="maedchen"] .feld.dunkel{
-  background:linear-gradient(135deg,#f8d3e2,#f2bfd4);
-}
-html[data-stil="buben"] .feld.hell{background:linear-gradient(135deg,#333943,#262c34)}
-html[data-stil="buben"] .feld.dunkel{background:linear-gradient(135deg,#151a20,#0c0f13)}
+.feld.hell,.feld.dunkel{background:transparent}
 .feld:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;z-index:2}
 .feld.letzte::before{
   content:"";position:absolute;inset:0;pointer-events:none;
   box-shadow:inset 0 0 0 3px var(--gold);opacity:.7;border-radius:2px;
 }
 .feld.ziel::after{
-  content:"";width:30%;height:30%;border-radius:50%;background:var(--ziel);
-  box-shadow:0 0 12px var(--ziel);opacity:.9;animation:atmen 1.4s ease-in-out infinite;
+  content:"";position:absolute;inset:0;margin:auto;width:28%;height:28%;border-radius:50%;background:var(--ziel);
+  box-shadow:0 0 0 2px #0007,0 0 12px var(--ziel);opacity:.95;pointer-events:none;
+  animation:atmen 1.4s ease-in-out infinite;
 }
+html[data-stil="normal"] .feld.ziel::after{background:#ffe08a;box-shadow:0 0 0 2px #3a1a06,0 0 10px #ffd76a}
+html[data-stil="maedchen"] .feld.ziel::after{box-shadow:0 0 0 2px #fff9,0 0 10px var(--ziel)}
+html[data-stil="buben"] .feld.ziel::after{box-shadow:0 0 0 2px #000c,0 0 12px var(--ziel)}
 .feld.schlagziel::after{
-  content:"";width:58%;height:58%;border-radius:50%;border:3px solid var(--schlag);
-  box-shadow:0 0 14px var(--schlag);animation:atmen .9s ease-in-out infinite;
+  content:"";position:absolute;inset:0;margin:auto;width:58%;height:58%;border-radius:50%;border:3px solid var(--schlag);
+  box-shadow:0 0 0 1px #0008,0 0 14px var(--schlag);pointer-events:none;
+  animation:atmen .9s ease-in-out infinite;
 }
 @keyframes atmen{0%,100%{opacity:.35;transform:scale(.86)}50%{opacity:1;transform:scale(1)}}
 .feld.blitz::before{
@@ -279,20 +258,28 @@ html[data-stil="buben"] .feld.dunkel{background:linear-gradient(135deg,#151a20,#
 @keyframes blitz{0%{opacity:1;transform:scale(.5)}100%{opacity:0;transform:scale(1.5)}}
 
 .figur{
-  position:relative;width:94%;height:94%;
+  position:relative;width:97%;height:97%;
   display:grid;place-items:center;pointer-events:none;
   transition:transform .15s ease;
 }
-.figur .steinbild{
-  width:100%;height:100%;display:block;object-fit:contain;
-  filter:drop-shadow(0 2px 3px #0007);pointer-events:none;
+.figur::before{
+  content:"";position:absolute;left:50%;bottom:2%;width:74%;height:14%;
+  transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.38) 0%,rgba(0,0,0,.14) 52%,transparent 74%);
 }
-.figur.dame .steinbild{filter:drop-shadow(0 0 6px #ffd36bcc) drop-shadow(0 2px 3px #0007)}
+html[data-stil="maedchen"] .figur::before{
+  background:radial-gradient(ellipse at center,rgba(90,20,50,.30) 0%,rgba(90,20,50,.10) 52%,transparent 74%);
+}
+.figur .steinbild{
+  position:relative;z-index:1;width:100%;height:100%;display:block;object-fit:contain;
+  filter:drop-shadow(0 2px 3px #0008);pointer-events:none;
+}
+.figur.dame .steinbild{filter:drop-shadow(0 0 7px #ffd36bcc) drop-shadow(0 2px 3px #0008)}
 .figur .krone{
-  position:absolute;top:1%;right:1%;width:38%;height:38%;box-sizing:border-box;
-  padding:11%;border-radius:50%;display:grid;place-items:center;
-  background:linear-gradient(160deg,#fff4bb,#f0ca62 55%,#b6862c);
-  border:1px solid #6d4b12;box-shadow:0 1px 3px #000a;color:#4a2c06;
+  position:absolute;top:0;right:0;width:46%;height:46%;box-sizing:border-box;
+  padding:10%;border-radius:50%;display:grid;place-items:center;z-index:2;
+  background:linear-gradient(160deg,#fff6c8,#f3cf68 55%,#b6862c);
+  border:2px solid #6d4b12;box-shadow:0 2px 5px #000b,0 0 0 1px #fff6;color:#3d2204;
 }
 .figur .krone svg{width:100%;height:100%;display:block;fill:currentColor}
 html[data-stil="maedchen"] .figur .krone{
@@ -301,8 +288,12 @@ html[data-stil="maedchen"] .figur .krone{
 html[data-stil="buben"] .figur .krone{
   background:linear-gradient(160deg,#ffe9a8,#e3ad38 58%,#8f5f10);border-color:#3a2406;color:#2a1604;
 }
-.feld.gewaehlt .figur{transform:translateY(-6%) scale(1.04)}
-.feld.gewaehlt{box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 18px #e8cd8e33}
+.feld.gewaehlt .figur{transform:translateY(-4%) scale(1.03)}
+.feld.gewaehlt{box-shadow:inset 0 0 0 3px var(--gold),inset 0 0 18px #e8cd8e55;z-index:3}
+html[data-stil="normal"] .feld.gewaehlt{box-shadow:inset 0 0 0 2px #3a1a06,inset 0 0 0 5px #ffe08a,inset 0 0 18px #ffd76a66}
+html[data-stil="maedchen"] .feld.gewaehlt{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 5px #b06bff,inset 0 0 18px #b06bff66}
+html[data-stil="buben"] .feld.gewaehlt{box-shadow:inset 0 0 0 2px #000,inset 0 0 0 5px #6dff4a,inset 0 0 18px #6dff4a55}
+html[data-stil="normal"] .feld.letzte::before{box-shadow:inset 0 0 0 2px #3a1a06,inset 0 0 0 4px #ffe9a8;opacity:.95}
 
 .hinweis{
   margin:0;min-height:1.4em;text-align:center;color:var(--muted);
@@ -340,6 +331,10 @@ html[data-stil="buben"] .figur .krone{
 @media (max-width:900px){
   .start{grid-template-columns:1fr;align-content:start}
   .start-szene{display:none}
+  .seite{padding-left:0;padding-right:0}
+  .kopf,.spieler,.hinweis,.knoepfe{margin-left:8px;margin-right:8px}
+  .spieler{width:auto;margin-top:0;margin-bottom:0}
+  .buehne{width:100%}
 }
 @media (max-width:380px){
   .start-satz{display:none}
@@ -348,13 +343,14 @@ html[data-stil="buben"] .figur .krone{
   .start-szene{min-height:0}
 }
 @media (max-width:560px){
-  .seite{padding:6px;gap:6px}
+  .seite{padding:5px 0;gap:6px}
+  .kopf,.spieler,.hinweis,.knoepfe{margin-left:5px;margin-right:5px}
   .kopf{padding:6px 9px;border-radius:11px;min-height:44px}
   .kopf .unter{display:none}
   .karte{padding:6px 8px;gap:7px}
   .karte .st{font-size:10px}
   .gegen{font-size:12px}
-  .brettRahmen{padding:5px;border-radius:14px}
+  .brettRahmen{padding:0;border-radius:0}
   .start-titel{font-size:32px;letter-spacing:.18em}
   .start-hero{padding:12px}
   .start-wahl{padding:10px;gap:9px}
@@ -538,6 +534,7 @@ html[data-stil="buben"] .figur .krone{
 <script src="../../regeln.js"></script>
 <script src="../../zurueck.js"></script>
 <script src="../../spielsteine/steine.js"></script>
+<script src="../bretter/bretter.js"></script>
 <script src="dame-regeln.js"></script>
 <script>
 (function () {
@@ -711,6 +708,27 @@ function botZug(f) {
 /* ============================================================
    Anzeige
    ============================================================ */
+var letzterBrettStil = null;
+function brettStilSetzen() {
+  var brett = $("brett");
+  if (!brett) return;
+  var geo = window.Spielbretter ? Spielbretter.schach(Z.stil) : null;
+  if (geo) brett.style.backgroundImage = "url(\"" + geo.bild + "\")";
+  var felder = brett.children;
+  for (var i = 0; i < 64; i++) {
+    var f = felder[i];
+    if (!f) continue;
+    var z = window.Spielbretter
+      ? Spielbretter.zelle(Z.stil, reihe(i), spalte(i))
+      : { links: spalte(i) * 12.5, oben: reihe(i) * 12.5, breite: 12.5, hoehe: 12.5 };
+    f.style.left = z.links + "%";
+    f.style.top = z.oben + "%";
+    f.style.width = z.breite + "%";
+    f.style.height = z.hoehe + "%";
+  }
+  letzterBrettStil = Z.stil;
+}
+
 function baueBrett() {
   var brett = $("brett");
   brett.innerHTML = "";
@@ -725,6 +743,7 @@ function baueBrett() {
     })(i));
     brett.appendChild(f);
   }
+  brettStilSetzen();
 }
 
 function zielListe() {
@@ -811,6 +830,7 @@ function zeichne() {
   $("btnNeu").hidden = Z.online && !Z.beendet;
   $("btnAufgeben").hidden = Z.online || Z.beendet;
   $("btnNeu").textContent = Z.beendet ? "Nochmal spielen" : "Neue Partie";
+  if (letzterBrettStil !== Z.stil) brettStilSetzen();
   if (!Z.startbildschirm) {
     zeichneSpieler();
     zeichneBrett();
@@ -1482,6 +1502,7 @@ function stilSetzen(s) {
   Z.stil = s;
   document.documentElement.setAttribute("data-stil", s);
   try { localStorage.setItem("dame-stil", s); } catch (e) { /* privat */ }
+  brettStilSetzen();
   zeichne();
 }
 
@@ -1553,7 +1574,7 @@ function passeBrett() {
   var huelle = $("buehne"), rahmen = $("brettRahmen");
   if (!huelle || !rahmen || !Z || Z.startbildschirm) return;
   var r = huelle.getBoundingClientRect();
-  var kante = Math.max(200, Math.min(r.width, r.height) - 8);
+  var kante = Math.max(160, Math.floor(Math.min(r.width, r.height)));
   rahmen.style.width = kante + "px";
   rahmen.style.height = kante + "px";
 }
