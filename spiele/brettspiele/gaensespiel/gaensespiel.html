@@ -131,8 +131,8 @@ body:has(#startbildschirm:not([hidden])) .wg-titel{display:none}
 #btnWuerfeln{flex:1 1 auto;min-width:96px;min-height:48px;padding:10px 14px;font-size:16px}
 .wg-spieler{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto}
 .wg-sp{position:relative;display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:9px;font-size:12px;min-width:0}
-.wg-sp .figur{position:static;width:20px;height:20px;transform:none;transition:none;filter:none;flex:0 0 auto;box-shadow:none;border:0;background:none}
-.wg-sp .figur svg{width:100%;height:100%;display:block;overflow:visible}
+.wg-sp .figur{position:static;width:22px;height:22px;transform:none;transition:none;filter:none;flex:0 0 auto;box-shadow:none;border:0;background:none;display:flex;align-items:flex-end;justify-content:center}
+.wg-sp .figur img{width:100%;height:100%;display:block;object-fit:contain;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 .wg-sp .figur::after{display:none}
 .wg-sp .name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .wg-sp b{font-size:11px;white-space:nowrap;color:var(--wg-gold)}
@@ -265,22 +265,44 @@ html[data-stil="normal"] .wg-btn.haupt:hover:not(:disabled){
 .start-feld .start-bild{width:calc(var(--zelle) * .48);height:calc(var(--zelle) * .48);overflow:visible;display:block}
 .start-feld .start-text{font-size:calc(var(--zelle) * .21);font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1;margin-top:calc(var(--zelle) * -.02)}
 .figuren{position:absolute;inset:0;z-index:4;pointer-events:none}
-.figuren .figur{
-  position:absolute;width:calc(var(--zelle) * .48);height:calc(var(--zelle) * .48);
-  transform:translate(-50%,-50%);z-index:4;pointer-events:none;
-  color:var(--farbe,var(--fig-0));
-  transition:left .11s linear,top .11s linear;
-  filter:drop-shadow(0 1px 1px #00000088);
+.figuren .figur{position:absolute;width:0;height:0;z-index:4;pointer-events:none;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;transition:left .11s linear,top .11s linear}
+.figuren .figur::before{
+  content:"";position:absolute;left:0;top:0;width:calc(var(--zelle) * .58);height:calc(var(--zelle) * .16);
+  transform:translate(-50%,-32%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.34) 0%,rgba(0,0,0,.16) 52%,rgba(0,0,0,0) 74%);
 }
-.figuren .figur svg{width:100%;height:100%;display:block;overflow:visible}
+.figuren .figur-bild{
+  position:absolute;left:calc(var(--zelle) * var(--fig-x,-.4));top:calc(var(--zelle) * var(--fig-y,-.82));
+  width:calc(var(--zelle) * var(--fig-w,.7));height:calc(var(--zelle) * var(--fig-h,.9));
+  transform-origin:50% 92%;pointer-events:none;
+}
+.figuren .figur-bild img{
+  width:100%;height:100%;display:block;object-fit:contain;pointer-events:none;
+  user-select:none;-webkit-user-drag:none;transform-origin:50% 62%;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.32));
+}
+/* Teddybär blickt symmetrisch nach vorn: links laufend spiegeln. Der Ritter
+   blickt auf der Grafik nach links: für Laufrichtung rechts spiegeln. */
+html[data-stil="maedchen"] .figuren .figur[data-blick="links"] .figur-bild img{transform:scaleX(-1)}
+html[data-stil="buben"] .figuren .figur[data-blick="rechts"] .figur-bild img{transform:scaleX(-1)}
 .figuren .figur.weich{transition:left .38s ease,top .38s ease}
-.figuren .figur.dran{filter:drop-shadow(0 0 3px var(--gold)) drop-shadow(0 2px 2px #00000088);z-index:5}
-.figuren .figur.dran::after{
-  content:"";position:absolute;inset:-16%;border-radius:50%;
-  border:2px solid var(--gold);opacity:.85;pointer-events:none;
-  animation:gaense-ring 1.7s ease-in-out infinite;
+.figuren .figur.laeuft .figur-bild{animation:gaense-wippen .17s ease-in-out infinite}
+.figuren .figur.dran .figur-bild img{
+  filter:drop-shadow(0 0 3px var(--gold)) drop-shadow(0 0 1px var(--gold)) drop-shadow(0 2px 1px rgba(0,0,0,.35));
 }
-@keyframes gaense-ring{0%,100%{transform:scale(.92);opacity:.55}50%{transform:scale(1.08);opacity:.95}}
+.figuren .figur.dran::after{
+  content:"";position:absolute;left:0;top:0;width:calc(var(--zelle) * .68);height:calc(var(--zelle) * .24);
+  transform:translate(-50%,-34%);border-radius:50%;border:2px solid var(--gold);
+  opacity:.85;pointer-events:none;animation:gaense-ring 1.7s ease-in-out infinite;
+}
+@keyframes gaense-wippen{
+  0%,100%{transform:translateY(0) rotate(-1.5deg)}
+  50%{transform:translateY(calc(var(--zelle) * -.055)) rotate(1.5deg)}
+}
+@keyframes gaense-ring{
+  0%,100%{transform:translate(-50%,-34%) scale(.92);opacity:.55}
+  50%{transform:translate(-50%,-34%) scale(1.08);opacity:.95}
+}
 .feld-info{
   position:absolute;left:50%;bottom:2.2%;transform:translate(-50%,8px);z-index:8;
   max-width:92%;display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:12px;
@@ -324,9 +346,9 @@ html[data-stil="normal"] .wg-btn.haupt:hover:not(:disabled){
   .wg-karte{padding:8px;gap:6px;border-radius:14px}
   .wg-spieler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible}
   .wg-sp{flex-wrap:wrap;row-gap:0;padding:4px 7px;font-size:12px}
-  .wg-sp .figur{width:18px;height:18px}
+  .wg-sp .figur{width:20px;height:20px}
   .wg-sp .name{flex:1 1 auto}
-  .wg-sp b{flex:1 1 100%;padding-left:25px;font-size:11px;line-height:1.2}
+  .wg-sp b{flex:1 1 100%;padding-left:27px;font-size:11px;line-height:1.2}
   .wg-sp .dran-marke{display:none!important}
   .wg-log{display:none}
   .feld-tipp{display:none}
@@ -352,6 +374,7 @@ html[data-stil="normal"] .wg-btn.haupt:hover:not(:disabled){
 @media(prefers-reduced-motion:reduce){
   .feld,.feld-info,.figuren .figur,.figuren .figur.weich{transition:none}
   .figuren .figur.dran::after{animation:none}
+  .figuren .figur.laeuft .figur-bild{animation:none}
 }
 </style>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
@@ -493,14 +516,6 @@ html[data-stil="buben"] #brett .nr{color:white;text-shadow:0 1px 3px black}
     <path d="M24 12l28 9-28 11z" style="fill:var(--ill-gruen);stroke:var(--ill-gruen-dunkel)" stroke-width="2" stroke-linejoin="round"/>
     <path d="M32 20l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" style="fill:var(--ill-gold)"/>
   </symbol>
-  <symbol id="i-figur" viewBox="0 0 32 44">
-    <ellipse cx="16" cy="40" rx="11" ry="3.5" fill="#000" opacity=".28"/>
-    <path d="M6 38c0-3 4-5 10-5s10 2 10 5v2H6z" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>
-    <path d="M10 34c0-7 3-12 6-15 3 3 6 8 6 15z" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>
-    <circle cx="16" cy="12" r="7" fill="currentColor" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>
-    <ellipse cx="13.5" cy="9.5" rx="2.2" ry="1.6" fill="#fff" opacity=".55"/>
-    <path d="M13 24c1-3 2-5 3-6" fill="none" stroke="#fff" stroke-width="1.6" opacity=".4" stroke-linecap="round"/>
-  </symbol>
 </svg>
 
 <main class="wg-app">
@@ -626,6 +641,31 @@ let onlineAktiv = true;
 let spielEpoch = 0;
 let verlasse = false;
 const GAENSE_STILE = ["normal", "maedchen", "buben"];
+/* Plastische Spielfiguren aus Mensch ärgere dich nicht (vorhandene WebPs).
+   Klassisch = Holzfigur, Mädchen = Teddybär, Buben = Ritter. fussX/fussY ist
+   der Mittelpunkt der Standfläche in Quellpixeln; die Figur wird am Fußpunkt
+   auf dem Feldmittelpunkt verankert. groesse = Bildhöhe in Zellenbreiten. */
+const FIGUR_FARBEN = ["red", "blue", "yellow", "green"];
+const FIGUREN = {
+  normal: { name: "Holzfigur", groesse: 1.05, bilder: {
+    red:    { datei: "../menschaerger/figur-klassisch-rot.webp",   w: 223, h: 282, fussX: 112.5, fussY: 261.2 },
+    yellow: { datei: "../menschaerger/figur-klassisch-gelb.webp",  w: 224, h: 282, fussX: 112.5, fussY: 261.4 },
+    green:  { datei: "../menschaerger/figur-klassisch-gruen.webp", w: 220, h: 282, fussX: 112.0, fussY: 261.4 },
+    blue:   { datei: "../menschaerger/figur-klassisch-blau.webp",  w: 221, h: 282, fussX: 111.0, fussY: 261.4 }
+  } },
+  maedchen: { name: "Teddybär", groesse: 1.05, bilder: {
+    red:    { datei: "../menschaerger/figur-maedchen-rot.webp",    w: 229, h: 280, fussX: 116.0, fussY: 265.3 },
+    yellow: { datei: "../menschaerger/figur-maedchen-gelb.webp",   w: 235, h: 278, fussX: 118.5, fussY: 262.6 },
+    green:  { datei: "../menschaerger/figur-maedchen-gruen.webp",  w: 233, h: 278, fussX: 118.0, fussY: 263.1 },
+    blue:   { datei: "../menschaerger/figur-maedchen-blau.webp",   w: 232, h: 280, fussX: 118.0, fussY: 265.6 }
+  } },
+  buben: { name: "Ritter", groesse: 1.05, bilder: {
+    red:    { datei: "../menschaerger/figur-ritter-rot.webp",      w: 223, h: 327, fussX: 104.5, fussY: 307.3 },
+    yellow: { datei: "../menschaerger/figur-ritter-gelb.webp",     w: 215, h: 324, fussX: 103.5, fussY: 304.1 },
+    green:  { datei: "../menschaerger/figur-ritter-gruen.webp",    w: 219, h: 325, fussX: 103.0, fussY: 303.8 },
+    blue:   { datei: "../menschaerger/figur-ritter-blau.webp",     w: 219, h: 325, fussX: 103.0, fussY: 305.3 }
+  } }
+};
 const wahl = { modus: "bot", anzahl: 2 };
 
 const warte = WG.warte;
@@ -890,13 +930,58 @@ function brettAnpassen() {
   elBrett.style.setProperty("--zelle", (breite / 10) + "px");
 }
 
-function spielfigur(sitz, name) {
+function figurFarbeName(farbe) {
+  if (typeof farbe === "number" && isFinite(farbe)) {
+    return FIGUR_FARBEN[((Math.round(farbe) % 4) + 4) % 4];
+  }
+  const s = String(farbe || "").toLowerCase();
+  const idx = { red: 0, rot: 0, blue: 1, blau: 1, yellow: 2, gelb: 2, green: 3, gruen: 3 }[s];
+  return FIGUR_FARBEN[idx === undefined ? 0 : idx];
+}
+
+function figurBildSetzen(f, stilWert) {
+  if (!f || !f.dataset) return;
+  const stil = gaenseStilAusWert(typeof stilWert === "string" ? stilWert : (document.documentElement.dataset.stil || "normal"));
+  const s = FIGUREN[stil] || FIGUREN.normal;
+  const daten = s.bilder[f.dataset.farbe] || s.bilder.red;
+  const img = f.querySelector("img");
+  if (!img) return;
+  if (img.getAttribute("src") !== daten.datei) img.setAttribute("src", daten.datei);
+  img.alt = "";
+  if (f.classList.contains("figur-sp")) return;
+  f.style.setProperty("--fig-h", s.groesse.toFixed(3));
+  f.style.setProperty("--fig-w", (s.groesse * daten.w / daten.h).toFixed(4));
+  f.style.setProperty("--fig-x", (-s.groesse * daten.fussX / daten.h).toFixed(4));
+  f.style.setProperty("--fig-y", (-s.groesse * daten.fussY / daten.h).toFixed(4));
+  f.setAttribute("data-figur", s.name);
+}
+
+function figurenBilderAktualisieren(stilWert) {
+  elFiguren.querySelectorAll(".figur").forEach((f) => figurBildSetzen(f, stilWert));
+  elSpieler.querySelectorAll(".figur").forEach((f) => figurBildSetzen(f, stilWert));
+}
+
+function spielfigur(sitz, name, art) {
   const f = document.createElement("span");
-  f.className = "figur";
+  const seite = art === "spieler";
+  f.className = "figur" + (seite ? " figur-sp" : "");
   f.dataset.sitz = sitz;
-  f.style.setProperty("--farbe", "var(--fig-" + (sitz % 4) + ")");
+  f.dataset.farbe = figurFarbeName(sitz);
+  f.dataset.blick = "rechts";
   f.title = name || "";
-  f.innerHTML = '<svg viewBox="0 0 32 44" aria-hidden="true"><use href="#i-figur"/></svg>';
+  const img = document.createElement("img");
+  img.alt = "";
+  img.draggable = false;
+  img.decoding = "async";
+  if (seite) {
+    f.appendChild(img);
+  } else {
+    const huelle = document.createElement("span");
+    huelle.className = "figur-bild";
+    huelle.appendChild(img);
+    f.appendChild(huelle);
+  }
+  figurBildSetzen(f);
   return f;
 }
 
@@ -925,14 +1010,14 @@ function figurenAnordnen() {
       if (!f) return;
       let ox = 0, oy = 0;
       if (n === 2) {
-        ox = i === 0 ? -0.25 : 0.25;
+        ox = i === 0 ? -0.28 : 0.28;
       } else if (n === 3) {
-        if (i === 0) { ox = 0; oy = -0.25; }
-        else if (i === 1) { ox = -0.25; oy = 0.25; }
-        else { ox = 0.25; oy = 0.25; }
+        if (i === 0) { ox = 0; oy = -0.28; }
+        else if (i === 1) { ox = -0.28; oy = 0.26; }
+        else { ox = 0.28; oy = 0.26; }
       } else if (n >= 4) {
-        ox = i % 2 === 0 ? -0.25 : 0.25;
-        oy = i < 2 ? -0.25 : 0.25;
+        ox = i % 2 === 0 ? -0.30 : 0.30;
+        oy = i < 2 ? -0.30 : 0.30;
       }
       f.style.left = (p.x + ox * 100 / 10) + "%";
       f.style.top = (p.y + oy * 100 / 15) + "%";
@@ -945,9 +1030,20 @@ function figurenAnordnen() {
 function figurSetzen(sitz, pos, weich) {
   const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
   if (!f) return;
+  const alt = anzeige[sitz] || 0;
+  const pAlt = POS[alt] || POS[0];
+  const pNeu = POS[pos] || POS[0];
+  const dx = pNeu.x - pAlt.x;
+  if (dx > 0.25) f.dataset.blick = "rechts";
+  else if (dx < -0.25) f.dataset.blick = "links";
   f.classList.toggle("weich", !!weich);
   anzeige[sitz] = pos;
   figurenAnordnen();
+}
+
+function figurLaeuft(sitz, an) {
+  const f = elFiguren.querySelector('.figur[data-sitz="' + sitz + '"]');
+  if (f) f.classList.toggle("laeuft", !!an);
 }
 
 function markiere(sp) {
@@ -969,7 +1065,7 @@ function spielerZeichnen(sp) {
   sp.spieler.forEach((s, i) => {
     const p = document.createElement("div");
     p.className = "wg-sp" + (sp.status === "spiel" && sp.zug === i ? " dran" : "");
-    const f = spielfigur(s.farbe, s.name);
+    const f = spielfigur(s.farbe, s.name, "spieler");
     const n = document.createElement("span");
     n.className = "name";
     n.textContent = s.name;
@@ -1010,20 +1106,25 @@ async function bewegen(sp, sitz, ziel, summe) {
   const von = anzeige[sitz];
   if (ziel === von) { figurSetzen(sitz, ziel); return; }
   const landung = ziehen(von, summe || 0).pos;
-  if (summe && von + summe >= von) {
-    // Feld für Feld bis zur Landung (bei Rücklauf über das Ziel bis 63).
-    const ende = Math.min(FELDER, von + summe);
-    for (let f = von + 1; f <= ende; f++) { figurSetzen(sitz, f); await warte(85); }
-    if (landung !== ende) {
-      for (let f = FELDER - 1; f >= landung; f--) { figurSetzen(sitz, f); await warte(85); }
+  figurLaeuft(sitz, true);
+  try {
+    if (summe && von + summe >= von) {
+      // Feld für Feld bis zur Landung (bei Rücklauf über das Ziel bis 63).
+      const ende = Math.min(FELDER, von + summe);
+      for (let f = von + 1; f <= ende; f++) { figurSetzen(sitz, f); await warte(85); }
+      if (landung !== ende) {
+        for (let f = FELDER - 1; f >= landung; f--) { figurSetzen(sitz, f); await warte(85); }
+      }
     }
+    if (ziel !== landung) {
+      await warte(80);
+      figurSetzen(sitz, ziel, true);
+      await warte(400);
+    }
+    anzeige[sitz] = ziel;
+  } finally {
+    figurLaeuft(sitz, false);
   }
-  if (ziel !== landung) {
-    await warte(80);
-    figurSetzen(sitz, ziel, true);
-    await warte(400);
-  }
-  anzeige[sitz] = ziel;
 }
 
 async function standZeigen(sp, wuerfeln) {
@@ -1288,6 +1389,7 @@ function gaenseStilAnwenden(wert) {
   document.querySelectorAll("#stilWahl [data-stilwahl]").forEach((b) => {
     b.setAttribute("aria-pressed", b.dataset.stilwahl === stil ? "true" : "false");
   });
+  figurenBilderAktualisieren(stil);
   return stil;
 }
 
