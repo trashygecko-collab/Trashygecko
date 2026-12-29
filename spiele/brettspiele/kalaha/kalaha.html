@@ -503,8 +503,8 @@ button.action:active{transform:translateY(1px)}
   </div>
 
   <div class="startNamen">
-    <label for="name1"><span id="name1Titel">Dein Name</span><input id="name1" maxlength="14" autocomplete="off" value="Kupfer"></label>
-    <label for="name2" id="name2Feld" hidden><span id="name2Titel">Spieler 2</span><input id="name2" maxlength="14" autocomplete="off" value="Gold"></label>
+    <label for="name1"><span id="name1Titel">Dein Name</span><input id="name1" maxlength="16" autocomplete="off" value="Kupfer"></label>
+    <label for="name2" id="name2Feld" hidden><span id="name2Titel">Spieler 2</span><input id="name2" maxlength="16" autocomplete="off" value="Gold"></label>
   </div>
 
   <div data-tg-start-stil class="tg-start-stil" role="group" aria-label="Grafikstil">
@@ -1027,9 +1027,10 @@ async function animiere(mulde, vorher, r, spieler) {
   }
 }
 
-async function play(index) {
+async function play(index, vonBot) {
   if (busy || finished || paused || amStart) return;
   if (ONLINE) { playOnline(index); return; }
+  if (spielModus === "bot" && current !== RED && vonBot !== true) return;
   if (!Number.isInteger(index) || !isOwnPit(index, current) || pits[index] === 0) {
     Klang.spiele("denk-falsch", 150);
     return;
@@ -1114,13 +1115,18 @@ function botWert(liste, farbe) {
   const fremd = farbe === "red" ? 13 : 6;
   if (KalahaRegeln.seiteLeer(liste, "red") || KalahaRegeln.seiteLeer(liste, "blue")) {
     const e = KalahaRegeln.einsammeln(liste);
-    if (e[eigen] > e[fremd]) return 1000000 + (e[eigen] - e[fremd]) * 100;
-    if (e[eigen] < e[fremd]) return -1000000 - (e[fremd] - e[eigen]) * 100;
+    const meine = e.pits[eigen];
+    const seine = e.pits[fremd];
+    if (meine > seine) return 1000000 + (meine - seine) * 100;
+    if (meine < seine) return -1000000 - (seine - meine) * 100;
     return 0;
   }
+  // Punktgewinne: Steine in den Sammelbecken zählen am schwersten.
   let wert = (liste[eigen] - liste[fremd]) * 20;
   const von = farbe === "red" ? 0 : 7;
   for (let i = von; i < von + 6; i++) {
+    // Eigene Muldensteine zählen; ein einzelner Stein gegenüber einer
+    // gegnerischen Mulde kann als Nächstes gefangen werden.
     wert += liste[i] * 2;
     if (liste[i] === 1 && liste[12 - i] > 0) wert -= 6;
   }
@@ -1156,11 +1162,15 @@ function botSuche(liste, farbe, amZug, tiefe, alpha, beta) {
 function kalahaBotWahl(liste, farbe, stufe) {
   const mulden = botMulden(liste, farbe);
   if (!mulden.length) return null;
-  if (stufe === "leicht" && Math.random() < 0.35) {
+  // Leicht wählt gleichmäßig zufällig eine gültige eigene Mulde.
+  if (stufe === "leicht") {
     return mulden[Math.floor(Math.random() * mulden.length)];
   }
-  const zielTiefe = stufe === "leicht" ? 1 : stufe === "schwer" ? 7 : 5;
-  botRechenEnde = Date.now() + (stufe === "schwer" ? 260 : stufe === "mittel" ? 150 : 30);
+  // Mittel: fünf Züge voraus; Bonuszüge bleiben im Suchbaum am Zug,
+  // Fangen und Punktgewinne fließen in die Stellungswertung ein.
+  // Schwer: sieben Züge voraus.
+  const zielTiefe = stufe === "schwer" ? 7 : 5;
+  botRechenEnde = Date.now() + (stufe === "schwer" ? 260 : 150);
   let beste = mulden[0];
   for (let tiefe = 1; tiefe <= zielTiefe; tiefe++) {
     let rundeBeste = beste;
@@ -1188,14 +1198,19 @@ function botPlanen() {
   botTimer = 0;
   if (ONLINE || spielModus !== "bot" || amStart || finished || paused || busy || current !== BLUE) return;
   const msg = document.getElementById("message");
-  if (msg) msg.textContent = namen[1] + " überlegt …";
+  if (msg) {
+    const bonusText = msg.textContent.indexOf("Bonuszug") >= 0;
+    msg.textContent = bonusText
+      ? msg.textContent + " " + namen[1] + " überlegt …"
+      : namen[1] + " überlegt …";
+  }
   const warte = spielStufe === "leicht" ? 560 : spielStufe === "schwer" ? 360 : 450;
   botTimer = setTimeout(function () {
     botTimer = 0;
     if (ONLINE || spielModus !== "bot" || amStart || finished || paused || busy || current !== BLUE) return;
     const wahl = kalahaBotWahl(pits, "blue", spielStufe);
     if (wahl === null) return;
-    play(wahl);
+    play(wahl, true);
   }, warte);
 }
 
@@ -1389,8 +1404,8 @@ function spielZeigen() {
 }
 function setzeNamen(liste) {
   namen = [
-    String(liste[0] || STANDARD1).trim().slice(0, 14) || STANDARD1,
-    String(liste[1] || STANDARD2).trim().slice(0, 14) || STANDARD2
+    String(liste[0] || STANDARD1).trim().slice(0, 16) || STANDARD1,
+    String(liste[1] || STANDARD2).trim().slice(0, 16) || STANDARD2
   ];
   const f1 = document.getElementById("name1"), f2 = document.getElementById("name2");
   if (f1) f1.value = namen[0];
@@ -1484,7 +1499,7 @@ function start(konfiguration) {
     n2 = f2 ? f2.value : namen[1];
   }
   if (spielModus === "bot") {
-    const mensch = String(n1 || STANDARD1).trim().slice(0, 14) || STANDARD1;
+    const mensch = String(n1 || STANDARD1).trim().slice(0, 16) || STANDARD1;
     const botName = (k.namen !== undefined && n2 && String(n2).trim()) ? n2 : neuerBotName(mensch);
     setzeNamen([mensch, botName]);
     if (f2 && k.namen === undefined) f2.value = STANDARD2;
@@ -1596,6 +1611,7 @@ function aktion(name, daten) {
     return ok({ neu: true, tick: zuege });
   }
   if (name === "saeen") {
+    if (spielModus === "bot" && current !== RED) return fehler("nicht-dein-zug");
     const r = saeen(d.mulde);
     if (!r.ok) return fehler(r.fehler);
     meldeErgebnis(r);

@@ -6,8 +6,10 @@ import "time"
    BOT FÜR KALAHA
 
    Stufen:
-     leicht  – nimmt zu 35 % eine beliebige Mulde, sonst einen Zug voraus.
-     mittel  – fünf Züge voraus, mit Alpha-Beta.
+     leicht  – wählt gleichmäßig zufällig eine gültige eigene Mulde.
+     mittel  – fünf Züge voraus, mit Alpha-Beta; berücksichtigt Bonuszüge
+               (gleicher Spieler bleibt am Zug), Fangen gegnerischer Steine
+               und Punktgewinne in den Sammelbecken.
      schwer  – sieben Züge voraus; zusätzlich zählen eigene Steine, die der
                Gegner als Nächstes fangen könnte, negativ.
    =========================================================================== */
@@ -58,14 +60,11 @@ func kalahaBotWahl(g *KalahaGame, farbe, stufe string) (int, bool) {
 	if len(mulden) == 0 {
 		return 0, false
 	}
-	if botStufe(stufe) == botLeicht && botZufall().Intn(100) < 35 {
+	if botStufe(stufe) == botLeicht {
 		return mulden[botZufall().Intn(len(mulden))], true
 	}
 	tiefe := 5
-	switch botStufe(stufe) {
-	case botLeicht:
-		tiefe = 1
-	case botSchwer:
+	if botStufe(stufe) == botSchwer {
 		tiefe = 7
 	}
 	beste := mulden[0]
