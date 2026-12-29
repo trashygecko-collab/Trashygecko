@@ -2093,7 +2093,7 @@ async function autoSpielOeffnen(spiel){
  while(Date.now()<bis&&!gemeldet){
   await new Promise(r=>setTimeout(r,250));
   let da=false;
-  try{ da=!!apiImRahmen(); }catch(e){}
+  try{ da=!!apiImRahmen() || (["dingbat","c64"].includes(spiel) && document.getElementById("spielRahmen")?.contentWindow?.location.pathname.includes("/retro/"+spiel+"/")); }catch(e){}
   if(!da)continue;
   try{
    const r=await fetch("/api/partie?room="+encodeURIComponent(raum)+"&id="+encodeURIComponent(sessionID)+"&token="+encodeURIComponent(platzToken(raum)),{
@@ -8452,9 +8452,10 @@ function ueberKarte(e, akzent) {
   const modi = document.createElement("div");
   modi.className = "u-modi";
 
-  // Game Boy bleibt wie bisher direkt erreichbar: im Raum mit Raumkennung
+  // Einzelspiel öffnet die Bibliothek, Online die gemeinsame Vorbereitung
   // im Spielrahmen, sonst als normale Seite.
   if (e.pfad === "retro/dingbat/index.html") {
+    modi.appendChild(uModusZeile("Online spielen", () => spielAnbieten("dingbat"), true));
     modi.appendChild(uModusZeile("Spielen", function () {
       const raum = String(activeRoom || "").trim();
       const ich = String(sessionID || "").trim();
@@ -11831,6 +11832,19 @@ function rahmenLeeren(){
 // will, nutzt den Knopf im Spiel selbst – der meldet „verlassen“ und der
 // Rahmen geht über die Meldung des Spiels zu.
 function spielSchliessen(){
+ // Eine Kabel- oder Joystickpartie hat ohne den zweiten Platz keinen
+ // laufenden Partner. Nur den betroffenen Tisch im aktuellen Raum lösen.
+ if (framePartie?.modus === "online" && ["c64","dingbat"].includes(framePartie.gameId)) {
+  if (privatRaum?.code === activeRoom) {
+   rahmenLeeren();
+   void zurueckInHauptraum();
+   return;
+  }
+  fetch("/api/leave?room="+encodeURIComponent(activeRoom), {
+   method:"POST", headers:{"Content-Type":"application/json"}, keepalive:true,
+   body:JSON.stringify({id:sessionID,spiel:framePartie.gameId})
+  }).catch(()=>meldung("Der Tisch konnte nicht geschlossen werden."));
+ }
  rahmenLeeren();
 }
 
@@ -11852,6 +11866,10 @@ window.addEventListener("message",ev=>{
  if(ev.origin!==location.origin)return;
  const d=ev.data;
  const rahmen=document.getElementById("spielRahmen");
+ if(d?.tg==="dingbat" && d.art==="verlassen" && ev.source===rahmen?.contentWindow && framePartie?.gameId==="dingbat"){
+  spielSchliessen();
+  return;
+ }
  if(d&&d.tg==="maumau"){
   if(!rahmen||ev.source!==rahmen.contentWindow)return;
   if(d.art==="lokal"){

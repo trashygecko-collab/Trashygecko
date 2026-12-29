@@ -40,7 +40,7 @@
   var eigeneHash = "", peerHash = "";
   var syncAbw = 0, syncOk = 0, resyncs = 0;
   var snapLaeuft = false, snapEmpfangLaeuft = false;
-  var hashTimer = 0, syncText = "Abgleich ok";
+  var syncText = "Abgleich ok";
   var ABW_GRENZE = 40;
   var enc = new TextEncoder();
   var dec = new TextDecoder();
@@ -374,37 +374,48 @@
     return s;
   }
 
-  function starteAbgleich() {
-    if (hashTimer) clearTimeout(hashTimer);
-    hashTimer = setTimeout(abgleichTakt, 2000);
+  // PAL: zwei Bilder pro Paket. Nur die empfangene Reihenfolge bestimmt
+  // den Fortschritt, unabhängig von der Bildrate des zweiten Browsers.
+  var takt = 0, taste = 0, bilder = 0;
+  // Auch eine Berührung zwischen zwei Takten muss ein Bildpaar erreichen.
+  var kurzEigene = 0, kurzFremd = 0, kurzTaste = 0;
+  function bildpaar(bits) {
+    if (zustand.hostId !== ID) fremdBits = bits & 31;
+    bruecke.bildpaar(bits);
+    bilder += 2;
   }
-  function abgleichTakt() {
-    hashTimer = 0;
-    if (!laufend || !wsOffen || !zustand || zustand.status !== "spiel") return;
-    var h = bruecke.signatur();
-    if (h) {
-      eigeneHash = h;
-      metrik.abgleich++;
-      wsSenden({ t: "h", r: meinRunde, h: h });
+  function hostTakt() {
+    if (!laufend || !wsOffen || !zustand || zustand.hostId !== ID || geschlossen) return;
+    if (snapLaeuft || ws.bufferedAmount > 8192) return;
+    var bits = (eigeneBits || kurzEigene) | ((fremdBits || kurzFremd) << 5) | ((taste || kurzTaste) << 10);
+    if (!wsSenden({t:"frame", r:meinRunde, b:bits})) return;
+    kurzEigene = kurzFremd = kurzTaste = 0;
+    bildpaar(bits);
+    // Der geordnete Kanal transportiert die Signatur direkt nach dem
+    // zugehörigen Bildpaar. Der Gast prüft vor seinem nächsten Schritt.
+    if (bilder % 100 === 0) {
+      eigeneHash = bruecke.signatur();
+      if (eigeneHash) wsSenden({t:"h", r:meinRunde, h:eigeneHash});
     }
-    hashTimer = setTimeout(abgleichTakt, 2000);
   }
-
   function resumeSpiel() {
     if (!zustand || zustand.status !== "spiel" || meinRunde === 0) return;
-    bruecke.fortsetzen();
+    clearInterval(takt);
+    if (zustand.hostId === ID) takt = setInterval(hostTakt, 40);
     laufend = true;
     setzeSync("Abgleich ok");
-    wsSenden({ t: "i", b: eigeneBits });
+    if (zustand.hostId !== ID) wsSenden({ t: "i", b: eigeneBits });
     peerDa = true;
-    starteAbgleich();
+    kurzEigene = kurzFremd = kurzTaste = 0;
+    bilder = 0;
   }
 
   function starteEingabeMelder() {
     bruecke.setzeEingabeMelder(function (bits) {
       eigeneBits = bits & 31;
-      if (laufend && wsOffen && zustand && zustand.status === "spiel" && zustand.runde === meinRunde) {
-        wsSenden({ t: "i", b: eigeneBits });
+      if (eigeneBits) kurzEigene = eigeneBits;
+      if (laufend && wsOffen && zustand && zustand.hostId !== ID && zustand.status === "spiel" && zustand.runde === meinRunde) {
+        if (zustand.hostId !== ID) wsSenden({ t: "i", b: eigeneBits });
       }
     });
   }
@@ -428,7 +439,6 @@
     resyncs = 0;
     snapLaeuft = false;
     snapEmpfangLaeuft = false;
-    if (hashTimer) { clearTimeout(hashTimer); hashTimer = 0; }
     zeigeOverlay(false);
     zeigeKnoepfe(false, false, false, false, false);
     fehler("");
@@ -479,7 +489,7 @@
       wsVersuch = 0;
       fehler("");
       if (!zustand) hole();
-      if (zustand && zustand.status === "spiel" && meinRunde > 0 && bruecke.bereit()) {
+      if (zustand && zustand.status === "spiel" && meinRunde > 0 && !startLaeuft && bruecke.bereit()) {
         lokalBereit = true;
         wsSenden({ t: "r", r: meinRunde });
         if (zustand.hostId === ID && peerBereit) sendeSchnappschuss();
@@ -494,6 +504,7 @@
       if (!m || !m.t) return;
       if (m.t === "hallo") {
         peerBereit = !!m.gegnerBereit;
+        if (peerBereit && lokalBereit && zustand && zustand.hostId === ID && !laufend) sendeSchnappschuss();
         peerDa = !!m.gegnerDa;
         if (typeof m.gegnerBits === "number") {
           fremdBits = m.gegnerBits & 31;
@@ -503,8 +514,13 @@
         return;
       }
       if (m.t === "zustand") { zustandUebernehmen(m); return; }
+      if (m.t === "frame") {
+        if (laufend && m.r === meinRunde && zustand && zustand.hostId !== ID) bildpaar(m.b);
+        return;
+      }
       if (m.t === "i") {
         fremdBits = Number(m.b) & 31;
+        if (fremdBits) kurzFremd = fremdBits;
         bruecke.setzeGegnerBits(fremdBits);
         return;
       }
@@ -534,7 +550,9 @@
         return;
       }
       if (m.t === "h") {
-        if (m.r !== meinRunde || !m.h || !laufend || !eigeneHash) return;
+        if (m.r !== meinRunde || !m.h || !laufend || !zustand || zustand.hostId === ID) return;
+        eigeneHash = bruecke.signatur();
+        if (!eigeneHash) return;
         metrik.abgleich++;
         peerHash = m.h;
         var abstand = hamming(eigeneHash, peerHash);
@@ -550,6 +568,8 @@
         return;
       }
       if (m.t === "weg") {
+        snapLaeuft = false;
+        peerBereit = false;
         peerDa = false;
         if (laufend) { bruecke.pausiere(); laufend = false; setzeSync("Gegner getrennt – warte auf Abgleich"); }
         aktualisiereInfo();
@@ -557,10 +577,12 @@
       }
       if (m.t === "da") {
         peerDa = true;
+        if (lokalBereit && !laufend) wsSenden({t:"r", r:meinRunde});
         aktualisiereInfo();
       }
     };
     ws.onclose = function () {
+      snapLaeuft = false;
       wsOffen = false;
       if (laufend) { laufend = false; bruecke.pausiere(); setzeSync("Verbindung sucht …"); }
       aktualisiereInfo();
@@ -594,10 +616,11 @@
     // Auch während einer laufenden Partie gelegentlich nachfragen: Wird der
     // Tisch im Connector geschlossen, muss die offene Emulatorseite das merken
     // und darf nicht weiterlaufen.
+    if (lokalBereit && peerDa && !peerBereit && !laufend && wsOffen && !snapLaeuft && !snapEmpfangLaeuft && zustand && zustand.status === "spiel") wsSenden({t:"r", r:meinRunde});
     var pruefen = !zustand || !(zustand.du > 0) || zustand.status !== "spiel" || !wsOffen;
     if (!pruefen) {
       lobbyPruefZaehler++;
-      if (lobbyPruefZaehler >= 2) { lobbyPruefZaehler = 0; pruefen = true; }
+      if (lobbyPruefZaehler >= 8) { lobbyPruefZaehler = 0; pruefen = true; }
     } else {
       lobbyPruefZaehler = 0;
     }
@@ -605,10 +628,10 @@
     lobbyTimer = setTimeout(lobbyTakt, 1000);
   }
   function aufraeumen() {
+    clearInterval(takt);
     geschlossen = true;
     if (lobbyTimer) { clearTimeout(lobbyTimer); lobbyTimer = 0; }
     if (wsTimer) { clearTimeout(wsTimer); wsTimer = 0; }
-    if (hashTimer) { clearTimeout(hashTimer); hashTimer = 0; }
     try { if (ws) ws.close(); } catch (e) {}
   }
   function verlassen() {
@@ -644,10 +667,11 @@
   lobbyTimer = setTimeout(lobbyTakt, 1000);
 
   window.TGC64Online = {
+    startTaste: function (wert) { if (zustand && zustand.hostId === ID) { taste = wert; if (wert) kurzTaste = wert; } },
     verlassen: verlassen,
     zustand: function () {
       return {
-        room: ROOM, id: ID, zustand: zustand, runde: meinRunde, laufend: laufend,
+        room: ROOM, id: ID, zustand: zustand, runde: meinRunde, laufend: laufend, bilder: bilder,
         eigeneBits: eigeneBits, fremdBits: fremdBits, eigeneHash: eigeneHash, peerHash: peerHash,
         syncAbw: syncAbw, syncOk: syncOk, resyncs: resyncs, peerBereit: peerBereit, peerDa: peerDa,
         wsOffen: wsOffen, snapLaeuft: snapLaeuft, daten: {

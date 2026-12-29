@@ -346,6 +346,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Tron; g != nil {
 		benenne(g.Spieler, id, neu, func(p *TronSpieler) string { return p.ID }, func(p *TronSpieler) *string { return &p.Name })
 	}
+	if g := r.Dingbat; g != nil {
+		benenne(g.Spieler, id, neu, func(p *C64Spieler) string { return p.ID }, func(p *C64Spieler) *string { return &p.Name })
+	}
 	if g := r.C64; g != nil {
 		benenne(g.Spieler, id, neu, func(p *C64Spieler) string { return p.ID }, func(p *C64Spieler) *string { return &p.Name })
 	}

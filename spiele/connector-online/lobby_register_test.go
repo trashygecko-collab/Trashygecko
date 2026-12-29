@@ -77,7 +77,7 @@ var lobbyWuerfelIDs = []string{
 
 // lobbyZusatzListe sind die später ergänzten Spiele hinter der bisherigen
 // Zuordnung: Gecko Wars und C64.
-var lobbyZusatzListe = []string{"geckowars", "c64", "airhockey", "weristes"}
+var lobbyZusatzListe = []string{"geckowars", "dingbat", "c64", "airhockey", "weristes"}
 
 // lobbyAusgeschlossen sind bewusst nicht in der Raumliste.
 var lobbyAusgeschlossen = []string{"malen"}
@@ -96,7 +96,7 @@ func lobbyTestStatus(id string) string {
 		return "bank"
 	case "quizshow":
 		return "aufloesung"
-	case "geckowars", "c64":
+	case "geckowars", "dingbat", "c64":
 		return "invited"
 	}
 	return "active"
@@ -473,6 +473,8 @@ func TestLobbySpieleAusRegister(t *testing.T) {
 		{"geckowars", "ergebnis", false},
 		{"geckowars", "active", false},
 		// C64: eingeladen und laufend sichtbar, Ende und fremde Status nicht.
+		{"dingbat", "invited", true},
+		{"dingbat", "spiel", true},
 		{"c64", "invited", true},
 		{"c64", "spiel", true},
 		{"c64", "ende", false},

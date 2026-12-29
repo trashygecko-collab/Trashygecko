@@ -248,7 +248,9 @@ body.c64-spielt .c64-halle{display:none;}
 .c64-spielseite.online-aktiv #btnSteuerung,
 .c64-spielseite.online-aktiv #btnTastatur,
 .c64-spielseite.online-aktiv #btnNeustart,
-.c64-spielseite.online-aktiv .gb-mitte{display:none;}
+.c64-spielseite.online-aktiv:not(.online-host) .gb-mitte,
+.c64-spielseite:not(.online-host) #gbZwei{display:none;}
+.c64-spielseite.online-host .gb-mitte{display:flex;flex-direction:column;gap:3px}
 
 /* Lobby und Status für C64 zu zweit. */
 .c64-online{

@@ -3575,7 +3575,22 @@ var va = class {
 	start() {
 		this.paused ? this.runPausedUntilLaunched() : (this.lastTime = performance.now(), this.raf = requestAnimationFrame((e) => this.frame(e)));
 	}
-	runPausedUntilLaunched() {
+ onlineTaste(key) {
+  // Am gleichen Bildwechsel freigeben, ohne zeitabhängigen Tastatur-Timer.
+  this.keyboard.releaseAll();
+  if (!key) return;
+  const code = key === " " ? "Space" : key === "Enter" ? "Enter" : "Digit" + key;
+  this.keyboard.onKeyDown(new KeyboardEvent("keydown", {key, code}));
+ }
+ onlineBildpaar() {
+  if (!this.running || !this.paused) return;
+  this.c64.runFrame();
+  this.c64.runFrame();
+  this.screen.present();
+  const samples = this.c64.takeAudioSamples();
+  this.audio?.play(samples);
+ }
+ runPausedUntilLaunched() {
 		for (let e = 0; e < 15e3 && this.running && (this.c64.runFrame(), this.tick(), this.phase !== "running" && this.phase !== "failed"); e++);
 		if (this.phase === "running") for (let e = 0; e < 30; e++) this.c64.runFrame();
 		this.screen.present();

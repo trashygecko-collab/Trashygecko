@@ -109,10 +109,10 @@
       port = Number(port) === 2 ? 2 : 1;
       if (port === onlinePort) {
         var om = (padBits[port] | tastenBits[port]) & 31;
-        steuerung.setPort(port, om);
+        // Online werden beide Ports gemeinsam am Bildanfang übernommen.
         if (onlineMelder) onlineMelder(om);
       } else {
-        steuerung.setPort(port, onlineFremdBits & 31);
+        return;
       }
       return;
     }
@@ -210,7 +210,12 @@
   }
 
   function setzeSynthKey(token, key) {
-    if (onlinePort) return;
+    if (onlinePort) {
+      if (onlinePort === 1 && window.TGC64Online) {
+        window.TGC64Online.startTaste(key == null ? 0 : startTasten.indexOf(key));
+      }
+      return;
+    }
     if (key === null || key === undefined) synthTasten.delete(token);
     else synthTasten.set(token, key);
     var neu = new Set();
@@ -368,6 +373,8 @@
     });
   }
 
+  var startTasten = ["", "Enter", " ", "1", "2"];
+  bindeSynthTaste($("gbZwei"), function () { return "2"; }, "sonder-zwei");
   bindeSynthTaste($("gbEnter"), function () { return "Enter"; }, "sonder-enter");
   bindeSynthTaste($("gbSpace"), function () { return " "; }, "sonder-space");
 
@@ -988,6 +995,7 @@
   }
 
   function setzeOnlineRolle(port) {
+    spielseite.classList.toggle("online-host", port === 1);
     onlinePort = (port === 1 || port === 2) ? Number(port) : 0;
     onlineFremdBits = 0;
     try { window.inhibitKeyboard = !!onlinePort; } catch (e) {}
@@ -1002,7 +1010,32 @@
     }
   }
 
+  var letzteTaste = 0;
+  function startKey(e) {
+    if (onlinePort !== 1 || !window.TGC64Online || !e.isTrusted) return;
+    var wert = startTasten.indexOf(e.key);
+    if (wert < 1) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.TGC64Online.startTaste(e.type === "keydown" ? wert : 0);
+  }
+  window.addEventListener("keydown", startKey, true);
+  window.addEventListener("keyup", startKey, true);
+  window.addEventListener("blur", function () {
+    if (window.TGC64Online) window.TGC64Online.startTaste(0);
+  });
   window.TGC64Steuerung = {
+    bildpaar: function (bits) {
+      if (!steuerung) return;
+      steuerung.setPort(1, bits & 31);
+      steuerung.setPort(2, (bits >> 5) & 31);
+      var taste = bits >> 10;
+      if (taste !== letzteTaste) {
+        steuerung.onlineTaste(startTasten[taste]);
+        letzteTaste = taste;
+      }
+      steuerung.onlineBildpaar();
+    },
     setzeOnlineRolle: setzeOnlineRolle,
     setzeGegnerBits: function (bits) {
       onlineFremdBits = Number(bits) & 31;

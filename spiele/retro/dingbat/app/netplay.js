@@ -38,7 +38,8 @@ const NET_CONNECTOR_URL = NET_CONNECTOR
     "/api/dingbat/signal?room=" + encodeURIComponent(NET_CONNECTOR_ROOM) +
     "&id=" + encodeURIComponent(NET_CONNECTOR_ID) +
     "&token=" + encodeURIComponent(NET_CONNECTOR_TOKEN) +
-    "&spiel=" + encodeURIComponent(NET_PARAMS.get("rom") || "")
+    "&spiel=" + encodeURIComponent(NET_PARAMS.get("rom") || "") +
+    "&tisch=" + encodeURIComponent(NET_PARAMS.get("tisch") || "")
   : "";
 // Ein ?signal= gilt nur noch auf derselben Herkunft: sonst koennte eine
 // weitergegebene Adresse das Anmeldetoken eines angemeldeten Spielers
@@ -2284,7 +2285,7 @@ netJoinGo.addEventListener("click", async () => {
   armManualFallback(session, SIG_DIAL_TIMEOUT);
   // Same-browser BroadcastChannel and signaling server race; the first to
   // connect wins (wireChannel tears the loser down).
-  startLocalLink(code);
+  if (!NET_CONNECTOR) startLocalLink(code);
   if (await sigConnect()) {
     if (net !== session || net.dc) return; // paired locally or cancelled
     sigRendezvous(session);
@@ -2422,6 +2423,28 @@ const netPeerGone = (msg) => {
   const started = net.started;
   log("netplay: " + msg);
   netShutdown({ why: "gave-up" });
+  // Nach einem vollständigen Neuladen fehlt der alte Rollback-Puffer.
+  // Nur bei noch bestehendem Tisch einmal mit frischen Kernen koppeln.
+  const table = NET_PARAMS.get("tisch");
+  if (started && NET_CONNECTOR && table) {
+    const key = "tg-link-restart:" + table;
+    const last = Number(sessionStorage.getItem(key) || 0);
+    if (Date.now() - last > 30000) {
+      setTimeout(async () => {
+        if (net) return;
+        try {
+          const query = new URLSearchParams({ room: NET_CONNECTOR_ROOM, id: NET_CONNECTOR_ID, token: NET_CONNECTOR_TOKEN });
+          const response = await fetch("/api/dingbat?" + query, { cache: "no-store" });
+          if (!response.ok) return;
+          const { game } = await response.json();
+          if (!net && game?.id === table && game.du && game.status === "spiel") {
+            sessionStorage.setItem(key, String(Date.now()));
+            location.reload();
+          }
+        } catch { showToast("Link-Kabel getrennt"); }
+      }, 1800);
+    }
+  }
   if (started) {
     showToast(msg + " — your game keeps running");
     // Toasts last seconds; a player who was away gets it on return.

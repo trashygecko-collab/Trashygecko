@@ -22,7 +22,7 @@ import (
 // Wiederverbindung.
 
 const (
-	c64StandardSpiel = "mehrspieler-test"
+	c64StandardSpiel = "bubble-bobble"
 	c64MaxSpieler    = 2
 	c64MaxSnapLen    = 900000
 )
@@ -67,13 +67,13 @@ type C64Ansicht struct {
 }
 
 type c64KanalNachricht struct {
-	T string `json:"t"`
-	B int    `json:"b,omitempty"`
-	R int    `json:"r,omitempty"`
-	H string `json:"h,omitempty"`
-	Z int    `json:"z,omitempty"`
-	D string `json:"d,omitempty"`
-	P int    `json:"p,omitempty"`
+	T  string `json:"t"`
+	B  int    `json:"b,omitempty"`
+	R  int    `json:"r,omitempty"`
+	H  string `json:"h,omitempty"`
+	Z  int    `json:"z,omitempty"`
+	D  string `json:"d,omitempty"`
+	P  int    `json:"p,omitempty"`
 	Da bool   `json:"da,omitempty"`
 }
 
@@ -604,6 +604,14 @@ func c64KanalHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			ich := &g.Spieler[s]
 			switch m.T {
+			case "frame":
+				// Nur der Gastgeber taktet die beiden Emulatoren. Zwei Joystickmasken
+				// und eine optionale Starttaste passen in 13 Bit.
+				if g.Status != "spiel" || g.Runde != m.R || g.HostID != id || m.B < 0 || m.B >= 5120 {
+					return "", ""
+				}
+				b, _ := json.Marshal(map[string]any{"t": "frame", "r": m.R, "b": m.B})
+				return string(b), "gegner"
 			case "i":
 				if g.Status != "spiel" || (m.R != 0 && g.Runde != m.R) || m.B < 0 || m.B > 31 {
 					return "", ""
@@ -612,7 +620,7 @@ func c64KanalHandler(w http.ResponseWriter, r *http.Request) {
 				b, _ := json.Marshal(map[string]any{"t": "i", "b": m.B})
 				return string(b), "gegner"
 			case "h":
-				if g.Status != "spiel" || g.Runde != m.R || len(m.H) > 64 {
+				if g.Status != "spiel" || g.HostID != id || g.Runde != m.R || len(m.H) > 64 {
 					return "", ""
 				}
 				ich.Hash = m.H

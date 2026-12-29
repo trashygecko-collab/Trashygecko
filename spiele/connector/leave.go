@@ -680,6 +680,14 @@ func (r *Room) partien() []partie {
 				return nil
 			},
 			func() { r.Tron = nil }),
+		ohneSitz("Game Boy",
+			func() []string {
+				if g := r.Dingbat; g != nil {
+					return idsVon(g.Spieler, func(p C64Spieler) string { return p.ID })
+				}
+				return nil
+			},
+			func() { r.Dingbat = nil }),
 		ohneSitz("C64",
 			func() []string {
 				if g := r.C64; g != nil {
@@ -1510,6 +1518,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
+	if g := r.Dingbat; g != nil {
+		if s := fuerSitz("dingbat", g.Status, idsVon(g.Spieler, func(p C64Spieler) string { return p.ID })); s != "" {
+			return s
+		}
+	}
 	if g := r.C64; g != nil {
 		if s := fuerSitz("c64", g.Status, idsVon(g.Spieler, func(p C64Spieler) string { return p.ID })); s != "" {
 			return s
@@ -1706,6 +1719,9 @@ func (r *Room) playerInGame(id string) bool {
 	if wuerfelSitzt(r.Wuerfel, id) {
 		return true
 	}
+	if g := r.Dingbat; g != nil && c64Sitz(g, id) >= 0 {
+		return true
+	}
 	if g := r.C64; g != nil && c64Sitz(g, id) >= 0 {
 		return true
 	}
@@ -1827,6 +1843,12 @@ func (r *Room) playerInGame(id string) bool {
 		func() []string {
 			if g := r.Tron; g != nil {
 				return idsVon(g.Spieler, func(p TronSpieler) string { return p.ID })
+			}
+			return nil
+		},
+		func() []string {
+			if g := r.Dingbat; g != nil {
+				return idsVon(g.Spieler, func(p C64Spieler) string { return p.ID })
 			}
 			return nil
 		},

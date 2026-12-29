@@ -281,6 +281,10 @@ var lobbySpiele = []lobbySpielEintrag{
 		return r.GeckoWars != nil &&
 			(r.GeckoWars.Status == "invited" || r.GeckoWars.Status == "spiel")
 	}, ""},
+	{"dingbat", func(r *Room) bool {
+		return r.Dingbat != nil &&
+			(r.Dingbat.Status == "invited" || r.Dingbat.Status == "spiel")
+	}, ""},
 	{"c64", func(r *Room) bool {
 		return r.C64 != nil &&
 			(r.C64.Status == "invited" || r.C64.Status == "spiel")

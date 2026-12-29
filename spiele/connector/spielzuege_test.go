@@ -43,7 +43,7 @@ type mpKandidat struct {
 // beide müssen danach dasselbe sehen.
 var mpLaufend = map[string]bool{
 	"pong": true, "airhockey": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true, "snake": true, "bomberman": true,
-	"bubble": true, "tetris": true, "einsxeins": true, "c64": true, "flappybird": true, "frogger": true, "pacman": true, "invaders": true, "voigtzone": true, "geckoshooter": true,
+	"bubble": true, "tetris": true, "einsxeins": true, "c64": true, "dingbat": true, "flappybird": true, "frogger": true, "pacman": true, "invaders": true, "voigtzone": true, "geckoshooter": true,
 }
 
 // mpStarten startet die Partie. Alle Anwesenden sind dabei.
@@ -768,7 +768,7 @@ func mpZugKandidaten(t *testing.T, s RegisterSpiel, stand map[string]any, id str
 		return []mpKandidat{k("sync", map[string]any{
 			"distanz": 25, "muenzen": 5, "punkte": 30, "lebt": true, "zeit": 1.2, "hoehe": 0, "ducken": false,
 		})}
-	case "c64":
+	case "dingbat", "c64":
 		return []mpKandidat{k("ping", nil)}
 	case "flappybird":
 		// Jeder Spieler meldet seinen Flugstand; der Server nimmt ihn an.

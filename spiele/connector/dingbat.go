@@ -529,8 +529,17 @@ func dingbatSignalHandler(w http.ResponseWriter, r *http.Request) {
 	// Nur wer wirklich in diesem Raum sitzt, bekommt einen Signalisierungsplatz.
 	mu.Lock()
 	imRaum := false
+	tisch := r.URL.Query().Get("tisch")
+	host := ""
 	if rm := rooms[raum]; rm != nil {
 		_, imRaum = rm.Players[id]
+		if tisch != "" {
+			g := rm.Dingbat
+			imRaum = imRaum && g != nil && g.ID == tisch && g.Status == "spiel" && c64Sitz(g, id) >= 0
+			if imRaum {
+				host = g.HostID
+			}
+		}
 	}
 	mu.Unlock()
 	if !imRaum {
@@ -539,6 +548,9 @@ func dingbatSignalHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	spiel := strings.TrimSpace(r.URL.Query().Get("spiel"))
 	schluessel := raum + "/" + spiel
+	if tisch != "" {
+		schluessel = raum + "/tisch/" + tisch
+	}
 
 	ws, err := wsAufwerten(w, r)
 	if err != nil {
@@ -582,6 +594,9 @@ func dingbatSignalHandler(w http.ResponseWriter, r *http.Request) {
 		if p.frist != nil {
 			p.frist.Stop()
 			p.frist = nil
+		}
+		if host != "" && p.host.id != host {
+			p.host, p.gast = p.gast, p.host
 		}
 		host, gast := p.host, p.gast
 		dingbatMu.Unlock()

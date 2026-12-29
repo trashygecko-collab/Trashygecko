@@ -41,7 +41,7 @@
           if (typeof window.dingbatTakeFile === "function" && typeof Module !== "undefined") {
             clearInterval(timer);
             window.dingbatTakeFile([file]);
-            if (raum && spieler) linkSpäterStarten();
+            if (raum && spieler && q.get("modus") === "online") linkSpäterStarten();
           } else if (Date.now() - start > 60000) {
             clearInterval(timer);
             console.error("autoload: dingbatTakeFile nicht bereit");
@@ -94,7 +94,11 @@
       "text-decoration:none;opacity:.55";
   back.addEventListener("pointerenter", () => (back.style.opacity = "1"));
   back.addEventListener("pointerleave", () => (back.style.opacity = klein ? ".5" : ".55"));
-  back.addEventListener("click", () => {
+  back.addEventListener("click", (event) => {
+    if (q.get("modus") === "online" && parent !== window) {
+      event.preventDefault();
+      parent.postMessage({tg:"dingbat", art:"verlassen"},location.origin);
+    }
     // Ein laufendes Link-Kabel sauber trennen, bevor die Seite verlassen wird.
     try { if (typeof netDismissModal === "function") netDismissModal(); } catch {}
   });

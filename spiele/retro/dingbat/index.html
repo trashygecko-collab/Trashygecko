@@ -77,6 +77,28 @@
     return r.json();
   }).then((data) => {
     const roms = data.games || [];
+    if (q.get("modus") === "online") {
+      box.textContent = "Link-Kabel wird verbunden …";
+      const deadline = Date.now() + 30000;
+      async function verbinden() {
+        const response = await fetch("/api/dingbat?" + zugang, {cache:"no-store"});
+        if (!response.ok) throw new Error("Spielraum nicht verfügbar");
+        const {game} = await response.json();
+        if (!game || game.status !== "spiel" || !game.du) {
+          if (Date.now() >= deadline) throw new Error("Keine aktive Einladung");
+          await new Promise(resolve => setTimeout(resolve, 600));
+          return verbinden();
+        }
+        const auswahl = await fetch("bibliothek.json").then(r => r.json());
+        const titel = auswahl[game.spiel + ".zip"]?.titel;
+        const rom = roms.find(r => r.system === "GBA" && r.titel === titel);
+        if (!rom) throw new Error("Das gewählte Link-Spiel fehlt auf diesem Server.");
+        const params = new URLSearchParams({rom:rom.id, datei:"spiel.gba", name:titel,
+          room:raum, id:spieler, modus:"online", tisch:game.id});
+        location.replace("app/index.html?" + params);
+      }
+      return verbinden();
+    }
     box.className = "";
     box.textContent = "";
     if (!roms.length) {

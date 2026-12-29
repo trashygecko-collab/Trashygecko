@@ -848,3 +848,8 @@ Veröffentlichungssperre bestanden: Sync, go vet, sechs Plattform-Builds und vie
 ## 28.12.2026 – Gänsespiel im Hochformat
 
 Chrome mit Touch-Emulation, je drei Stile auf 320 × 568, 390 × 844, 800 × 1200, 1440 × 900 und 844 × 390. Alle 960 Feldmitten trafen den richtigen Knopf. Bot und Mensch zogen in allen Stilen. Vier lokale Spieler, Labyrinth-Info und erster Wurf je Stil geprüft. Zwei lokale Connector-Clients (Klassisch und Mädchen) nach vier Würfen positionsgleich, Chat oberhalb des Bretts. Keine physischen Geräte oder vollständigen Partien getestet.
+
+
+## 29.12.2026 – C64 und Game Boy im Connector
+
+Chrome, zwei unabhängige Kontexte am lokalen Connector. Bubble Bobble mit zwei gleichzeitig gesteuerten Figuren und Punkten für beide Spieler. Nach Umstellung der Signaturprüfung bei beiden Clients Bild 232 und getrennte Portmasken 8/4, gemessene Touch-Weitergabe 112 ms inklusive Teststeuerung. Gast neu geladen, Gastgeber pausierte, beide bei Bild 250 wieder aktiv. Mario Kart – Super Circuit über Multi-Pak Link bis ins Rennen mit zwei Fahrern, Touch und Tastatur. Neuer Link nach vollständigem Reload mit denselben Rollen, Verlust des laufenden Rennens. Tisch nach dem Schließen entfernt. Solo-C64 mit Test-PRG und GBC-Einzelstart ohne automatischen Link geprüft. Weitere Titel und physische Geräte nicht einzeln getestet.
