@@ -160,29 +160,40 @@ html[data-stil="buben"] .status__stein.beide{background-image:url("../../spielst
 .status__text{min-width:0;flex:1}
 .status__zuege{color:var(--muted);font-size:11px;white-space:nowrap}
 .brettrahmen{
-  width:min(720px,94vw);padding:clamp(8px,1.4vw,14px);border-radius:var(--radius);
-  background:linear-gradient(145deg,#1f5944,#0b2d22);border:1px solid #d9b86166;
-  box-shadow:0 18px 44px #0006,inset 0 1px #ffffff22,inset 0 -6px #0004;
-  position:relative;
+  width:min(900px,94vw);padding:0;border:0;border-radius:0;
+  background:none;box-shadow:none;position:relative;
 }
-html[data-stil="normal"] .brettrahmen::before{content:"";position:absolute;inset:5px;border:1px solid #e6c76b33;border-radius:calc(var(--radius) - 4px);pointer-events:none}
-html[data-stil="maedchen"] .brettrahmen{background:linear-gradient(145deg,#fff,#ffeaf3);border:3px solid #fff;box-shadow:0 0 0 1px #efbfd4,0 18px 40px #b75d8422,inset 0 0 0 3px #f8d7e4}
-html[data-stil="maedchen"] .brettrahmen::before{content:"♥";position:absolute;right:8px;top:-16px;color:#e877a5;font-size:22px;text-shadow:0 2px 0 #fff}
-html[data-stil="buben"] .brettrahmen{background:linear-gradient(145deg,#2a3036,#0c1013 45%,#1a2025);border:1px solid #59646d;box-shadow:0 0 0 3px #06080a,0 0 0 4px #6d7a83,0 20px 50px #000b;border-radius:5px}
-html[data-stil="buben"] .brettrahmen::before{content:"";position:absolute;inset:5px;border:1px solid #ffffff12;border-radius:3px;pointer-events:none}
-.brett{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:1fr;gap:clamp(3px,.62vw,7px);position:relative;z-index:1;width:100%;aspect-ratio:7/6}
+html[data-stil="normal"] .brettrahmen,html[data-stil="maedchen"] .brettrahmen,html[data-stil="buben"] .brettrahmen{
+  padding:0;border:0;border-radius:0;background:none;box-shadow:none;
+}
+.brettrahmen::before,html[data-stil="normal"] .brettrahmen::before,
+html[data-stil="maedchen"] .brettrahmen::before,html[data-stil="buben"] .brettrahmen::before{
+  content:none;display:none;
+}
+/* Brettgrafiken: die drei Spielbretter liegen als WebP direkt unter dem
+   Raster. Die 42 Felder werden je Stil einzeln auf die gemessenen
+   Oeffnungsmitten gesetzt; die Steine bleiben in ihrer eigenen Groesse. */
+.brett{
+  display:block;position:relative;z-index:1;width:100%;aspect-ratio:1355/1161;
+  background-position:center;background-size:100% 100%;background-repeat:no-repeat;
+  filter:drop-shadow(0 16px 34px #0005);
+}
+html[data-stil="normal"] .brett{background-image:url("brett-klassisch.webp");aspect-ratio:1355/1161}
+html[data-stil="maedchen"] .brett{background-image:url("brett-maedchen.webp");aspect-ratio:1355/1161}
+html[data-stil="buben"] .brett{background-image:url("brett-buben.webp");aspect-ratio:1354/1161}
 .spalte{
-  display:grid;grid-template-rows:repeat(6,1fr);gap:clamp(3px,.62vw,7px);
-  border-radius:9px;cursor:pointer;position:relative;transition:background .15s;
+  position:absolute;top:0;height:100%;left:var(--col-left,0%);width:var(--col-width,14.285%);
+  border-radius:9px;cursor:pointer;transition:background .15s;touch-action:manipulation;
 }
 html[data-stil="buben"] .spalte{border-radius:2px}
-.spalte:hover,.spalte:focus-visible{background:#ffffff0c}
+.spalte:hover{background:none}
+.spalte:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:6px}
 .spalte.voll{cursor:not-allowed}
 .spalte::before{
-  content:"";position:absolute;left:50%;top:0;width:78%;aspect-ratio:1;
-  transform:translate(-50%,0);opacity:0;pointer-events:none;
+  content:"";position:absolute;left:var(--prev-x,50%);top:var(--prev-y,8%);
+  width:var(--prev-d,12%);aspect-ratio:1;transform:translate(-50%,-50%);opacity:0;pointer-events:none;
   background-position:center;background-size:contain;background-repeat:no-repeat;
-  transition:opacity .15s;z-index:2;
+  transition:opacity .15s;z-index:2;filter:drop-shadow(0 2px 3px #0007);
 }
 .brett.dran .spalte:not(.voll):hover::before,.brett.dran .spalte:not(.voll):focus-visible::before{opacity:.62}
 html[data-stil="normal"] .spalte::before{background-image:url("../../spielsteine/glatt-hell.webp")}
@@ -192,16 +203,14 @@ html[data-stil="normal"] .brett[data-amzug="blue"] .spalte::before{background-im
 html[data-stil="maedchen"] .brett[data-amzug="blue"] .spalte::before{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
 html[data-stil="buben"] .brett[data-amzug="blue"] .spalte::before{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 .feld{
-  border-radius:50%;background:radial-gradient(circle at 42% 34%,var(--loch-rand),var(--loch) 68%);
-  box-shadow:inset 0 3px 7px #0008,0 1px #ffffff12;position:relative;
-  display:flex;align-items:center;justify-content:center;
+  position:absolute;left:var(--fx,50%);top:var(--fy,50%);width:var(--fd,11%);aspect-ratio:1;
+  transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;
+  pointer-events:none;background:none;box-shadow:none;border-radius:0;
 }
-html[data-stil="maedchen"] .feld{box-shadow:inset 0 2px 5px #cf91ab66,0 1px #fff}
-html[data-stil="buben"] .feld{border-radius:4px;box-shadow:inset 0 3px 8px #000,0 1px #5b666d33}
 .stein{
-  width:96%;aspect-ratio:1;border-radius:50%;position:relative;
+  width:100%;height:100%;aspect-ratio:1;border-radius:50%;position:relative;flex:0 0 auto;
   background-position:center;background-size:contain;background-repeat:no-repeat;
-  box-shadow:0 2px 5px #0006;
+  filter:drop-shadow(0 3px 4px #0008);
 }
 .stein::after{display:none}
 html[data-stil="normal"] .stein.rot{background-image:url("../../spielsteine/glatt-hell.webp")}
@@ -210,8 +219,8 @@ html[data-stil="maedchen"] .stein.rot{background-image:url("../../spielsteine/he
 html[data-stil="maedchen"] .stein.blau{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
 html[data-stil="buben"] .stein.rot{background-image:url("../../spielsteine/totenkopf-hell.webp")}
 html[data-stil="buben"] .stein.blau{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
-.stein.neu{animation:fallen .42s cubic-bezier(.3,.72,.4,1) both}
-@keyframes fallen{from{transform:translateY(calc(-1 * var(--fall,500px)));opacity:.85}to{transform:none;opacity:1}}
+.stein.neu{animation:fallen .5s cubic-bezier(.3,.68,.35,1) both}
+@keyframes fallen{0%{transform:translateY(calc(-1 * var(--fall,500px)));opacity:.9}74%{transform:translateY(0);opacity:1}86%{transform:translateY(-2.5%)}100%{transform:none}}
 html[data-stil="buben"] .stein.neu{animation-name:fallen}
 .stein.gewinn{box-shadow:0 0 0 3px #fff8,0 0 22px var(--gold),0 2px 5px #0006;animation:sieger 1.1s ease-in-out infinite alternate}
 @keyframes sieger{to{box-shadow:0 0 0 4px #fff,0 0 34px var(--gold),0 2px 5px #0006}}
@@ -243,7 +252,7 @@ html[data-stil="buben"] .leiste{border-color:#5f1118;background:#080b0d}
   main{padding-inline:8px}.start{padding:16px 13px;border-radius:18px}
   .unter{font-size:13px}.wahl--klein{flex:1 1 88px}.wahl--stil{flex-basis:100px;padding-left:31px}
   .status{font-size:12px;padding:8px 10px}.status__zuege{font-size:12px}
-  .brettrahmen{border-radius:12px}.leiste .knopf{flex:1 1 30%;padding:11px 6px;font-size:12px}
+  .brettrahmen{border-radius:0}.leiste .knopf{flex:1 1 30%;padding:11px 6px;font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
@@ -426,6 +435,10 @@ function tgBotNamenZiehen(anzahl, belegt) {
   var STUFEN_TEXT = { leicht: "Leicht", mittel: "Normal", schwer: "Schwer" };
   var STIL_TEXT = { normal: "Kasino", maedchen: "Mädchen", buben: "Buben" };
   var STIL_SCHLUESSEL = "vierGewinntStil";
+  var LOECHER = {normal:{w:1355,h:1161,holes:[[[133.51,125.34,71.93],[313.92,127.19,70.58],[494.28,126.45,71.0],[676.34,125.13,71.82],[857.08,127.82,70.85],[1038.26,126.67,71.64],[1219.37,125.88,70.72]],[[133.64,308.33,71.87],[313.41,309.57,70.13],[494.01,309.15,70.79],[676.78,308.49,71.61],[858.02,308.52,72.11],[1039.5,309.05,70.81],[1219.43,309.64,70.14]],[[134.06,488.81,70.84],[313.87,489.16,70.91],[494.47,489.29,70.25],[675.75,490.05,70.26],[857.37,488.88,71.0],[1039.17,489.53,70.4],[1219.74,489.13,70.78]],[[133.47,670.15,70.93],[314.12,670.57,70.19],[494.61,670.45,70.28],[675.97,670.66,70.42],[856.51,671.21,69.92],[1040.28,670.54,70.78],[1220.47,671.88,69.69]],[[134.32,851.37,70.05],[313.77,851.28,70.04],[494.86,850.93,70.96],[676.87,851.27,70.76],[856.99,852.0,70.1],[1037.88,852.13,69.63],[1220.56,851.93,69.93]],[[133.3,1032.29,70.1],[313.66,1032.62,70.29],[494.46,1031.83,70.76],[676.37,1031.67,71.14],[857.74,1032.97,70.16],[1038.29,1032.09,70.14],[1219.83,1032.88,69.54]]]},
+    maedchen:{w:1355,h:1161,holes:[[[134.45,128.07,70.97],[315.05,128.07,71.41],[495.94,127.99,71.59],[676.81,128.05,71.16],[858.15,128.01,71.24],[1039.15,128.12,72.03],[1219.73,127.93,71.92]],[[134.55,308.76,71.71],[315.4,308.75,70.75],[495.83,308.82,71.15],[676.49,308.84,71.19],[858.55,308.95,70.93],[1038.95,308.92,71.94],[1219.76,308.87,71.92]],[[134.37,489.01,71.93],[315.69,489.04,71.71],[495.81,489.07,71.28],[676.88,489.14,70.73],[858.38,489.19,70.77],[1039.37,489.3,71.24],[1219.8,489.28,72.11]],[[134.73,669.59,72.02],[315.35,669.72,71.92],[495.87,669.77,71.78],[676.75,669.82,71.57],[858.37,670.05,72.12],[1039.03,670.03,71.73],[1219.87,670.0,72.08]],[[134.84,850.09,71.99],[315.02,850.14,71.82],[496.14,850.02,71.5],[676.97,850.07,70.55],[858.33,850.38,70.76],[1038.97,850.34,71.98],[1219.93,850.49,71.98]],[[134.68,1030.62,71.75],[315.48,1030.48,71.72],[496.17,1030.54,71.01],[677.32,1030.59,71.1],[857.8,1031.04,71.83],[1038.94,1030.85,71.97],[1220.88,1031.12,70.77]]]},
+    buben:{w:1354,h:1161,holes:[[[145.72,140.76,72.28],[323.53,142.39,70.14],[500.65,141.86,70.58],[677.09,144.16,69.3],[853.6,143.1,70.39],[1030.34,142.73,70.54],[1209.02,140.96,71.94]],[[145.93,323.45,70.24],[322.43,324.12,69.79],[500.17,324.15,69.53],[677.29,324.04,69.59],[853.88,322.46,71.61],[1031.62,323.58,70.06],[1208.75,324.75,69.42]],[[145.36,503.07,71.5],[323.02,505.2,69.22],[499.47,505.86,69.25],[677.1,505.37,69.49],[855.01,504.43,69.68],[1031.09,506.11,69.16],[1208.95,506.04,69.47]],[[145.84,686.74,69.85],[323.06,686.0,70.17],[500.43,686.05,70.14],[676.7,685.57,71.69],[854.3,687.17,69.66],[1031.97,686.64,70.09],[1209.26,686.5,70.1]],[[146.06,868.22,69.31],[323.3,867.94,69.69],[500.42,866.71,70.63],[676.76,866.04,71.43],[854.43,866.17,71.79],[1032.0,867.81,70.01],[1210.02,867.08,70.61]],[[146.13,1046.52,68.88],[322.96,1047.57,71.45],[499.39,1047.13,68.71],[676.6,1047.22,68.81],[854.17,1047.21,68.85],[1031.69,1047.3,68.43],[1210.1,1046.56,69.06]]]}};
+  /* Jede Oeffnung wurde einzeln vermessen: [MitteX, MitteY, Radius] in Bildpixeln. */
   var BILANZ_SCHLUESSEL = "vierGewinntBilanz";
   var BOT_DENKZEIT = 380;
 
@@ -583,6 +596,45 @@ function tgBotNamenZiehen(anzahl, belegt) {
   }
 
   /* ---------------------------------------------------------------- Brett */
+  function lochDaten(stil) { return LOECHER[stil] || LOECHER.normal; }
+
+  function felderAusrichten() {
+    if (!spalten.length) return;
+    var d = lochDaten(S.stil), holes = d.holes, w = d.w, h = d.h, c, r;
+    var mitten = [];
+    for (c = 0; c < COLS; c++) {
+      var summe = 0;
+      for (r = 0; r < ROWS; r++) summe += holes[r][c][0];
+      mitten.push(summe / ROWS);
+    }
+    /* Spaltenfuge liegt zwischen zwei benachbarten Lochmitten, damit jeder
+       Tipp sicher zur richtigen Spalte gehoert. */
+    var kanten = [Math.max(0, mitten[0] - (mitten[1] - mitten[0]) / 2)];
+    for (c = 1; c < COLS; c++) kanten.push((mitten[c - 1] + mitten[c]) / 2);
+    kanten.push(Math.min(w, mitten[COLS - 1] + (mitten[COLS - 1] - mitten[COLS - 2]) / 2));
+    for (c = 0; c < COLS; c++) {
+      var sp = spalten[c];
+      if (!sp) continue;
+      var links = kanten[c], bw = kanten[c + 1] - kanten[c];
+      sp.style.setProperty("--col-left", (links / w * 100).toFixed(3) + "%");
+      sp.style.setProperty("--col-width", (bw / w * 100).toFixed(3) + "%");
+      for (r = 0; r < ROWS; r++) {
+        var f = sp.children[r], loch = holes[r][c];
+        /* Der Stein liegt mittig in der Oeffnung; sein Bildrand ist 3 %
+           groesser als die Oeffnung, damit das Relief maximal gross wirkt,
+           ohne die Einfassung zu verdecken. */
+        f.style.setProperty("--fx", ((loch[0] - links) / bw * 100).toFixed(3) + "%");
+        f.style.setProperty("--fy", (loch[1] / h * 100).toFixed(3) + "%");
+        f.style.setProperty("--fd", (loch[2] * 2 * 1.03 / bw * 100).toFixed(3) + "%");
+        if (r === 0) {
+          sp.style.setProperty("--prev-x", ((loch[0] - links) / bw * 100).toFixed(3) + "%");
+          sp.style.setProperty("--prev-y", (loch[1] / h * 100).toFixed(3) + "%");
+          sp.style.setProperty("--prev-d", (loch[2] * 2 * 1.03 / bw * 100).toFixed(3) + "%");
+        }
+      }
+    }
+  }
+
   function baueBrett() {
     el.brett.innerHTML = "";
     spalten = [];
@@ -615,6 +667,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
 
   function zeichne() {
     if (!el.brett) return;
+    felderAusrichten();
     for (var c = 0; c < COLS; c++) {
       var s = spalten[c];
       if (!s) continue;
@@ -638,7 +691,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
         var istNeu = S.letzterZug && S.letzterZug.r === r && S.letzterZug.c === c;
         if (istNeu) {
           stein.classList.add("neu");
-          stein.style.setProperty("--fall", String((r + 1) * (el.brett.clientHeight || 420) / ROWS) + "px");
+          var ld = lochDaten(S.stil), lh = ld.holes[r][c];
+          stein.style.setProperty("--fall", String(Math.round((lh[1] + lh[2] * 2.14) / ld.h * (el.brett.clientHeight || 420))) + "px");
         } else {
           stein.style.removeProperty("--fall");
         }
@@ -703,7 +757,8 @@ function tgBotNamenZiehen(anzahl, belegt) {
     var oben = platz.top + (window.scrollY || 0);
     var hoehe = window.innerHeight - oben - statusH - hinweisH - leisteH - pad - fuge * 2 - 4;
     if (!(hoehe > 0)) return;
-    var w = Math.min(platz.width, hoehe * COLS / ROWS);
+    var ld = lochDaten(S.stil);
+    var w = Math.min(platz.width, hoehe * ld.w / ld.h);
     w = Math.max(240, Math.floor(w));
     if (w === breite) return;
     breite = w;

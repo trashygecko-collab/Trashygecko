@@ -220,7 +220,17 @@ html[data-risiko-stil="buben"] .wuerfel.sieg{box-shadow:0 0 0 2px #ff5a4a,0 0 15
 .gebiet.ziel{stroke:#d98b72;stroke-width:2.2;stroke-dasharray:5 3}
 .gebiet.nachbar{stroke:#dcc08a99;stroke-width:1.8}
 .armeeChip{pointer-events:none}
-.gebietsName{pointer-events:none;paint-order:stroke;stroke:#0b1a22cc;stroke-width:2.4px;stroke-linejoin:round}
+.gebietsName{pointer-events:none;paint-order:stroke;stroke:#0b1a22cc;stroke-width:2.4px;stroke-linejoin:round;font-weight:600}
+/* Weltkarten: je Grafikstil eine eigene Landschafts- und Meereskarte.
+   Die Bilder sind auf die Projektion der 47 SVG-Gebiete ausgerichtet; die
+   bestehenden Gebietspfade bleiben vollstaendig erhalten und begrenzen die
+   Farbflaechen, sodass abweichende Kuestenkanten maskiert werden. */
+.weltbild{display:none;pointer-events:none}
+.weltbild.klassisch{display:inline}
+html[data-risiko-stil="maedchen"] .weltbild.klassisch{display:none}
+html[data-risiko-stil="maedchen"] .weltbild.maedchen{display:inline}
+html[data-risiko-stil="buben"] .weltbild.klassisch{display:none}
+html[data-risiko-stil="buben"] .weltbild.buben{display:inline}
 .kontinentName{pointer-events:none;fill:#cfe7f2;opacity:.17;letter-spacing:.22em;font-size:13px}
 .gradnetz line{stroke:#a9cfdd;stroke-opacity:.07;stroke-width:.7}
 .kueste{fill:none;stroke:#a9d2e2;stroke-opacity:.22;stroke-width:1.5;pointer-events:none}
@@ -2095,6 +2105,15 @@ function tgBotNamenZiehen(anzahl, belegt) {
 
     el("rect", {x: "0", y: "0", width: "850", height: "430", fill: "url(#meer)"}, svgEl);
 
+    /* Die drei Weltkarten liegen passgenau auf dem 850 x 430 großen
+       Kartenausschnitt. Sichtbar ist immer die Karte des aktuellen Stils. */
+    var weltbilder = el("g", {"class": "weltbilder", "pointer-events": "none", "aria-hidden": "true"}, svgEl);
+    [["klassisch", "welt-klassisch.webp"], ["maedchen", "welt-maedchen.webp"], ["buben", "welt-buben.webp"]].forEach(function (w) {
+      var bild = el("image", {x: "0", y: "0", width: "850", height: "430",
+        preserveAspectRatio: "none", href: w[1], "class": "weltbild " + w[0]}, weltbilder);
+      bild.setAttributeNS("http://www.w3.org/1999/xlink", "href", w[1]);
+    });
+
     /* Dezentes Gradnetz */
     var gitter = el("g", {"class": "gradnetz"}, svgEl);
     var lon, lat, a, b;
@@ -2409,9 +2428,9 @@ function tgBotNamenZiehen(anzahl, belegt) {
     var w = (svgEl && svgEl.getBoundingClientRect().width) || karteBox.clientWidth || 850;
     skala = Math.max(0.2, w / 850);
     /* Die Chips wachsen mit, damit die Zahlen am Handy lesbar bleiben. */
-    var r = Math.min(15, Math.max(6.8, 9.8 / skala));
-    var fs = Math.min(18.5, Math.max(7.4, 10.8 / skala));
-    var nfs = Math.min(12.4, Math.max(6.4, 8.8 / skala));
+    var r = Math.min(16, Math.max(8.2, 11.0 / skala));
+    var fs = Math.min(19, Math.max(8.4, 12.6 / skala));
+    var nfs = Math.min(13.6, Math.max(7.4, 10.6 / skala));
     var namenAn = skala >= 0.34;
     var belegt = [];
 
@@ -2433,7 +2452,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
       e.txt.setAttribute("font-size", fs.toFixed(1));
       e.strich.setAttribute("opacity", versetzt ? 0.55 : 0);
       e.strich.setAttribute("stroke-width", Math.max(0.5, 0.9 / skala).toFixed(2));
-      e.poly.setAttribute("stroke-width", Math.max(0.5, 0.95 / skala).toFixed(2));
+      e.poly.setAttribute("stroke-width", Math.max(0.6, 1.15 / skala).toFixed(2));
       if (e.hof) {
         /* Der Rand wächst auf dem Handy mit: rund 3,5 px sichtbare
            Vergrößerung je Seite, ohne die Karte insgesamt zu skalieren. */
@@ -2484,11 +2503,14 @@ function tgBotNamenZiehen(anzahl, belegt) {
       var e = elem[g.id], z = S.gebiete[g.id];
       var b = z.besitzer;
       var farbe = b >= 0 ? S.spieler[b].farbe : KONT[g.k].farbe;
+      /* Halbtransparent: Gebietszugehoerigkeit bleibt auf einen Blick klar,
+         die Landschaftsdetails der Karte bleiben darunter sichtbar. */
+      var deckkraft = b < 0 ? 0.30 : (b === S.amZug ? 0.58 : 0.47);
       e.poly.setAttribute("fill", farbe);
-      e.poly.setAttribute("fill-opacity", b < 0 ? 0.62 : (b === S.amZug ? 0.97 : 0.86));
+      e.poly.setAttribute("fill-opacity", deckkraft);
       if (e.hof) {
         e.hof.setAttribute("fill", farbe);
-        e.hof.setAttribute("fill-opacity", b < 0 ? 0.62 : (b === S.amZug ? 0.97 : 0.86));
+        e.hof.setAttribute("fill-opacity", deckkraft);
         e.hof.setAttribute("stroke", farbe);
         e.hof.setAttribute("stroke-opacity", b < 0 ? 0.55 : 0.9);
       }
