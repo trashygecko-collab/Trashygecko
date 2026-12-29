@@ -20,6 +20,44 @@ const (
 
 var kdzModi = map[string]bool{"kopf": true, "hoch": true, "orakel": true}
 
+var kdzOrakelJa = []string{
+	"Die Sterne nicken. Wage den Schritt.",
+	"Ein helles Licht fällt auf deinen Weg.",
+	"Die Geister flüstern: Es wird geschehen.",
+	"Das Schicksal lächelt dir zu.",
+	"Der Nebel lichtet sich – der Weg ist frei.",
+	"Mond und Sterne halten zu dir.",
+	"Ein goldener Faden liegt in deiner Hand.",
+	"Ja – doch zögere nicht zu lange.",
+	"Was du suchst, ist näher, als du denkst.",
+	"Die Kugel leuchtet warm. Vertraue dem ersten Schritt.",
+	"Kühn voran – die Nacht ist dir hold.",
+	"Ein leises Ja wandert durch den Rauch.",
+	"Die Zeichen stehen günstig, fast verdächtig günstig.",
+	"Selbst die alten Sterne zwinkern dir zu.",
+	"Die Tür steht offen. Nur du musst hindurchgehen.",
+	"Das Orakel hat heute Großes mit dir vor.",
+}
+
+var kdzOrakelNein = []string{
+	"Die Zeichen stehen dunkel – halte noch inne.",
+	"Der Nebel rät: Noch nicht.",
+	"Das Schicksal schüttelt leise das Haupt.",
+	"Die Sterne schweigen. Warte auf einen besseren Mond.",
+	"Nein – noch liegt ein Schatten auf dem Weg.",
+	"Die Geister wenden den Blick ab.",
+	"Nicht jetzt. Die Nacht ist noch nicht reif.",
+	"Ein kalter Wind mahnt zur Vorsicht.",
+	"Was du suchst, verbirgt sich noch im Dunkel.",
+	"Die Karten liegen verkehrt. Suche einen anderen Pfad.",
+	"Die Kugel trübt sich. Später vielleicht.",
+	"Selbst die Sterne brauchen manchmal eine Pause.",
+	"Das Schicksal sagt diesmal leise: lieber nicht.",
+	"Die Zeichen raten dir, erst noch einmal zu schlafen.",
+	"Noch nicht – die Sterne sind heute eigenwillig.",
+	"Ein anderer Weg wartet schon auf dich.",
+}
+
 type KopfOderZahlSpieler struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -33,6 +71,7 @@ type KopfOderZahlErgebnis struct {
 	Kategorie string `json:"kategorie,omitempty"` // hoch|tief
 	Frage     string `json:"frage,omitempty"`     // Orakel-Frage, unverändert
 	Antwort   string `json:"antwort,omitempty"`   // ja|nein
+	Spruch    string `json:"spruch,omitempty"`    // stimmungsvoller Orakelspruch
 	SiegerID  string `json:"siegerId,omitempty"`  // wer richtig getippt hat
 	Text      string `json:"text,omitempty"`
 }
@@ -297,6 +336,17 @@ func kdzZuordnung(g *KopfOderZahlGame, id, kopfID string) (int, string) {
 	return 0, ""
 }
 
+func kdzOrakelSpruch(antwort string) string {
+	liste := kdzOrakelNein
+	if antwort == "ja" {
+		liste = kdzOrakelJa
+	}
+	if len(liste) == 0 {
+		return ""
+	}
+	return liste[int(kdzZufall(int64(len(liste))))]
+}
+
 // kdzOrakel nimmt die Frage eines Spielers an und erzeugt die Antwort.
 func kdzOrakel(g *KopfOderZahlGame, id, frage string) (int, string) {
 	if g == nil || g.Status != "active" {
@@ -323,11 +373,13 @@ func kdzOrakel(g *KopfOderZahlGame, id, frage string) (int, string) {
 	if antwort == "ja" {
 		label = "JA"
 	}
+	spruch := kdzOrakelSpruch(antwort)
 	g.Phase = "ergebnis"
 	g.Runde = kdzRundeSicher(g.Runde)
 	g.Ergebnis = &KopfOderZahlErgebnis{
 		Runde: g.Runde, Modus: "orakel", Wert: antwort, Antwort: antwort, Frage: frage,
-		Text: "Das Orakel sagt: " + label + ".",
+		Spruch: spruch,
+		Text:   "Das Orakel sagt: " + label + " – " + spruch,
 	}
 	g.Note = g.Ergebnis.Text
 	return 0, ""

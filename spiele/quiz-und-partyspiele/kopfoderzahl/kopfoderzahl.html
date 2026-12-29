@@ -365,7 +365,6 @@ html[data-stil="maedchen"] [data-tg-start-stil]{border-color:rgba(242,184,162,.4
 html[data-stil="maedchen"] [data-tg-start-stil] .tg-start-stil__knoepfe button{background:rgba(255,111,168,.12);border-color:rgba(242,184,162,.42);color:#ffece4;}
 html[data-stil="maedchen"] [data-tg-start-stil] .tg-start-stil__knoepfe button[data-stil="maedchen"][aria-pressed="true"]{background:linear-gradient(180deg,#ff9ec6,#e84b90) !important;border-color:#f2b8a2 !important;color:#36071b !important;font-weight:800;}
 html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);background:rgba(11,11,14,.68);}
-.start-fuss{margin:0;font-size:12px;line-height:1.4;color:var(--muted);text-align:center;}
 #startOnlineHinweis{margin:0;font-size:12.5px;font-weight:700;color:var(--akzent2);text-align:center;line-height:1.35;}
 
 /* --- Warten -------------------------------------------------------------- */
@@ -425,7 +424,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 .m-seite{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;background:transparent;}
 .m-seite img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;}
 .m-vorn{transform:translateZ(calc(var(--muenz-dicke,10px) / 2));}
-.m-hinten{transform:rotateY(180deg) translateZ(calc(var(--muenz-dicke,10px) / 2));}
+.m-hinten{transform:rotateX(180deg) translateZ(calc(var(--muenz-dicke,10px) / 2));}
 .m-rand{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;}
 .m-kante{position:absolute;display:block;left:50%;top:50%;width:var(--kante-breite,12px);height:var(--muenz-dicke,10px);margin-left:calc(var(--kante-breite,12px) / -2);margin-top:calc(var(--muenz-dicke,10px) / -2);
  background:
@@ -467,7 +466,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 .kugel-buehne.denkt .kugel-nebel{opacity:.96;}
 .kugel-buehne.denkt .kugel-nebel::before{animation-duration:4.8s;}
 .kugel-buehne.denkt .kugel-nebel::after{animation-duration:2.6s;}
-.kugel-buehne.denkt .kugel-bild{animation:kugelAtmen 2.2s ease-in-out infinite;}
+.kugel-buehne.denkt .kugel-bild{animation:kugelAtmen 1.6s ease-in-out infinite,kugelBeben 1.05s ease-in-out infinite;}
 .kugel-buehne.denkt .kugel-schein{opacity:.9;animation-duration:1.7s;}
 .kugel-buehne.denkt::after{opacity:.82;animation:kugelRing 2.2s ease-in-out infinite;}
 .kugel-buehne.antwortet .kugel-nebel{opacity:.52;}
@@ -493,10 +492,48 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 }
 .frage-feld::placeholder{color:var(--muted);opacity:.75;}
 .frage-feld:focus{border-color:var(--akzent2);box-shadow:inset 0 2px 10px rgba(0,0,0,.28),0 0 0 3px var(--glow);}
-.orakel-hinweis{margin:0;font-size:12px;line-height:1.35;color:var(--muted);text-align:center;max-width:520px;}
-.orakel-wartet{margin:0;font-size:clamp(14px,3.8vw,17px);font-weight:800;letter-spacing:.05em;color:var(--title);text-align:center;animation:wartePuls 1.5s ease-in-out infinite;}
-.frage-zeige{width:100%;max-width:620px;margin:0;padding:0 4px;font-size:clamp(15px,3.8vw,20px);font-weight:600;font-style:italic;line-height:1.35;color:var(--muted);text-align:center;overflow-wrap:anywhere;word-break:break-word;}
-.orakel-antwort-lang{margin:0;max-width:min(92vw,560px);font-size:clamp(17px,4.4vw,23px);font-weight:800;line-height:1.4;color:var(--text);text-align:center;overflow-wrap:anywhere;text-shadow:0 2px 8px rgba(0,0,0,.5);}
+.orakel-wartet{margin:0;font-size:clamp(13px,3.4vw,16px);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--orakel-1);text-align:center;text-shadow:0 0 18px var(--orakel-glow),0 2px 6px rgba(0,0,0,.6);animation:wartePuls 1.7s ease-in-out infinite;}
+.frage-zeige{width:100%;max-width:620px;margin:0;padding:0 4px;font-size:clamp(15px,3.8vw,20px);font-weight:600;font-style:italic;line-height:1.35;color:var(--title);text-align:center;overflow-wrap:anywhere;word-break:break-word;text-shadow:0 0 16px var(--orakel-glow);}
+.orakel-antwort-lang{margin:2px 0 0;max-width:min(90vw,520px);font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:clamp(17px,4.4vw,23px);font-weight:600;line-height:1.45;color:var(--text);text-align:center;overflow-wrap:anywhere;text-shadow:0 0 20px var(--orakel-glow),0 2px 10px rgba(0,0,0,.62);}
+.orakel-antwort-anim .orakel-antwort-lang{animation:spruchEinblenden .9s cubic-bezier(.2,.7,.3,1) .52s both;}
+@keyframes spruchEinblenden{0%{opacity:0;transform:translateY(10px) scale(.97);filter:blur(5px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+
+/* Orakel: Kulisse, Siegelring, Funken und Antwortblitz */
+#orakelBereich{position:relative;overflow-x:clip;}
+.orakel-atmo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;}
+.oa-nebel{position:absolute;border-radius:50%;filter:blur(70px);mix-blend-mode:screen;pointer-events:none;}
+.oa-n1{left:-14vmax;top:10vh;width:62vmax;height:62vmax;background:radial-gradient(circle,var(--orakel-glow),transparent 62%);opacity:.34;animation:atmoDriftA 18s ease-in-out infinite alternate;}
+.oa-n2{right:-18vmax;bottom:-14vmax;width:58vmax;height:58vmax;background:radial-gradient(circle,var(--nebel-1),transparent 64%);opacity:.25;animation:atmoDriftB 23s ease-in-out infinite alternate;}
+.oa-n3{left:50%;top:44%;width:44vmin;height:44vmin;transform:translate(-50%,-50%);background:radial-gradient(circle,var(--orakel-glow),transparent 68%);opacity:.42;filter:blur(30px);animation:atmoAtmen 6.5s ease-in-out infinite;}
+.oa-sterne{position:absolute;inset:0;pointer-events:none;}
+.orakel-stern{position:absolute;line-height:1;color:var(--orakel-1);opacity:0;text-shadow:0 0 10px var(--orakel-glow),0 0 22px var(--orakel-glow);animation:orakelFunkeln var(--tw-d,4s) ease-in-out var(--tw-v,0s) infinite;}
+.orakel-stern::before{content:"✦";}
+.orakel-stern:nth-child(3n){color:var(--orakel-2);}
+html[data-stil="maedchen"] .orakel-stern::before{content:"✧";}
+html[data-stil="buben"] .orakel-stern::before{content:"✦";}
+@keyframes orakelFunkeln{0%,100%{opacity:0;transform:translate(0,0) scale(.5) rotate(0deg)}45%{opacity:.78;transform:translate(var(--tw-x,0px),-5px) scale(1) rotate(16deg)}}
+@keyframes atmoDriftA{from{transform:translate(-4%,-2%) scale(.94)}to{transform:translate(5%,4%) scale(1.08)}}
+@keyframes atmoDriftB{from{transform:translate(3%,3%) scale(1.04)}to{transform:translate(-5%,-3%) scale(.94)}}
+@keyframes atmoAtmen{0%,100%{opacity:.28;transform:translate(-50%,-50%) scale(.92)}50%{opacity:.55;transform:translate(-50%,-50%) scale(1.08)}}
+#orakelBereit .kugel-buehne{animation:kugelSchweben 6.2s ease-in-out infinite;}
+@keyframes kugelSchweben{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.kugel-siegel{position:absolute;z-index:0;left:2%;top:3%;width:96%;aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:.52;background:repeating-conic-gradient(from 0deg,var(--orakel-1) 0deg .9deg,transparent .9deg 9deg);-webkit-mask:radial-gradient(circle closest-side,transparent 0 62%,#000 63% 68%,transparent 69% 87%,#000 88% 91%,transparent 92%);mask:radial-gradient(circle closest-side,transparent 0 62%,#000 63% 68%,transparent 69% 87%,#000 88% 91%,transparent 92%);filter:drop-shadow(0 0 6px var(--orakel-glow));transform:scale(1.30) rotate(0deg);animation:siegelDrehen 32s linear infinite;transition:opacity .5s ease;}
+.kugel-buehne.denkt .kugel-siegel{opacity:.86;animation-duration:6.5s;}
+.kugel-buehne.antwortet .kugel-siegel{opacity:.62;animation-duration:24s;}
+@keyframes siegelDrehen{from{transform:scale(1.30) rotate(0deg)}to{transform:scale(1.30) rotate(360deg)}}
+.kugel-funken{position:absolute;z-index:3;left:50%;top:42%;width:0;height:0;pointer-events:none;}
+.kugel-funken i{position:absolute;left:0;top:0;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--orakel-licht);box-shadow:0 0 9px 2px var(--orakel-glow);opacity:0;animation:funkeAufstieg 4.6s ease-in-out infinite;}
+.kugel-funken i:nth-child(1){--fx:-62px;--fy:-78px;animation-delay:.1s;animation-duration:4.8s;}
+.kugel-funken i:nth-child(2){--fx:58px;--fy:-94px;animation-delay:1.2s;animation-duration:5.4s;}
+.kugel-funken i:nth-child(3){--fx:-80px;--fy:-26px;animation-delay:2.1s;animation-duration:4.4s;}
+.kugel-funken i:nth-child(4){--fx:76px;--fy:-38px;animation-delay:2.9s;animation-duration:5.8s;}
+.kugel-funken i:nth-child(5){--fx:12px;--fy:-108px;animation-delay:3.5s;animation-duration:5s;}
+.kugel-buehne.denkt .kugel-funken i{animation-duration:2.3s;}
+@keyframes funkeAufstieg{0%{opacity:0;transform:translate(0,0) scale(.35)}18%{opacity:.95}70%{opacity:.6}100%{opacity:0;transform:translate(var(--fx,0px),var(--fy,-60px)) scale(1.15)}}
+.kugel-blitz{position:absolute;z-index:4;left:2%;top:3%;width:96%;aspect-ratio:1;border-radius:50%;border:2px solid var(--orakel-1);box-shadow:0 0 28px var(--orakel-glow),inset 0 0 28px var(--orakel-glow);opacity:0;pointer-events:none;}
+.orakel-antwort-anim .kugel-blitz{animation:orakelBlitz 1.15s cubic-bezier(.2,.7,.3,1) forwards;}
+@keyframes orakelBlitz{0%{opacity:.92;transform:scale(.55)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes kugelBeben{0%,100%{transform:translate(0,0) rotate(0deg)}22%{transform:translate(-1.4px,1px) rotate(-.35deg)}48%{transform:translate(1.2px,-1.3px) rotate(.3deg)}74%{transform:translate(-.9px,-.5px) rotate(-.2deg)}}
 
 /* --- Handy --------------------------------------------------------------- */
 @media (max-width:720px){
@@ -526,7 +563,6 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
  .mk-deko-skull{right:9px;top:12px;width:24px;height:24px;}
  .stil-block{max-width:100%;}
  .stil-block .tg-start-stil{margin-bottom:4px;}
- .start-fuss{font-size:11px;}
  .modus-kopf{margin-bottom:4px;}
  .buehne-mitte{gap:10px;justify-content:flex-start;padding-top:6px;flex:1;}
  .wahl-reihe{gap:10px;}
@@ -612,7 +648,6 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
    <div class="stil-block">
     <div data-tg-start-stil></div>
    </div>
-   <p class="start-fuss">Das Orakel ist reine Unterhaltung und keine echte Vorhersage.</p>
   </section>
 
   <!-- Warten auf Mitspieler / Start -->
@@ -699,37 +734,47 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 
    <!-- C) Orakel -->
    <div class="buehne-mitte" id="orakelBereich" hidden>
+    <div class="orakel-atmo" aria-hidden="true">
+     <span class="oa-nebel oa-n1"></span>
+     <span class="oa-nebel oa-n2"></span>
+     <span class="oa-nebel oa-n3"></span>
+     <span class="oa-sterne" id="orakelSterne"></span>
+    </div>
     <div class="aktion-zone" id="orakelBereit">
      <div class="kugel-buehne" aria-hidden="true">
       <span class="kugel-schein"></span>
+      <span class="kugel-siegel"></span>
       <img class="kugel-bild" data-bild="kugel" src="kugel-klassisch.webp" alt="" draggable="false">
       <span class="kugel-nebel"></span>
+      <span class="kugel-funken"><i></i><i></i><i></i><i></i><i></i></span>
      </div>
-     <p class="hinweis" id="orakelPrompt"></p>
      <textarea class="frage-feld" id="orakelFrage" rows="2" placeholder="Stell dem Orakel deine Frage …" aria-label="Deine Frage an das Orakel" autocomplete="off" spellcheck="false"></textarea>
      <button class="knopf gross" id="btnOrakelFragen" type="button">Orakel fragen</button>
-     <p class="orakel-hinweis">Nur zur Unterhaltung – keine echte Vorhersage.</p>
     </div>
 
     <div class="anim-zone" id="orakelAnim" hidden aria-hidden="true">
      <div class="kugel-buehne gross denkt" aria-hidden="true">
       <span class="kugel-schein"></span>
+      <span class="kugel-siegel"></span>
       <img class="kugel-bild" data-bild="kugel" src="kugel-klassisch.webp" alt="" draggable="false">
       <span class="kugel-nebel"></span>
+      <span class="kugel-funken"><i></i><i></i><i></i><i></i><i></i></span>
      </div>
-     <p class="orakel-wartet">Das Orakel denkt nach …</p>
+     <p class="orakel-wartet" id="orakelWartet">Die Kugel erwacht …</p>
     </div>
 
     <div class="ergebnis-zone" id="orakelErg" hidden aria-live="polite">
      <p class="frage-zeige" id="orakelFrageZeige"></p>
      <div class="kugel-buehne gross antwortet" aria-hidden="true">
       <span class="kugel-schein"></span>
+      <span class="kugel-siegel"></span>
       <img class="kugel-bild" data-bild="kugel" src="kugel-klassisch.webp" alt="" draggable="false">
       <span class="kugel-nebel"></span>
+      <span class="kugel-funken"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="kugel-blitz"></span>
       <span class="kugel-antwort" id="orakelAntwort"></span>
      </div>
      <p class="orakel-antwort-lang" id="orakelAntwortLang" hidden></p>
-     <p class="orakel-hinweis">Nur zur Unterhaltung – keine echte Vorhersage.</p>
      <button class="knopf gross" id="btnOrakelNochmal" type="button">Nochmal</button>
     </div>
    </div>
@@ -756,6 +801,45 @@ var ROLLEN = {
 var TEXT_KOPF = { kopf: "Kopf", zahl: "Zahl" };
 var TEXT_HOCH = { hoch: "Hoch", tief: "Tief" };
 
+var ORAKEL_TEXTE = {
+ ja: [
+  "Die Sterne nicken. Wage den Schritt.",
+  "Ein helles Licht fällt auf deinen Weg.",
+  "Die Geister flüstern: Es wird geschehen.",
+  "Das Schicksal lächelt dir zu.",
+  "Der Nebel lichtet sich – der Weg ist frei.",
+  "Mond und Sterne halten zu dir.",
+  "Ein goldener Faden liegt in deiner Hand.",
+  "Ja – doch zögere nicht zu lange.",
+  "Was du suchst, ist näher, als du denkst.",
+  "Die Kugel leuchtet warm. Vertraue dem ersten Schritt.",
+  "Kühn voran – die Nacht ist dir hold.",
+  "Ein leises Ja wandert durch den Rauch.",
+  "Die Zeichen stehen günstig, fast verdächtig günstig.",
+  "Selbst die alten Sterne zwinkern dir zu.",
+  "Die Tür steht offen. Nur du musst hindurchgehen.",
+  "Das Orakel hat heute Großes mit dir vor."
+ ],
+ nein: [
+  "Die Zeichen stehen dunkel – halte noch inne.",
+  "Der Nebel rät: Noch nicht.",
+  "Das Schicksal schüttelt leise das Haupt.",
+  "Die Sterne schweigen. Warte auf einen besseren Mond.",
+  "Nein – noch liegt ein Schatten auf dem Weg.",
+  "Die Geister wenden den Blick ab.",
+  "Nicht jetzt. Die Nacht ist noch nicht reif.",
+  "Ein kalter Wind mahnt zur Vorsicht.",
+  "Was du suchst, verbirgt sich noch im Dunkel.",
+  "Die Karten liegen verkehrt. Suche einen anderen Pfad.",
+  "Die Kugel trübt sich. Später vielleicht.",
+  "Selbst die Sterne brauchen manchmal eine Pause.",
+  "Das Schicksal sagt diesmal leise: lieber nicht.",
+  "Die Zeichen raten dir, erst noch einmal zu schlafen.",
+  "Noch nicht – die Sterne sind heute eigenwillig.",
+  "Ein anderer Weg wartet schon auf dich."
+ ]
+};
+
 var CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
 var MENSCH_NAME = CONNECTOR_NAME || "Du";
 var S = {
@@ -771,7 +855,8 @@ var S = {
  startbildschirm: true, lokalMenue: true,
  anzeige: "bereit", animKey: "", rohResultKey: "",
  standKey: "", onlineRoh: null, note: "",
- animTimer: 0, wuerfelTimer: 0, orakelTimer: 0, wuerfelBild: 1
+ animTimer: 0, wuerfelTimer: 0, orakelTimer: 0, orakelSoundTimer: 0, wuerfelBild: 1,
+ letzterOrakelSpruch: ""
 };
 
 var el = {};
@@ -801,15 +886,20 @@ var Klang = (function () {
 
 
 /* Münzwurf: echtes Hochwerfen mit 3D-Rotation, Münzrand, Schatten und Nachfedern.
-   Das Ende der Drehung folgt exakt dem vorher bestimmten Ergebnis (Kopf/Zahl). */
+   Das Ende der Drehung folgt exakt dem vorher bestimmten Ergebnis (Kopf/Zahl).
+   startZeit wird bei jedem Wurf zurückgesetzt, damit auch der zweite und jeder
+   weitere Wurf die volle Animation spielt. Der Abschluss meldet sich über einen
+   Rückruf; erst danach erscheint das Ergebnis. */
 var MuenzenWurf = (function () {
- var raf = 0, startZeit = 0, landetTimer = 0, klickTimer = 0, aktiv = false;
- var FLUG = 1320, GESAMT = 1800, KANTEN = 24;
+ var raf = 0, startZeit = 0, landetTimer = 0, klickTimer = 0, aktiv = false, endeCb = null;
+ var FLUG = 1160, BOUNCE = 760, HALT = 240, GESAMT = FLUG + BOUNCE + HALT, KANTEN = 24;
  function stop() {
   if (raf) { try { window.cancelAnimationFrame(raf); } catch (e) {} raf = 0; }
   landetTimer = timerWeg(landetTimer);
   klickTimer = timerWeg(klickTimer);
   aktiv = false;
+  endeCb = null;
+  startZeit = 0;
  }
  function kantenBauen(drei, d) {
   var rand = drei.querySelector(".m-rand");
@@ -828,9 +918,13 @@ var MuenzenWurf = (function () {
   }
   rand.appendChild(frag);
  }
- function starte(wert) {
+ function starte(wert, fertig) {
   stop();
-  if (!el.muenzeWurf || !el.muenze3d) return;
+  fertig = typeof fertig === "function" ? fertig : null;
+  if (!el.muenzeWurf || !el.muenze3d) {
+   if (fertig) { try { fertig(); } catch (e) {} }
+   return;
+  }
   var drei = el.muenze3d, schatten = el.muenzeSchatten;
   var d = Math.max(110, el.muenzeWurf.clientWidth || 180);
   var zahl = wert === "zahl";
@@ -843,13 +937,23 @@ var MuenzenWurf = (function () {
    schatten.style.opacity = (0.62 - 0.36 * anteil).toFixed(3);
    schatten.style.filter = "blur(" + (5 + 9 * anteil).toFixed(1) + "px)";
   }
+  function abschluss() {
+   var cb = endeCb;
+   endeCb = null;
+   aktiv = false;
+   raf = 0;
+   if (cb) { try { cb(); } catch (e) {} }
+  }
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-   drei.style.transform = "rotateX(" + ende + "deg)";
+   drei.style.transform = "translate3d(0,0,0) rotateX(" + ende + "deg) rotateY(0deg) rotateZ(0deg) scale(1)";
    schattenSetzen(0);
+   endeCb = fertig;
+   landetTimer = window.setTimeout(function () { landetTimer = 0; abschluss(); }, 280);
    return;
   }
   var hoehe = d * 0.78;
   aktiv = true;
+  endeCb = fertig;
   schattenSetzen(0);
   drei.style.transform = "translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)";
   function bild(now) {
@@ -859,7 +963,7 @@ var MuenzenWurf = (function () {
    if (t >= GESAMT) {
     drei.style.transform = "translate3d(0,0,0) rotateX(" + ende + "deg) rotateY(0deg) rotateZ(0deg) scale(1)";
     schattenSetzen(0);
-    aktiv = false; raf = 0;
+    abschluss();
     return;
    }
    var x, y, rx, ry, rz, sc, h;
@@ -867,21 +971,33 @@ var MuenzenWurf = (function () {
     var p = t / FLUG;
     h = 4 * p * (1 - p);
     y = -hoehe * h;
-    x = d * 0.045 * Math.sin(p * Math.PI * 2);
-    var ease = 1 - Math.pow(1 - p, 2);
+    x = d * 0.055 * Math.sin(p * Math.PI * 2);
+    var ease = 1 - Math.pow(1 - p, 2.35);
     rx = ende * ease;
-    ry = 16 * Math.sin(p * Math.PI);
-    rz = 9 * Math.sin(p * Math.PI * 2);
-    sc = 1 + 0.15 * h;
+    ry = 15 * Math.sin(p * Math.PI * 2) * (1 - 0.25 * p);
+    rz = 8 * Math.sin(p * Math.PI * 2);
+    sc = 1 + 0.16 * h;
+   } else if (t < FLUG + BOUNCE) {
+    var q = (t - FLUG) / BOUNCE, rest = 1 - q;
+    var bounce;
+    if (q < 0.48) bounce = 4 * (q / 0.48) * (1 - q / 0.48) * 0.20;
+    else if (q < 0.78) { var q2 = (q - 0.48) / 0.30; bounce = 4 * q2 * (1 - q2) * 0.062; }
+    else if (q < 0.94) { var q3 = (q - 0.78) / 0.16; bounce = 4 * q3 * (1 - q3) * 0.018; }
+    else bounce = 0;
+    h = bounce;
+    y = -hoehe * bounce;
+    x = d * 0.02 * Math.sin(q * Math.PI * 2) * rest;
+    rx = ende + 7.5 * rest * rest * Math.sin(q * Math.PI * 6);
+    ry = 3 * rest * rest * Math.sin(q * Math.PI * 4);
+    rz = 1.6 * rest * rest * Math.sin(q * Math.PI * 5);
+    sc = 1;
    } else {
-    var q = (t - FLUG) / (GESAMT - FLUG), rest = 1 - q;
-    var sprung = Math.abs(Math.sin(q * Math.PI * 2)) * rest * rest * d * 0.075;
-    h = sprung / hoehe;
-    y = -sprung;
+    h = 0;
+    y = 0;
     x = 0;
-    rx = ende + 8.5 * rest * rest * Math.sin(q * Math.PI * 5);
-    ry = 3.5 * rest * rest * Math.sin(q * Math.PI * 3);
-    rz = 2 * rest * rest * Math.sin(q * Math.PI * 4);
+    rx = ende;
+    ry = 0;
+    rz = 0;
     sc = 1;
    }
    drei.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg) rotateZ(" + rz.toFixed(2) + "deg) scale(" + sc.toFixed(3) + ")";
@@ -889,10 +1005,10 @@ var MuenzenWurf = (function () {
    raf = window.requestAnimationFrame(bild);
   }
   landetTimer = window.setTimeout(function () { landetTimer = 0; Klang.spiele("arcade-muenze", 90); }, FLUG);
-  klickTimer = window.setTimeout(function () { klickTimer = 0; Klang.spiele("arcade-muenze", 70); }, FLUG + 150);
+  klickTimer = window.setTimeout(function () { klickTimer = 0; Klang.spiele("arcade-muenze", 70); }, FLUG + 365);
   raf = window.requestAnimationFrame(bild);
  }
- return { starte: starte, stop: stop };
+ return { starte: starte, stop: stop, laeuft: function () { return aktiv; }, DAUER: GESAMT };
 })();
 
 function $(id) { return document.getElementById(id); }
@@ -906,6 +1022,7 @@ function clearAlleTimer() {
  S.animTimer = timerWeg(S.animTimer);
  S.wuerfelTimer = intervalWeg(S.wuerfelTimer);
  S.orakelTimer = timerWeg(S.orakelTimer);
+ S.orakelSoundTimer = timerWeg(S.orakelSoundTimer);
  if (MuenzenWurf) MuenzenWurf.stop();
 }
 
@@ -934,6 +1051,28 @@ function zufallWuerfel() {
   }
  }
  return Math.floor(Math.random() * 6) + 1;
+}
+
+function zufallWahlIndex(n) {
+ if (n <= 1) return 0;
+ if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+  var grenze = 256 - (256 % n);
+  for (var i = 0; i < 16; i++) {
+   var b = zufallByte();
+   if (b < grenze) return b % n;
+  }
+ }
+ return Math.floor(Math.random() * n);
+}
+function orakelSpruch(antwort) {
+ var liste = antwort === "ja" ? ORAKEL_TEXTE.ja : ORAKEL_TEXTE.nein;
+ if (!liste || !liste.length) return "";
+ var idx = zufallWahlIndex(liste.length);
+ if (liste.length > 1 && liste[idx] === S.letzterOrakelSpruch) {
+  idx = (idx + 1 + zufallWahlIndex(liste.length - 1)) % liste.length;
+ }
+ S.letzterOrakelSpruch = liste[idx];
+ return liste[idx];
 }
 
 /* ---------------------------------------------------------------- Stil */
@@ -1034,6 +1173,7 @@ function ergebnisAusServer(e) {
   kategorie: String(e.kategorie || ""),
   frage: typeof e.frage === "string" ? e.frage : "",
   antwort: String(e.antwort || ""),
+  spruch: typeof e.spruch === "string" ? e.spruch : "",
   siegerId: String(e.siegerId || ""),
   text: String(e.text || ""),
   richtig: false
@@ -1076,6 +1216,7 @@ function waehleModus(modus) {
 
 function waehleSeite(seite) {
  if (S.online || S.status !== "active" || S.modus !== "kopf" || S.phase !== "bereit" || S.anzeige !== "bereit") return false;
+ if (MuenzenWurf && MuenzenWurf.laeuft()) return false;
  if (seite !== "kopf" && seite !== "zahl") return false;
  clearAlleTimer();
  S.wahl = seite;
@@ -1123,6 +1264,41 @@ function waehleKategorie(kat) {
  return true;
 }
 
+function animationsEnde() {
+ if (S.phase !== "ergebnis" || S.anzeige !== "animiert") return;
+ S.animTimer = timerWeg(S.animTimer);
+ S.wuerfelTimer = intervalWeg(S.wuerfelTimer);
+ S.orakelTimer = timerWeg(S.orakelTimer);
+ S.orakelSoundTimer = timerWeg(S.orakelSoundTimer);
+ if (S.modus === "kopf" && MuenzenWurf) MuenzenWurf.stop();
+ S.anzeige = "ergebnis";
+ zeichneAlles();
+ if (!S.online && S.ergebnis) {
+  if (S.modus === "orakel") Klang.spiele("arcade-ereignis", 200);
+  else Klang.spiele(S.ergebnis.richtig ? "denk-richtig" : "denk-falsch", 150);
+ }
+ ereignis("kopfoderzahl:ergebnis", { modus: S.modus, runde: S.runde });
+}
+
+function orakelWartetStarten() {
+ var texte = [
+  "Die Kugel erwacht …",
+  "Rauch wirbelt durch die Nacht …",
+  "Die Sterne werden befragt …",
+  "Ein Flüstern steigt aus der Tiefe …",
+  "Das Orakel blickt durch den Schleier …"
+ ];
+ var i = 0;
+ if (el.orakelWartet) el.orakelWartet.textContent = texte[0];
+ function weiter() {
+  if (S.anzeige !== "animiert" || S.modus !== "orakel") return;
+  i = (i + 1) % texte.length;
+  if (el.orakelWartet) el.orakelWartet.textContent = texte[i];
+  S.orakelTimer = window.setTimeout(weiter, 560);
+ }
+ S.orakelTimer = window.setTimeout(weiter, 560);
+}
+
 function starteAnimation() {
  clearAlleTimer();
  S.anzeige = "animiert";
@@ -1135,33 +1311,24 @@ function starteAnimation() {
    if (el.wuerfelAnim) setzeWuerfelPips(el.wuerfelAnim, S.wuerfelBild);
   }, 85);
  }
- var dauer = S.modus === "kopf" ? 1900 : (S.modus === "hoch" ? 1900 : 2500);
+ var dauer = S.modus === "kopf" ? (MuenzenWurf.DAUER + 400) : (S.modus === "hoch" ? 1900 : 2700);
  zeichneAlles();
  if (S.modus === "kopf") {
-  MuenzenWurf.starte(S.ergebnis && S.ergebnis.wert === "zahl" ? "zahl" : "kopf");
+  MuenzenWurf.starte(S.ergebnis && S.ergebnis.wert === "zahl" ? "zahl" : "kopf", animationsEnde);
  } else if (S.modus === "orakel") {
   Klang.spiele("bejeweled-special-stern", 120);
-  S.orakelTimer = window.setTimeout(function () {
-   S.orakelTimer = 0;
+  orakelWartetStarten();
+  S.orakelSoundTimer = window.setTimeout(function () {
+   S.orakelSoundTimer = 0;
    if (S.anzeige === "animiert" && S.modus === "orakel") Klang.spiele("bejeweled-special-spawn", 120);
   }, 850);
  }
- S.animTimer = window.setTimeout(function () {
-  S.animTimer = 0;
-  S.wuerfelTimer = intervalWeg(S.wuerfelTimer);
-  if (S.phase !== "ergebnis") return;
-  S.anzeige = "ergebnis";
-  zeichneAlles();
-  if (!S.online && S.ergebnis) {
-   if (S.modus === "orakel") Klang.spiele("arcade-ereignis", 200);
-   else Klang.spiele(S.ergebnis.richtig ? "denk-richtig" : "denk-falsch", 150);
-  }
-  ereignis("kopfoderzahl:ergebnis", { modus: S.modus, runde: S.runde });
- }, dauer);
+ S.animTimer = window.setTimeout(animationsEnde, dauer);
 }
 
 function werfenAktion() {
  if (S.phase !== "bereit" || (S.modus !== "kopf" && S.modus !== "hoch")) return false;
+ if (S.anzeige !== "bereit") return false;
  if (S.online) {
   if (S.status !== "active" || onlineWartend()) return false;
   Klang.spiele("arcade-wurf", 150);
@@ -1184,11 +1351,12 @@ function frageOrakel() {
  }
  clearAlleTimer();
  var antwort = zufallBit() === 1 ? "ja" : "nein";
+ var spruch = orakelSpruch(antwort);
  S.frage = frage;
  S.ergebnis = {
   runde: S.runde, modus: "orakel", wert: antwort, zahl: 0, kategorie: "",
-  frage: frage, antwort: antwort, siegerId: "",
-  text: "Das Orakel sagt: " + (antwort === "ja" ? "JA" : "NEIN") + ".",
+  frage: frage, antwort: antwort, spruch: spruch, siegerId: "",
+  text: "Das Orakel sagt: " + (antwort === "ja" ? "JA" : "NEIN") + " – " + spruch,
   richtig: true
  };
  S.phase = "ergebnis";
@@ -1459,7 +1627,7 @@ function cacheEls() {
  el.btnHochNochmal = $("btnHochNochmal");
  el.orakelBereich = $("orakelBereich");
  el.orakelBereit = $("orakelBereit");
- el.orakelPrompt = $("orakelPrompt");
+ el.orakelWartet = $("orakelWartet");
  el.orakelFrage = $("orakelFrage");
  el.btnOrakelFragen = $("btnOrakelFragen");
  el.orakelAnim = $("orakelAnim");
@@ -1683,14 +1851,18 @@ function zeichneOrakel(ansicht) {
   if (el.orakelAntwortLang) { el.orakelAntwortLang.textContent = ""; el.orakelAntwortLang.hidden = true; }
   if (ansicht === "ergebnis" && e) {
    el.orakelFrageZeige.textContent = "„" + String(e.frage || "") + "“";
-   var quelle = String(e.antwort || e.wert || "");
+   var quelle = String(e.wert || e.antwort || "");
    var antwort = quelle === "ja" ? "ja" : "nein";
    if (/^ja\b/i.test(quelle.trim())) antwort = "ja";
    else if (/^nein\b/i.test(quelle.trim())) antwort = "nein";
    el.orakelAntwort.textContent = antwort === "ja" ? "JA" : "NEIN";
    el.orakelAntwort.className = "kugel-antwort " + antwort;
-   var lang = quelle.trim();
-   if (el.orakelAntwortLang && lang && !/^(ja|nein)$/i.test(lang)) {
+   var lang = String(e.spruch || "").trim();
+   if (!lang) {
+    var alt = String(e.antwort || "").trim();
+    if (alt && !/^(ja|nein)$/i.test(alt)) lang = alt;
+   }
+   if (el.orakelAntwortLang && lang) {
     el.orakelAntwortLang.textContent = lang;
     el.orakelAntwortLang.hidden = false;
    }
@@ -1749,9 +1921,6 @@ function zeichneSpiel() {
   }
   zeichneHoch(ansicht);
  } else if (modus === "orakel") {
-  if (ansicht === "bereit") {
-   el.orakelPrompt.textContent = S.online ? "Stellt dem Orakel eine Frage." : "Stelle dem Orakel eine Frage.";
-  }
   zeichneOrakel(ansicht);
  }
 }
@@ -1935,7 +2104,7 @@ function zustand() {
   e = {
    runde: sichtbar.runde, modus: sichtbar.modus, wert: sichtbar.wert,
    zahl: sichtbar.zahl, kategorie: sichtbar.kategorie,
-   frage: sichtbar.frage, antwort: sichtbar.antwort,
+   frage: sichtbar.frage, antwort: sichtbar.antwort, spruch: sichtbar.spruch || "",
    siegerId: sichtbar.siegerId, text: sichtbar.text,
    richtig: !!sichtbar.richtig
   };
@@ -1960,8 +2129,26 @@ function zustand() {
  };
 }
 
+function orakelSterneBauen() {
+ var ziel = $("orakelSterne");
+ if (!ziel) return;
+ ziel.textContent = "";
+ for (var i = 0; i < 22; i++) {
+  var s = document.createElement("span");
+  s.className = "orakel-stern";
+  s.style.left = ((i * 37 + 11) % 94 + 3) + "%";
+  s.style.top = ((i * 53 + 7) % 86 + 7) + "%";
+  s.style.fontSize = (6 + ((i * 7) % 10)) + "px";
+  s.style.setProperty("--tw-d", (3.4 + (i % 5) * 0.8).toFixed(1) + "s");
+  s.style.setProperty("--tw-v", "-" + ((i * 0.47) % 4).toFixed(2) + "s");
+  s.style.setProperty("--tw-x", (((i % 3) - 1) * 6) + "px");
+  ziel.appendChild(s);
+ }
+}
+
 function init() {
  cacheEls();
+ orakelSterneBauen();
  var startStil = document.querySelector("[data-tg-start-stil]");
  if (startStil && window.TGStil && typeof TGStil.startSteuerung === "function") {
   try { TGStil.startSteuerung(startStil); } catch (e) {}
