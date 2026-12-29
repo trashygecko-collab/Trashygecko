@@ -5,10 +5,16 @@ import "time"
 /* ===========================================================================
    BOT FÜR DAME
 
-   Der Bot erzeugt seine Züge aus dem Brett und schickt sie durch dieselbe
-   Brettprüfung wie ein Mensch. Geschlagen wird wie auf der Spielseite: eine
-   Figur springt über einen Gegner, eine Dame darf über das ganze Feld gleiten
-   und dabei auch mehrere Gegner in einer Linie nehmen.
+   Der Bot benutzt dieselben Regeln wie Mensch und Serverprüfung
+   (dameSpruenge, dameSchritte, dameHatSchlagJa, dameZugPasst):
+
+   - Ein normaler Schritt endet den Zug sofort.
+   - Besteht Schlagzwang, wird nur geschlagen.
+   - Nach einem Schlag springt dieselbe Figur weiter, solange ein weiterer
+     Sprung möglich ist; jeder weitere Sprung schlägt einen Gegner.
+   - Die Umwandlung zur Dame beendet den Zug.
+   - Ein Mann geht nur vorwärts, die Dame gleitet über die ganze Diagonale.
+     Die Dame schlägt je Sprung genau einen Gegner und landet direkt dahinter.
 
    Stufen:
      leicht  – nimmt zu 40 % irgendeinen erlaubten Zug, sonst einen Schritt
@@ -18,9 +24,15 @@ import "time"
                zählen dabei mehr.
    =========================================================================== */
 
+type dameBotSchritt struct {
+	vonR, vonC       int
+	nachR, nachC     int
+	schlagR, schlagC int // -1, -1 bei einem Schritt ohne Schlag
+}
+
 type dameBotZug struct {
-	vonR, vonC   int
-	nachR, nachC int
+	weg   []dameBotSchritt
+	brett [][]map[string]any // Endbrett nach dem vollständigen Zug
 }
 
 func dameBotFarbe(g *DameGame) string {
@@ -56,49 +68,102 @@ func dameBotTreiben(g *DameGame, jetzt time.Time) bool {
 	return dameBotAnwenden(g, farbe, zug)
 }
 
+// dameBotWende führt einen einzelnen Schritt oder Sprung auf einer Kopie aus
+// und meldet, ob die Figur dabei zur Dame wird.
+func dameBotWende(board [][]map[string]any, s dameBotSchritt, farbe string) ([][]map[string]any, bool) {
+	if len(board) != 8 || s.vonR < 0 || s.vonR >= 8 || s.vonC < 0 || s.vonC >= 8 ||
+		s.nachR < 0 || s.nachR >= 8 || s.nachC < 0 || s.nachC >= 8 {
+		return nil, false
+	}
+	nb := dameKopie(board)
+	p := nb[s.vonR][s.vonC]
+	if dameColor(p) != farbe || nb[s.nachR][s.nachC] != nil {
+		return nil, false
+	}
+	king := dameIsKing(p)
+	nb[s.vonR][s.vonC] = nil
+	if s.schlagR >= 0 {
+		if s.schlagR >= 8 || s.schlagC < 0 || s.schlagC >= 8 {
+			return nil, false
+		}
+		opfer := dameColor(nb[s.schlagR][s.schlagC])
+		if opfer == "" || opfer == farbe {
+			return nil, false
+		}
+		nb[s.schlagR][s.schlagC] = nil
+	}
+	if !king && ((farbe == "red" && s.nachR == 0) || (farbe == "blue" && s.nachR == 7)) {
+		king = true
+	}
+	nb[s.nachR][s.nachC] = map[string]any{"color": farbe, "king": king}
+	return nb, !dameIsKing(p) && king
+}
+
+// dameBotKette sammelt eine vollständige Schlagkette derselben Figur. Die
+// Kette endet erst, wenn kein weiterer Sprung möglich ist oder die Dame
+// geworden wurde.
+func dameBotKette(board [][]map[string]any, s dameBotSchritt, weg []dameBotSchritt, farbe string, out *[]dameBotZug) {
+	nb, wurdeDame := dameBotWende(board, s, farbe)
+	if nb == nil {
+		return
+	}
+	neuerWeg := append(append([]dameBotSchritt(nil), weg...), s)
+	if wurdeDame {
+		*out = append(*out, dameBotZug{weg: neuerWeg, brett: nb})
+		return
+	}
+	weitere := dameSpruenge(nb, s.nachR, s.nachC)
+	if len(weitere) == 0 {
+		*out = append(*out, dameBotZug{weg: neuerWeg, brett: nb})
+		return
+	}
+	for _, w := range weitere {
+		dameBotKette(nb, dameBotSchritt{
+			vonR: s.nachR, vonC: s.nachC,
+			nachR: w[0], nachC: w[1],
+			schlagR: w[2], schlagC: w[3],
+		}, neuerWeg, farbe, out)
+	}
+}
+
+// dameBotZuege liefert alle vollständigen, regelgerechten Züge der Farbe.
 func dameBotZuege(board [][]map[string]any, farbe string) []dameBotZug {
 	zuege := []dameBotZug{}
 	if len(board) != 8 {
 		return zuege
 	}
-	gegner := otherDameColor(farbe)
+	for r := 0; r < 8; r++ {
+		if len(board[r]) != 8 {
+			return zuege
+		}
+	}
+	pflicht := dameHatSchlagJa(board, farbe)
 	for r := 0; r < 8; r++ {
 		for c := 0; c < 8; c++ {
 			if dameColor(board[r][c]) != farbe {
 				continue
 			}
-			king := dameIsKing(board[r][c])
-			for _, d := range [][2]int{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
-				if !king {
-					// Ein Schritt auf ein freies Feld.
-					nr, nc := r+d[0], c+d[1]
-					if nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] == nil {
-						zuege = append(zuege, dameBotZug{vonR: r, vonC: c, nachR: nr, nachC: nc})
-					}
-					// Sprung über genau einen Gegner.
-					mr, mc := r+d[0], c+d[1]
-					nr, nc = r+2*d[0], c+2*d[1]
-					if nr >= 0 && nr < 8 && nc >= 0 && nc < 8 &&
-						dameColor(board[mr][mc]) == gegner && board[nr][nc] == nil {
-						zuege = append(zuege, dameBotZug{vonR: r, vonC: c, nachR: nr, nachC: nc})
-					}
+			if pflicht {
+				for _, s := range dameSpruenge(board, r, c) {
+					dameBotKette(board, dameBotSchritt{
+						vonR: r, vonC: c,
+						nachR: s[0], nachC: s[1],
+						schlagR: s[2], schlagC: s[3],
+					}, nil, farbe, &zuege)
+				}
+				continue
+			}
+			for _, s := range dameSchritte(board, r, c) {
+				schritt := dameBotSchritt{
+					vonR: r, vonC: c,
+					nachR: s[0], nachC: s[1],
+					schlagR: -1, schlagC: -1,
+				}
+				nb, _ := dameBotWende(board, schritt, farbe)
+				if nb == nil {
 					continue
 				}
-				// Dame: entlang der Diagonale gleiten und dabei Gegner sammeln.
-				for step := 1; step < 8; step++ {
-					nr, nc := r+d[0]*step, c+d[1]*step
-					if nr < 0 || nr >= 8 || nc < 0 || nc >= 8 {
-						break
-					}
-					cell := board[nr][nc]
-					if cell == nil {
-						zuege = append(zuege, dameBotZug{vonR: r, vonC: c, nachR: nr, nachC: nc})
-						continue
-					}
-					if dameColor(cell) == farbe {
-						break
-					}
-				}
+				zuege = append(zuege, dameBotZug{weg: []dameBotSchritt{schritt}, brett: nb})
 			}
 		}
 	}
@@ -135,74 +200,45 @@ func dameBotZugWahl(g *DameGame, farbe, stufe string) (dameBotZug, bool) {
 	return beste, true
 }
 
+func dameBotGegnerZahl(board [][]map[string]any, farbe string) int {
+	n := 0
+	for r := 0; r < 8; r++ {
+		for c := 0; c < 8; c++ {
+			f := dameColor(board[r][c])
+			if f != "" && f != farbe {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// dameBotAnwenden prüft den fertigen Zug mit derselben Brettprüfung wie ein
+// Mensch und übernimmt ihn erst dann in den Spielstand.
 func dameBotAnwenden(g *DameGame, farbe string, zug dameBotZug) bool {
 	if g == nil || g.Status != "active" || g.Current != farbe {
 		return false
 	}
-	if zug.vonR < 0 || zug.vonR >= 8 || zug.vonC < 0 || zug.vonC >= 8 ||
-		zug.nachR < 0 || zug.nachR >= 8 || zug.nachC < 0 || zug.nachC >= 8 {
+	if len(zug.weg) == 0 || len(g.Board) != 8 || len(zug.brett) != 8 {
 		return false
 	}
-	if dameColor(g.Board[zug.vonR][zug.vonC]) != farbe || g.Board[zug.nachR][zug.nachC] != nil {
+	for r := 0; r < 8; r++ {
+		if len(g.Board[r]) != 8 || len(zug.brett[r]) != 8 {
+			return false
+		}
+	}
+	if !dameZugPasst(g.Board, zug.brett, farbe) {
 		return false
 	}
-	dr, dc := zug.nachR-zug.vonR, zug.nachC-zug.vonC
-	if dr == 0 || absInt(dr) != absInt(dc) {
-		return false
-	}
-	schritte := absInt(dr)
-	sr, sc := 1, 1
-	if dr < 0 {
-		sr = -1
-	}
-	if dc < 0 {
-		sc = -1
-	}
-	gegner := otherDameColor(farbe)
-	opfer := [][2]int{}
-	for i := 1; i < schritte; i++ {
-		r, c := zug.vonR+sr*i, zug.vonC+sc*i
-		if g.Board[r][c] == nil {
-			continue
-		}
-		if dameColor(g.Board[r][c]) == farbe {
-			return false
-		}
-		opfer = append(opfer, [2]int{r, c})
-	}
-	king := dameIsKing(g.Board[zug.vonR][zug.vonC])
-	if !king {
-		if schritte > 2 {
-			return false
-		}
-		if schritte == 2 && len(opfer) != 1 {
-			return false
-		}
-	}
-	if len(opfer) != 1 && len(opfer) != 0 || schritte == 2 && len(opfer) == 0 {
-		// Nur ein einzelner Gegner ist erlaubt; eine Dame darf mehrere nehmen.
-		if !king {
-			return false
-		}
-	}
-	for _, o := range opfer {
-		g.Board[o[0]][o[1]] = nil
-	}
-	g.Board[zug.nachR][zug.nachC] = map[string]any{"color": farbe, "king": king}
-	if !king {
-		if farbe == "red" && zug.nachR == 0 {
-			g.Board[zug.nachR][zug.nachC] = map[string]any{"color": farbe, "king": true}
-		}
-		if farbe == "blue" && zug.nachR == 7 {
-			g.Board[zug.nachR][zug.nachC] = map[string]any{"color": farbe, "king": true}
-		}
-	}
-	g.Board[zug.vonR][zug.vonC] = nil
-	if len(opfer) > 0 {
+	vorher := dameBotGegnerZahl(g.Board, farbe)
+	nachher := dameBotGegnerZahl(zug.brett, farbe)
+	g.Board = dameKopie(zug.brett)
+	if nachher < vorher {
 		g.Ruhe = 0
 	} else {
 		g.Ruhe++
 	}
+	gegner := otherDameColor(farbe)
 	g.Current = gegner
 	if g.Ruhe >= 100 {
 		g.Status = "finished"

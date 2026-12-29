@@ -108,6 +108,14 @@ const DameRegeln = (() => {
     return { brett: nb, dame: wurdeDame };
   }
 
+  // Weitere Sprünge nach einem Schritt auf Feld nach. Ein normaler Zug
+  // beendet den Spielzug sofort; nur nach einem Schlag und ohne Umwandlung
+  // darf dieselbe Figur weiterspringen.
+  function folgeSpringe(b, nach, schlag, wurdeDame) {
+    if (wurdeDame || schlag === null || schlag === undefined || schlag < 0) return [];
+    return springeVon(b, nach);
+  }
+
   // Ziele einer gewählten Figur: bei Schlagzwang nur Sprünge, sonst Schritte.
   function zieleVon(b, i) {
     const p = b[i];
@@ -150,7 +158,7 @@ const DameRegeln = (() => {
     const letzter = weg[weg.length - 1];
     const erg = schrittBrett(b, letzter.von, letzter.nach, letzter.schlag);
     if (!erg) return;
-    const weiter = erg.dame ? [] : springeVon(erg.brett, letzter.nach);
+    const weiter = folgeSpringe(erg.brett, letzter.nach, letzter.schlag, erg.dame);
     if (!weiter.length) {
       out.push({ weg: weg.slice(), brett: erg.brett, schlaege: weg.length });
       return;
@@ -160,6 +168,6 @@ const DameRegeln = (() => {
     }
   }
 
-  return { neuesBrett, springeVon, schritteVon, hatSchlag, hatZug, zieleVon, waehlbar, schrittBrett, alleZuege };
+  return { neuesBrett, springeVon, schritteVon, hatSchlag, hatZug, zieleVon, waehlbar, schrittBrett, folgeSpringe, alleZuege };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = DameRegeln;

@@ -80,8 +80,12 @@ func TestBotDameGanzePartien(t *testing.T) {
 			if !ok {
 				break
 			}
+			vorher := dameKopie(g.Board)
 			if !dameBotAnwenden(g, farbe, zug) {
 				t.Fatalf("%s: Zug abgelehnt: %+v", stufe, zug)
+			}
+			if err := validateDameBoard(vorher, g.Board, farbe); err != nil {
+				t.Fatalf("%s: Botzug nicht regelgerecht: %v", stufe, err)
 			}
 			zuege++
 		}
@@ -89,6 +93,76 @@ func TestBotDameGanzePartien(t *testing.T) {
 			t.Fatalf("%s: Partie endete nicht (%d Züge)", stufe, zuege)
 		}
 		t.Logf("%s: %d Züge, Sieger %s", stufe, zuege, g.Winner)
+	}
+}
+
+func TestDameBotZuegeFolgenDenRegeln(t *testing.T) {
+	// Schlagzwang: Rot kann mit 33 über 26 nach 19 schlagen; der normale
+	// Schritt eines anderen Steins darf im Zugangebot nicht auftauchen.
+	vor := dameTestBrett(
+		[4]any{4, 1, "red", false},
+		[4]any{3, 2, "blue", false},
+		[4]any{4, 5, "red", false},
+	)
+	zuege := dameBotZuege(vor, "red")
+	if len(zuege) != 1 {
+		t.Fatalf("Schlagzwang: %d Botzüge statt 1", len(zuege))
+	}
+	for _, z := range zuege {
+		if len(z.weg) != 1 || z.weg[0].schlagR != 3 || z.weg[0].schlagC != 2 {
+			t.Fatalf("Schlagzwang: falscher Botzug %+v", z.weg)
+		}
+		if err := validateDameBoard(vor, z.brett, "red"); err != nil {
+			t.Fatalf("Schlagzwang: Server lehnt Botzug ab: %v", err)
+		}
+	}
+
+	// Dame: je Sprung ein Gegner, Landung direkt dahinter, Kette 33 -> 19 -> 5
+	// mit derselben Figur; die halbe Kette darf es nicht geben.
+	dame := dameTestBrett(
+		[4]any{4, 1, "red", true},
+		[4]any{3, 2, "blue", false},
+		[4]any{1, 4, "blue", false},
+	)
+	zuege = dameBotZuege(dame, "red")
+	if len(zuege) != 1 || len(zuege[0].weg) != 2 {
+		t.Fatalf("Dame: %d Botzüge, Kettenlängen unerwartet", len(zuege))
+	}
+	if zuege[0].weg[0].vonR != 4 || zuege[0].weg[0].vonC != 1 ||
+		zuege[0].weg[1].vonR != 2 || zuege[0].weg[1].vonC != 3 ||
+		zuege[0].weg[1].schlagR != 1 || zuege[0].weg[1].schlagC != 4 {
+		t.Fatalf("Dame: Kette nutzt nicht dieselbe Figur oder falschen Schlag: %+v", zuege[0].weg)
+	}
+	if !dameBretterGleich(zuege[0].brett, dameTestZug(dame, [2]int{4, 1}, [2]int{0, 5}, [][2]int{{3, 2}, {1, 4}})) {
+		t.Fatal("Dame: Endbrett der Bot-Kette ist falsch")
+	}
+	if err := validateDameBoard(dame, zuege[0].brett, "red"); err != nil {
+		t.Fatalf("Dame: Server lehnt Bot-Kette ab: %v", err)
+	}
+
+	// Ohne Schlagzwang geht ein Mann nur vorwärts, nicht rückwärts.
+	ruhig := dameTestBrett([4]any{4, 1, "red", false}, [4]any{0, 7, "blue", false})
+	for _, z := range dameBotZuege(ruhig, "red") {
+		if len(z.weg) != 1 || z.weg[0].schlagR != -1 || z.weg[0].nachR != 3 {
+			t.Fatalf("Mann: unerlaubter Botzug %+v", z.weg)
+		}
+		if err := validateDameBoard(ruhig, z.brett, "red"); err != nil {
+			t.Fatalf("Mann: Server lehnt Botzug ab: %v", err)
+		}
+	}
+
+	// Umwandlung beendet auch für den Bot die Kette.
+	umbau := dameTestBrett(
+		[4]any{2, 1, "red", false},
+		[4]any{1, 2, "blue", false},
+		[4]any{1, 4, "blue", false},
+	)
+	zuege = dameBotZuege(umbau, "red")
+	if len(zuege) != 1 || len(zuege[0].weg) != 1 || !dameIsKing(zuege[0].brett[0][3]) {
+		t.Fatalf("Umwandlung: Botkette %+v endet nicht als Dame", zuege)
+	}
+	if err := validateDameBoard(umbau, zuege[0].brett, "red"); err != nil {
+		t.Fatalf("Umwandlung: Server lehnt Botzug ab: %v", err)
 	}
 }
 

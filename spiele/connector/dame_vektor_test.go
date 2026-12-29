@@ -119,7 +119,7 @@ func TestDameVektorStimmt(t *testing.T) {
 	if got := dameVektorText(newDameBoard()); got != v.Start {
 		t.Fatalf("Grundstellung: %q statt %q", got, v.Start)
 	}
-	if len(v.Springe) != 6 || len(v.Schritte) != 5 || len(v.HatSchlag) != 4 || len(v.HatZug) != 4 || len(v.Zuege) != 5 || len(v.Zug) != 10 {
+	if len(v.Springe) != 7 || len(v.Schritte) != 5 || len(v.HatSchlag) != 4 || len(v.HatZug) != 4 || len(v.Zuege) != 7 || len(v.Zug) != 12 {
 		t.Fatalf("Fallzahl: %d/%d/%d/%d/%d/%d", len(v.Springe), len(v.Schritte), len(v.HatSchlag), len(v.HatZug), len(v.Zuege), len(v.Zug))
 	}
 

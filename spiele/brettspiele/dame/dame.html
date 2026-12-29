@@ -966,14 +966,15 @@ function menschSchritt(von, nach, schlag) {
   Z.auswahl = null; Z.ziele = []; Z.kette = null;
   if (schlag !== null && schlag !== undefined) Z.ruhe = 0; else Z.ruhe++;
 
-  var weiter = !erg.dame && DameRegeln.springeVon(Z.brett, nach).length;
+  var weitere = DameRegeln.folgeSpringe(Z.brett, nach, schlag, erg.dame);
+  var weiter = weitere.length > 0;
   if (erg.dame) Klang.spiele("denk-richtig", 90);
   else if (schlag !== null && schlag !== undefined) Klang.spiele("arcade-treffer", 70);
   else Klang.spiele("denk-einrasten", 70);
   if (weiter) {
     Z.kette = nach;
     Z.auswahl = nach;
-    Z.ziele = DameRegeln.springeVon(Z.brett, nach);
+    Z.ziele = weitere;
     hinweisSetzen("Weiter schlagen!", "gut");
     zeichne();
     return;
@@ -1461,8 +1462,9 @@ function apiAktion(name, daten) {
             if (!erg) return fehler("aktion-nicht-erlaubt");
             Z.brett = erg.brett; Z.letzter = { von: von, nach: i }; Z.blitz = schlag;
             Z.auswahl = null; Z.ziele = [];
-            if (!erg.dame && DameRegeln.springeVon(Z.brett, i).length) {
-              Z.kette = i; Z.auswahl = i; Z.ziele = DameRegeln.springeVon(Z.brett, i); zeichne();
+            var weitere = DameRegeln.folgeSpringe(Z.brett, i, schlag, erg.dame);
+            if (weitere.length) {
+              Z.kette = i; Z.auswahl = i; Z.ziele = weitere; zeichne();
               return { ok: true, weiter: true };
             }
             Z.kette = null;
