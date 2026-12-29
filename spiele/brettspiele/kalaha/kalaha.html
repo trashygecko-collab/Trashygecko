@@ -9,384 +9,504 @@
 <title>KALAHA – Connector Edition</title>
 <style>
 :root{
-  --bg:#0a211b;
-  --panel:#0a211b;
-  --red:#e8b3a6;
-  --blue:#e8cd8e;
-  --purple:#a9c3b6;
-  --text:#f6edda;
+  --textPage:#efe6d2;
+  --mutedPage:#a9c3b6;
+  --rotText:#e6a983;
+  --blauText:#e8cd8e;
+  --panelStart:#0f2b23;
+  --panelStart2:#0b241d;
+  --inputBg:#0b241d;
+  --lineStart:rgba(217,188,124,.55);
+  --titleStart:#f1dca8;
+  --segActiveBg:linear-gradient(180deg,#fff5c0 0%,#f5d778 24%,#d9ae4a 62%,#b8860b 100%);
+  --segActiveText:#382407;
+  --segActiveBorder:#e6c45c;
+  --btnBg:#0b241d;
+  --btnHover:#16402f;
+  --btnBorder:rgba(217,188,124,.55);
+  --btnText:#efe6d2;
+  --zahlBg:rgba(18,10,4,.86);
+  --zahlText:#fff1cf;
+  --zahlRand:rgba(243,221,154,.75);
+  --aktivRand:#f0d59a;
+  --aktivGlow:rgba(232,205,142,.36);
+  --fokus:#f1dca8;
+  --msg:#dbe8df;
+  --startRand:#d9bc7c;
+}
+html[data-stil="maedchen"]{
+  --textPage:#3a0f24;
+  --mutedPage:#7a3d59;
+  --rotText:#b0235a;
+  --blauText:#6b3fa0;
+  --panelStart:#fff6fa;
+  --panelStart2:#ffeaf3;
+  --inputBg:#ffffff;
+  --lineStart:#ef7aa8;
+  --titleStart:#a11e57;
+  --segActiveBg:linear-gradient(180deg,#ffd0e4,#ff9ec4);
+  --segActiveText:#43182c;
+  --segActiveBorder:#d4658f;
+  --btnBg:#fff6fa;
+  --btnHover:#ffe1ee;
+  --btnBorder:#ef7aa8;
+  --btnText:#8f2450;
+  --zahlBg:rgba(255,248,251,.94);
+  --zahlText:#7a1e46;
+  --zahlRand:rgba(194,56,108,.6);
+  --aktivRand:#d63379;
+  --aktivGlow:rgba(232,75,144,.38);
+  --fokus:#a11e57;
+  --msg:#6f2c4b;
+  --startRand:#ef7aa8;
+}
+html[data-stil="buben"]{
+  --textPage:#e6e9ec;
+  --mutedPage:#adb4bc;
+  --rotText:#ff7079;
+  --blauText:#c9d1d9;
+  --panelStart:#111316;
+  --panelStart2:#181b20;
+  --inputBg:#0a0d10;
+  --lineStart:#3a4148;
+  --titleStart:#eef2f5;
+  --segActiveBg:linear-gradient(180deg,#ff5560,#c9202c);
+  --segActiveText:#ffffff;
+  --segActiveBorder:#ff747c;
+  --btnBg:#181b20;
+  --btnHover:#252a31;
+  --btnBorder:#3a4148;
+  --btnText:#e6e9ec;
+  --zahlBg:rgba(8,10,12,.9);
+  --zahlText:#f5f8fb;
+  --zahlRand:rgba(255,105,115,.7);
+  --aktivRand:#ff5964;
+  --aktivGlow:rgba(255,85,96,.34);
+  --fokus:#ff8a92;
+  --msg:#c3cad2;
+  --startRand:#4b5560;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+html{min-height:100%;background:#0a211b;color-scheme:light}
+html[data-stil="maedchen"]{background:#f4d7e4;color-scheme:light}
+html[data-stil="buben"]{background:#07080a;color-scheme:dark}
 body{
   margin:0;
-  min-height:100vh;
-  padding:16px 10px 25px;
-  background:radial-gradient(ellipse at top,#12332a 0%,#0a211b 48%,#0a211b 100%);
-  color:var(--text);
+  min-height:100dvh;
+  padding:0;
+  background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
+  color:var(--textPage);
   font-family:var(--tg-schrift);
   text-align:center;
 }
+html[data-stil="maedchen"] body{
+  background:radial-gradient(circle 900px at 50% 0%,#f7a6d4 0%,#eb7bc0 70%) fixed;
+  color:var(--textPage);
+}
+html[data-stil="buben"] body{
+  background:radial-gradient(ellipse at 50% 0%,#1e2126 0%,#07080a 70%) fixed;
+  color:var(--textPage);
+}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+
+/* ---------- Startseite ---------- */
+.startRahmen{
+  width:100%;
+  padding:18px 10px 24px;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+}
+.start{
+  width:min(100%,560px);
+  margin:0 auto;
+  padding:20px 18px 16px;
+  background:var(--panelStart);
+  border:1px solid var(--startRand);
+  border-radius:16px;
+  box-shadow:0 14px 34px rgba(0,0,0,.42);
+  color:var(--textPage);
+  text-align:center;
+}
+.start h1{
+  margin:0 0 4px;
+  font-size:clamp(26px,6vw,36px);
+  line-height:1.1;
+  letter-spacing:.16em;
+  font-weight:600;
+  color:var(--titleStart);
+}
+.startKurz{
+  margin:0 auto 10px;
+  max-width:42ch;
+  color:var(--mutedPage);
+  font-size:13px;
+  line-height:1.45;
+}
+.wahlBlock{margin-top:9px;text-align:left}
+.wahlBlock h2{
+  margin:0 0 5px;
+  font-size:11px;
+  line-height:1.3;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+  font-weight:700;
+  color:var(--mutedPage);
+}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{
+  flex:1 1 86px;
+  min-width:0;
+  padding:8px 8px;
+  border-radius:9px;
+  border:1px solid var(--lineStart);
+  background:var(--panelStart2);
+  color:var(--textPage);
+  font-size:13px;
+  line-height:1.2;
+  font-weight:600;
+  transition:background .14s,border-color .14s;
+}
+.seg button:hover:not(.aktiv){
+  border-color:var(--segActiveBorder);
+  background:var(--btnHover);
+}
+.seg button.aktiv{
+  background:var(--segActiveBg);
+  color:var(--segActiveText);
+  border-color:var(--segActiveBorder);
+  font-weight:700;
+}
+.startNamen{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:8px;
+  margin-top:10px;
+  text-align:left;
+}
+.startNamen label{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  margin:0;
+  color:var(--mutedPage);
+  font-size:12px;
+  font-weight:600;
+  line-height:1.25;
+}
+.startNamen input{
+  width:100%;
+  min-width:0;
+  max-width:none;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid var(--lineStart);
+  background:var(--inputBg);
+  color:var(--textPage);
+  font:inherit;
+  font-size:14px;
+}
+.start .tg-start-stil{
+  margin:10px 0 0;
+  padding:8px 10px;
+  border-color:var(--lineStart);
+  background:var(--panelStart2);
+  color:var(--textPage);
+}
+.start .tg-start-stil__titel{color:var(--mutedPage)}
+.start .tg-regelknopf{
+  margin:8px auto 6px;
+  border-color:var(--lineStart);
+  color:var(--textPage);
+  background:var(--panelStart2);
+}
+.start #btnStart{
+  width:100%;
+  margin:2px auto 0;
+  padding:12px 20px;
+  border-radius:11px;
+  border:1px solid var(--segActiveBorder);
+  background:var(--segActiveBg);
+  color:var(--segActiveText);
+  font-size:16px;
+  font-weight:800;
+  letter-spacing:.04em;
+  box-shadow:0 4px 14px rgba(0,0,0,.32);
+}
+.start #btnStart:hover{filter:brightness(1.06)}
+.start #btnStart:active{transform:translateY(1px);filter:brightness(.95)}
+.startfehler{
+  min-height:18px;
+  margin:6px 0 0;
+  color:#ffb4a8;
+  font-size:12px;
+  line-height:1.35;
+}
+html[data-stil="maedchen"] .startfehler{color:#a1132f}
+html[data-stil="buben"] .startfehler{color:#ff9aa1}
+.startRahmen[hidden]{display:none!important}
+
+/* ---------- Spielansicht: volle Breite, nur die Brettgrafik ---------- */
 .game{
   width:100%;
-  max-width:650px;
-  margin:auto;
+  max-width:100%;
+  margin:0;
+  padding:0;
 }
-.status{
-  min-height:48px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-  margin:0 auto 14px;
-  padding:10px;
-  background:#0a211b;
-  border:1px solid #12332a;
-  border-radius:12px;
-  box-shadow:0 0 14px #8b35b755;
-  font-weight:bold;
-  font-size:18px;
-}
-.status.red{color:var(--red);text-shadow:0 0 10px var(--red)}
-.status.blue{color:var(--blue);text-shadow:0 0 10px var(--blue)}
-.board{
+.spielKopf{
   display:grid;
-  grid-template-columns:minmax(43px,.8fr) repeat(6,minmax(0,1fr)) minmax(43px,.8fr);
-  grid-template-rows:1fr 1fr;
-  gap:7px;
-  padding:10px;
-  background:linear-gradient(145deg,#12332a,#0a211b);
-  border:2px solid #a9c3b6;
-  border-radius:22px;
-  box-shadow:0 0 12px #b44cff66,inset 0 0 22px #0a211b;
-}
-.store{
-  grid-row:1 / 3;
-  min-width:0;
-  border-radius:30px;
-  display:flex;
-  flex-direction:column;
+  grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr);
   align-items:center;
-  justify-content:center;
-  gap:8px;
-  padding:8px 2px;
-  background:#0a211b;
-  border:2px solid;
+  gap:6px;
+  width:100%;
+  min-height:28px;
+  padding:5px clamp(6px,1.1vw,14px) 3px;
+}
+.spielerName{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:clamp(10px,1vw,14px);
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  line-height:1.25;
+}
+.spielerName.rot{color:var(--rotText);text-align:left}
+.spielerName.blau{color:var(--blauText);text-align:right}
+.status{
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:clamp(12px,1.2vw,18px);
+  font-weight:700;
+  line-height:1.25;
+  color:var(--textPage);
+}
+.status.red{color:var(--rotText)}
+.status.blue{color:var(--blauText)}
+.brett{
   position:relative;
+  width:100%;
+  margin:0;
+  padding:0;
+  line-height:0;
+  isolation:isolate;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.brettBild{
+  display:block;
+  width:100%;
+  height:auto;
+  margin:0;
+  padding:0;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-drag:none;
+  filter:drop-shadow(0 5px 12px rgba(0,0,0,.38));
+}
+.mulden{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+}
+.mulde{
+  position:absolute;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  overflow:hidden;
+  color:inherit;
+  font-family:inherit;
+  line-height:1;
+  appearance:none;
+  -webkit-appearance:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.pit{
+  border-radius:50%;
+  pointer-events:auto;
+  cursor:pointer;
+  transition:box-shadow .12s ease,filter .12s ease;
+}
+.pit:disabled{cursor:default;opacity:1}
+.pit.aktiv{
+  box-shadow:inset 0 0 22px 7px var(--aktivGlow);
+  filter:brightness(1.07);
+}
+.pit.aktiv .zahl{
+  border-color:var(--aktivRand);
+  box-shadow:0 0 0 1px var(--aktivRand),0 0 10px var(--aktivGlow);
+  color:var(--segActiveText);
+  background:var(--segActiveBg);
+}
+.lager{
+  border-radius:999px;
+  pointer-events:none;
+}
+.steine{
+  position:absolute;
+  inset:0;
+  display:block;
+  pointer-events:none;
+  border-radius:inherit;
   overflow:hidden;
 }
-.store.blue{grid-column:1;border-color:var(--blue);box-shadow:inset 0 0 18px #35cfff33,0 0 10px #35cfff55}
-.store.red{grid-column:8;border-color:var(--red);box-shadow:inset 0 0 18px #ff315e33,0 0 10px #ff315e55}
-.store-name{
-  font-size:clamp(9px,2.5vw,12px);
-  font-weight:bold;
-  letter-spacing:1px;
-  writing-mode:vertical-rl;
-  transform:rotate(180deg);
-}
-.store.blue .store-name{color:var(--blue)}
-.store.red .store-name{color:var(--red)}
-.store-count{
-  font-size:clamp(23px,6vw,35px);
-  font-weight:bold;
-  line-height:1;
-}
-.store.blue .store-count{color:var(--blue);text-shadow:0 0 12px var(--blue)}
-.store.red .store-count{color:var(--red);text-shadow:0 0 12px var(--red)}
-.pit{
-  min-width:0;
+.bead{
+  position:absolute;
+  display:block;
+  height:auto;
   aspect-ratio:1/1;
   border-radius:50%;
-  border:2px solid #6f8f80;
-  background:radial-gradient(circle at 35% 30%,#0f2b23,#0a211b 70%);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:3px;
-  position:relative;
-  padding:2px;
-  cursor:pointer;
-  -webkit-tap-highlight-color:transparent;
-  transition:transform .15s,box-shadow .15s;
+  background-color:transparent;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  box-shadow:none;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.55));
+  transform:translate(-50%,-50%);
+  pointer-events:none;
 }
-.pit.red{border-color:#4a2f30;box-shadow:inset 0 0 10px #ff315e22}
-.pit.blue{border-color:#184536;box-shadow:inset 0 0 10px #35cfff22}
-.pit.red .count{color:var(--red);text-shadow:0 0 8px var(--red)}
-.pit.blue .count{color:var(--blue);text-shadow:0 0 8px var(--blue)}
-.pit.active{
-  box-shadow:0 0 12px currentColor,inset 0 0 15px #ffffff22;
-  transform:scale(1.04);
-}
-.pit:disabled{cursor:default;opacity:.8}
-.count{
-  font-size:clamp(17px,4.5vw,25px);
-  font-weight:bold;
-  line-height:1;
-  z-index:1;
-}
-.beads{
-  min-height:12px;
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:center;
-  align-content:center;
-  gap:2px;
-  max-width:80%;
-  z-index:1;
-}
-.bead{
-  width:5px;height:5px;
-  border-radius:50%;
+.zahl{
+  position:absolute;
+  z-index:3;
+  top:5%;
+  left:50%;
+  transform:translateX(-50%);
   display:block;
+  min-width:1.75em;
+  padding:.1em .36em;
+  border-radius:999px;
+  border:1px solid var(--zahlRand);
+  background:var(--zahlBg);
+  color:var(--zahlText);
+  box-shadow:0 1px 4px rgba(0,0,0,.5);
+  font-size:clamp(11px,1.45vw,19px);
+  font-weight:800;
+  line-height:1.3;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:0;
+  text-align:center;
+  white-space:nowrap;
+  text-shadow:none;
+  pointer-events:none;
 }
-.red .bead{background:var(--red);box-shadow:0 0 5px var(--red)}
-.blue .bead{background:var(--blue);box-shadow:0 0 5px var(--blue)}
-.store .beads{max-width:90%;gap:3px}
-.store .bead{width:6px;height:6px}
-.player-label{
-  margin:13px 0 8px;
-  font-weight:bold;
-  font-size:13px;
-  letter-spacing:2px;
+.lager .zahl{
+  top:3%;
+  font-size:clamp(12px,1.65vw,22px);
 }
-.player-label.blue{color:var(--blue);text-shadow:0 0 8px var(--blue)}
-.player-label.red{color:var(--red);text-shadow:0 0 8px var(--red)}
+.flugstein{
+  position:absolute;
+  display:block;
+  z-index:20;
+  border-radius:50%;
+  background-color:transparent;
+  background-position:center;
+  background-size:contain;
+  background-repeat:no-repeat;
+  box-shadow:none;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));
+  pointer-events:none;
+  will-change:transform;
+}
+.pit.red .bead,.lager.red .bead,.flugstein.red{background-image:url("../../spielsteine/glatt-hell.webp")}
+.pit.blue .bead,.lager.blue .bead,.flugstein.blue{background-image:url("../../spielsteine/ringe-dunkel.webp")}
+html[data-stil="maedchen"] .pit.red .bead,html[data-stil="maedchen"] .lager.red .bead,html[data-stil="maedchen"] .flugstein.red{background-image:url("../../spielsteine/herz-hell.webp")}
+html[data-stil="maedchen"] .pit.blue .bead,html[data-stil="maedchen"] .lager.blue .bead,html[data-stil="maedchen"] .flugstein.blue{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="buben"] .pit.red .bead,html[data-stil="buben"] .lager.red .bead,html[data-stil="buben"] .flugstein.red{background-image:url("../../spielsteine/totenkopf-hell.webp")}
+html[data-stil="buben"] .pit.blue .bead,html[data-stil="buben"] .lager.blue .bead,html[data-stil="buben"] .flugstein.blue{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
+.message{
+  margin:3px auto 2px;
+  padding:0 8px;
+  min-height:1.35em;
+  max-width:960px;
+  color:var(--msg);
+  font-size:clamp(12px,1.1vw,15px);
+  line-height:1.35;
+}
+.message b{color:var(--textPage);font-size:1.08em}
 .controls{
   display:flex;
-  justify-content:center;
   flex-wrap:wrap;
-  gap:10px;
-  margin:18px 0 12px;
+  justify-content:center;
+  gap:6px;
+  margin:4px 0 0;
+  padding:0 8px 10px;
 }
 button.action{
-  border:1px solid var(--purple);
-  background:#0a211b;
-  color:#f6edda;
-  border-radius:10px;
-  padding:12px 18px;
-  font-size:14px;
-  font-weight:bold;
+  border:1px solid var(--btnBorder);
+  background:var(--btnBg);
+  color:var(--btnText);
+  border-radius:8px;
+  padding:7px 12px;
+  font-size:clamp(11px,1vw,13.5px);
+  line-height:1.2;
+  font-weight:700;
   cursor:pointer;
-  box-shadow:0 0 9px #9b54c855;
+  transition:background .14s,border-color .14s;
 }
-button.action:active{transform:scale(.97)}
-button.action:hover{background:#12332a}
-.message{
-  min-height:40px;
-  color:#a9c3b6;
-  font-size:14px;
-  line-height:1.5;
-  margin:12px auto;
-  max-width:520px;
+button.action:hover:not(:disabled){background:var(--btnHover);border-color:var(--aktivRand)}
+button.action:active{transform:translateY(1px)}
+@media(max-width:767px){
+  .startRahmen{padding-top:46px}
 }
-.rules{
-  display:none;
-  text-align:left;
-  padding:16px;
-  margin:15px auto;
-  background:#0a211b;
-  border:1px solid #a9c3b6;
-  border-radius:13px;
-  line-height:1.55;
-  font-size:14px;
-  box-shadow:0 0 12px #8e4db544;
+@media(max-width:600px){
+  .spielKopf{padding:4px 6px 2px;gap:4px}
+  .spielerName{font-size:10px;letter-spacing:.04em}
+  .status{font-size:12px}
+  .message{font-size:12px;margin-top:2px}
+  .controls{gap:5px;padding-bottom:7px}
+  button.action{padding:8px 10px;font-size:12px;min-height:34px}
 }
-.rules.show{display:block}
-.rules h2{color:#a9c3b6;margin:0 0 10px;font-size:20px}
-.rules li{margin-bottom:7px}
-@media(max-width:390px){
-  body{padding-left:5px;padding-right:5px}
-  .board{gap:4px;padding:6px;border-radius:16px}
-  .pit{border-width:1px}
-  .store{border-width:1px}
-  .store-name{font-size:12px}
-  .count{font-size:17px}
-  .bead{width:4px;height:4px}
+@media(prefers-reduced-motion:reduce){
+  .pit{transition:none}
 }
-
-/* ---- Farben des Connectors: Grün und Gold ---- */
-body{background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
- color:#efe6d2;font-family:var(--tg-schrift)}
-button{background:#0f2b23;border:1px solid #d9bc7c66;color:#e8cd8e;border-radius:7px;font-family:inherit}
-button:hover:not(:disabled){background:#184536}
-button.primary,.primary{background:#e8cd8e;border-color:#d9bc7c;color:#0b241d;font-weight:bold}
-h1,h2,h3{color:#f1dca8;font-weight:normal}
-small,.muted,.hint{color:#a9c3b6}
-
-/* ---- Brett & Figuren im Grün-Gold-Look ---- */
-:root{--red:#c2765c;--blue:#d9bc7c}
-.pit.red{border-color:#c2765c;box-shadow:inset 0 0 8px #00000055}
-.pit.blue{border-color:#d9bc7c;box-shadow:inset 0 0 8px #00000055}
-.pit.red .count{color:#d99b78;text-shadow:none}
-.pit.blue .count{color:#e8cd8e;text-shadow:none}
-
-/* Mulden ohne Leuchten: nur Rand und dunkler Grund */
-.pit{border:2px solid #2c5a49;background:radial-gradient(circle at 35% 30%,#16402f,#0b241d 74%);box-shadow:none}
-.pit.red{border-color:#b06a4a;box-shadow:none}
-.pit.blue{border-color:#d9bc7c;box-shadow:none}
-.pit.active{border-color:#f0d59a;box-shadow:0 0 0 2px #e8cd8e44;transform:scale(1.03)}
-.pit.red .count{color:#d99b78}
-.pit.blue .count{color:#e8cd8e}
-
-.board{border-color:#d9bc7c66;background:radial-gradient(circle at 50% 0%,#194936,#0b241d 78%);box-shadow:0 8px 20px #00000066}
-.bead{background:#e8cd8e;box-shadow:none}
-
-/* Glühen raus: klare Kanten statt Neon */
-.status.red,.status.blue{text-shadow:none}
-.player-label.red{color:#c2765c;text-shadow:none}
-.player-label.blue{color:#e8cd8e;text-shadow:none}
-.store.red{border-color:#b06a4a;box-shadow:inset 0 0 12px #00000066,0 0 0 2px #b06a4a44}
-.store.blue{border-color:#d9bc7c;box-shadow:inset 0 0 12px #00000066,0 0 0 2px #d9bc7c44}
-.store.red .store-count{color:#d99b78;text-shadow:none}
-.store.blue .store-count{color:#e8cd8e;text-shadow:none}
-.pit.active{box-shadow:0 0 0 2px #f0d59a,inset 0 0 15px #00000044;transform:scale(1.03)}
-.bead{background:#e8cd8e;box-shadow:none}
-/* ================= ZENTRALER GRAFIKSTIL: Mädchen (Candy Pop) ================= */
-
-html[data-stil="maedchen"] body{
-  background:radial-gradient(ellipse at 50% 0%,#f7a6d4 0%,#eb7bc0 70%) fixed;color:#3a0f24;
-}
-html[data-stil="maedchen"] .board{border-color:#ef7aa8;background:radial-gradient(circle at 50% 0%,#fff6fa,#ffe1ee 78%);box-shadow:0 8px 20px #c2386c33}
-html[data-stil="maedchen"] .pit{background:#ffe1ee;border-color:#f3a8c6}
-html[data-stil="maedchen"] .bead{background:radial-gradient(circle at 34% 26%,#ffb3d4,#ef6fa0 60%,#7b1f43)}
-html[data-stil="maedchen"] .store{background:#fff6fa;border-color:#ef7aa8;color:#8f2450}
-html[data-stil="maedchen"] .game{background:#fff6fa;border-color:#f3a8c6;color:#3a0f24}
-html[data-stil="maedchen"] .status,html[data-stil="maedchen"] .message{color:#6f2c4b}
-html[data-stil="maedchen"] button{background:#fff6fa;border-color:#ef7aa8;color:#c2386c}
-html[data-stil="maedchen"] button:hover{background:#ffe1ee}
-
-/* ================= ZENTRALER GRAFIKSTIL: Buben (Red Reactor) ================ */
-
-html[data-stil="buben"] body{
-  background:radial-gradient(ellipse at 50% 0%,#1e2126 0%,#07080a 70%) fixed;color:#e6e9ec;
-}
-html[data-stil="buben"] .board{border-color:#3a4148;background:radial-gradient(circle at 50% 0%,#1b1e23,#0a0c0e 78%);box-shadow:0 8px 20px #000000aa}
-html[data-stil="buben"] .pit{background:#111316;border-color:#2c313a}
-html[data-stil="buben"] .bead{background:radial-gradient(circle at 34% 26%,#ff5560,#c9202c 60%,#2a0a0d)}
-html[data-stil="buben"] .store{background:#0c0e11;border-color:#e0242f;color:#e6e9ec}
-html[data-stil="buben"] .game{background:#111316;border-color:#2c313a;color:#e6e9ec}
-html[data-stil="buben"] .status,html[data-stil="buben"] .message{color:#adb4bc}
-html[data-stil="buben"] button{background:linear-gradient(#22262c,#171a1f);border-color:#3a4148;color:#e6e9ec}
-html[data-stil="buben"] button:hover{background:#2a2f36;border-color:#e0242f}
-
-/* Stil-Token: überschreiben die Variablen des Spiels zentral. */
-html[data-stil="maedchen"]{
-  --bg:#eb7bc0;--panel:#fff6fa;--text:#3a0f24;--muted:#8a5470;
-  --red:#c2386c;--blue:#7b3fa8;--gold:#b06bff;--cyan:#b06bff;--purple:#ef7aa8;
-  --line:#f3a8c6;
-}
-html[data-stil="buben"]{
-  --bg:#050607;--panel:#14171b;--text:#e6e9ec;--muted:#adb4bc;
-  --red:#ff5560;--blue:#c9d1d9;--gold:#e6e9ec;--cyan:#ff5560;--purple:#e0242f;
-  --line:#3a4148;
-}
-html[data-stil="maedchen"] .status{
-  background:#fff6fa;border-color:#f3a8c6;box-shadow:0 0 14px #ff9ec455;text-shadow:none;
-}
-html[data-stil="buben"] .status{
-  background:#111316;border-color:#2c313a;box-shadow:0 0 14px #e0242f2e;text-shadow:none;
-}
-html[data-stil="maedchen"] .player-label{color:#8f2450;letter-spacing:2px}
-html[data-stil="buben"] .player-label{color:#c9d1d9;letter-spacing:2px}
-html[data-stil="maedchen"] .store.blue .store-name,html[data-stil="maedchen"] .store.blue .store-count{color:#7b3fa8}
-html[data-stil="maedchen"] .store.red .store-name,html[data-stil="maedchen"] .store.red .store-count{color:#c2386c}
-html[data-stil="buben"] .store.blue .store-name,html[data-stil="buben"] .store.blue .store-count{color:#c9d1d9}
-html[data-stil="buben"] .store.red .store-name,html[data-stil="buben"] .store.red .store-count{color:#ff5560}
-html[data-stil="maedchen"] .pit{background:radial-gradient(circle at 35% 30%,#fff6fa,#ffe1ee 70%);border-color:#f3a8c6}
-html[data-stil="buben"] .pit{background:radial-gradient(circle at 35% 30%,#1b1e23,#0c0e11 70%);border-color:#3a4148}
-/* Lesbarkeit: geprüft 21.11.2026 */
-html[data-stil="maedchen"] .count{color:#8f2450}
-html[data-stil="klassisch"] .player-label.red{color:#e89a80}
-
-/* Lesbarkeit 2: geprüft 21.11.2026 */
-html[data-stil="maedchen"] .pit .count{color:#8f2450}
-html[data-stil="maedchen"] .store .store-count{color:#7a2fbf}
-
-/* Lesbarkeit 4: geprüft 21.11.2026 */
-html[data-stil="klassisch"] .player-label.red{color:#f0b09a}
-
-/* ---- Startbildschirm ---- */
-[hidden]{display:none!important}
-.start{
-  max-width:620px;margin:0 auto;padding:26px 20px 22px;
-  background:rgba(15,43,35,.96);border:1px solid #2c5a49;border-radius:18px;
-  box-shadow:0 0 30px #12332a;
-}
-.start h1{margin:0 0 4px;font-size:clamp(24px,6vw,34px);letter-spacing:.14em;color:#f1dca8;font-weight:normal}
-.start .unter{color:#e8cd8e;font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 14px}
-.start p{color:#a9c3b6;font-size:14px;line-height:1.6;margin:0 auto 16px;max-width:46ch}
-.start label{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px;color:#e8cd8e;margin:10px auto}
-.start input{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid #d9bc7c66;background:#0b241d;color:#f4e8cd;width:180px;max-width:62vw}
-.start button{margin-top:8px;padding:12px 26px;font-size:16px}
-.startfehler{min-height:18px;color:#ffb4a8;font-size:12px;margin:8px 0 0}
-html[data-stil="maedchen"] .start{background:#fff6fa;border-color:#ef7aa8;box-shadow:0 10px 26px #b52a6340}
-html[data-stil="maedchen"] .start h1{color:#a11e57}
-html[data-stil="maedchen"] .start .unter{color:#8f2450}
-html[data-stil="maedchen"] .start p,html[data-stil="maedchen"] .start label{color:#5b2340}
-html[data-stil="maedchen"] .start input{background:#ffffff;border-color:#ef7aa8;color:#3a0f24}
-html[data-stil="maedchen"] .startfehler{color:#a1132f}
-html[data-stil="buben"] .start{background:#111316;border-color:#2b3540;box-shadow:0 10px 26px #000000aa}
-html[data-stil="buben"] .start h1{color:#c8ff3d}
-html[data-stil="buben"] .start .unter{color:#adb4bc}
-html[data-stil="buben"] .start p,html[data-stil="buben"] .start label{color:#adb4bc}
-html[data-stil="buben"] .start input{background:#0a0d10;border-color:#6dff4a66;color:#e6e9ec}
-/* Klassisch: Goldmetall wie im Connector. */
-html[data-stil="normal"] .primary, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary {
-  background:linear-gradient(180deg,#fff5c0 0%,#f5d778 16%,#c99a24 48%,#b8860b 74%,#704b12 100%);border-color:#e6c45c;color:#382407;
-  box-shadow:inset 0 1px 0 #fff5c0,inset 0 -2px 3px #704b1280,0 1px 2px #0005,0 3px 8px -3px #000000a6;text-shadow:0 1px 0 #fff6d566;
-}
-html[data-stil="normal"] .primary:hover, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary:hover {
-  background:linear-gradient(180deg,#fffdf2 0%,#ffe9a0 16%,#d9a92e 48%,#c99215 74%,#805512 100%);box-shadow:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a501080,0 1px 2px #0005,0 4px 11px -2px #e0b04a4d;filter:none;
-}
-html[data-stil="normal"] .primary:active, html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .primary:active {
-  filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
-}
-
-/* ---- Gemeinsame Spielstein-Bibliothek: Steine in den Mulden ---- */
-.count{font-size:18px}
-.pit{gap:2px}
-.beads{
-  display:grid;grid-template-columns:repeat(2,1fr);gap:2px;width:71%;max-width:71%;
-  justify-items:center;align-items:center;place-content:center;z-index:1;
-}
-.beads[data-spalten="1"]{grid-template-columns:1fr;width:50%;max-width:50%}
-.beads[data-spalten="3"]{grid-template-columns:repeat(3,1fr);gap:2px}
-@media(max-width:390px){
-  .pit{padding:0;gap:1px}
-  .count{font-size:11px}
-  .pit .beads{width:70%;max-width:70%;gap:1px}
-  .pit .beads[data-spalten="1"]{width:52%;max-width:52%}
-  .pit .beads[data-spalten="3"]{gap:1px}
-}
-.bead,html[data-stil] .pit .bead,html[data-stil] .store .bead{
-  display:block;width:100%;height:auto;aspect-ratio:1;border-radius:50%;
-  background-color:transparent;background-position:center;background-size:contain;background-repeat:no-repeat;
-  box-shadow:none;filter:drop-shadow(0 1px 1px #0008);
-}
-.store .beads{width:82%;max-width:82%;gap:3px}
-.store .bead{width:100%;height:auto}
-.pit.red .bead,.store.red .bead,html[data-stil="klassisch"] .pit.red .bead,html[data-stil="klassisch"] .store.red .bead{background-image:url("../../spielsteine/glatt-hell.webp")}
-.pit.blue .bead,.store.blue .bead,html[data-stil="klassisch"] .pit.blue .bead,html[data-stil="klassisch"] .store.blue .bead{background-image:url("../../spielsteine/glatt-dunkel.webp")}
-html[data-stil="maedchen"] .pit.red .bead,html[data-stil="maedchen"] .store.red .bead{background-image:url("../../spielsteine/herz-hell.webp")}
-html[data-stil="maedchen"] .pit.blue .bead,html[data-stil="maedchen"] .store.blue .bead{background-image:url("../../spielsteine/herz-dunkel.webp")}
-html[data-stil="buben"] .pit.red .bead,html[data-stil="buben"] .store.red .bead{background-image:url("../../spielsteine/pentagramm-hell.webp")}
-html[data-stil="buben"] .pit.blue .bead,html[data-stil="buben"] .store.blue .bead{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 </style>
 <link rel="preload" href="../../schrift/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../schrift/atkinson-hyperlegible-700-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../schrift.css">
-  <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
+<link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 <link rel="stylesheet" href="../../spiel-ui.css">
 <script defer src="../../spiel-ui.js" data-api="Kalaha"></script>
 </head>
 <body>
 
+<main class="startRahmen" id="startRahmen">
 <section class="start tg-einstieg" id="startbildschirm" aria-label="Startbildschirm Kalaha">
   <h1>KALAHA</h1>
-  <p class="unter">Sechs Mulden je Seite · zwei Spieler</p>
-  <p>Verteilt die Steine eurer Mulden gegen den Uhrzeigersinn. Landet der letzte Stein im eigenen Sammelbecken, gibt es einen Bonuszug. Wer am Ende mehr Steine gesammelt hat, gewinnt.</p>
-  <label for="name1">Spieler 1 <input id="name1" maxlength="14" autocomplete="off" value="Kupfer"></label>
-  <label for="name2">Spieler 2 <input id="name2" maxlength="14" autocomplete="off" value="Gold"></label>
+  <p class="startKurz">Sammle die meisten Steine in deinem Becken.</p>
+
+  <div class="wahlBlock einst-block">
+    <h2>Spielart</h2>
+    <div class="seg" id="modusWahl" role="group" aria-label="Spielart">
+      <button type="button" data-modus="bot" class="aktiv" aria-pressed="true">Gegen Bot</button>
+      <button type="button" data-modus="lokal" aria-pressed="false">Zwei am Gerät</button>
+    </div>
+  </div>
+
+  <div class="wahlBlock einst-block" id="stufeBlock">
+    <h2>Bot-Schwierigkeit</h2>
+    <div class="seg" id="stufeWahl" role="group" aria-label="Bot-Schwierigkeit">
+      <button type="button" data-stufe="leicht" aria-pressed="false">Leicht</button>
+      <button type="button" data-stufe="mittel" class="aktiv" aria-pressed="true">Mittel</button>
+      <button type="button" data-stufe="schwer" aria-pressed="false">Schwer</button>
+    </div>
+  </div>
+
+  <div class="startNamen">
+    <label for="name1"><span id="name1Titel">Dein Name</span><input id="name1" maxlength="14" autocomplete="off" value="Kupfer"></label>
+    <label for="name2" id="name2Feld" hidden><span id="name2Titel">Spieler 2</span><input id="name2" maxlength="14" autocomplete="off" value="Gold"></label>
+  </div>
+
   <div data-tg-start-stil class="tg-start-stil" role="group" aria-label="Grafikstil">
     <span class="tg-start-stil__titel">Grafikstil wählen</span>
     <div class="tg-start-stil__knoepfe">
@@ -395,72 +515,73 @@ html[data-stil="buben"] .pit.blue .bead,html[data-stil="buben"] .store.blue .bea
       <button type="button" data-stil="buben" aria-pressed="false">Buben</button>
     </div>
   </div>
-  <button type="button" class="tg-regelknopf" data-tg-regeln>Regeln</button>
+
+  <button type="button" class="tg-regelknopf" data-tg-regeln>Spielregeln</button>
   <button type="button" class="primary action" id="btnStart">Partie starten</button>
   <p class="startfehler" id="startFehler" role="status"></p>
 </section>
+</main>
 
 <div class="game" id="spielFeld" hidden>
 
-  <div id="status" class="status red">Kupfer ist am Zug</div>
-
-  <div class="player-label blue" id="labelBlue">SPIELER GOLD</div>
-
-  <div class="board">
-    <div class="store blue">
-      <div class="store-name" id="storeNameBlue">GOLD</div>
-      <div id="storeBlue" class="store-count">0</div>
-      <div id="beadsBlue" class="beads"></div>
-    </div>
-
-    <div id="pit12" class="pit blue"></div>
-    <div id="pit11" class="pit blue"></div>
-    <div id="pit10" class="pit blue"></div>
-    <div id="pit9" class="pit blue"></div>
-    <div id="pit8" class="pit blue"></div>
-    <div id="pit7" class="pit blue"></div>
-
-    <div class="store red">
-      <div class="store-name" id="storeNameRed">KUPFER</div>
-      <div id="storeRed" class="store-count">0</div>
-      <div id="beadsRed" class="beads"></div>
-    </div>
-
-    <div id="pit0" class="pit red"></div>
-    <div id="pit1" class="pit red"></div>
-    <div id="pit2" class="pit red"></div>
-    <div id="pit3" class="pit red"></div>
-    <div id="pit4" class="pit red"></div>
-    <div id="pit5" class="pit red"></div>
+  <div class="spielKopf">
+    <div class="spielerName rot" id="labelRed"></div>
+    <div id="status" class="status red" role="status" aria-live="polite"></div>
+    <div class="spielerName blau" id="labelBlue"></div>
   </div>
 
-  <div class="player-label red" id="labelRed">SPIELER KUPFER</div>
+  <div class="brett" id="brett">
+    <img id="brettBild" class="brettBild" src="kalaha-klassisch.webp" width="2095" height="751" alt="Kalaha-Spielbrett" draggable="false">
+    <div class="mulden" id="mulden">
+      <button type="button" id="pit12" class="mulde pit blue" data-mulde="12" aria-label="Obere Mulde"></button>
+      <button type="button" id="pit11" class="mulde pit blue" data-mulde="11" aria-label="Obere Mulde"></button>
+      <button type="button" id="pit10" class="mulde pit blue" data-mulde="10" aria-label="Obere Mulde"></button>
+      <button type="button" id="pit9" class="mulde pit blue" data-mulde="9" aria-label="Obere Mulde"></button>
+      <button type="button" id="pit8" class="mulde pit blue" data-mulde="8" aria-label="Obere Mulde"></button>
+      <button type="button" id="pit7" class="mulde pit blue" data-mulde="7" aria-label="Obere Mulde"></button>
 
-  <div id="message" class="message">
-    Wähle eine deiner Mulden mit Steinen aus.
+      <div class="mulde lager blue" id="lagerBlue" data-mulde="13" aria-label="Sammelbecken Blau">
+        <span class="zahl" id="storeBlue">0</span>
+        <span class="steine" id="beadsBlue"></span>
+        <span id="storeNameBlue" hidden></span>
+      </div>
+
+      <button type="button" id="pit0" class="mulde pit red" data-mulde="0" aria-label="Untere Mulde"></button>
+      <button type="button" id="pit1" class="mulde pit red" data-mulde="1" aria-label="Untere Mulde"></button>
+      <button type="button" id="pit2" class="mulde pit red" data-mulde="2" aria-label="Untere Mulde"></button>
+      <button type="button" id="pit3" class="mulde pit red" data-mulde="3" aria-label="Untere Mulde"></button>
+      <button type="button" id="pit4" class="mulde pit red" data-mulde="4" aria-label="Untere Mulde"></button>
+      <button type="button" id="pit5" class="mulde pit red" data-mulde="5" aria-label="Untere Mulde"></button>
+
+      <div class="mulde lager red" id="lagerRed" data-mulde="6" aria-label="Sammelbecken Rot">
+        <span class="zahl" id="storeRed">0</span>
+        <span class="steine" id="beadsRed"></span>
+        <span id="storeNameRed" hidden></span>
+      </div>
+    </div>
   </div>
+
+  <div id="message" class="message">Wähle eine deiner Mulden mit Steinen aus.</div>
 
   <div class="controls">
-    <button class="action" onclick="newGame()">↻ Neues Spiel</button>
-    <button class="action" onclick="toggleRules()">📖 Spielregeln</button>
-    <button class="action" id="leaveBtn" hidden>Spiel verlassen</button>
+    <button type="button" class="action" id="btnZumStart" onclick="zurueckZumStart()">‹ Start</button>
+    <button type="button" class="action" onclick="newGame()">↻ Neues Spiel</button>
+    <button type="button" class="action" onclick="toggleRules()">📖 Spielregeln</button>
+    <button type="button" class="action" id="leaveBtn" hidden>Spiel verlassen</button>
   </div>
 
-  <div id="rules" class="rules">
-    <h2>So funktioniert Kalaha</h2>
-    <ol>
-      <li>Jeder Spieler hat sechs eigene Mulden mit jeweils vier Steinen.</li>
-      <li>Du wählst eine deiner Mulden aus. Alle Steine daraus werden aufgenommen.</li>
-      <li>Du verteilst die Steine einzeln gegen den Uhrzeigersinn auf die folgenden Mulden.</li>
-      <li>Dein eigenes großes Sammelbecken zählt mit. Das Sammelbecken des Gegners wird übersprungen.</li>
-      <li><b>Bonuszug:</b> Landet dein letzter Stein in deinem eigenen Sammelbecken, bist du gleich noch einmal dran.</li>
-      <li><b>Steine fangen:</b> Landet dein letzter Stein in einer vorher leeren Mulde auf deiner Seite und liegen gegenüber Steine, wandern beide Mengen in dein Sammelbecken.</li>
-      <li>Das Spiel endet, sobald eine Seite keine Steine mehr in ihren sechs Mulden hat.</li>
-      <li>Die restlichen Steine auf der anderen Seite kommen in deren Sammelbecken. Wer dort mehr Steine hat, gewinnt.</li>
-    </ol>
-    <p><b>Tipp:</b> Versuche, deinen letzten Stein möglichst oft in deinem Sammelbecken landen zu lassen. So bekommst du zusätzliche Züge!</p>
-  </div>
+</div>
 
+<div id="rules" hidden>
+  <p><b>1.</b> Jeder Spieler hat sechs eigene Mulden mit jeweils vier Steinen.</p>
+  <p><b>2.</b> Du wählst eine deiner Mulden aus. Alle Steine daraus werden aufgenommen.</p>
+  <p><b>3.</b> Du verteilst die Steine einzeln gegen den Uhrzeigersinn auf die folgenden Mulden.</p>
+  <p><b>4.</b> Dein eigenes großes Sammelbecken zählt mit. Das Sammelbecken des Gegners wird übersprungen.</p>
+  <p><b>5.</b> Bonuszug: Landet dein letzter Stein in deinem eigenen Sammelbecken, bist du gleich noch einmal dran.</p>
+  <p><b>6.</b> Steine fangen: Landet dein letzter Stein in einer vorher leeren Mulde auf deiner Seite und liegen gegenüber Steine, wandern beide Mengen in dein Sammelbecken.</p>
+  <p><b>7.</b> Das Spiel endet, sobald eine Seite keine Steine mehr in ihren sechs Mulden hat.</p>
+  <p><b>8.</b> Die restlichen Steine auf der anderen Seite kommen in deren Sammelbecken. Wer dort mehr Steine hat, gewinnt.</p>
+  <p><b>Tipp:</b> Versuche, deinen letzten Stein möglichst oft in deinem Sammelbecken landen zu lassen. So bekommst du zusätzliche Züge!</p>
 </div>
 
 <script src="../../sound.js"></script>
@@ -486,682 +607,1109 @@ var Klang = (function () {
     }
   };
 })();
-const RED=0;
-const BLUE=1;
 
-let pits=[];
-let current=RED;
-let busy=false;
-let finished=false;
-let paused=false;
-let amStart=false;
-let spielEnde=null;
-let zuege=0;
-const CONNECTOR_NAME=(window.TGBotNamen&&TGBotNamen.connectorName)?TGBotNamen.connectorName(""):"";
-let namen=[CONNECTOR_NAME||"Kupfer",CONNECTOR_NAME?"Spieler 2":"Gold"];
-{ const f1=document.getElementById("name1"), f2=document.getElementById("name2");
-  if(f1&&CONNECTOR_NAME)f1.value=CONNECTOR_NAME;
-  if(f2&&CONNECTOR_NAME)f2.value="Spieler 2"; }
+const RED = 0;
+const BLUE = 1;
+const STUFEN = ["leicht", "mittel", "schwer"];
+const STUFEN_TEXT = { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" };
+const STILNAMEN = { klassisch: "Klassisch", maedchen: "Mädchen", buben: "Buben" };
+
+/* Alle 14 Mulden je Brett sind einzeln aus der jeweiligen Grafik vermessen.
+   cx, cy, rx, ry sind auf Bildbreite bzw. Bildhöhe normiert. Die Zuordnung
+   bleibt: unten links→rechts 0–5, oben links→rechts 12,11,10,9,8,7,
+   linkes Sammelbecken 13 (Blau), rechtes Sammelbecken 6 (Rot). */
+const BRETTER = {
+  klassisch: {
+    datei: "kalaha-klassisch.webp", w: 2095, h: 751,
+    mulden: {
+      0: { cx: 0.19139, cy: 0.70705, rx: 0.05167, ry: 0.14895 },
+      1: { cx: 0.31450, cy: 0.70577, rx: 0.05287, ry: 0.14510 },
+      2: { cx: 0.43690, cy: 0.70171, rx: 0.05287, ry: 0.14136 },
+      3: { cx: 0.56110, cy: 0.70676, rx: 0.05194, ry: 0.14879 },
+      4: { cx: 0.68491, cy: 0.70685, rx: 0.05191, ry: 0.14881 },
+      5: { cx: 0.80780, cy: 0.70674, rx: 0.05170, ry: 0.14867 },
+      12: { cx: 0.19139, cy: 0.28436, rx: 0.05278, ry: 0.14428 },
+      11: { cx: 0.31435, cy: 0.28510, rx: 0.05191, ry: 0.14845 },
+      10: { cx: 0.43745, cy: 0.28495, rx: 0.05197, ry: 0.14815 },
+      9: { cx: 0.56118, cy: 0.28509, rx: 0.05191, ry: 0.14854 },
+      8: { cx: 0.68490, cy: 0.28481, rx: 0.05305, ry: 0.14476 },
+      7: { cx: 0.80786, cy: 0.28519, rx: 0.05164, ry: 0.14811 },
+      13: { cx: 0.07542, cy: 0.49734, rx: 0.04153, ry: 0.36019 },
+      6: { cx: 0.92411, cy: 0.49734, rx: 0.04153, ry: 0.36019 }
+    }
+  },
+  maedchen: {
+    datei: "kalaha-maedchen.webp", w: 2098, h: 749,
+    mulden: {
+      0: { cx: 0.18743, cy: 0.70498, rx: 0.05025, ry: 0.13631 },
+      1: { cx: 0.31193, cy: 0.70536, rx: 0.04995, ry: 0.13709 },
+      2: { cx: 0.43705, cy: 0.70561, rx: 0.05029, ry: 0.13661 },
+      3: { cx: 0.56212, cy: 0.70544, rx: 0.05001, ry: 0.13694 },
+      4: { cx: 0.68722, cy: 0.70565, rx: 0.04992, ry: 0.13676 },
+      5: { cx: 0.81232, cy: 0.70500, rx: 0.05036, ry: 0.13684 },
+      12: { cx: 0.18752, cy: 0.28900, rx: 0.04992, ry: 0.13501 },
+      11: { cx: 0.31215, cy: 0.28883, rx: 0.04999, ry: 0.13513 },
+      10: { cx: 0.43680, cy: 0.28637, rx: 0.05017, ry: 0.13769 },
+      9: { cx: 0.56224, cy: 0.28794, rx: 0.05010, ry: 0.13585 },
+      8: { cx: 0.68727, cy: 0.28866, rx: 0.04990, ry: 0.13518 },
+      7: { cx: 0.81226, cy: 0.28801, rx: 0.05039, ry: 0.13500 },
+      13: { cx: 0.07102, cy: 0.49866, rx: 0.04337, ry: 0.35047 },
+      6: { cx: 0.92850, cy: 0.49933, rx: 0.04337, ry: 0.35113 }
+    }
+  },
+  buben: {
+    datei: "kalaha-buben.webp", w: 2098, h: 749,
+    mulden: {
+      0: { cx: 0.19374, cy: 0.69921, rx: 0.04917, ry: 0.13500 },
+      1: { cx: 0.31616, cy: 0.69784, rx: 0.04846, ry: 0.13775 },
+      2: { cx: 0.43838, cy: 0.69791, rx: 0.04913, ry: 0.13576 },
+      3: { cx: 0.56160, cy: 0.69769, rx: 0.05001, ry: 0.13642 },
+      4: { cx: 0.68260, cy: 0.69895, rx: 0.04888, ry: 0.13596 },
+      5: { cx: 0.80524, cy: 0.69805, rx: 0.04870, ry: 0.13781 },
+      12: { cx: 0.19410, cy: 0.28828, rx: 0.04898, ry: 0.13649 },
+      11: { cx: 0.31633, cy: 0.28858, rx: 0.04863, ry: 0.13712 },
+      10: { cx: 0.43844, cy: 0.28841, rx: 0.04863, ry: 0.13682 },
+      9: { cx: 0.56076, cy: 0.28826, rx: 0.04876, ry: 0.13588 },
+      8: { cx: 0.68216, cy: 0.28916, rx: 0.04990, ry: 0.13558 },
+      7: { cx: 0.80511, cy: 0.28861, rx: 0.04862, ry: 0.13731 },
+      13: { cx: 0.07841, cy: 0.49599, rx: 0.04171, ry: 0.35848 },
+      6: { cx: 0.92135, cy: 0.49599, rx: 0.04147, ry: 0.35848 }
+    }
+  }
+};
+
+let pits = [];
+let current = RED;
+let busy = false;
+let finished = false;
+let paused = false;
+let amStart = true;
+let spielEnde = null;
+let zuege = 0;
+let spielGen = 0;
+let spielModus = "lokal";
+let spielStufe = "mittel";
+let wahlModus = "bot";
+let wahlStufe = "mittel";
+let botTimer = 0;
+
+const CONNECTOR_NAME = (window.TGBotNamen && TGBotNamen.connectorName) ? TGBotNamen.connectorName("") : "";
+const STANDARD1 = CONNECTOR_NAME || "Kupfer";
+const STANDARD2 = CONNECTOR_NAME ? "Spieler 2" : "Gold";
+let namen = [STANDARD1, STANDARD2];
+{
+  const f1 = document.getElementById("name1"), f2 = document.getElementById("name2");
+  if (f1 && CONNECTOR_NAME) f1.value = CONNECTOR_NAME;
+  if (f2 && CONNECTOR_NAME) f2.value = "Spieler 2";
+}
 
 /* Über den Connector geöffnet (?room=TG-XXXX&name=...&id=...) spielt man gegen
    einen zweiten Spieler. Ohne diese Parameter bleibt alles lokal. */
-const onlineParams=new URLSearchParams(location.search);
-const onlineRoom=(onlineParams.get("room")||"").trim().toUpperCase();
-const ONLINE=onlineParams.get("modus")==="online"&&/^TG-[A-Z0-9]{4,}$/.test(onlineRoom);
-const onlineName=(onlineParams.get("name")||"").trim()||CONNECTOR_NAME||"Spieler";
-let onlineID=(onlineParams.get("id")||"").trim();
-if(ONLINE&&!onlineID){
-  try{onlineID=sessionStorage.getItem("tg-player-id")||"";}catch(e){}
+const onlineParams = new URLSearchParams(location.search);
+const onlineRoom = (onlineParams.get("room") || "").trim().toUpperCase();
+const ONLINE = onlineParams.get("modus") === "online" && /^TG-[A-Z0-9]{4,}$/.test(onlineRoom);
+const onlineName = (onlineParams.get("name") || "").trim() || CONNECTOR_NAME || "Spieler";
+let onlineID = (onlineParams.get("id") || "").trim();
+if (ONLINE && !onlineID) {
+  try { onlineID = sessionStorage.getItem("tg-player-id") || ""; } catch (e) {}
 }
-if(ONLINE&&!onlineID)onlineID="tg-"+Math.random().toString(36).slice(2)+Date.now();
-let onlineGame=null;
-let onlineBusy=false;
-let onlineEndeAktiv=false;
+if (ONLINE && !onlineID) onlineID = "tg-" + Math.random().toString(36).slice(2) + Date.now();
+let onlineGame = null;
+let onlineBusy = false;
+let onlineEndeAktiv = false;
 
-function newGame(){
-  if(ONLINE){ resetOnline(); return; }
-
-  pits=Array(14).fill(0);
-
-  // Kupfer: Mulden 0 bis 5, Sammelbecken 6
-  // Gold: Mulden 7 bis 12, Sammelbecken 13
-  for(let i=0;i<6;i++){
-    pits[i]=4;
-    pits[i+7]=4;
+function normalisiereStil(wert) {
+  return wert === "maedchen" || wert === "buben" ? wert : "klassisch";
+}
+function stilAktuell() {
+  let s = null;
+  try { if (window.TGStil && typeof TGStil.hole === "function") s = TGStil.hole(); } catch (e) {}
+  if (!s) s = document.documentElement.dataset.stil || "klassisch";
+  return normalisiereStil(s);
+}
+function muldeElement(index) {
+  if (index === 6) return document.getElementById("lagerRed");
+  if (index === 13) return document.getElementById("lagerBlue");
+  return document.getElementById("pit" + index);
+}
+function brettAnwenden() {
+  const stil = stilAktuell();
+  const b = BRETTER[stil] || BRETTER.klassisch;
+  const img = document.getElementById("brettBild");
+  if (img) {
+    if (img.getAttribute("src") !== b.datei) img.setAttribute("src", b.datei);
+    img.width = b.w;
+    img.height = b.h;
+    img.alt = "Kalaha-Spielbrett, Stil " + STILNAMEN[stil];
   }
-
-  current=RED;
-  busy=false;
-  finished=false;
-  paused=false;
-  amStart=false;
-  spielEnde=null;
-  zuege=0;
-
-  document.getElementById('message').textContent=
-    'Ein neues Spiel beginnt! '+namen[0]+' macht den ersten Zug.';
-
-  Klang.spiele("minensuche-neustart", 200);
-  render();
-}
-
-function renderMit(liste){
-  for(let i=0;i<14;i++){
-    if(i===6 || i===13) continue;
-
-    const el=document.getElementById('pit'+i);
-    const owner=i<=5?RED:BLUE;
-    const color=owner===RED?'red':'blue';
-    const count=liste[i];
-
-    el.className='pit '+color+
-      (owner===current && !finished?' active':'');
-
-    el.disabled=busy || finished || amStart || owner!==current || count===0;
-
-    el.innerHTML=
-      '<div class="count">'+count+'</div>'+
-      '<div class="beads" data-spalten="'+beadSpalten(count)+'">'+beadHTML(count,color)+'</div>';
-
-    el.onclick=()=>play(i);
-  }
-
-  document.getElementById('storeRed').textContent=liste[6];
-  document.getElementById('storeBlue').textContent=liste[13];
-
-  document.getElementById('beadsRed').setAttribute('data-spalten',beadSpalten(liste[6]));
-  document.getElementById('beadsBlue').setAttribute('data-spalten',beadSpalten(liste[13]));
-  document.getElementById('beadsRed').innerHTML=beadHTML(liste[6],'red');
-  document.getElementById('beadsBlue').innerHTML=beadHTML(liste[13],'blue');
-}
-
-function render(){
-  renderMit(pits);
-
-  const status=document.getElementById('status');
-
-  if(finished){
-    status.className='status';
-    status.textContent='🏆 Spiel beendet!';
-  }else if(current===RED){
-    status.className='status red';
-    status.textContent=namen[0]+(paused?' (pausiert)':'')+' ist am Zug';
-  }else{
-    status.className='status blue';
-    status.textContent=namen[1]+(paused?' (pausiert)':'')+' ist am Zug';
+  for (let i = 0; i < 14; i++) {
+    const el = muldeElement(i);
+    const m = b.mulden[i];
+    if (!el || !m) continue;
+    el.style.left = ((m.cx - m.rx) * 100).toFixed(4) + "%";
+    el.style.top = ((m.cy - m.ry) * 100).toFixed(4) + "%";
+    el.style.width = (m.rx * 2 * 100).toFixed(4) + "%";
+    el.style.height = (m.ry * 2 * 100).toFixed(4) + "%";
   }
 }
 
-function beadSpalten(count){
-  if(count<=1) return 1;
-  return count<=4?2:3;
+function neuerBotName(mensch) {
+  try {
+    if (window.TGBotNamen && typeof TGBotNamen.ziehen === "function") {
+      const liste = TGBotNamen.ziehen(1, [mensch]);
+      if (liste && liste[0]) return liste[0];
+    }
+  } catch (e) {}
+  return "Denkpause";
 }
 
-function beadHTML(count,color){
-  // Bis zu neun Steine als kleine Stapel; die genaue Anzahl steht immer
-  // als Zahl darüber. Die Bilder kommen aus der gemeinsamen Bibliothek.
-  const shown=Math.min(count,9);
-  let html='';
-
-  for(let i=0;i<shown;i++){
-    html+='<span class="bead"></span>';
+/* ---------- Steine: natürliche Verteilung in der jeweiligen Mulde ---------- */
+function steinLayout(count, index) {
+  if (count <= 0) return [];
+  const lager = index === 6 || index === 13;
+  const shown = Math.min(count, lager ? 48 : 20);
+  let d = lager ? Math.sqrt(1.05 / Math.max(shown, 1)) : Math.sqrt(0.42 / Math.max(shown, 1));
+  d = lager ? Math.min(0.33, Math.max(0.115, d)) : Math.min(0.36, Math.max(0.14, d));
+  const out = [];
+  const seed = index * 1.7 + 0.8;
+  if (lager) {
+    const maxX = Math.max(10, 46 - d * 50);
+    const maxY = Math.max(10, 44 - d * 18);
+    for (let i = 0; i < shown; i++) {
+      const rad = Math.sqrt((i + 0.45) / shown);
+      const ang = i * 2.399963229728653 + seed;
+      out.push({
+        x: 50 + Math.cos(ang) * rad * maxX,
+        y: 50 + Math.sin(ang) * rad * maxY,
+        d: d
+      });
+    }
+    return out;
   }
-
+  if (shown === 1) return [{ x: 50, y: 50, d: d }];
+  const maxR = Math.max(8, 43 - d * 50);
+  for (let i = 0; i < shown; i++) {
+    const rad = Math.sqrt((i + 0.55) / shown);
+    const ang = i * 2.399963229728653 + seed + (i % 3 - 1) * 0.14;
+    out.push({
+      x: 50 + Math.cos(ang) * rad * maxR,
+      y: 50 + Math.sin(ang) * rad * maxR,
+      d: d
+    });
+  }
+  return out;
+}
+function beadHTML(index, count) {
+  const steine = steinLayout(count, index);
+  let html = "";
+  for (let i = 0; i < steine.length; i++) {
+    const p = steine[i];
+    html += '<span class="bead" style="left:' + p.x.toFixed(2) + '%;top:' + p.y.toFixed(2) +
+      '%;width:' + (p.d * 100).toFixed(2) + '%"></span>';
+  }
   return html;
 }
 
-function isOwnPit(index,player){
-  return KalahaRegeln.eigeneMulde(index, player===RED?"red":"blue");
+/* ---------- Anzeige ---------- */
+function renderMit(liste) {
+  const interaktiv = !busy && !finished && !amStart && !paused;
+  const onlineDran = !ONLINE || myTurnOnline();
+  const menschDarf = !ONLINE && spielModus === "bot" ? current === RED : true;
+  for (let i = 0; i <= 12; i++) {
+    const el = document.getElementById("pit" + i);
+    if (!el) continue;
+    const owner = i <= 5 ? RED : BLUE;
+    const farbe = owner === RED ? "red" : "blue";
+    const count = liste[i] || 0;
+    const aktiv = interaktiv && current === owner && onlineDran && menschDarf && count > 0;
+    el.className = "mulde pit " + farbe + (aktiv ? " aktiv" : "");
+    el.disabled = busy || finished || amStart || paused || owner !== current || count === 0 || !onlineDran || !menschDarf;
+    el.dataset.anzahl = String(count);
+    el.innerHTML = '<span class="zahl">' + count + '</span><span class="steine">' + beadHTML(i, count) + '</span>';
+    el.onclick = function () { play(i); };
+    el.setAttribute("aria-label", namen[owner] + ", Mulde " + (i + 1) + ", " + count + (count === 1 ? " Stein" : " Steine"));
+  }
+  [6, 13].forEach(function (i) {
+    const lager = muldeElement(i);
+    const count = liste[i] || 0;
+    if (lager) lager.dataset.anzahl = String(count);
+    const zahl = document.getElementById(i === 6 ? "storeRed" : "storeBlue");
+    if (zahl) zahl.textContent = String(count);
+    const steine = document.getElementById(i === 6 ? "beadsRed" : "beadsBlue");
+    if (steine) steine.innerHTML = beadHTML(i, count);
+    if (lager) lager.setAttribute("aria-label", namen[i === 6 ? 0 : 1] + ", Sammelbecken, " + count + (count === 1 ? " Stein" : " Steine"));
+  });
+}
+function render() {
+  brettAnwenden();
+  renderMit(pits);
+  const status = document.getElementById("status");
+  if (finished) {
+    status.className = "status";
+    status.textContent = "Spiel beendet";
+  } else if (current === RED) {
+    status.className = "status red";
+    status.textContent = namen[0] + (paused ? " (pausiert)" : "") + " ist am Zug";
+  } else {
+    status.className = "status blue";
+    status.textContent = namen[1] + (paused ? " (pausiert)" : "") + " ist am Zug";
+  }
+}
+function namenZeigen() {
+  const a = document.getElementById("labelRed");
+  const b = document.getElementById("labelBlue");
+  const c = document.getElementById("storeNameRed");
+  const d = document.getElementById("storeNameBlue");
+  if (a) a.textContent = namen[0];
+  if (b) b.textContent = namen[1];
+  if (c) c.textContent = namen[0];
+  if (d) d.textContent = namen[1];
 }
 
-function sleep(ms){
-  return new Promise(resolve=>setTimeout(resolve,ms));
+/* ---------- Lokales Spiel ---------- */
+function newGame() {
+  if (ONLINE) { resetOnline(); return; }
+  clearTimeout(botTimer);
+  botTimer = 0;
+  spielGen++;
+  pits = Array(14).fill(0);
+  for (let i = 0; i < 6; i++) {
+    pits[i] = 4;
+    pits[i + 7] = 4;
+  }
+  current = RED;
+  busy = false;
+  finished = false;
+  paused = false;
+  amStart = false;
+  spielEnde = null;
+  zuege = 0;
+  document.getElementById("message").textContent =
+    "Ein neues Spiel beginnt! " + namen[0] + " macht den ersten Zug.";
+  Klang.spiele("minensuche-neustart", 200);
+  render();
+}
+function isOwnPit(index, player) {
+  return KalahaRegeln.eigeneMulde(index, player === RED ? "red" : "blue");
+}
+function sleep(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
 /* Ein Zug: alle Steine einer eigenen Mulde verteilen, fangen, Bonuszug und
    Spielende prüfen. Gibt bei Erfolg {ok:true, …} zurück, sonst einen
    Fehlercode – der Zustand bleibt bei einem Fehler unverändert. */
-function saeen(mulde){
-  if(amStart) return {ok:false, fehler:'spiel-laeuft-nicht'};
-  if(finished) return {ok:false, fehler:'spiel-beendet'};
-  if(paused) return {ok:false, fehler:'aktion-nicht-erlaubt'};
-  if(busy) return {ok:false, fehler:'aktion-nicht-erlaubt'};
-  if(!Number.isInteger(mulde)||!isOwnPit(mulde,current)) return {ok:false, fehler:'mulde-nicht-erlaubt'};
-  if(pits[mulde]===0) return {ok:false, fehler:'mulde-leer'};
+function saeen(mulde) {
+  if (amStart) return { ok: false, fehler: "spiel-laeuft-nicht" };
+  if (finished) return { ok: false, fehler: "spiel-beendet" };
+  if (paused) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  if (busy) return { ok: false, fehler: "aktion-nicht-erlaubt" };
+  if (!Number.isInteger(mulde) || !isOwnPit(mulde, current)) return { ok: false, fehler: "mulde-nicht-erlaubt" };
+  if (pits[mulde] === 0) return { ok: false, fehler: "mulde-leer" };
 
-  const player=current;
-  const r=KalahaRegeln.saeen(pits, player===RED?"red":"blue", mulde);
-  pits=r.pits;
+  const player = current;
+  const r = KalahaRegeln.saeen(pits, player === RED ? "red" : "blue", mulde);
+  pits = r.pits;
   zuege++;
 
-  let ende=false;
-  if(r.ende){
+  let ende = false;
+  if (r.ende) {
     finishGame();
-    ende=true;
-  }else if(r.bonus){
-    current=player;
-  }else{
-    current=player===RED?BLUE:RED;
+    ende = true;
+  } else if (r.bonus) {
+    current = player;
+  } else {
+    current = player === RED ? BLUE : RED;
   }
 
   return {
-    ok:true,
-    mulde:mulde,
-    spieler:player,
-    ziel:r.ziel,
-    verteilt:r.verteilt,
-    gefangen:r.gefangen,
-    bonus:r.bonus,
-    ende:ende,
-    zuege:zuege,
-    tick:zuege
+    ok: true,
+    mulde: mulde,
+    spieler: player,
+    ziel: r.ziel,
+    verteilt: r.verteilt,
+    gefangen: r.gefangen,
+    bonus: r.bonus,
+    ende: ende,
+    zuege: zuege,
+    tick: zuege
   };
 }
-
-function meldeErgebnis(r){
-  if(!r||!r.ok) return;
-  if(r.ende) return; // finishGame hat den Text schon gesetzt
-
-  if(r.bonus){
-    document.getElementById('message').textContent=
-      '⭐ Bonuszug! '+namen[r.spieler]+' darf noch einmal spielen.';
-  }else if(r.gefangen>0){
-    document.getElementById('message').textContent=
-      '🎯 '+namen[r.spieler]+' fängt '+r.gefangen+' Steine! '+
-      namen[current]+' ist jetzt dran.';
-  }else{
-    document.getElementById('message').textContent=
-      namen[current]+' ist jetzt dran.';
+function meldeErgebnis(r) {
+  if (!r || !r.ok) return;
+  if (r.ende) return;
+  if (r.bonus) {
+    document.getElementById("message").textContent =
+      "⭐ Bonuszug! " + namen[r.spieler] + " darf noch einmal spielen.";
+  } else if (r.gefangen > 0) {
+    document.getElementById("message").textContent =
+      "🎯 " + namen[r.spieler] + " fängt " + r.gefangen + " Steine! " +
+      namen[current] + " ist jetzt dran.";
+  } else {
+    document.getElementById("message").textContent = namen[current] + " ist jetzt dran.";
   }
 }
 
-/* Klickweg: derselbe Regelweg wie aktion('saeen'), nur mit Verteil-Animation. */
-async function play(index){
-  if(busy || finished || paused || amStart) return;
-  if(ONLINE){ playOnline(index); return; }
-  if(!isOwnPit(index,current) || pits[index]===0){ Klang.spiele("denk-falsch", 150); return; }
-
-  const vorher=pits.slice();
-  const r=saeen(index);
-
-  if(!r.ok){
-    Klang.spiele("denk-falsch", 150);
-    document.getElementById('message').textContent='Dieser Zug ist nicht möglich.';
-    return;
+function fliegeStein(von, nach, farbe, dauer) {
+  const brett = document.getElementById("brett");
+  const vonEl = muldeElement(von), nachEl = muldeElement(nach);
+  if (!brett || !vonEl || !nachEl) return Promise.resolve();
+  const br = brett.getBoundingClientRect();
+  const vr = vonEl.getBoundingClientRect();
+  const nr = nachEl.getBoundingClientRect();
+  if (!br.width || !br.height || !vr.width || !nr.width) {
+    return new Promise(function (resolve) { setTimeout(resolve, Math.max(60, dauer)); });
   }
+  const size = Math.max(11, Math.min(38, br.width * 0.030));
+  const sx = vr.left - br.left + vr.width / 2;
+  const sy = vr.top - br.top + vr.height / 2;
+  const ex = nr.left - br.left + nr.width / 2;
+  const ey = nr.top - br.top + nr.height / 2;
+  const el = document.createElement("span");
+  el.className = "flugstein " + farbe;
+  el.style.width = size + "px";
+  el.style.height = size + "px";
+  el.style.left = (sx - size / 2) + "px";
+  el.style.top = (sy - size / 2) + "px";
+  brett.appendChild(el);
+  return new Promise(function (resolve) {
+    let fertig = false;
+    function ende() {
+      if (fertig) return;
+      fertig = true;
+      if (el.parentNode) el.remove();
+      resolve();
+    }
+    const dx = ex - sx, dy = ey - sy;
+    const lift = Math.min(br.height * 0.16, 70);
+    try {
+      const anim = el.animate([
+        { transform: "translate(0px,0px) scale(.92)", offset: 0 },
+        { transform: "translate(" + (dx * 0.5) + "px," + (dy * 0.5 - lift) + "px) scale(1.12)", offset: 0.5 },
+        { transform: "translate(" + dx + "px," + dy + "px) scale(1)", offset: 1 }
+      ], { duration: Math.max(50, dauer), easing: "cubic-bezier(.25,.55,.35,1)", fill: "forwards" });
+      if (anim && anim.finished && anim.finished.then) anim.finished.then(ende, ende);
+      else setTimeout(ende, dauer);
+    } catch (e) {
+      el.style.transform = "translate(" + dx + "px," + dy + "px)";
+      setTimeout(ende, dauer);
+    }
+    setTimeout(ende, Math.max(80, dauer) + 240);
+  });
+}
 
-  if(!r.ende) Klang.spiele(r.gefangen>0||r.bonus ? "denk-richtig" : "denk-einrasten", 80);
-  busy=true;
-
-  const zw=vorher.slice();
-  zw[index]=0;
+/* Sichtbares Umfüllen: Jeder Stein hebt sich aus der Quellmulde, fliegt mit
+   leichtem Bogen zur Zielmulde und erhöht dort die Anzeige. */
+async function animiere(mulde, vorher, r, spieler) {
+  const gen = spielGen;
+  const zw = vorher.slice();
+  const ziele = r.verteilt || [];
+  const n = ziele.length;
+  const takt = n > 10 ? 85 : n > 6 ? 110 : 150;
+  const flugMs = Math.max(70, Math.round(takt * 0.78));
+  const farbe = spieler === RED ? "red" : "blue";
   renderMit(zw);
-  document.getElementById('message').textContent=
-    namen[r.spieler]+' verteilt die Steine …';
-
-  await sleep(180);
-
-  const takt=r.verteilt.length>8?110:160;
-
-  for(const pos of r.verteilt){
+  await sleep(90);
+  if (gen !== spielGen) return;
+  for (let k = 0; k < ziele.length; k++) {
+    const pos = ziele[k];
+    if (zw[mulde] > 0) zw[mulde]--;
+    renderMit(zw);
+    const flug = fliegeStein(mulde, pos, farbe, flugMs);
+    await sleep(flugMs);
+    if (gen !== spielGen) return;
     zw[pos]++;
     renderMit(zw);
-    await sleep(takt);
+    const rest = takt - flugMs;
+    if (rest > 0) await sleep(rest);
+    await flug;
+    if (gen !== spielGen) return;
   }
+}
 
-  busy=false;
-  meldeErgebnis(r);
+async function play(index) {
+  if (busy || finished || paused || amStart) return;
+  if (ONLINE) { playOnline(index); return; }
+  if (!Number.isInteger(index) || !isOwnPit(index, current) || pits[index] === 0) {
+    Klang.spiele("denk-falsch", 150);
+    return;
+  }
+  const vorher = pits.slice();
+  const r = saeen(index);
+  if (!r.ok) {
+    Klang.spiele("denk-falsch", 150);
+    document.getElementById("message").textContent = "Dieser Zug ist nicht möglich.";
+    return;
+  }
+  if (!r.ende) Klang.spiele(r.gefangen > 0 || r.bonus ? "denk-richtig" : "denk-einrasten", 80);
+  busy = true;
+  const gen = spielGen;
+  const ergebnisHTML = r.ende ? document.getElementById("message").innerHTML : "";
+  document.getElementById("message").textContent = namen[r.spieler] + " verteilt die Steine …";
+
+  await animiere(index, vorher, r, r.spieler);
+  if (gen !== spielGen) return;
+  busy = false;
+
+  if (r.ende) {
+    if (ergebnisHTML) document.getElementById("message").innerHTML = ergebnisHTML;
+  } else {
+    meldeErgebnis(r);
+  }
   render();
+  botPlanen();
 }
 
-function checkGameEnd(){
-  return KalahaRegeln.seiteLeer(pits,"red") || KalahaRegeln.seiteLeer(pits,"blue");
+function checkGameEnd() {
+  return KalahaRegeln.seiteLeer(pits, "red") || KalahaRegeln.seiteLeer(pits, "blue");
 }
 
-function finishGame(){
-  const r=KalahaRegeln.einsammeln(pits);
-  pits=r.pits;
-  finished=true;
-  if (window.TGErgebnis) TGErgebnis.gewonnen(); // zentrale Connector-Texte
+function finishGame() {
+  const r = KalahaRegeln.einsammeln(pits);
+  pits = r.pits;
+  finished = true;
+  if (window.TGErgebnis) TGErgebnis.gewonnen();
 
-  const red=r.rot;
-  const blue=r.blau;
+  const red = r.rot;
+  const blue = r.blau;
 
-  let sieger=null;
-  if(r.sieger==="red") sieger=0;
-  else if(r.sieger==="blue") sieger=1;
+  let sieger = null;
+  if (r.sieger === "red") sieger = 0;
+  else if (r.sieger === "blue") sieger = 1;
 
-  const kopf=sieger===0?namen[0].toUpperCase()+' GEWINNT!'
-    :sieger===1?namen[1].toUpperCase()+' GEWINNT!'
-    :'🤝 UNENTSCHIEDEN!';
+  const kopf = sieger === 0 ? namen[0].toUpperCase() + " GEWINNT!"
+    : sieger === 1 ? namen[1].toUpperCase() + " GEWINNT!"
+    : "🤝 UNENTSCHIEDEN!";
 
-  document.getElementById('message').innerHTML=
-    '<b>'+kopf+'</b><br>'+
-    namen[0]+': '+red+' Steine · '+namen[1]+': '+blue+' Steine';
+  document.getElementById("message").innerHTML =
+    "<b>" + kopf + "</b><br>" +
+    namen[0] + ": " + red + " Steine · " + namen[1] + ": " + blue + " Steine";
 
-  if(!spielEnde){
-    if(sieger===null) Klang.spiele("arcade-ereignis", 250);
+  if (!spielEnde) {
+    if (sieger === null) Klang.spiele("arcade-ereignis", 250);
     else Klang.spiele("arcade-sieg", 250);
-    spielEnde={
-      grund:sieger===null?'unentschieden':'gewonnen',
-      punkte:[red,blue],
-      sieger:sieger,
-      siegerName:sieger===null?null:namen[sieger],
-      unentschieden:sieger===null,
-      sammel:{rot:red,blau:blue},
-      zuege:zuege,
-      tick:zuege
+    spielEnde = {
+      grund: sieger === null ? "unentschieden" : "gewonnen",
+      punkte: [red, blue],
+      sieger: sieger,
+      siegerName: sieger === null ? null : namen[sieger],
+      unentschieden: sieger === null,
+      sammel: { rot: red, blau: blue },
+      zuege: zuege,
+      tick: zuege
     };
-    emit('ende', spielEnde);
+    emit("ende", spielEnde);
   }
 }
 
-function toggleRules(){
-  document.getElementById('rules').classList.toggle('show');
+/* ---------- Bot (gleiche Stufen und Bewertung wie der Connector-Bot) ---------- */
+function botMulden(liste, farbe) {
+  const von = farbe === "red" ? 0 : 7;
+  const out = [];
+  for (let i = von; i < von + 6; i++) if (liste[i] > 0) out.push(i);
+  return out;
+}
+function botWert(liste, farbe) {
+  const eigen = farbe === "red" ? 6 : 13;
+  const fremd = farbe === "red" ? 13 : 6;
+  if (KalahaRegeln.seiteLeer(liste, "red") || KalahaRegeln.seiteLeer(liste, "blue")) {
+    const e = KalahaRegeln.einsammeln(liste);
+    if (e[eigen] > e[fremd]) return 1000000 + (e[eigen] - e[fremd]) * 100;
+    if (e[eigen] < e[fremd]) return -1000000 - (e[fremd] - e[eigen]) * 100;
+    return 0;
+  }
+  let wert = (liste[eigen] - liste[fremd]) * 20;
+  const von = farbe === "red" ? 0 : 7;
+  for (let i = von; i < von + 6; i++) {
+    wert += liste[i] * 2;
+    if (liste[i] === 1 && liste[12 - i] > 0) wert -= 6;
+  }
+  const gegnerVon = farbe === "red" ? 7 : 0;
+  for (let i = gegnerVon; i < gegnerVon + 6; i++) wert -= liste[i] * 2;
+  return wert;
+}
+let botRechenEnde = 0;
+function botSuche(liste, farbe, amZug, tiefe, alpha, beta) {
+  if (tiefe <= 0 || Date.now() > botRechenEnde) return botWert(liste, farbe);
+  if (KalahaRegeln.seiteLeer(liste, "red") || KalahaRegeln.seiteLeer(liste, "blue")) return botWert(liste, farbe);
+  const mulden = botMulden(liste, amZug);
+  if (!mulden.length) return botWert(liste, farbe);
+  const mein = amZug === farbe;
+  let best = mein ? -Infinity : Infinity;
+  for (let m = 0; m < mulden.length; m++) {
+    const index = mulden[m];
+    const r = KalahaRegeln.saeen(liste, amZug, index);
+    const naechster = r.bonus ? amZug : (amZug === "red" ? "blue" : "red");
+    const wert = botSuche(r.pits, farbe, naechster, tiefe - 1, alpha, beta);
+    if (mein) {
+      if (wert > best) best = wert;
+      if (best > alpha) alpha = best;
+    } else {
+      if (wert < best) best = wert;
+      if (best < beta) beta = best;
+    }
+    if (alpha >= beta) break;
+    if (Date.now() > botRechenEnde) break;
+  }
+  return best;
+}
+function kalahaBotWahl(liste, farbe, stufe) {
+  const mulden = botMulden(liste, farbe);
+  if (!mulden.length) return null;
+  if (stufe === "leicht" && Math.random() < 0.35) {
+    return mulden[Math.floor(Math.random() * mulden.length)];
+  }
+  const zielTiefe = stufe === "leicht" ? 1 : stufe === "schwer" ? 7 : 5;
+  botRechenEnde = Date.now() + (stufe === "schwer" ? 260 : stufe === "mittel" ? 150 : 30);
+  let beste = mulden[0];
+  for (let tiefe = 1; tiefe <= zielTiefe; tiefe++) {
+    let rundeBeste = beste;
+    let rundeWert = -Infinity;
+    let abbruch = false;
+    for (let m = 0; m < mulden.length; m++) {
+      const index = mulden[m];
+      const r = KalahaRegeln.saeen(liste, farbe, index);
+      const naechster = r.bonus ? farbe : (farbe === "red" ? "blue" : "red");
+      const wert = botSuche(r.pits, farbe, naechster, tiefe - 1, -Infinity, Infinity);
+      if (wert > rundeWert || (wert === rundeWert && Math.random() < 0.5)) {
+        rundeWert = wert;
+        rundeBeste = index;
+      }
+      if (tiefe > 1 && Date.now() > botRechenEnde) { abbruch = true; break; }
+    }
+    if (abbruch) break;
+    beste = rundeBeste;
+    if (Date.now() > botRechenEnde) break;
+  }
+  return beste;
+}
+function botPlanen() {
+  clearTimeout(botTimer);
+  botTimer = 0;
+  if (ONLINE || spielModus !== "bot" || amStart || finished || paused || busy || current !== BLUE) return;
+  const msg = document.getElementById("message");
+  if (msg) msg.textContent = namen[1] + " überlegt …";
+  const warte = spielStufe === "leicht" ? 560 : spielStufe === "schwer" ? 360 : 450;
+  botTimer = setTimeout(function () {
+    botTimer = 0;
+    if (ONLINE || spielModus !== "bot" || amStart || finished || paused || busy || current !== BLUE) return;
+    const wahl = kalahaBotWahl(pits, "blue", spielStufe);
+    if (wahl === null) return;
+    play(wahl);
+  }, warte);
+}
+
+function toggleRules() {
+  const knopf = document.querySelector("[data-tg-regeln]");
+  if (knopf) { knopf.click(); return; }
+  const d = document.getElementById("rules");
+  if (d) d.hidden = !d.hidden;
 }
 
 /* ---------- Online über den Connector ---------- */
-function myTurnOnline(){
-  if(!onlineGame||onlineGame.status!=="active")return false;
-  if(onlineGame.current==="red")return onlineGame.redId===onlineID;
-  return onlineGame.blueId===onlineID;
+function myTurnOnline() {
+  if (!onlineGame || onlineGame.status !== "active") return false;
+  if (onlineGame.current === "red") return onlineGame.redId === onlineID;
+  return onlineGame.blueId === onlineID;
 }
-async function postPresence(){
-  if(!onlineRoom||!onlineID)return;
-  await fetch("/api/presence",{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({room:onlineRoom,id:onlineID,name:onlineName})
+async function postPresence() {
+  if (!onlineRoom || !onlineID) return;
+  await fetch("/api/presence", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ room: onlineRoom, id: onlineID, name: onlineName })
   });
 }
-async function fetchOnlineGame(){
-  const r=await fetch("/api/kalaha?room="+encodeURIComponent(onlineRoom)+"&id="+encodeURIComponent(onlineID),{cache:"no-store"});
-  if(!r.ok)throw new Error("Spielstand nicht erreichbar ("+r.status+").");
+async function fetchOnlineGame() {
+  const r = await fetch("/api/kalaha?room=" + encodeURIComponent(onlineRoom) + "&id=" + encodeURIComponent(onlineID), { cache: "no-store" });
+  if (!r.ok) throw new Error("Spielstand nicht erreichbar (" + r.status + ").");
   return (await r.json()).game;
 }
-async function onlineAction(action,payload={}){
-  const r=await fetch("/api/kalaha?room="+encodeURIComponent(onlineRoom)+"&action="+encodeURIComponent(action),{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({id:onlineID,...payload})
+async function onlineAction(action, payload) {
+  payload = payload || {};
+  const r = await fetch("/api/kalaha?room=" + encodeURIComponent(onlineRoom) + "&action=" + encodeURIComponent(action), {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.assign({ id: onlineID }, payload))
   });
-  if(!r.ok)throw new Error((await r.text()).trim()||"Aktion fehlgeschlagen.");
+  if (!r.ok) throw new Error((await r.text()).trim() || "Aktion fehlgeschlagen.");
   return (await r.json()).game;
 }
-function applyOnlineState(game){
-  onlineGame=game||null;
-  if(game){
-    if(game.redName) namen[0]=game.redName;
-    if(game.blueName) namen[1]=game.blueName;
+function applyOnlineState(game) {
+  onlineGame = game || null;
+  if (game) {
+    if (game.redName) namen[0] = game.redName;
+    if (game.blueName) namen[1] = game.blueName;
   }
   namenZeigen();
-  const waiting=!game||(game.status!=="active"&&game.status!=="finished");
+  const waiting = !game || (game.status !== "active" && game.status !== "finished");
 
-  if(waiting){
-    pits=Array(14).fill(0);
-    current=RED;
-    busy=false;
-    finished=false;
-    onlineEndeAktiv=false;
-    amStart=false;
+  if (waiting) {
+    pits = Array(14).fill(0);
+    current = RED;
+    busy = false;
+    finished = false;
+    onlineEndeAktiv = false;
+    amStart = false;
     render();
-    document.getElementById("status").className="status";
-    document.getElementById("status").textContent=game&&game.status==="invited"?"Warte auf den Spielstart …":"KALAHA";
-    document.getElementById("message").textContent=game&&game.status==="invited"
-      ?"Warte auf den Spielstart …"
-      :"Verbinde mit dem Connector …";
+    document.getElementById("status").className = "status";
+    document.getElementById("status").textContent = game && game.status === "invited" ? "Warte auf den Spielstart …" : "KALAHA";
+    document.getElementById("message").textContent = game && game.status === "invited"
+      ? "Warte auf den Spielstart …"
+      : "Verbinde mit dem Connector …";
     return;
   }
 
-  pits=(game.pits||[]).slice();
-  while(pits.length<14)pits.push(0);
-  current=game.current==="blue"?BLUE:RED;
-  finished=game.status==="finished";
-  paused=false;
-  amStart=false;
-  busy=false;
+  pits = (game.pits || []).slice();
+  while (pits.length < 14) pits.push(0);
+  current = game.current === "blue" ? BLUE : RED;
+  finished = game.status === "finished";
+  paused = false;
+  amStart = false;
+  busy = false;
   render();
-  if(finished){
-    if(!onlineEndeAktiv){
-      onlineEndeAktiv=true;
-      const eigF=onlineGame&&onlineGame.redId===onlineID?0:(onlineGame&&onlineGame.blueId===onlineID?1:-1);
-      let siegerF=null;
-      if(pits[6]>pits[13]) siegerF=0; else if(pits[13]>pits[6]) siegerF=1;
-      if(siegerF===null||eigF<0) Klang.spiele("arcade-ereignis", 250);
-      else Klang.spiele(siegerF===eigF?"arcade-sieg":"arcade-niederlage", 250);
+  if (finished) {
+    if (!onlineEndeAktiv) {
+      onlineEndeAktiv = true;
+      const eigF = onlineGame && onlineGame.redId === onlineID ? 0 : (onlineGame && onlineGame.blueId === onlineID ? 1 : -1);
+      let siegerF = null;
+      if (pits[6] > pits[13]) siegerF = 0; else if (pits[13] > pits[6]) siegerF = 1;
+      if (siegerF === null || eigF < 0) Klang.spiele("arcade-ereignis", 250);
+      else Klang.spiele(siegerF === eigF ? "arcade-sieg" : "arcade-niederlage", 250);
     }
-  }else{
-    onlineEndeAktiv=false;
+  } else {
+    onlineEndeAktiv = false;
   }
-  document.getElementById("message").textContent=game.note||(finished?""
-    :(myTurnOnline()?"Du bist dran – wähle eine Mulde.":"Der andere Spieler ist dran …"));
+  document.getElementById("message").textContent = game.note || (finished ? ""
+    : (myTurnOnline() ? "Du bist dran – wähle eine Mulde." : "Der andere Spieler ist dran …"));
 }
-async function playOnline(index){
-  if(onlineBusy||finished)return;
-  if(!myTurnOnline()){
+async function playOnline(index) {
+  if (onlineBusy || finished) return;
+  if (!myTurnOnline()) {
     Klang.spiele("denk-falsch", 150);
-    document.getElementById("message").textContent="Du bist nicht am Zug.";
+    document.getElementById("message").textContent = "Du bist nicht am Zug.";
     return;
   }
-  onlineBusy=true;
-  busy=true;
-  const eigO=onlineGame&&onlineGame.redId===onlineID?0:1;
-  const vorStore=onlineGame&&onlineGame.pits?(onlineGame.pits[eigO===0?6:13]||0):0;
-  try{
-    const game=await onlineAction("sow",{index});
-    if(game){
+  onlineBusy = true;
+  busy = true;
+  const eigO = onlineGame && onlineGame.redId === onlineID ? 0 : 1;
+  const vorStore = onlineGame && onlineGame.pits ? (onlineGame.pits[eigO === 0 ? 6 : 13] || 0) : 0;
+  const vorherPits = onlineGame && onlineGame.pits ? onlineGame.pits.slice() : pits.slice();
+  const farbe = eigO === 0 ? "red" : "blue";
+  let regel = null;
+  try { regel = KalahaRegeln.saeen(vorherPits, farbe, index); } catch (e) { regel = null; }
+  try {
+    const game = await onlineAction("sow", { index });
+    if (game) {
+      if (regel && game.pits) {
+        document.getElementById("message").textContent = namen[eigO] + " verteilt die Steine …";
+        await animiere(index, vorherPits, regel, eigO);
+      }
       applyOnlineState(game);
-      if(game.status!=="finished"){
-        const nachStore=game.pits?(game.pits[eigO===0?6:13]||0):0;
-        Klang.spiele(nachStore>vorStore?"denk-richtig":"denk-einrasten", 80);
+      if (game.status !== "finished") {
+        const nachStore = game.pits ? (game.pits[eigO === 0 ? 6 : 13] || 0) : 0;
+        Klang.spiele(nachStore > vorStore ? "denk-richtig" : "denk-einrasten", 80);
       }
     }
-  }catch(e){
-    document.getElementById("message").textContent=e.message;
-  }finally{
-    onlineBusy=false;
-    busy=false;
+  } catch (e) {
+    document.getElementById("message").textContent = e.message;
+  } finally {
+    onlineBusy = false;
+    busy = false;
   }
 }
-async function resetOnline(){
-  if(onlineBusy)return;
-  if(!onlineGame||onlineGame.status!=="finished"){
-    document.getElementById("message").textContent="Eine neue Runde ist erst nach Spielende möglich.";
+async function resetOnline() {
+  if (onlineBusy) return;
+  if (!onlineGame || onlineGame.status !== "finished") {
+    document.getElementById("message").textContent = "Eine neue Runde ist erst nach Spielende möglich.";
     return;
   }
-  onlineBusy=true;
-  try{
-    const game=await onlineAction("reset");
-    if(game){
+  onlineBusy = true;
+  try {
+    const game = await onlineAction("reset");
+    if (game) {
       applyOnlineState(game);
-      if(game.status==="active") Klang.spiele("minensuche-neustart", 200);
+      if (game.status === "active") Klang.spiele("minensuche-neustart", 200);
     }
-  }catch(e){
-    document.getElementById("message").textContent=e.message;
-  }finally{
-    onlineBusy=false;
+  } catch (e) {
+    document.getElementById("message").textContent = e.message;
+  } finally {
+    onlineBusy = false;
   }
 }
-async function pollOnline(){
-  if(!onlineRoom||!onlineID||onlineBusy)return;
-  try{
-    const game=await fetchOnlineGame();
-    if(!onlineBusy)applyOnlineState(game);
-  }catch(e){
-    document.getElementById("message").textContent="Verbindung zum Connector verloren …";
+async function pollOnline() {
+  if (!onlineRoom || !onlineID || onlineBusy) return;
+  try {
+    const game = await fetchOnlineGame();
+    if (!onlineBusy) applyOnlineState(game);
+  } catch (e) {
+    document.getElementById("message").textContent = "Verbindung zum Connector verloren …";
   }
 }
-function startOnlineTable(){
-  const leave=document.getElementById("leaveBtn");
-  if(leave){
-    leave.hidden=false;
-    leave.addEventListener("click",()=>{ tgVerlassen(); });
+function startOnlineTable() {
+  const leave = document.getElementById("leaveBtn");
+  if (leave) {
+    leave.hidden = false;
+    leave.addEventListener("click", function () { tgVerlassen(); });
   }
-  document.getElementById("message").textContent="Verbinde mit dem Connector …";
-  postPresence().catch(()=>{});
-  setInterval(()=>postPresence().catch(()=>{}),5000);
+  const startKnopf = document.getElementById("btnZumStart");
+  if (startKnopf) startKnopf.hidden = true;
+  document.getElementById("message").textContent = "Verbinde mit dem Connector …";
+  postPresence().catch(function () {});
+  setInterval(function () { postPresence().catch(function () {}); }, 5000);
   pollOnline();
-  setInterval(pollOnline,800);
+  setInterval(pollOnline, 800);
 }
 
 // ---------------------------------------------------------- Schnittstelle 2.0
-function ok(zusatz){ return Object.assign({ ok:true }, zusatz||{}); }
-function fehler(code, zusatz){ return Object.assign({ ok:false, fehler:code }, zusatz||{}); }
-function emit(name, detail){
-  try{
-    window.dispatchEvent(new CustomEvent("kalaha:"+name,{detail:detail||{}}));
-  }catch(e){ /* ohne CustomEvent bleibt das Spiel bedienbar */ }
+function ok(zusatz) { return Object.assign({ ok: true }, zusatz || {}); }
+function fehler(code, zusatz) { return Object.assign({ ok: false, fehler: code }, zusatz || {}); }
+function emit(name, detail) {
+  try {
+    window.dispatchEvent(new CustomEvent("kalaha:" + name, { detail: detail || {} }));
+  } catch (e) { /* ohne CustomEvent bleibt das Spiel bedienbar */ }
 }
 
-function namenZeigen(){
-  const a=document.getElementById("labelRed");
-  const b=document.getElementById("labelBlue");
-  const c=document.getElementById("storeNameRed");
-  const d=document.getElementById("storeNameBlue");
-  if(a) a.textContent="SPIELER "+namen[0];
-  if(b) b.textContent="SPIELER "+namen[1];
-  if(c) c.textContent=namen[0];
-  if(d) d.textContent=namen[1];
+function startbildschirmZeigen() {
+  clearTimeout(botTimer);
+  botTimer = 0;
+  spielGen++;
+  amStart = true;
+  paused = false;
+  finished = false;
+  spielEnde = null;
+  document.getElementById("spielFeld").hidden = true;
+  document.getElementById("startbildschirm").hidden = false;
+  const fehlerEl = document.getElementById("startFehler");
+  if (fehlerEl) fehlerEl.textContent = "";
+  return ok({ startbildschirm: true });
 }
-
-function startbildschirmZeigen(){
-  amStart=true;
-  paused=false;
-  finished=false;
-  spielEnde=null;
-  document.getElementById("spielFeld").hidden=true;
-  document.getElementById("startbildschirm").hidden=false;
-  const fehlerEl=document.getElementById("startFehler");
-  if(fehlerEl) fehlerEl.textContent="";
-  return ok({ startbildschirm:true });
+function spielZeigen() {
+  amStart = false;
+  document.getElementById("startbildschirm").hidden = true;
+  document.getElementById("spielFeld").hidden = false;
 }
-
-function spielZeigen(){
-  amStart=false;
-  document.getElementById("startbildschirm").hidden=true;
-  document.getElementById("spielFeld").hidden=false;
-}
-
-function setzeNamen(liste){
-  const standard1=CONNECTOR_NAME||"Kupfer", standard2=CONNECTOR_NAME?"Spieler 2":"Gold";
-  namen=[
-    String(liste[0]||standard1).trim().slice(0,14)||standard1,
-    String(liste[1]||standard2).trim().slice(0,14)||standard2
+function setzeNamen(liste) {
+  namen = [
+    String(liste[0] || STANDARD1).trim().slice(0, 14) || STANDARD1,
+    String(liste[1] || STANDARD2).trim().slice(0, 14) || STANDARD2
   ];
-  const f1=document.getElementById("name1"), f2=document.getElementById("name2");
-  if(f1) f1.value=namen[0];
-  if(f2) f2.value=namen[1];
+  const f1 = document.getElementById("name1"), f2 = document.getElementById("name2");
+  if (f1) f1.value = namen[0];
+  if (f2) f2.value = namen[1];
   namenZeigen();
 }
 
-function start(konfiguration){
-  if(!bereit) return fehler("spiel-nicht-bereit");
-  if(ONLINE) return fehler("online-nicht-unterstuetzt");
-  let k=konfiguration;
-  if(k===undefined||k===null) k={};
-  if(typeof k!=="object"||Array.isArray(k)) return fehler("konfiguration-muss-objekt-sein");
+function startWahlAktualisieren() {
+  document.querySelectorAll("#modusWahl button").forEach(function (b) {
+    const an = b.dataset.modus === wahlModus;
+    b.classList.toggle("aktiv", an);
+    b.setAttribute("aria-pressed", an ? "true" : "false");
+  });
+  document.querySelectorAll("#stufeWahl button").forEach(function (b) {
+    const an = b.dataset.stufe === wahlStufe;
+    b.classList.toggle("aktiv", an);
+    b.setAttribute("aria-pressed", an ? "true" : "false");
+  });
+  const stufeBlock = document.getElementById("stufeBlock");
+  if (stufeBlock) stufeBlock.hidden = wahlModus !== "bot";
+  const feld2 = document.getElementById("name2Feld");
+  if (feld2) feld2.hidden = wahlModus !== "lokal";
+  const titel1 = document.getElementById("name1Titel");
+  if (titel1) titel1.textContent = wahlModus === "bot" ? "Dein Name" : "Spieler 1";
+}
 
-  const erlaubt=["modus","spielerzahl","namen","stil"];
-  for(const feld in k){
-    if(Object.prototype.hasOwnProperty.call(k,feld)&&erlaubt.indexOf(feld)<0){
-      return fehler("unbekanntes-feld",{ feld:feld });
+function start(konfiguration) {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (ONLINE) return fehler("online-nicht-unterstuetzt");
+  let k = konfiguration;
+  if (k === undefined || k === null) k = {};
+  if (typeof k !== "object" || Array.isArray(k)) return fehler("konfiguration-muss-objekt-sein");
+
+  const erlaubt = ["modus", "spielerzahl", "namen", "stil", "stufe"];
+  for (const feld in k) {
+    if (Object.prototype.hasOwnProperty.call(k, feld) && erlaubt.indexOf(feld) < 0) {
+      return fehler("unbekanntes-feld", { feld: feld });
     }
   }
-  if(k.modus!==undefined&&k.modus!=="lokal") return fehler("unbekannter-modus");
-  if(k.spielerzahl!==undefined&&k.spielerzahl!==2) return fehler("spielerzahl-muss-2-sein");
-  if(k.namen!==undefined){
-    if(!Array.isArray(k.namen)) return fehler("namen-muessen-liste-sein");
-    if(k.namen.length!==2) return fehler("namen-muessen-zwei-sein");
-    for(const n of k.namen) if(typeof n!=="string") return fehler("namen-muessen-text-sein");
+  if (k.modus !== undefined && k.modus !== "lokal" && k.modus !== "bot") return fehler("unbekannter-modus");
+  if (k.stufe !== undefined && STUFEN.indexOf(k.stufe) < 0) return fehler("unbekannte-stufe");
+  if (k.spielerzahl !== undefined && k.spielerzahl !== 2) return fehler("spielerzahl-muss-2-sein");
+  const modusZiel = k.modus !== undefined ? k.modus : wahlModus;
+  if (k.namen !== undefined) {
+    if (!Array.isArray(k.namen)) return fehler("namen-muessen-liste-sein");
+    if (modusZiel === "bot") {
+      if (k.namen.length < 1 || k.namen.length > 2) return fehler("namen-muessen-eins-oder-zwei-sein");
+    } else if (k.namen.length !== 2) {
+      return fehler("namen-muessen-zwei-sein");
+    }
+    for (const n of k.namen) if (typeof n !== "string") return fehler("namen-muessen-text-sein");
   }
-  if(k.stil!==undefined){
-    if(typeof k.stil!=="string") return fehler("stil-muss-text-sein");
-    if(["klassisch","maedchen","buben"].indexOf(k.stil)<0) return fehler("unbekannter-stil");
+  if (k.stil !== undefined) {
+    if (typeof k.stil !== "string") return fehler("stil-muss-text-sein");
+    if (["klassisch", "maedchen", "buben"].indexOf(k.stil) < 0) return fehler("unbekannter-stil");
   }
-  if(k.stil!==undefined&&Object.keys(k).length===1){
-    if(window.TGStil) TGStil.setze(k.stil);
+  if (k.stil !== undefined && Object.keys(k).length === 1) {
+    if (window.TGStil) TGStil.setze(k.stil);
+    else document.documentElement.dataset.stil = k.stil;
     return ok({
-      gestartet:false,
-      nurAnsicht:true,
-      modus:"lokal",
-      spielerzahl:2,
-      stil:window.TGStil?TGStil.hole():"klassisch",
-      namen:namen.slice()
+      gestartet: false,
+      nurAnsicht: true,
+      modus: "lokal",
+      spielerzahl: 2,
+      stil: stilAktuell(),
+      namen: namen.slice()
     });
   }
-  if(!amStart) return fehler("spiel-laeuft");
+  if (!amStart) return fehler("spiel-laeuft");
 
-  if(k.namen!==undefined){
-    setzeNamen(k.namen);
-  }else{
-    const f1=document.getElementById("name1"), f2=document.getElementById("name2");
-    setzeNamen([f1?f1.value:namen[0], f2?f2.value:namen[1]]);
+  const modus = modusZiel === "bot" ? "bot" : "lokal";
+  const stufe = modus === "bot"
+    ? (k.stufe !== undefined ? k.stufe : (STUFEN.indexOf(wahlStufe) >= 0 ? wahlStufe : "mittel"))
+    : "mittel";
+  if (k.stil !== undefined) {
+    if (window.TGStil) TGStil.setze(k.stil);
+    else document.documentElement.dataset.stil = k.stil;
   }
-  if(k.stil!==undefined&&window.TGStil) TGStil.setze(k.stil);
+  spielModus = modus;
+  spielStufe = stufe;
+  wahlModus = modus;
+  if (modus === "bot") wahlStufe = stufe;
 
+  const f1 = document.getElementById("name1"), f2 = document.getElementById("name2");
+  let n1, n2;
+  if (k.namen !== undefined) {
+    n1 = k.namen[0];
+    n2 = k.namen.length > 1 ? k.namen[1] : "";
+  } else {
+    n1 = f1 ? f1.value : namen[0];
+    n2 = f2 ? f2.value : namen[1];
+  }
+  if (spielModus === "bot") {
+    const mensch = String(n1 || STANDARD1).trim().slice(0, 14) || STANDARD1;
+    const botName = (k.namen !== undefined && n2 && String(n2).trim()) ? n2 : neuerBotName(mensch);
+    setzeNamen([mensch, botName]);
+    if (f2 && k.namen === undefined) f2.value = STANDARD2;
+  } else {
+    setzeNamen([n1, n2]);
+  }
+  namenZeigen();
   spielZeigen();
   newGame();
+  startWahlAktualisieren();
   return ok({
-    modus:"lokal",
-    spielerzahl:2,
-    stil:window.TGStil?TGStil.hole():"klassisch",
-    namen:namen.slice()
+    modus: spielModus,
+    stufe: spielStufe,
+    spielerzahl: 2,
+    stil: stilAktuell(),
+    namen: namen.slice()
   });
 }
 
-function einstellungen(){
+function einstellungen() {
   return {
-    modus: ONLINE?"online":"lokal",
+    modus: ONLINE ? "online" : spielModus,
+    stufe: ONLINE ? null : spielStufe,
     spielerzahl: 2,
-    stil: window.TGStil?TGStil.hole():"klassisch",
+    stil: stilAktuell(),
     namen: namen.slice()
   };
 }
-
-function eigeneMulden(){
-  if(amStart||finished||paused) return [];
-  const start=current===RED?0:7;
-  const out=[];
-  for(let i=start;i<start+6;i++) if(pits[i]>0) out.push(i);
+function eigeneMulden() {
+  if (amStart || finished || paused) return [];
+  const start = current === RED ? 0 : 7;
+  const out = [];
+  for (let i = start; i < start + 6; i++) if (pits[i] > 0) out.push(i);
   return out;
 }
-
-function zustand(){
-  const laeuft = ONLINE ? !!(onlineGame&&onlineGame.status!=="finished") : !amStart;
-  const moeglich = (ONLINE||amStart)?[]:eigeneMulden();
+function zustand() {
+  const laeuft = ONLINE ? !!(onlineGame && onlineGame.status !== "finished") : !amStart;
+  const moeglich = (ONLINE || amStart) ? [] : eigeneMulden();
   return {
     laeuft: laeuft,
     pausiert: paused,
     tick: zuege,
     startbildschirm: amStart,
-    modus: ONLINE?"online":"lokal",
-    dran: current===RED?0:1,
-    spieler:[0,1].map(function(i){
-      const start=i===0?0:7;
-      const mulden=[];
-      for(let k=0;k<6;k++) mulden.push(pits[start+k]||0);
-      const sammel=pits[i===0?6:13]||0;
+    modus: ONLINE ? "online" : spielModus,
+    stufe: ONLINE ? null : spielStufe,
+    dran: current === RED ? 0 : 1,
+    spieler: [0, 1].map(function (i) {
+      const start = i === 0 ? 0 : 7;
+      const mulden = [];
+      for (let k = 0; k < 6; k++) mulden.push(pits[start + k] || 0);
+      const sammel = pits[i === 0 ? 6 : 13] || 0;
       return {
         name: namen[i],
         mulden: mulden,
         sammel: sammel,
-        steine: mulden.reduce((a,b)=>a+b,0)+sammel,
-        aktiv: !amStart&&!paused&&!finished&&current===(i===0?RED:BLUE)
+        steine: mulden.reduce(function (a, b) { return a + b; }, 0) + sammel,
+        aktiv: !amStart && !paused && !finished && current === (i === 0 ? RED : BLUE)
       };
     }),
-    mulden: pits.slice(0,14),
-    sammel: { rot:pits[6]||0, blau:pits[13]||0 },
-    steine: (pits[6]||0)+(pits[13]||0),
+    mulden: pits.slice(0, 14),
+    sammel: { rot: pits[6] || 0, blau: pits[13] || 0 },
+    steine: (pits[6] || 0) + (pits[13] || 0),
     zuege: zuege,
     moeglicheZuege: moeglich.length,
     moeglich: moeglich,
-    ende: spielEnde?Object.assign({},spielEnde):null
+    ende: spielEnde ? Object.assign({}, spielEnde) : null
   };
 }
 
-function pause(){
-  if(!bereit) return fehler("spiel-nicht-bereit");
-  if(ONLINE) return fehler("online-nicht-unterstuetzt");
-  if(amStart) return fehler("spiel-laeuft-nicht");
-  if(finished) return fehler("spiel-beendet");
-  if(busy) return fehler("aktion-nicht-erlaubt");
-  if(paused) return fehler("aktion-nicht-erlaubt");
-  paused=true;
+function pause() {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (ONLINE) return fehler("online-nicht-unterstuetzt");
+  if (amStart) return fehler("spiel-laeuft-nicht");
+  if (finished) return fehler("spiel-beendet");
+  if (busy) return fehler("aktion-nicht-erlaubt");
+  if (paused) return fehler("aktion-nicht-erlaubt");
+  paused = true;
+  clearTimeout(botTimer);
+  botTimer = 0;
   render();
-  document.getElementById("message").textContent="Pausiert.";
-  emit("pausiert",{ tick:zuege });
-  return ok({ pausiert:true });
+  document.getElementById("message").textContent = "Pausiert.";
+  emit("pausiert", { tick: zuege });
+  return ok({ pausiert: true });
+}
+function resume() {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (ONLINE) return fehler("online-nicht-unterstuetzt");
+  if (amStart) return fehler("spiel-laeuft-nicht");
+  if (!paused) return fehler("nicht-pausiert");
+  paused = false;
+  render();
+  document.getElementById("message").textContent = namen[current] + " ist jetzt dran.";
+  emit("weiter", { tick: zuege });
+  botPlanen();
+  return ok({ pausiert: false });
 }
 
-function resume(){
-  if(!bereit) return fehler("spiel-nicht-bereit");
-  if(ONLINE) return fehler("online-nicht-unterstuetzt");
-  if(amStart) return fehler("spiel-laeuft-nicht");
-  if(!paused) return fehler("nicht-pausiert");
-  paused=false;
-  render();
-  document.getElementById("message").textContent=namen[current]+" ist jetzt dran.";
-  emit("weiter",{ tick:zuege });
-  return ok({ pausiert:false });
-}
+function aktion(name, daten) {
+  if (!bereit) return fehler("spiel-nicht-bereit");
+  if (typeof name !== "string" || !name) return fehler("unbekannte-aktion");
+  let d = daten;
+  if (d === undefined) d = {};
+  if (d === null || typeof d !== "object" || Array.isArray(d)) return fehler("daten-muessen-objekt-sein");
+  if (ONLINE) return fehler("online-nicht-unterstuetzt");
 
-function aktion(name, daten){
-  if(!bereit) return fehler("spiel-nicht-bereit");
-  if(typeof name!=="string"||!name) return fehler("unbekannte-aktion");
-  let d=daten;
-  if(d===undefined) d={};
-  if(d===null||typeof d!=="object"||Array.isArray(d)) return fehler("daten-muessen-objekt-sein");
-  if(ONLINE) return fehler("online-nicht-unterstuetzt");
-
-  if(name==="neu"){
-    if(amStart) return fehler("spiel-laeuft-nicht");
+  if (name === "neu") {
+    if (amStart) return fehler("spiel-laeuft-nicht");
     newGame();
-    return ok({ neu:true, tick:zuege });
+    return ok({ neu: true, tick: zuege });
   }
-  if(name==="saeen"){
-    const r=saeen(d.mulde);
-    if(!r.ok) return fehler(r.fehler);
+  if (name === "saeen") {
+    const r = saeen(d.mulde);
+    if (!r.ok) return fehler(r.fehler);
     meldeErgebnis(r);
     render();
+    botPlanen();
     return ok({
-      mulde:r.mulde,
-      spieler:r.spieler,
-      ziel:r.ziel,
-      gefangen:r.gefangen,
-      bonus:r.bonus,
-      zuege:zuege,
-      tick:zuege,
-      sammel:{ rot:pits[6], blau:pits[13] },
-      ende:spielEnde
+      mulde: r.mulde,
+      spieler: r.spieler,
+      ziel: r.ziel,
+      gefangen: r.gefangen,
+      bonus: r.bonus,
+      zuege: zuege,
+      tick: zuege,
+      sammel: { rot: pits[6], blau: pits[13] },
+      ende: spielEnde
     });
   }
   return fehler("unbekannte-aktion");
 }
 
-const startKnopf=document.getElementById("btnStart");
-if(startKnopf) startKnopf.addEventListener("click",()=>{
-  const r=start();
-  if(!r.ok){ document.getElementById("startFehler").textContent="Die Partie konnte nicht gestartet werden."; }
-});
-
-const VERSION="2.0.0";
-let bereit=false;
-let bereitLoeser=null;
-const bereitVersprechen=new Promise(function(aufloesen){ bereitLoeser=aufloesen; });
-
-const api={
-  name:"Kalaha",
-  version:VERSION,
-  get bereit(){ return bereit; },
-  whenReady:function(){
-    return bereit ? Promise.resolve({ ok:true, version:VERSION }) : bereitVersprechen;
-  },
-  start:start,
-  einstellungen:einstellungen,
-  zustand:zustand,
-  startbildschirm:startbildschirmZeigen,
-  stop:startbildschirmZeigen,
-  pause:pause,
-  resume:resume,
-  aktion:aktion
-};
-Object.freeze(api);
-window.Kalaha=api;
-
-function meldeBereit(){
-  if(bereit) return;
-  bereit=true;
-  emit("bereit", { version:VERSION });
-  if(bereitLoeser){ bereitLoeser({ ok:true, version:VERSION }); bereitLoeser=null; }
+function zurueckZumStart() {
+  if (ONLINE) return;
+  wahlModus = spielModus === "bot" ? "bot" : "lokal";
+  if (spielModus === "bot" && STUFEN.indexOf(spielStufe) >= 0) wahlStufe = spielStufe;
+  startWahlAktualisieren();
+  startbildschirmZeigen();
 }
 
-if(ONLINE){
+const startKnopf = document.getElementById("btnStart");
+if (startKnopf) startKnopf.addEventListener("click", function () {
+  const r = start({ modus: wahlModus, stufe: wahlStufe, stil: stilAktuell() });
+  if (!r.ok) {
+    const f = r.fehler === "namen-muessen-zwei-sein" ? "Bitte beide Spielernamen ausfüllen." :
+      r.fehler === "namen-muessen-eins-oder-zwei-sein" ? "Bitte einen Spielernamen eingeben." :
+      "Die Partie konnte nicht gestartet werden.";
+    document.getElementById("startFehler").textContent = f;
+  }
+});
+
+document.querySelectorAll("#modusWahl button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    wahlModus = b.dataset.modus === "lokal" ? "lokal" : "bot";
+    startWahlAktualisieren();
+  });
+});
+document.querySelectorAll("#stufeWahl button").forEach(function (b) {
+  b.addEventListener("click", function () {
+    if (STUFEN.indexOf(b.dataset.stufe) < 0) return;
+    wahlStufe = b.dataset.stufe;
+    startWahlAktualisieren();
+  });
+});
+
+window.addEventListener("tg-stil", function (ev) {
+  if (!ev || !ev.detail) return;
+  brettAnwenden();
+  const feld = document.getElementById("spielFeld");
+  if (feld && !feld.hidden) renderMit(pits);
+});
+window.addEventListener("storage", function (ev) {
+  if (ev && ev.key === "tg-stil") {
+    brettAnwenden();
+    const feld = document.getElementById("spielFeld");
+    if (feld && !feld.hidden) renderMit(pits);
+  }
+});
+
+const VERSION = "2.0.0";
+let bereit = false;
+let bereitLoeser = null;
+const bereitVersprechen = new Promise(function (aufloesen) { bereitLoeser = aufloesen; });
+
+const api = {
+  name: "Kalaha",
+  version: VERSION,
+  get bereit() { return bereit; },
+  whenReady: function () {
+    return bereit ? Promise.resolve({ ok: true, version: VERSION }) : bereitVersprechen;
+  },
+  start: start,
+  einstellungen: einstellungen,
+  zustand: zustand,
+  startbildschirm: startbildschirmZeigen,
+  stop: startbildschirmZeigen,
+  pause: pause,
+  resume: resume,
+  aktion: aktion
+};
+Object.freeze(api);
+window.Kalaha = api;
+
+function meldeBereit() {
+  if (bereit) return;
+  bereit = true;
+  emit("bereit", { version: VERSION });
+  if (bereitLoeser) {
+    bereitLoeser({ ok: true, version: VERSION });
+    bereitLoeser = null;
+  }
+}
+
+startWahlAktualisieren();
+brettAnwenden();
+namenZeigen();
+
+if (ONLINE) {
   // Online läuft ohne Startbildschirm; das Brett wird sofort als leeres Feld gebaut.
-  document.getElementById("startbildschirm").hidden=true;
-  document.getElementById("spielFeld").hidden=false;
-  pits=Array(14).fill(0);
-  amStart=false;
+  document.getElementById("startbildschirm").hidden = true;
+  document.getElementById("spielFeld").hidden = false;
+  pits = Array(14).fill(0);
+  amStart = false;
   render();
   startOnlineTable();
-}else{
+} else {
   newGame();
   startbildschirmZeigen();
 }
