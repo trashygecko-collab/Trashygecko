@@ -78,6 +78,7 @@ body{
  color:var(--text);font-family:var(--tg-schrift);background:var(--bg3);
  -webkit-tap-highlight-color:transparent;overflow-x:hidden;
 }
+body.regeln-offen{overflow:hidden}
 body::before{
  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
  background:
@@ -104,19 +105,7 @@ html[data-stil="buben"] body::after{
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
-.app{width:min(100%,1000px);margin:0 auto;padding:10px 10px 18px;display:flex;flex-direction:column;gap:10px;min-height:100dvh}
-
-/* ------------------------------------------------------------ Kopfzeile */
-.kopf{display:flex;align-items:center;gap:10px;min-height:42px}
-.kopf .heim{border:1px solid var(--linie);background:var(--panel);color:var(--gold);width:36px;height:36px;border-radius:10px;font-size:19px;line-height:1;cursor:pointer;flex:none}
-.kopf .heim:hover{background:var(--panel2)}
-.marke{display:flex;align-items:baseline;gap:9px;min-width:0;flex:1}
-.marke h1{margin:0;font-size:21px;letter-spacing:.12em;color:var(--gold2);font-weight:600;white-space:nowrap}
-.marke small{color:var(--muted);font-size:11px;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kopf-aktionen{display:flex;gap:6px;align-items:center;flex:none}
-.knopf-klein{border:1px solid var(--linie);background:var(--panel);color:var(--muted);border-radius:8px;padding:0 10px;font-size:11.5px;min-height:32px;cursor:pointer;white-space:nowrap}
-.knopf-klein:hover{color:var(--text);border-color:var(--gold)}
-.tg-zurueck{display:none!important}
+.app{width:min(100%,1240px);margin:0 auto;padding:8px 12px 10px;display:flex;flex-direction:column;gap:8px;min-height:100dvh}
 
 /* ------------------------------------------------------------ Startseite */
 .start{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,420px);gap:26px;align-items:center;max-width:880px;margin:0 auto;width:100%;padding:6px 4px 0}
@@ -166,26 +155,10 @@ button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .start.online-warten .untertitel{max-width:28em}
 
 /* ------------------------------------------------------------ Spiel */
-.spiel{display:grid;grid-template-columns:minmax(0,620px) minmax(238px,290px);gap:14px;align-items:start;width:100%;max-width:940px;margin:0 auto}
-.brett-spalte{min-width:0;display:flex;flex-direction:column;gap:8px;align-items:stretch}
-.zugleiste{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--linie);border-radius:11px;padding:7px 9px;min-height:44px}
-.spieler-chip{display:flex;align-items:center;gap:6px;min-width:0;font-size:11.5px;color:var(--muted)}
-.spieler-chip.rechts{justify-content:flex-end;text-align:right}
-.spieler-chip .punkt{width:10px;height:10px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat}
-.spieler-chip.hell .punkt{background-image:url("../../spielsteine/ringe-hell.webp")}
-.spieler-chip.dunkel .punkt{background-image:url("../../spielsteine/ringe-dunkel.webp")}
-html[data-stil="maedchen"] .spieler-chip.hell .punkt{background-image:url("../../spielsteine/herz-hell.webp")}
-html[data-stil="maedchen"] .spieler-chip.dunkel .punkt{background-image:url("../../spielsteine/herz-dunkel.webp")}
-html[data-stil="buben"] .spieler-chip.hell .punkt{background-image:url("../../spielsteine/pentagramm-hell.webp")}
-html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
-.spieler-chip b{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.spieler-chip.aktiv b{color:var(--gold2)}
-.spieler-chip .stand{font-variant-numeric:tabular-nums;white-space:nowrap}
-.zug-mitte{text-align:center;min-width:64px}
-.zug-mitte b{display:block;color:var(--gold2);font-size:12px;letter-spacing:.13em}
-.zug-mitte span{display:block;color:var(--muted);font-size:12px;margin-top:1px;white-space:nowrap}
-.brett-rahmen{position:relative;width:100%;max-width:620px;margin:0 auto;border-radius:15px;overflow:hidden;background:var(--holz3);border:1px solid var(--holz-rand);box-shadow:0 12px 26px #0007,0 0 24px var(--glow)}
-#brett{display:block;width:100%;height:auto;aspect-ratio:620/720;touch-action:manipulation;user-select:none}
+.spiel{display:flex;justify-content:center;align-items:flex-start;gap:14px;width:100%;max-width:1180px;margin:0 auto}
+.brett-spalte{flex:0 1 auto;min-width:0;width:min(100%,calc((100vh - 88px) * 620 / 764));width:min(100%,calc((100dvh - 88px) * 620 / 764));max-width:820px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.brett-rahmen{position:relative;width:100%;margin:0 auto;border-radius:15px;overflow:hidden;background:var(--holz3);border:1px solid var(--holz-rand);box-shadow:0 12px 26px #0007,0 0 24px var(--glow)}
+#brett{display:block;width:100%;height:auto;aspect-ratio:620/764;touch-action:manipulation;user-select:none}
 .holz{fill:url(#holz);stroke:var(--holz-rand);stroke-width:1.5}
 .filz{fill:url(#filz);stroke:var(--filz-rand);stroke-width:2}
 .inlay{fill:none;stroke:var(--gold);stroke-opacity:.38;stroke-width:1}
@@ -193,57 +166,104 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
 .punkt-a{fill:url(#punktA)}.punkt-b{fill:url(#punktB)}
 .punkt-kante{fill:none;stroke:var(--punktKante);stroke-opacity:.24;stroke-width:1}
 .punkt-treffer{fill:transparent;stroke:transparent;cursor:pointer}
-.punkt-quelle{fill:var(--quelle);fill-opacity:.13;stroke:var(--quelle);stroke-width:3;pointer-events:none;filter:drop-shadow(0 0 4px var(--quelle))}
-.punkt-ziel{fill:var(--ziel);fill-opacity:.18;stroke:var(--ziel);stroke-width:5;pointer-events:none;filter:drop-shadow(0 0 6px var(--ziel))}
-.punkt-nummer{fill:var(--label);opacity:.42;font-size:12px;font-weight:700;text-anchor:middle;pointer-events:none}
+.punkt-quelle{fill:var(--quelle);fill-opacity:.14;stroke:var(--quelle);stroke-width:3;pointer-events:none;filter:drop-shadow(0 0 4px var(--quelle));transition:fill-opacity .12s}
+.punkt-quelle.gewaehlt{fill-opacity:.24;stroke:var(--gold2);stroke-width:4;filter:drop-shadow(0 0 7px var(--gold2))}
+.punkt-ziel{fill:var(--ziel);fill-opacity:.24;stroke:var(--ziel);stroke-width:5;pointer-events:none;filter:drop-shadow(0 0 6px var(--ziel))}
+.punkt-nummer{fill:var(--label);opacity:.55;font-size:12px;font-weight:700;text-anchor:middle;pointer-events:none}
 .bar{fill:var(--schiene);stroke:var(--holz-rand);stroke-opacity:.45;stroke-width:1.5}
 .medaillon{fill:none;stroke:var(--gold);stroke-opacity:.68;stroke-width:1.5}
 .medaillon-in{fill:var(--gold);opacity:.2}
-.bar-treffer{fill:transparent;cursor:pointer}
-.bar-quelle{fill:var(--quelle);fill-opacity:.15;stroke:var(--quelle);stroke-width:2;pointer-events:none}
+.bar-treffer{fill:transparent;stroke:transparent;cursor:pointer}
+.bar-quelle{fill:var(--quelle);fill-opacity:.14;stroke:var(--quelle);stroke-width:2;pointer-events:none}
+.bar-quelle.gewaehlt{fill-opacity:.25;stroke:var(--gold2);stroke-width:3;filter:drop-shadow(0 0 6px var(--gold2))}
 .bar-label{fill:var(--muted);font-size:12px;letter-spacing:.1em;text-anchor:middle;pointer-events:none}
+.stein-ring{fill:none;stroke:var(--quelle);stroke-width:2.8;stroke-dasharray:5 4;pointer-events:none;filter:drop-shadow(0 0 4px var(--quelle));animation:ringPuls 1.15s ease-in-out infinite}
+.stein-ring.gewaehlt{stroke:var(--gold2);stroke-width:3.6;stroke-dasharray:none;filter:drop-shadow(0 0 8px var(--gold2))}
+@keyframes ringPuls{0%,100%{opacity:.65}50%{opacity:1}}
+.ziel-marke{pointer-events:none}
+.ziel-marke circle{fill:var(--haupt1);stroke:var(--gold);stroke-width:1.3}
+.ziel-zahl{fill:var(--hauptText);font-size:13px;font-weight:800;text-anchor:middle;pointer-events:none}
 .figur{pointer-events:none;filter:drop-shadow(0 2px 2px #0008)}
 .figur image{pointer-events:none}
 .figur .zahl{font-size:11px;font-weight:800;text-anchor:middle;pointer-events:none;paint-order:stroke fill;stroke-width:2.4px;stroke-linejoin:round}
 .figur.hell .zahl{fill:#2a1a0c;stroke:#fff9}
 .figur.dunkel .zahl{fill:#fff7e6;stroke:#000b}
-.wurf-leiste{display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px;flex-wrap:wrap}
-.wuerfel{display:flex;gap:7px;align-items:center;justify-content:center;min-width:60px;min-height:48px}
+.richtung-layer{pointer-events:none}
+.richtung-linie{stroke:var(--gold2);stroke-width:2.4;stroke-linecap:round;opacity:.72}
+.richtung-spitze{fill:var(--gold2);opacity:.9}
+.richtung-pill{fill:var(--panel);stroke:var(--gold);stroke-width:1.2;opacity:.96}
+.richtung-text{fill:var(--gold2);font-size:15.5px;font-weight:800;letter-spacing:1.1px;text-anchor:middle}
+.aus-zone{fill:var(--panel);stroke:var(--gold);stroke-opacity:.34;stroke-width:1.6;transition:fill .15s,stroke-opacity .15s}
+.aus-text{fill:var(--muted);font-size:14px;font-weight:800;letter-spacing:1.5px;text-anchor:middle;pointer-events:none}
+#ausZone{cursor:pointer}
+#ausZone.aktiv .aus-zone{fill:var(--ziel);fill-opacity:.22;stroke:var(--ziel);stroke-opacity:1;stroke-width:3;filter:drop-shadow(0 0 7px var(--ziel))}
+#ausZone.aktiv .aus-text{fill:var(--gold2);opacity:1}
+
+.seite{display:flex;flex-direction:column;gap:8px;min-width:0;width:296px;max-width:100%;flex:none}
+.panel{background:var(--panel);border:1px solid var(--linie);border-radius:12px;padding:10px}
+.panel h2{margin:0 0 7px;color:var(--gold);font-size:11px;letter-spacing:.17em;text-align:center;font-weight:700}
+.wurf-leiste{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.wuerfel{display:flex;gap:7px;align-items:center;justify-content:center;min-height:46px;min-width:0;flex-wrap:wrap}
 .wuerfel .leer{color:var(--muted);font-size:11px;letter-spacing:.06em;white-space:nowrap}
-.die{width:44px;height:44px;border-radius:9px;border:0;background:transparent;position:relative;box-shadow:none;cursor:pointer;padding:0;flex:none}
+.die{width:42px;height:42px;border-radius:10px;position:relative;flex:none;padding:0;border:0;background:transparent}
 .die canvas.tg-w6{display:block;width:100%;height:100%}
-.die.gewaehlt{outline:3px solid var(--gold2);outline-offset:1px;box-shadow:0 0 13px var(--ziel)}
-.die.verbraucht{opacity:.23;filter:grayscale(1);cursor:default}
-.die:disabled{cursor:default}
+.die.verfuegbar{box-shadow:0 0 0 2px var(--gold2),0 0 12px var(--ziel)}
+.die.verbraucht,.die.verfallen{opacity:.26;filter:grayscale(1)}
+.die.verbraucht::after,.die.verfallen::after{content:"";position:absolute;left:50%;top:50%;width:50px;height:2px;border-radius:2px;background:var(--muted);transform:translate(-50%,-50%) rotate(-35deg)}
 .die.rollt{animation:wurfRuckeln .09s infinite alternate}
 @keyframes wurfRuckeln{from{transform:rotate(-7deg)}to{transform:rotate(8deg)}}
-.knopf{border:1px solid var(--linie);background:var(--panel);color:var(--knopfText);border-radius:9px;padding:9px 13px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.wurf-legende{font-size:10px;line-height:1.3;color:var(--muted);text-align:center;min-height:0}
+.wurf-legende:empty{display:none}
+.knopf{border:1px solid var(--linie);background:var(--panel);color:var(--knopfText);border-radius:9px;padding:9px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .knopf:hover:not(:disabled){border-color:var(--gold);background:var(--panel2)}
 .knopf:disabled{opacity:.35;cursor:default}
-.knopf.haupt{background:linear-gradient(180deg,var(--haupt1),var(--haupt2));border-color:transparent;color:var(--hauptText);font-weight:800;letter-spacing:.07em;box-shadow:0 4px 12px #0005}
+.knopf.haupt{background:linear-gradient(180deg,var(--haupt1),var(--haupt2));border-color:transparent;color:var(--hauptText);font-weight:800;letter-spacing:.08em;box-shadow:0 4px 12px #0005}
 .knopf.haupt:disabled{box-shadow:none}
-.hinweis{min-height:20px;text-align:center;color:var(--muted);font-size:11.5px;line-height:1.35}
-.hinweis.gut{color:var(--gold2)}
-.hinweis.schlecht{color:var(--gefahr)}
-.seite{display:flex;flex-direction:column;gap:9px;min-width:0}
-.panel{background:var(--panel);border:1px solid var(--linie);border-radius:12px;padding:11px}
-.panel h2{margin:0 0 8px;color:var(--gold);font-size:12px;letter-spacing:.17em;text-align:center;font-weight:700}
-.status{min-height:37px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--text);font-size:12px;line-height:1.35}
-.stand-zeile{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.stand-karte{border:1px solid var(--linie);border-radius:8px;padding:7px;background:var(--panel2);text-align:center;font-size:12px;color:var(--muted)}
-.stand-karte b{display:block;color:var(--text);font-size:14px;margin-bottom:2px}
-.stand-karte.aktiv{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
-.stand-karte .barwert{color:var(--gefahr);font-weight:700}
-.zug-hilfe{color:var(--muted);font-size:11.5px;line-height:1.45;min-height:43px}
-.zug-hilfe b{color:var(--text)}
-.aktionen{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.aktionen .knopf{padding:8px 6px;font-size:11px}
-.aktionen .breit{grid-column:1/-1}
-.regeln-text{font-size:11.5px;line-height:1.5;color:var(--muted)}
-.regeln-text b{color:var(--text)}
+#wurfBtn{width:100%;min-height:42px;font-size:13px}
+
+.hilfe-panel{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.hilfe-text{display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.38;color:var(--text)}
+.hilfe-symbol{width:17px;height:17px;border-radius:50%;border:1px solid var(--gold);color:var(--gold2);font-size:11px;font-weight:800;line-height:15px;text-align:center;flex:none;margin-top:1px}
+.hilfe-text.schlecht .hilfe-symbol{border-color:var(--gefahr);color:var(--gefahr)}
+.hilfe-text.gut .hilfe-symbol{border-color:var(--gold2);color:var(--gold2)}
+.hilfe-panel.aus .hilfe-text{display:none}
+.hilfe-schalter{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--linie);background:var(--panel2);color:var(--muted);border-radius:999px;padding:4px 9px 4px 5px;font-size:10.5px;font-weight:600;cursor:pointer;align-self:flex-start;min-height:26px;white-space:nowrap}
+.hilfe-schalter .spur{width:26px;height:15px;border-radius:999px;background:var(--schiene);position:relative;transition:background .15s;flex:none}
+.hilfe-schalter .kugel{position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.hilfe-schalter[aria-checked="true"]{color:var(--gold2);border-color:var(--gold)}
+.hilfe-schalter[aria-checked="true"] .spur{background:var(--gold)}
+.hilfe-schalter[aria-checked="true"] .kugel{transform:translateX(11px);background:var(--hauptText)}
+.hilfe-panel.aus{padding:6px 8px}
+
+.spieler-liste{display:flex;flex-direction:column;gap:6px}
+.spieler-karte{display:flex;align-items:center;gap:8px;border:1px solid var(--linie);border-radius:9px;padding:6px 8px;background:var(--panel2);font-size:11.5px;color:var(--muted);min-width:0}
+.spieler-karte.aktiv{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.spieler-karte .punkt{width:12px;height:12px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat}
+.spieler-karte.hell .punkt{background-image:url("../../spielsteine/ringe-hell.webp")}
+.spieler-karte.dunkel .punkt{background-image:url("../../spielsteine/ringe-dunkel.webp")}
+html[data-stil="maedchen"] .spieler-karte.hell .punkt{background-image:url("../../spielsteine/herz-hell.webp")}
+html[data-stil="maedchen"] .spieler-karte.dunkel .punkt{background-image:url("../../spielsteine/herz-dunkel.webp")}
+html[data-stil="buben"] .spieler-karte.hell .punkt{background-image:url("../../spielsteine/pentagramm-hell.webp")}
+html[data-stil="buben"] .spieler-karte.dunkel .punkt{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
+.spieler-karte .name{color:var(--text);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.spieler-karte.aktiv .name{color:var(--gold2)}
+.spieler-karte .werte{display:flex;gap:6px;align-items:baseline;font-size:10.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.spieler-karte .werte b{color:var(--text);font-size:11.5px}
+.spieler-karte .werte .barwert{color:var(--muted)}
+.spieler-karte .werte .barwert.hat-bar{color:var(--gefahr);font-weight:700}
+.status{min-height:0;margin-top:7px;text-align:center;color:var(--text);font-size:11.5px;line-height:1.3}
+.richtung-zeile{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:7px;padding-top:6px;border-top:1px solid var(--linie);color:var(--gold2);font-size:11px;font-weight:600;line-height:1.3;text-align:center}
+.richtung-zeile .pfeil{font-size:14px;line-height:1}
+.aktionen{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.aktionen .knopf{padding:9px 6px;font-size:11.5px}
+
+.fuss{display:flex;justify-content:center;margin-top:auto;padding:2px 0 0}
+.regeln-knopf{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:min(220px,100%);min-height:38px;padding:8px 18px;border:1px solid var(--gold);border-radius:999px;background:var(--panel);color:var(--gold2);font-size:12.5px;font-weight:700;letter-spacing:.08em;cursor:pointer}
+.regeln-knopf:hover{background:var(--panel2)}
+.regeln-knopf::before{content:"▤";font-size:14px;line-height:1}
 
 /* ------------------------------------------------------------ Ergebnis */
-.blatt{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:#000a;backdrop-filter:blur(3px)}
+.blatt,.regeln-blatt{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:#000a;backdrop-filter:blur(3px)}
 .blatt-karte{width:min(100%,390px);background:var(--blatt);border:1px solid var(--gold);border-radius:16px;padding:20px 18px 16px;text-align:center;box-shadow:0 20px 60px #000b,0 0 30px var(--glow)}
 .blatt-krone{font-size:28px;line-height:1;color:var(--gold2);margin-bottom:5px}
 .blatt-karte h2{margin:0 0 5px;color:var(--gold2);font-size:22px;letter-spacing:.04em}
@@ -254,27 +274,64 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
 .blatt-knoepfe{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .blatt-knoepfe .knopf{font-size:11.5px;padding:10px 7px}
 
+/* ------------------------------------------------------------ Regeln */
+.regeln-karte{width:min(100%,760px);max-height:90dvh;display:flex;flex-direction:column;background:var(--blatt);border:1px solid var(--gold);border-radius:16px;box-shadow:0 24px 70px #000c,0 0 30px var(--glow);overflow:hidden}
+.regeln-kopf{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--linie);flex:none;background:var(--panel)}
+.regeln-kopf h2{margin:0;font-size:17px;letter-spacing:.06em;color:var(--gold2)}
+.regeln-schliessen{width:32px;height:32px;border-radius:9px;border:1px solid var(--linie);background:var(--panel2);color:var(--gold2);font-size:18px;line-height:1;cursor:pointer;flex:none}
+.regeln-schliessen:hover{background:var(--panel)}
+.regeln-inhalt{padding:14px 16px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;font-size:12.5px;line-height:1.5;color:var(--text)}
+.regeln-einleitung{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+.regel{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:center;border-bottom:1px solid var(--linie);padding-bottom:14px}
+.regel:last-child{border-bottom:0;padding-bottom:0}
+.regel h3{margin:0 0 4px;font-size:13px;color:var(--gold);letter-spacing:.03em}
+.regel p{margin:0 0 4px;color:var(--muted)}
+.regel p b,.regel li b{color:var(--text)}
+.regel ul{margin:3px 0 0;padding-left:17px;color:var(--muted)}
+.regel li{margin:2px 0}
+.regel-bild{margin:0;background:var(--panel);border:1px solid var(--linie);border-radius:10px;padding:6px 6px 5px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.regel-bild svg{display:block;width:100%;height:auto}
+.regel-bild figcaption{font-size:10px;line-height:1.25;color:var(--muted);text-align:center}
+.r-flaeche{fill:var(--filz1);stroke:var(--filz-rand);stroke-width:1}
+.r-punkt-a{fill:var(--punktA2);stroke:var(--punktKante);stroke-opacity:.25;stroke-width:.6}
+.r-punkt-b{fill:var(--punktB1);stroke:var(--punktKante);stroke-opacity:.25;stroke-width:.6}
+.r-text{fill:var(--label);font-size:10px;font-weight:700;text-anchor:middle}
+.r-label{fill:var(--muted);font-size:9.5px;text-anchor:middle}
+.r-hell{fill:var(--hell2);stroke:var(--hell3);stroke-width:1.4}
+.r-dunkel{fill:var(--dunkel2);stroke:var(--dunkel1);stroke-width:1.4}
+.r-ring{fill:none;stroke:var(--gold);stroke-opacity:.55;stroke-width:1}
+.r-pfeil{fill:none;stroke:var(--gold2);stroke-width:2.2;stroke-linecap:round}
+.r-spitze{fill:var(--gold2)}
+.r-pfeil.blau{stroke:var(--blau)}
+.r-spitze.blau{fill:var(--blau)}
+.r-sperre{fill:none;stroke:var(--gefahr);stroke-width:2.6;stroke-linecap:round}
+.r-wuerfel{fill:var(--wurf);stroke:var(--gold);stroke-width:1.3}
+.r-wuerfel-punkt{fill:var(--wurfPunkt)}
+.r-box{fill:var(--panel2);stroke:var(--gold);stroke-opacity:.5;stroke-width:1.2}
+.r-box-text{fill:var(--gold2);font-size:9.5px;font-weight:800;letter-spacing:1px;text-anchor:middle}
+.r-ziel-flaeche{fill:var(--ziel);fill-opacity:.18;stroke:var(--ziel);stroke-width:1.5}
+
 /* ------------------------------------------------------------ Maße */
 @media(max-width:820px){
- .start{grid-template-columns:1fr;gap:9px;max-width:500px;padding-top:0}
- .start{align-content:start;align-items:start;padding-top:4px}
+ .app{padding:5px 5px 10px;gap:7px}
+ .start{grid-template-columns:1fr;gap:9px;max-width:500px;padding-top:0;align-content:start;align-items:start;padding-top:4px}
  .start-bild{display:none}
  .start-inhalt{max-width:500px;gap:9px}
  .start h2{font-size:clamp(25px,7vw,34px)}
  .untertitel{font-size:12px}
- .spiel{grid-template-columns:1fr;max-width:560px;gap:9px}
- .seite{display:grid;grid-template-columns:1fr 1fr;align-items:start}
- .seite .panel:first-child{grid-column:1/-1}
- .seite .aktionen{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}
- .seite .aktionen .breit{grid-column:auto}
+ .spiel{flex-direction:column;align-items:center;max-width:560px;gap:8px}
+ .brett-spalte{width:100%;max-width:none}
+ .brett-rahmen{width:100%;max-width:none}
+ .seite{width:100%;gap:7px}
+ .panel{padding:8px 9px}
+ .panel h2{margin-bottom:5px}
+ .wurf-leiste{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center}
+ .wuerfel{flex:1 1 auto}
+ #wurfBtn{width:auto;flex:0 1 auto;min-width:120px}
+ .hilfe-panel{padding:7px 9px}
+ .regeln-knopf{min-height:42px;font-size:13px}
 }
 @media(max-width:560px){
- .app{padding:5px 5px 12px;gap:7px}
- .kopf{min-height:34px;gap:6px}
- .kopf .heim{width:31px;height:31px;font-size:16px;border-radius:8px}
- .marke h1{font-size:16px;letter-spacing:.08em}
- .marke small{font-size:12px}
- .knopf-klein{padding:0 7px;font-size:12px;min-height:32px}
  .start{padding:0}
  .vorschau{display:none}
  .start h2{font-size:25px}
@@ -287,26 +344,23 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
  .stil-karte b{font-size:12px}
  .stil-karte small{font-size:12px}
  .start-knopf{padding:11px;font-size:13px}
- .spiel{max-width:500px}
- .zugleiste{padding:5px 7px;min-height:38px}
- .spieler-chip{font-size:12px}
- .zug-mitte b{font-size:12px}
- .zug-mitte span{font-size:12px}
- .seite{grid-template-columns:1fr 1fr;gap:6px}
- .seite .panel:first-child,.seite .aktionen{grid-column:1/-1}
- .seite .panel:nth-child(2){display:none}
- .panel{padding:8px}
  .die{width:38px;height:38px}
- .die .pip{width:6px;height:6px}
- .wurf-leiste{gap:5px;min-height:50px}
+ .wurf-legende{font-size:9.5px}
  .knopf{padding:7px 9px;font-size:11px}
- .hinweis{font-size:12px}
+ #wurfBtn{font-size:12px;min-height:40px}
+ .hilfe-text{font-size:11.5px}
+ .regel{grid-template-columns:1fr}
+ .regel-bild{width:100%;max-width:240px;margin:0 auto}
+ .regeln-kopf{padding:10px 12px}
+ .regeln-kopf h2{font-size:15px}
+ .regeln-inhalt{padding:12px 12px 16px;gap:12px;font-size:12px}
 }
 @media(max-width:390px){
  .wahl-reihe.drei{gap:5px}
  .stil-karte small{display:none}
- .spieler-chip .stand{display:none}
- .zug-mitte{min-width:54px}
+ .wurf-leiste{gap:6px}
+ .die{width:34px;height:34px}
+ .spieler-karte .werte{font-size:9.5px;gap:4px}
 }
 @media(max-height:700px) and (max-width:820px){
  .start-bild{display:none}
@@ -314,14 +368,11 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
  .start-inhalt{gap:6px}
  .start h2{font-size:23px}
  .untertitel{display:none}
- .seite .panel:nth-child(2){display:none}
- .seite .panel:first-child{display:none}
- .seite .aktionen{grid-column:1/-1;grid-template-columns:repeat(3,1fr);gap:5px;padding:6px}
- .seite .aktionen .knopf{font-size:12px;padding:6px 5px}
  .app{gap:5px}
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
+ .stein-ring,.die.rollt{animation:none!important}
 }
 </style>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
@@ -330,15 +381,6 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
 </head>
 <body>
 <main class="app" id="app">
- <header class="kopf">
-  <button class="heim" id="heimBtn" type="button" title="Zurück zur Startseite" aria-label="Zurück zur Startseite">←</button>
-  <div class="marke"><h1>Backgammon</h1><small id="modusLabel">Brettspiel</small></div>
-  <div class="kopf-aktionen">
-   <button class="knopf-klein" id="regelnBtn" type="button">Regeln</button>
-   <button class="knopf-klein" id="vollbild" type="button">Vollbild</button>
-  </div>
- </header>
-
  <section class="start tg-einstieg" id="start">
   <div class="start-bild" aria-hidden="true">
    <svg class="vorschau" viewBox="0 0 420 300">
@@ -418,13 +460,8 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
 
  <section class="spiel" id="spiel" hidden>
   <div class="brett-spalte">
-   <div class="zugleiste">
-    <div class="spieler-chip hell" id="chip0"><span class="punkt"></span><b id="name0">Spieler 1</b><span class="stand" id="stand0">0/15</span></div>
-    <div class="zug-mitte"><b id="turnLabel">AM ZUG</b><span id="turnHint">Würfeln</span></div>
-    <div class="spieler-chip dunkel rechts" id="chip1"><span class="stand" id="stand1">0/15</span><b id="name1">Spieler 2</b><span class="punkt"></span></div>
-   </div>
    <div class="brett-rahmen">
-    <svg id="brett" viewBox="0 0 620 720" role="img" aria-label="Backgammon-Spielbrett">
+    <svg id="brett" viewBox="0 0 620 764" role="img" aria-label="Backgammon-Spielbrett">
      <defs>
       <linearGradient id="holz" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--holz1)"/><stop offset=".52" stop-color="var(--holz2)"/><stop offset="1" stop-color="var(--holz3)"/></linearGradient>
       <linearGradient id="filz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--filz1)"/><stop offset="1" stop-color="var(--filz2)"/></linearGradient>
@@ -433,10 +470,11 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
       <radialGradient id="steinHell" cx=".34" cy=".26" r=".82"><stop offset="0" stop-color="var(--hell1)"/><stop offset=".62" stop-color="var(--hell2)"/><stop offset="1" stop-color="var(--hell3)"/></radialGradient>
       <radialGradient id="steinDunkel" cx=".34" cy=".26" r=".82"><stop offset="0" stop-color="var(--dunkel1)"/><stop offset=".62" stop-color="var(--dunkel2)"/><stop offset="1" stop-color="var(--dunkel3)"/></radialGradient>
      </defs>
-     <rect class="holz" x="3" y="3" width="614" height="714" rx="20"/>
-     <rect class="filz" x="16" y="16" width="588" height="688" rx="12"/>
-     <rect class="inlay" x="23" y="23" width="574" height="674" rx="8"/>
-     <circle class="rivet" cx="31" cy="31" r="3"/><circle class="rivet" cx="589" cy="31" r="3"/><circle class="rivet" cx="31" cy="689" r="3"/><circle class="rivet" cx="589" cy="689" r="3"/>
+     <rect class="holz" x="3" y="3" width="614" height="758" rx="20"/>
+     <rect class="filz" x="16" y="16" width="588" height="734" rx="12"/>
+     <rect class="inlay" x="23" y="23" width="574" height="720" rx="8"/>
+     <circle class="rivet" cx="31" cy="31" r="3"/><circle class="rivet" cx="589" cy="31" r="3"/><circle class="rivet" cx="31" cy="749" r="3"/><circle class="rivet" cx="589" cy="749" r="3"/>
+     <g id="richtungLayer" class="richtung-layer" aria-hidden="true"></g>
      <g id="punktLayer"></g>
      <rect class="bar" x="16" y="344" width="588" height="32" rx="5"/>
      <circle class="medaillon" cx="310" cy="360" r="14"/><circle class="medaillon-in" cx="310" cy="360" r="7"/><circle class="medaillon" cx="310" cy="360" r="21"/>
@@ -445,36 +483,57 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
      <g id="steinLayer"></g>
      <g id="zielLayer"></g>
      <g id="labelLayer"></g>
+     <g id="ausZone" data-off-target="1" role="button" tabindex="0" aria-label="Herausspielen">
+      <rect class="aus-zone" x="120" y="696" width="380" height="40" rx="12"/>
+      <text class="aus-text" id="ausText" x="310" y="722">HERAUSSPIELEN</text>
+     </g>
     </svg>
    </div>
-   <div class="wurf-leiste">
-    <div class="wuerfel" id="wuerfel"><span class="leer">Noch nicht gewürfelt</span></div>
-    <button class="knopf haupt" id="wurfBtn" type="button">WÜRFELN</button>
-    <button class="knopf" id="ausBtn" type="button" disabled>STEIN RAUS</button>
-   </div>
-   <div class="hinweis" id="hinweis">Würfle, um deinen Zug zu beginnen.</div>
   </div>
 
   <aside class="seite">
-   <section class="panel">
+   <section class="panel wurf-panel">
+    <h2>WÜRFEL</h2>
+    <div class="wurf-leiste">
+     <div class="wuerfel" id="wuerfel" aria-live="polite"><span class="leer">Noch nicht gewürfelt</span></div>
+     <button class="knopf haupt" id="wurfBtn" type="button">WÜRFELN</button>
+    </div>
+    <div class="wurf-legende" id="wurfLegende"></div>
+   </section>
+
+   <section class="panel hilfe-panel" id="hilfePanel">
+    <div class="hilfe-text" id="hilfeText"><span class="hilfe-symbol" id="hilfeSymbol" aria-hidden="true">i</span><span id="hinweis" aria-live="polite">Würfle, um deinen Zug zu beginnen.</span></div>
+    <button class="hilfe-schalter" id="hilfeSchalter" type="button" role="switch" aria-checked="true" title="Anfängerhilfe ein- oder ausschalten"><span class="spur"><span class="kugel"></span></span>Anfängerhilfe</button>
+   </section>
+
+   <section class="panel partie-panel">
     <h2>PARTIE</h2>
-    <div class="stand-zeile">
-     <div class="stand-karte" id="standKarte0"><b id="off0">0 / 15</b>im Ziel<br><span id="bar0">Bar 0</span></div>
-     <div class="stand-karte" id="standKarte1"><b id="off1">0 / 15</b>im Ziel<br><span id="bar1">Bar 0</span></div>
+    <div class="spieler-liste">
+     <div class="spieler-karte hell aktiv" id="karte0">
+      <span class="punkt" aria-hidden="true"></span>
+      <span class="name" id="name0">Spieler 1</span>
+      <span class="werte"><b id="off0">0 / 15</b><span id="bar0" class="barwert">Bar 0</span></span>
+     </div>
+     <div class="spieler-karte dunkel" id="karte1">
+      <span class="punkt" aria-hidden="true"></span>
+      <span class="name" id="name1">Spieler 2</span>
+      <span class="werte"><b id="off1">0 / 15</b><span id="bar1" class="barwert">Bar 0</span></span>
+     </div>
     </div>
     <div class="status" id="status">Spieler 1 ist am Zug.</div>
+    <div class="richtung-zeile"><span class="pfeil" id="richtungPfeil" aria-hidden="true">→</span><span id="richtungText">Deine Laufrichtung: 24 → 1</span></div>
    </section>
-   <section class="panel">
-    <h2>DEIN ZUG</h2>
-    <div class="zug-hilfe" id="zugHilfe">Tippe einen Würfel an, dann einen deiner Steine und ein leuchtendes Zielfeld.</div>
-   </section>
-   <section class="panel aktionen">
-    <button class="knopf" id="pauseBtn" type="button">Pause</button>
+
+   <section class="panel aktionen" id="aktionen">
     <button class="knopf" id="neuBtn" type="button">Neue Partie</button>
-    <button class="knopf breit" id="zurStartBtn" type="button">Zum Start</button>
+    <button class="knopf" id="zurStartBtn" type="button">Zum Start</button>
    </section>
   </aside>
  </section>
+
+ <footer class="fuss">
+  <button class="regeln-knopf" id="regelnBtn" type="button">Regeln</button>
+ </footer>
 </main>
 
 <div class="blatt" id="blatt" hidden>
@@ -490,6 +549,114 @@ html[data-stil="buben"] .spieler-chip.dunkel .punkt{background-image:url("../../
  </div>
 </div>
 
+<div class="regeln-blatt" id="regelnBlatt" hidden>
+ <div class="regeln-karte" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
+  <div class="regeln-kopf">
+   <h2 id="regelnTitel">Backgammon – Regeln</h2>
+   <button class="regeln-schliessen" id="regelnZu" type="button" aria-label="Regeln schließen">×</button>
+  </div>
+  <div class="regeln-inhalt">
+   <p class="regeln-einleitung">Hier stehen alle Regeln in einfacher Sprache. Die kleinen Bilder zeigen Beispiele. Auf dem Spielbrett führen dich die Markierungen und die Anfängerhilfe durch deinen Zug.</p>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>1. Spielziel und Laufrichtung</h3>
+     <p>Backgammon wird zu zweit gespielt. Jeder hat <b>15 Steine</b> und zwei Würfel. Ziel ist es, alle 15 eigenen Steine in das eigene <b>Heimatfeld</b> zu bringen und sie dann vom Brett <b>herauszuspielen</b>. Wer zuerst alle 15 Steine draußen hat, gewinnt.</p>
+     <p>Die 24 Dreiecke heißen <b>Felder</b> und sind von 1 bis 24 nummeriert. <b>Rot</b> (helle Steine) hat sein Heimatfeld auf den Feldern <b>1 bis 6</b> und zieht von <b>24 nach 1</b>. <b>Blau</b> (dunkle Steine) hat sein Heimatfeld auf den Feldern <b>19 bis 24</b> und zieht von <b>1 nach 24</b>.</p>
+     <p>Steine ziehen immer nur <b>vorwärts</b>, nie zurück. Die Leiste in der Mitte heißt <b>Bar</b>. Dorthin kommen geschlagene Steine.</p>
+    </div>
+    <figure class="regel-bild" data-bild="ziel"><figcaption>Rot zieht oben nach links und unten nach rechts: 24 → 13 → 12 → 1. Blau zieht entgegengesetzt.</figcaption></figure>
+   </section>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>2. Die beiden Würfel</h3>
+     <p>Du würfelst mit <b>beiden Würfeln</b>. Jede Augenzahl ist ein eigener Teilzug. Bei <b>3 und 5</b> darfst du einen Stein 3 Felder und einen Stein 5 Felder ziehen – auch zweimal denselben Stein.</p>
+     <p><b>Pflicht:</b> Kannst du beide Würfel nutzen, musst du beide nutzen. Kannst du nur einen Würfel nutzen, musst du den <b>höheren</b> nutzen. Ist kein Zug möglich, verfällt der Wurf und der andere Spieler ist dran.</p>
+     <p>Ein Stein darf auf ein Feld mit beliebig vielen eigenen Steinen ziehen. Auf einem Feld dürfen nie Steine beider Spieler stehen.</p>
+    </div>
+    <figure class="regel-bild" data-bild="wuerfel"><figcaption>Beide Würfel zählen einzeln: 3 Felder und 5 Felder.</figcaption></figure>
+   </section>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>3. Würfelaugen auf Spielsteine verteilen</h3>
+     <p>Du darfst die beiden Augenzahlen auf <b>zwei verschiedene Steine</b> verteilen oder <b>beide nacheinander mit demselben Stein</b> ziehen.</p>
+     <p>Beispiel: Ein Stein steht auf Feld 13, du würfelst 3 und 5. Dann ziehst du ihn zuerst 13 → 10 (3 Felder) und danach 10 → 5 (5 Felder). Du darfst nicht in einem Sprung von 13 nach 5 ziehen: Nach jedem Würfel muss der Stein auf einem erlaubten Feld halten.</p>
+     <p>Natürlich darfst du stattdessen auch einen anderen Stein 3 Felder und einen weiteren Stein 5 Felder ziehen.</p>
+    </div>
+    <figure class="regel-bild" data-bild="verteilen"><figcaption>Ein Stein zieht 3 Felder und danach 5 Felder: 13 → 10 → 5.</figcaption></figure>
+   </section>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>4. Pasch: vier Teilzüge</h3>
+     <p>Zeigen beide Würfel dieselbe Zahl, heißt das <b>Pasch</b> (Doppel). Dann ziehst du diese Zahl <b>viermal</b>. Bei 4 und 4 hast du also vier Teilzüge mit je 4 Feldern.</p>
+     <p>Du darfst die vier Züge auf verschiedene Steine verteilen. Sind nicht alle vier Züge möglich, musst du die übrigen möglichen Züge ausführen. Ist gar kein Zug möglich, entfällt der Wurf.</p>
+    </div>
+    <figure class="regel-bild" data-bild="pasch"><figcaption>4-4 bedeutet vier Züge mit je 4 Feldern.</figcaption></figure>
+   </section>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>5. Blockierte Felder</h3>
+     <p>Auf einem Feld mit <b>zwei oder mehr gegnerischen Steinen</b> darfst du nicht landen. Dieses Feld ist <b>blockiert</b>.</p>
+     <p>Du darfst aber <b>über blockierte Felder hinwegziehen</b>, wenn dein Zug auf einem erlaubten Feld endet. Auf einem Feld mit genau einem gegnerischen Stein darfst du landen – dieser Stein wird geschlagen.</p>
+    </div>
+    <figure class="regel-bild" data-bild="blockiert"><figcaption>Feld 5 ist blockiert. Mit einer 5 darfst du aber darüber hinweg auf Feld 3 ziehen.</figcaption></figure>
+   </section>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>6. Gegnerische Steine schlagen</h3>
+     <p>Landest du auf einem Feld, auf dem <b>genau ein gegnerischer Stein</b> steht, wird dieser Stein <b>geschlagen</b> und auf die Bar gelegt. Dein Stein steht danach auf dem Feld.</p>
+     <p>Auf zwei oder mehr gegnerische Steine darfst du nicht ziehen; solche Steine können nicht geschlagen werden. Ein geschlagener Stein muss von seinem Besitzer zuerst wieder eingesetzt werden.</p>
+    </div>
+    <figure class="regel-bild" data-bild="schlagen"><figcaption>Der einzelne dunkle Stein wird geschlagen und kommt auf die Bar.</figcaption></figure>
+   </section>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>7. Geschlagene Steine wiedereinsetzen</h3>
+     <p>Hast du einen oder mehrere Steine auf der <b>Bar</b>, musst du zuerst diese Steine wieder ins Spiel bringen. So lange darfst du keinen anderen Stein ziehen.</p>
+     <ul>
+      <li><b>Rot</b> setzt auf den Feldern <b>24 bis 19</b> ein: Würfel 1 → Feld 24, Würfel 6 → Feld 19.</li>
+      <li><b>Blau</b> setzt auf den Feldern <b>1 bis 6</b> ein: Würfel 1 → Feld 1, Würfel 6 → Feld 6.</li>
+     </ul>
+     <p>Das Einstiegsfeld muss frei sein oder darf nur einen gegnerischen Stein enthalten (den du dann schlägst). Stehen dort zwei oder mehr gegnerische Steine, ist das Einstiegsfeld für diesen Würfel blockiert.</p>
+     <p>Kannst du mit keinem deiner Würfel einsetzen, entfällt dein Wurf und der andere Spieler ist dran. Hast du mehrere Steine auf der Bar, setzt du sie nacheinander mit deinen Würfeln ein.</p>
+    </div>
+    <figure class="regel-bild" data-bild="bar"><figcaption>Rot setzt mit Würfel 3 auf Feld 22 ein (24 − 3 + 1 = 22). Blau setzt mit Würfel 3 auf Feld 3 ein.</figcaption></figure>
+   </section>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>8. Eigene Steine herausspielen</h3>
+     <p>Du darfst erst herausspielen, wenn <b>alle 15 eigenen Steine im Heimatfeld</b> stehen und <b>keiner mehr auf der Bar</b> ist.</p>
+     <p>Ein Stein kann herausgespielt werden, wenn die Augenzahl <b>genau</b> zu seinem Abstand bis zum Rand passt: Rot von Feld 3 mit Würfel 3, Blau von Feld 22 mit Würfel 3.</p>
+     <p>Ist der Würfel <b>größer</b> als nötig, darfst du den Stein herausspielen, wenn kein eigener Stein weiter vom Rand entfernt steht. Beispiel Rot: Würfel 5 von Feld 3 nur, wenn die Felder 4, 5 und 6 leer sind. Beispiel Blau: Würfel 5 von Feld 22 nur, wenn die Felder 19, 20 und 21 leer sind.</p>
+     <p>Ist der Würfel <b>kleiner</b> als der Abstand, musst du den Stein innerhalb des Heimatfelds weiterziehen. Kannst du einen Würfel nicht nutzen, verfällt er; die anderen möglichen Züge musst du ausführen. Auch hier gilt: beide Würfel nutzen, wenn möglich – sonst den höheren.</p>
+    </div>
+    <figure class="regel-bild" data-bild="raus"><figcaption>Alle Steine stehen im Heimatfeld: Mit Würfel 3 von Feld 3 und mit Würfel 5 von Feld 1 herausspielen.</figcaption></figure>
+   </section>
+
+   <section class="regel">
+    <div class="regel-text">
+     <h3>9. Siegbedingungen</h3>
+     <p>Wer zuerst <b>alle 15 Steine herausgespielt</b> hat, gewinnt die Partie.</p>
+     <ul>
+      <li><b>Einfacher Sieg (1 Punkt):</b> Der Gegner hat mindestens einen Stein herausgespielt.</li>
+      <li><b>Gammon (2 Punkte):</b> Der Gegner hat noch keinen Stein herausgespielt.</li>
+      <li><b>Backgammon (3 Punkte):</b> Gammon und der Gegner hat noch einen Stein auf der Bar oder in deinem Heimatfeld.</li>
+     </ul>
+     <p>Das Spiel zeigt am Ende an, welche Art von Sieg es war und wie viele Punkte sie zählt.</p>
+    </div>
+    <figure class="regel-bild" data-bild="sieg"><figcaption>15 von 15 Steinen im Ziel: Die Partie ist gewonnen.</figcaption></figure>
+   </section>
+  </div>
+ </div>
+</div>
+
 <script src="../../spiel-start.js"></script>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
 <script src="backgammon-regeln.js"></script>
@@ -501,6 +668,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const STILE = ['normal', 'maedchen', 'buben'];
 const STUFEN = ['leicht', 'normal', 'schwer'];
 const STUFEN_TEXT = { leicht: 'Leicht', normal: 'Normal', schwer: 'Schwer' };
+const ZAHLWORT = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
 const $ = id => document.getElementById(id);
 /* 65 eigene Bot-Namen – nur für dieses Spiel, keine gemeinsame Quelle. */
 const BOT_NAMEN = [
@@ -533,16 +701,17 @@ const el = {
  modusBlock: $('modusBlock'), stufeBlock: $('stufeBlock'), stilBlock: $('stilBlock'),
  spiel: $('spiel'), brett: $('brett'), punktLayer: $('punktLayer'), steinLayer: $('steinLayer'),
  barLayer: $('barLayer'), zielLayer: $('zielLayer'), labelLayer: $('labelLayer'),
- wuerfel: $('wuerfel'), wurfBtn: $('wurfBtn'), ausBtn: $('ausBtn'), hinweis: $('hinweis'),
- name0: $('name0'), name1: $('name1'), stand0: $('stand0'), stand1: $('stand1'),
- chip0: $('chip0'), chip1: $('chip1'), turnLabel: $('turnLabel'), turnHint: $('turnHint'),
- status: $('status'), zugHilfe: $('zugHilfe'), off0: $('off0'), off1: $('off1'),
- bar0: $('bar0'), bar1: $('bar1'), standKarte0: $('standKarte0'), standKarte1: $('standKarte1'),
- pauseBtn: $('pauseBtn'), neuBtn: $('neuBtn'), zurStartBtn: $('zurStartBtn'),
+ richtungLayer: $('richtungLayer'), ausZone: $('ausZone'), ausText: $('ausText'),
+ wuerfel: $('wuerfel'), wurfBtn: $('wurfBtn'), wurfLegende: $('wurfLegende'),
+ hilfePanel: $('hilfePanel'), hilfeText: $('hilfeText'), hilfeSymbol: $('hilfeSymbol'), hilfeSchalter: $('hilfeSchalter'),
+ hinweis: $('hinweis'), name0: $('name0'), name1: $('name1'), off0: $('off0'), off1: $('off1'),
+ bar0: $('bar0'), bar1: $('bar1'), karte0: $('karte0'), karte1: $('karte1'),
+ status: $('status'), richtungText: $('richtungText'), richtungPfeil: $('richtungPfeil'),
+ aktionen: $('aktionen'), neuBtn: $('neuBtn'), zurStartBtn: $('zurStartBtn'),
  blatt: $('blatt'), blattTitel: $('blattTitel'), blattText: $('blattText'),
  blattKrone: $('blattKrone'), blattOff0: $('blattOff0'), blattOff1: $('blattOff1'),
  nochmalBtn: $('nochmalBtn'), blattStartBtn: $('blattStartBtn'),
- heimBtn: $('heimBtn'), vollbild: $('vollbild'), regelnBtn: $('regelnBtn'), modusLabel: $('modusLabel')
+ regelnBtn: $('regelnBtn'), regelnBlatt: $('regelnBlatt'), regelnZu: $('regelnZu')
 };
 
 function initialStil() {
@@ -559,11 +728,11 @@ const S = {
  startbildschirm: true, laeuft: false, pausiert: false,
  online: false, id: '', mark: '', marke: '', gegner: '',
  namen: { red: 'Spieler 1', blue: 'Gegner' },
- state: BackgammonRegeln.initial(), player: 0, dice: [], selectedDie: null, selectedFrom: null,
+ state: BackgammonRegeln.initial(), player: 0, dice: [], selectedFrom: null,
  rolled: false, gameOver: false, rolling: false, zuege: 0,
- status: 'idle', winner: '', multiplier: 0, hinweis: '',
- onlineBusy: false, endeGemeldet: false, meldung: '',
- timer: [], botTimer: 0, turnTimer: 0, rollTimer: 0, rollAnim: 0
+ status: 'idle', winner: '', multiplier: 0,
+ hilfeAn: true, meldung: '', meldungArt: '',
+ onlineBusy: false, endeGemeldet: false, timer: [], botTimer: 0, turnTimer: 0, rollTimer: 0, rollAnim: 0
 };
 
 const cache = new Map();
@@ -613,6 +782,7 @@ function pipCount(s, p) {
  n += s.bar[p] * 25;
  return n;
 }
+function zahlWort(n) { return ZAHLWORT[n] || String(n); }
 
 /* --------------------------------------------------------------- Zeichnen */
 function svg(tag, attrs) {
@@ -620,22 +790,24 @@ function svg(tag, attrs) {
  if (attrs) for (const k of Object.keys(attrs)) e.setAttribute(k, String(attrs[k]));
  return e;
 }
-function pointRow(i) { return (i >= 6 && i <= 17) ? 'top' : 'bottom'; }
+/* Standardbrett: oben 13–24 (links nach rechts), unten 12–1 (links nach rechts).
+   Rot (Spieler 0) zieht 24 → 1, Blau (Spieler 1) zieht 1 → 24. */
+function pointRow(i) { return i >= 12 ? 'top' : 'bottom'; }
 function pointX(i) {
  if (i >= 12 && i <= 17) return 46 + (i - 12) * 45;
- if (i >= 6 && i <= 11) return 574 - (i - 6) * 45;
- if (i >= 18 && i <= 23) return 46 + (i - 18) * 45;
+ if (i >= 18 && i <= 23) return 349 + (i - 18) * 45;
+ if (i >= 6 && i <= 11) return 46 + (11 - i) * 45;
  return 574 - i * 45;
 }
-function pointYBase(i) { return pointRow(i) === 'top' ? 52 : 668; }
-function pointYTip(i) { return pointRow(i) === 'top' ? 336 : 384; }
+function pointYBase(i) { return pointRow(i) === 'top' ? 58 : 672; }
+function pointYTip(i) { return pointRow(i) === 'top' ? 338 : 384; }
 function pointPath(i) {
  const x = pointX(i), base = pointYBase(i), tip = pointYTip(i);
  return 'M ' + (x - 21) + ' ' + base + ' L ' + (x + 21) + ' ' + base + ' L ' + x + ' ' + tip + ' Z';
 }
 function pointLabelPos(i) {
  const x = pointX(i);
- return { x, y: pointRow(i) === 'top' ? 327 : 397 };
+ return { x, y: pointRow(i) === 'top' ? 331 : 397 };
 }
 function buildBoard() {
  el.punktLayer.innerHTML = '';
@@ -644,7 +816,7 @@ function buildBoard() {
   const p = svg('path', { d: pointPath(i), class: 'punkt-' + (i % 2 ? 'b' : 'a') });
   el.punktLayer.appendChild(p);
   el.punktLayer.appendChild(svg('path', { d: pointPath(i), class: 'punkt-kante' }));
-  const hit = svg('path', { d: pointPath(i), class: 'punkt-treffer', 'data-point': i, role: 'button', tabindex: '0', 'aria-label': 'Punkt ' + (i + 1) });
+  const hit = svg('path', { d: pointPath(i), class: 'punkt-treffer', 'data-point': i, role: 'button', tabindex: '0', 'aria-label': 'Feld ' + (i + 1) });
   el.punktLayer.appendChild(hit);
   const lp = pointLabelPos(i), lab = svg('text', { x: lp.x, y: lp.y, class: 'punkt-nummer' });
   lab.textContent = i + 1;
@@ -653,7 +825,7 @@ function buildBoard() {
 }
 function checkerPos(i, k) {
  const top = pointRow(i) === 'top';
- return { x: pointX(i), y: top ? 77 + k * 29 : 643 - k * 29 };
+ return { x: pointX(i), y: top ? 82 + k * 29 : 644 - k * 29 };
 }
 const BG_MOTIVE = { normal: 'ringe', maedchen: 'herz', buben: 'pentagramm' };
 const BG_BREITE = 44;
@@ -705,46 +877,82 @@ function currentOptimal() {
  if (!S.rolled || S.gameOver || S.pausiert) return [];
  return optimalMoves(S.state, S.player, S.dice.filter(d => !d.used).map(d => d.value));
 }
-function movesForSelected() {
- if (S.selectedDie === null) return [];
- const opts = currentOptimal(), w = S.dice.find(d => d.id === S.selectedDie);
- if (!w) return [];
- return opts.filter(m => m.die === w.value);
+function topCheckerPos(from) {
+ if (from === 'bar') {
+  const n = S.state.bar[S.player];
+  if (!n) return null;
+  const k = Math.min(n, 5) - 1;
+  return { x: S.player === 0 ? 246 - k * 17 : 374 + k * 17, y: 360 };
+ }
+ const n = BackgammonRegeln.countOn(S.state, S.player, from);
+ if (!n) return null;
+ return checkerPos(from, Math.min(n, 5) - 1);
+}
+function targetBadgePos(i) {
+ return { x: pointX(i), y: pointRow(i) === 'top' ? 314 : 410 };
+}
+function renderAusZone(aktiv) {
+ el.ausZone.classList.toggle('aktiv', !!aktiv);
+ el.ausText.textContent = aktiv ? 'HIER HERAUSSPIELEN' : 'HERAUSSPIELEN';
+ el.ausZone.setAttribute('aria-label', aktiv ? 'Stein herausspielen' : 'Herausspielen');
 }
 function renderTargets() {
  el.zielLayer.innerHTML = '';
- if (!S.rolled || S.gameOver || S.pausiert || !darfHandeln()) return;
- const opts = movesForSelected();
- if (!opts.length) return;
- if (S.selectedFrom !== null) {
-  for (const m of opts) if (m.from === S.selectedFrom && m.to !== 'off') {
-   el.zielLayer.appendChild(svg('path', { d: pointPath(m.to), class: 'punkt-ziel', 'data-target': m.to }));
+ if (!S.rolled || S.gameOver || S.pausiert || !darfHandeln()) { renderAusZone(false); return; }
+ const opts = currentOptimal();
+ if (!opts.length) { renderAusZone(false); return; }
+ const sources = [...new Set(opts.map(m => m.from))];
+ for (const src of sources) {
+  const gewaehlt = S.selectedFrom === src;
+  if (src === 'bar') {
+   el.zielLayer.appendChild(svg('rect', { x: 16, y: 338, width: 588, height: 44, class: 'bar-quelle' + (gewaehlt ? ' gewaehlt' : ''), 'data-source': 'bar' }));
+  } else {
+   el.zielLayer.appendChild(svg('path', { d: pointPath(src), class: 'punkt-quelle' + (gewaehlt ? ' gewaehlt' : ''), 'data-source': src }));
   }
- } else {
-  const seen = new Set();
-  for (const m of opts) {
-   if (seen.has(m.from)) continue;
-   seen.add(m.from);
-   if (m.from === 'bar') el.zielLayer.appendChild(svg('rect', { x: 16, y: 338, width: 588, height: 44, class: 'bar-quelle' }));
-   else el.zielLayer.appendChild(svg('path', { d: pointPath(m.from), class: 'punkt-quelle', 'data-source': m.from }));
+  const pos = topCheckerPos(src);
+  if (pos) el.zielLayer.appendChild(svg('circle', { cx: pos.x, cy: pos.y, r: 25, class: 'stein-ring' + (gewaehlt ? ' gewaehlt' : '') }));
+ }
+ let kannRaus = false;
+ if (S.selectedFrom !== null) {
+  const moves = opts.filter(m => m.from === S.selectedFrom);
+  const ziele = new Set();
+  for (const m of moves) {
+   if (m.to === 'off') { kannRaus = true; continue; }
+   if (ziele.has(m.to)) continue;
+   ziele.add(m.to);
+   el.zielLayer.appendChild(svg('path', { d: pointPath(m.to), class: 'punkt-ziel', 'data-target': m.to }));
+   const bp = targetBadgePos(m.to);
+   const marke = svg('g', { class: 'ziel-marke' });
+   marke.appendChild(svg('circle', { cx: bp.x, cy: bp.y, r: 12 }));
+   const txt = svg('text', { x: bp.x, y: bp.y + 4, class: 'ziel-zahl' });
+   txt.textContent = m.die;
+   marke.appendChild(txt);
+   el.zielLayer.appendChild(marke);
   }
  }
+ renderAusZone(kannRaus);
 }
 function renderDice() {
  el.wuerfel.innerHTML = '';
- if (!S.dice.length) { el.wuerfel.innerHTML = '<span class="leer">Noch nicht gewürfelt</span>'; return; }
+ el.wurfLegende.textContent = '';
+ if (!S.dice.length) {
+  el.wuerfel.innerHTML = '<span class="leer">Noch nicht gewürfelt</span>';
+  return;
+ }
  const opts = currentOptimal();
  S.dice.forEach(d => {
-  const canUse = opts.some(m => m.die === d.value);
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'die' + (d.used || (!canUse && S.rolled) ? ' verbraucht' : '') + (S.selectedDie === d.id ? ' gewaehlt' : '');
-  b.disabled = d.used || !S.rolled || S.gameOver || S.pausiert || !darfHandeln() || !canUse;
-  b.appendChild(diePips(d.value));
-  b.setAttribute('aria-label', 'Würfel ' + d.value);
-  b.addEventListener('click', () => waehleWuerfel(d.id));
-  el.wuerfel.appendChild(b);
+  const nutzbar = !d.used && S.rolled && opts.some(m => m.die === d.value);
+  const zustand = d.used ? 'verbraucht' : (nutzbar ? 'verfuegbar' : 'verfallen');
+  const box = document.createElement('div');
+  box.className = 'die ' + zustand;
+  box.dataset.wert = String(d.value);
+  box.dataset.zustand = zustand;
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', 'Würfel ' + d.value + (zustand === 'verfuegbar' ? ' – verfügbar' : ' – verbraucht'));
+  box.appendChild(diePips(d.value));
+  el.wuerfel.appendChild(box);
  });
+ if (S.rolled && opts.length) el.wurfLegende.textContent = 'Goldener Rand = verfügbar · ausgegraut = verbraucht';
 }
 function diePips(value) {
  const c = document.createElement('canvas');
@@ -752,35 +960,129 @@ function diePips(value) {
  if (window.TGWuerfel) TGWuerfel.aktualisieren(c, Number(value) || 0, TGWuerfel.stilFarbe(S.stil || 'normal'), 0);
  return c;
 }
+function richtungSpieler() {
+ if (S.online) { const m = myPlayer(); return m >= 0 ? m : S.player; }
+ if (S.modus === 'lokal') return S.player;
+ return 0;
+}
+function richtungStrecke(sp) { return sp === 0 ? '24 → 1' : '1 → 24'; }
+function richtungLabel() {
+ const sp = richtungSpieler();
+ if (S.modus === 'lokal') return 'Laufrichtung ' + (sp === 0 ? 'Rot' : 'Blau') + ': ' + richtungStrecke(sp);
+ return 'Deine Laufrichtung: ' + richtungStrecke(sp);
+}
+function drawRichtung() {
+ el.richtungLayer.innerHTML = '';
+ const sp = richtungSpieler();
+ const strecke = richtungStrecke(sp);
+ const topRechts = sp === 1;
+ function pfeil(x1, x2, y) {
+  const spitze = x2 < x1 ? x2 : x2;
+  const dir = x2 < x1 ? -1 : 1;
+  el.richtungLayer.appendChild(svg('line', { x1, y1: y, x2: x2 - dir * 6, y2: y, class: 'richtung-linie' }));
+  el.richtungLayer.appendChild(svg('polygon', { points: x2 + ',' + y + ' ' + (spitze - dir * 10) + ',' + (y - 6) + ' ' + (spitze - dir * 10) + ',' + (y + 6), class: 'richtung-spitze' }));
+ }
+ const yTop = 38;
+ if (topRechts) pfeil(66, 554, yTop); else pfeil(554, 66, yTop);
+ const pill = svg('g', {});
+ pill.appendChild(svg('rect', { x: 190, y: 26, width: 240, height: 24, rx: 12, class: 'richtung-pill' }));
+ const t = svg('text', { x: 310, y: 43, class: 'richtung-text' });
+ t.textContent = 'RICHTUNG  ' + strecke;
+ pill.appendChild(t);
+ el.richtungLayer.appendChild(pill);
+ const yUnten = 684;
+ if (topRechts) pfeil(554, 66, yUnten); else pfeil(66, 554, yUnten);
+}
+function statusSituation() {
+ if (S.gameOver) {
+  const w = S.winner === 'blue' ? S.namen.blue : S.namen.red;
+  return w + ' gewinnt.';
+ }
+ if (S.pausiert) return 'Pause';
+ if (!S.laeuft) return 'Bereit.';
+ const name = S.namen[S.player === 0 ? 'red' : 'blue'];
+ if (S.online) return myPlayer() === S.player ? 'Du bist am Zug.' : name + ' ist am Zug.';
+ if (S.modus === 'lokal') return name + ' ist am Zug.';
+ return S.player === 0 ? 'Du bist am Zug.' : name + ' ist am Zug.';
+}
+function hilfeSituation() {
+ if (S.gameOver) return 'Partie beendet. Tippe auf „Noch eine Runde“ oder „Zum Start“.';
+ if (S.pausiert) return 'Pausiert. Tippe auf „Weiter“, um fortzusetzen.';
+ if (!S.laeuft) return '';
+ const sp = S.player;
+ const name = S.namen[sp === 0 ? 'red' : 'blue'];
+ let ichDran = true;
+ if (S.online) ichDran = S.mark !== '' && myPlayer() === sp;
+ else if (S.modus === 'bot') ichDran = sp === 0;
+ if (!ichDran) {
+  if (S.online) return S.rolled ? name + ' ist am Zug – warte einen Moment.' : name + ' ist am Zug. Würfle gleich …';
+  return name + (S.rolled ? ' ist am Zug …' : ' würfelt gleich …');
+ }
+ const meineBar = S.state.bar[sp] > 0;
+ if (!S.rolled) {
+  if (meineBar) return 'Du musst zuerst deinen geschlagenen Stein wieder einsetzen. Würfle und setze ihn dann ein.';
+  if (BackgammonRegeln.isHomeFor(S.state, sp)) return 'Du kannst jetzt deine Steine aus dem Brett herausspielen. Würfle zuerst.';
+  return 'Tippe auf „Würfeln“, um deinen Zug zu beginnen.';
+ }
+ const opts = currentOptimal();
+ if (!opts.length) return 'Kein Zug möglich – der Nächste ist dran.';
+ if (S.selectedFrom !== null) {
+  const moves = opts.filter(m => m.from === S.selectedFrom);
+  if (!moves.length) return 'Wähle einen deiner markierten Spielsteine.';
+  if (S.selectedFrom === 'bar') return 'Tippe auf ein leuchtendes Feld, um deinen Stein von der Bar einzusetzen.';
+  const werte = [...new Set(moves.map(m => m.die))].sort((a, b) => a - b);
+  const kannOff = moves.some(m => m.to === 'off');
+  const nurOff = moves.every(m => m.to === 'off');
+  if (nurOff) return 'Du kannst diesen Stein herausspielen. Tippe auf „Herausspielen“.';
+  const zahlen = werte.map(zahlWort).join(' oder ');
+  const weiter = 'Du kannst diesen Stein ' + zahlen + ' Felder weiterziehen.';
+  return kannOff ? weiter + ' Oder du spielst ihn heraus.' : weiter;
+ }
+ if (meineBar) return 'Du musst zuerst deinen geschlagenen Stein wieder einsetzen. Tippe auf die Bar.';
+ if (opts.some(m => m.to === 'off')) return 'Du kannst jetzt deine Steine aus dem Brett herausspielen. Tippe einen markierten Stein an.';
+ const quellen = new Set(opts.map(m => m.from));
+ return quellen.size === 1 ? 'Wähle deinen markierten Spielstein.' : 'Wähle einen deiner markierten Spielsteine.';
+}
+function aktualisiereHilfe() {
+ const text = S.meldung || hilfeSituation();
+ const art = S.meldung ? (S.meldungArt || '') : '';
+ el.hinweis.textContent = text;
+ el.hilfeText.className = 'hilfe-text' + (art ? ' ' + art : '');
+ el.hilfeSymbol.textContent = art === 'schlecht' ? '!' : 'i';
+ el.hilfePanel.classList.toggle('aus', !S.hilfeAn);
+ el.hilfeSchalter.setAttribute('aria-checked', S.hilfeAn ? 'true' : 'false');
+}
 function renderPlayers() {
  const s = S.state;
  el.name0.textContent = S.namen.red;
  el.name1.textContent = S.namen.blue;
- el.stand0.textContent = s.off[0] + '/15';
- el.stand1.textContent = s.off[1] + '/15';
  el.off0.textContent = s.off[0] + ' / 15';
  el.off1.textContent = s.off[1] + ' / 15';
  el.bar0.textContent = 'Bar ' + s.bar[0];
  el.bar1.textContent = 'Bar ' + s.bar[1];
- el.chip0.classList.toggle('aktiv', S.player === 0 && !S.gameOver);
- el.chip1.classList.toggle('aktiv', S.player === 1 && !S.gameOver);
- el.standKarte0.classList.toggle('aktiv', S.player === 0 && !S.gameOver);
- el.standKarte1.classList.toggle('aktiv', S.player === 1 && !S.gameOver);
- el.turnLabel.textContent = S.gameOver ? 'BEENDET' : 'AM ZUG';
- el.turnHint.textContent = S.gameOver ? 'Partie beendet' : S.pausiert ? 'Pause' : (S.rolled ? 'Stein wählen' : 'Würfeln');
- el.modusLabel.textContent = S.online ? 'Online im Connector' : S.modus === 'lokal' ? 'Zwei am Gerät' : 'Gegen Bot · ' + STUFEN_TEXT[S.stufe];
+ el.bar0.classList.toggle('hat-bar', s.bar[0] > 0);
+ el.bar1.classList.toggle('hat-bar', s.bar[1] > 0);
+ const aktiv = S.laeuft && !S.gameOver;
+ el.karte0.classList.toggle('aktiv', aktiv && S.player === 0);
+ el.karte1.classList.toggle('aktiv', aktiv && S.player === 1);
+ el.status.textContent = statusSituation();
+ el.richtungText.textContent = richtungLabel();
+ const rsp = richtungSpieler();
+ el.richtungPfeil.textContent = rsp === 0 ? '←' : '→';
 }
 function renderControls() {
  const akt = darfHandeln();
- el.wurfBtn.disabled = !S.laeuft || S.pausiert || S.rolled || S.gameOver || !akt;
+ el.wurfBtn.disabled = !S.laeuft || S.pausiert || S.rolled || S.gameOver || !akt || S.rolling;
  el.wurfBtn.textContent = S.rolling ? 'WÜRFEL ROLLT …' : S.rolled ? 'WURF LIEGT' : 'WÜRFELN';
- const opts = movesForSelected();
- el.ausBtn.disabled = !S.laeuft || S.pausiert || S.gameOver || S.selectedFrom === null || !opts.some(m => m.from === S.selectedFrom && m.to === 'off');
- el.ausBtn.hidden = S.online && !S.mark;
- el.pauseBtn.hidden = S.online || S.gameOver;
- el.pauseBtn.textContent = S.pausiert ? 'Weiter' : 'Pause';
  el.neuBtn.hidden = S.online && !S.gameOver;
- el.zurStartBtn.hidden = false;
+ el.zurStartBtn.hidden = S.online;
+ if (S.online) {
+  const imRahmen = document.documentElement.classList.contains('tg-im-connector');
+  const sichtbar = !el.neuBtn.hidden || (!imRahmen && !el.zurStartBtn.hidden);
+  el.aktionen.hidden = !sichtbar;
+ } else {
+  el.aktionen.hidden = false;
+ }
 }
 function draw() {
  drawCheckers();
@@ -788,14 +1090,9 @@ function draw() {
  renderDice();
  renderPlayers();
  renderControls();
+ drawRichtung();
+ aktualisiereHilfe();
 }
-function setHinweis(text, art) {
- S.hinweis = text;
- el.hinweis.textContent = text;
- el.hinweis.className = 'hinweis' + (art ? ' ' + art : '');
-}
-function setStatus(text) { el.status.textContent = text; }
-function zugHilfe(text) { el.zugHilfe.innerHTML = text; }
 
 /* --------------------------------------------------------------- Ablauf */
 function istMensch(p) {
@@ -808,7 +1105,7 @@ function myPlayer() {
 }
 function darfHandeln() {
  if (!S.laeuft || S.pausiert || S.gameOver) return false;
- if (S.online) return S.mark && S.player === myPlayer();
+ if (S.online) return !!S.mark && S.player === myPlayer();
  return istMensch(S.player);
 }
 function clearTimer(id) { if (id) clearTimeout(id); }
@@ -827,69 +1124,72 @@ function timer(fn, ms) {
  S.turnTimer = id;
  return id;
 }
-function waehleWuerfel(id) {
- if (!darfHandeln() || !S.rolled) return;
- const d = S.dice.find(x => x.id === id);
- if (!d || d.used) return;
- const opts = currentOptimal();
- if (!opts.some(m => m.die === d.value)) return;
- S.selectedDie = id;
- S.selectedFrom = null;
- draw();
- setHinweis('Würfel ' + d.value + ' gewählt. Tippe einen leuchtenden Stein an.', 'gut');
- setStatus('Wähle einen Stein, dann ein Ziel.');
-}
 function waehleQuelle(from) {
- if (!darfHandeln()) return false;
- const opts = movesForSelected().filter(m => m.from === from);
+ if (!darfHandeln() || !S.rolled) return false;
+ const opts = currentOptimal().filter(m => m.from === from);
  if (!opts.length) return false;
+ S.meldung = ''; S.meldungArt = '';
  S.selectedFrom = from;
  draw();
- const canOff = opts.some(m => m.to === 'off');
- setHinweis(canOff ? 'Stein gewählt. Tippe ein Ziel oder „Stein raus“.' : 'Stein gewählt. Tippe ein leuchtendes Ziel.', 'gut');
- setStatus('Ziel wählen.');
- zugHilfe(canOff ? 'Ein Ziel ist frei oder du kannst den Stein <b>auswürfeln</b>.' : 'Tippe eines der <b>leuchtenden Ziele</b>.');
  return true;
 }
 function klickPunkt(i) {
- if (!darfHandeln()) return;
- if (S.selectedDie === null) {
-  const opts = movesForSelected();
-  if (!opts.length) return;
-  if (!S.selectedFrom && opts.some(m => m.from === i)) waehleQuelle(i);
-  return;
- }
- const opts = movesForSelected();
+ if (!darfHandeln() || !S.rolled) return;
+ const opts = currentOptimal();
+ if (!opts.length) return;
  if (S.selectedFrom !== null) {
   const m = opts.find(x => x.from === S.selectedFrom && x.to === i);
   if (m) { fuehreZugAus(m); return; }
  }
- if (opts.some(x => x.from === i)) { waehleQuelle(i); return; }
- setHinweis('Dieser Stein kann mit dem gewählten Würfel nicht ziehen.', 'schlecht');
-}
-function klickBar() {
- if (!darfHandeln()) return;
- if (S.selectedFrom !== null) {
-  const m = movesForSelected().find(x => x.from === 'bar' && x.to !== 'off');
-  if (m) { waehleQuelle('bar'); }
+ if (opts.some(x => x.from === i)) {
+  S.meldung = ''; S.meldungArt = '';
+  S.selectedFrom = S.selectedFrom === i ? null : i;
+  draw();
   return;
  }
- if (currentOptimal().some(m => m.from === 'bar')) waehleQuelle('bar');
+ if (S.selectedFrom === null) {
+  S.meldung = 'Dieser Stein kann gerade nicht ziehen. Wähle einen markierten Stein.';
+  S.meldungArt = '';
+  aktualisiereHilfe();
+ }
 }
-function naechsterWuerfel() {
+function klickBar() {
+ if (!darfHandeln() || !S.rolled) return;
  const opts = currentOptimal();
- const v = opts.length ? opts[0].die : null;
- if (v === null) { S.selectedDie = null; return; }
- const d = S.dice.find(x => !x.used && x.value === v);
- S.selectedDie = d ? d.id : null;
+ if (!opts.some(m => m.from === 'bar')) {
+  if (S.state.bar[S.player] > 0) {
+   S.meldung = 'Kein Einstiegsfeld frei. Wähle einen anderen Würfel oder beende den Zug.';
+   S.meldungArt = 'schlecht';
+   aktualisiereHilfe();
+  }
+  return;
+ }
+ S.meldung = ''; S.meldungArt = '';
+ S.selectedFrom = S.selectedFrom === 'bar' ? null : 'bar';
+ draw();
+}
+function klickOff() {
+ if (!darfHandeln() || !S.rolled) return;
+ if (S.selectedFrom === null || S.selectedFrom === 'bar') {
+  S.meldung = 'Wähle zuerst einen markierten Stein, den du herausspielen kannst.';
+  S.meldungArt = '';
+  aktualisiereHilfe();
+  return;
+ }
+ const m = currentOptimal().find(x => x.from === S.selectedFrom && x.to === 'off');
+ if (m) { fuehreZugAus(m); return; }
+ S.meldung = 'Dieser Stein kann jetzt nicht herausgespielt werden.';
+ S.meldungArt = 'schlecht';
+ aktualisiereHilfe();
 }
 function fuehreZugAus(m) {
  if (!darfHandeln() || !S.rolled) return;
  if (S.online) {
   if (S.onlineBusy) return;
   S.onlineBusy = true;
+  S.meldung = 'Zug wird gesendet …'; S.meldungArt = '';
   melde('backgammon:zug', { from: m.from === 'bar' ? -1 : m.from, to: m.to === 'off' ? -1 : m.to, die: m.die });
-  setHinweis('Zug wird gesendet …');
+  aktualisiereHilfe();
   return;
  }
  lokalerZug(m, false);
@@ -903,7 +1203,6 @@ function lokalerZug(m, bot) {
  S.zuege++;
  cache.clear();
  S.selectedFrom = null;
- S.selectedDie = null;
  const hit = S.state.bar[1 - S.player] > barVorher;
  if (S.state.off[S.player] === 15) {
   draw();
@@ -912,35 +1211,24 @@ function lokalerZug(m, bot) {
  }
  const rest = currentOptimal();
  if (!rest.length) {
+  S.meldung = hit ? 'Treffer! Danach ist der Zug beendet.' : '';
+  S.meldungArt = hit ? 'gut' : '';
   draw();
-  setHinweis(hit ? 'Treffer! Danach ist der Zug beendet.' : 'Kein weiterer Zug – der andere Spieler ist dran.', hit ? 'gut' : '');
-  setStatus('Zug beendet.');
   timer(naechsterZug, bot ? 450 : 750);
   return false;
  }
- naechsterWuerfel();
+ if (hit) { S.meldung = 'Treffer! Der geschlagene Stein muss auf die Bar.'; S.meldungArt = 'gut'; }
+ else { S.meldung = ''; S.meldungArt = ''; }
  draw();
- if (hit) setHinweis('Treffer! Der Stein muss von der Bar zurück.', 'gut');
- else setHinweis(bot ? S.namen.blue + ' zieht …' : 'Guter Zug. Wähle den nächsten Würfel oder Stein.');
- setStatus('Noch ' + rest.length + ' Zug' + (rest.length === 1 ? '' : 'züge') + ' möglich.');
  return true;
-}
-function rauswerfen() {
- if (!darfHandeln()) return;
- const m = movesForSelected().find(x => x.from === S.selectedFrom && x.to === 'off');
- if (m) fuehreZugAus(m);
 }
 function naechsterZug() {
  clearAlleTimer();
  if (S.gameOver || !S.laeuft) return;
  S.player = 1 - S.player;
- S.dice = []; S.rolled = false; S.selectedDie = null; S.selectedFrom = null;
+ S.dice = []; S.rolled = false; S.selectedFrom = null;
+ S.meldung = ''; S.meldungArt = '';
  cache.clear();
- setHinweis('Würfle, um deinen Zug zu beginnen.');
- setStatus(S.namen[S.player === 0 ? 'red' : 'blue'] + ' ist am Zug.');
- zugHilfe(S.player === 0 || S.modus === 'lokal'
-  ? 'Tippe <b>Würfeln</b>, dann einen Würfel, deinen Stein und das Ziel.'
-  : S.namen.blue + ' würfelt gleich.');
  draw();
  if (S.modus === 'bot' && S.player === 1 && !S.online && !S.pausiert) scheduleBot(520);
 }
@@ -950,10 +1238,12 @@ function wuerfeln(bot) {
  if (S.online) {
   if (!darfHandeln() || S.onlineBusy) return;
   S.onlineBusy = true;
+  S.meldung = 'Wurf wird gesendet …'; S.meldungArt = '';
   melde('backgammon:wurf', {});
-  setHinweis('Wurf wird gesendet …');
+  aktualisiereHilfe();
   return;
  }
+ S.meldung = ''; S.meldungArt = '';
  S.rolling = true;
  el.wurfBtn.disabled = true;
  el.wurfBtn.textContent = 'WÜRFEL ROLLT …';
@@ -987,22 +1277,21 @@ function wurfFertig(a, b, bot) {
  const values = a === b ? [a, a, a, a] : [a, b];
  S.dice = values.map((value, i) => ({ id: 'd' + i, value, used: false }));
  S.rolled = true;
+ S.selectedFrom = null;
+ S.meldung = ''; S.meldungArt = '';
  /* Ein Wurf mit zwei Würfeln, auch als Pasch: ein Klang. */
  if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(2); } catch (e) {} }
  cache.clear();
  const opts = currentOptimal();
  if (!opts.length) {
-  S.selectedDie = null;
   draw();
-  setHinweis((a === b ? 'Pasch ' + a : a + ' und ' + b) + ' – kein Zug möglich.', 'schlecht');
-  setStatus('Kein Zug möglich – der andere Spieler ist dran.');
+  S.meldung = (a === b ? 'Pasch ' + a : a + ' und ' + b) + ' – kein Zug möglich.';
+  S.meldungArt = 'schlecht';
+  aktualisiereHilfe();
   timer(naechsterZug, 1400);
   return;
  }
- naechsterWuerfel();
  draw();
- setHinweis(a === b ? 'Pasch! Vier Züge mit der ' + a + '.' : 'Gewürfelt: ' + a + ' und ' + b + '.', 'gut');
- setStatus('Wähle Würfel und Stein.');
  if (bot) scheduleBot(340);
 }
 function scheduleBot(ms) {
@@ -1015,7 +1304,8 @@ function botSchritt() {
  if (!S.rolled) { wuerfeln(true); return; }
  const seq = botWaehle();
  if (!seq.length) {
-  setHinweis(S.namen.blue + ' kann nicht ziehen.', 'schlecht');
+  S.meldung = S.namen.blue + ' kann nicht ziehen.'; S.meldungArt = 'schlecht';
+  aktualisiereHilfe();
   timer(naechsterZug, 650);
   return;
  }
@@ -1121,6 +1411,7 @@ function beendePartie(winner) {
  const info = BackgammonRegeln.siegerArt(S.state, winner);
  S.gameOver = true; S.laeuft = false; S.status = 'finished';
  S.winner = winner === 0 ? 'red' : 'blue'; S.multiplier = info.mult;
+ S.selectedFrom = null; S.meldung = ''; S.meldungArt = '';
  clearAlleTimer();
  draw();
  const name = S.namen[winner === 0 ? 'red' : 'blue'];
@@ -1130,8 +1421,6 @@ function beendePartie(winner) {
  el.blattOff0.textContent = S.state.off[0] + ' / 15';
  el.blattOff1.textContent = S.state.off[1] + ' / 15';
  el.blatt.hidden = false;
- setHinweis('Partie beendet.', 'gut');
- setStatus(name + ' gewinnt.');
  if (!S.endeGemeldet) {
   S.endeGemeldet = true;
   melde('backgammon:ende', {
@@ -1151,8 +1440,6 @@ function zeigeStart(an) {
  S.startbildschirm = !!an;
  el.start.hidden = !an;
  el.spiel.hidden = !!an;
- el.heimBtn.hidden = !!an;
- el.modusLabel.textContent = S.online ? 'Online im Connector' : 'Brettspiel';
  if (!an) {
   el.start.classList.remove('online-warten');
   return;
@@ -1191,9 +1478,9 @@ function stilSetzen(stil, merken) {
  if (merken && !S.stilVorgabe) {
   try { localStorage.setItem('tg-stil', s === 'normal' ? 'klassisch' : s); } catch (e) { /* ohne Speicher */ }
  }
-   zeichneWahl();
-  if (window.TGWuerfel) TGWuerfel.alleFaerben(document, s);
-  if (S.laeuft) drawCheckers();
+ zeichneWahl();
+ if (window.TGWuerfel) TGWuerfel.alleFaerben(document, s);
+ if (S.laeuft) draw();
 }
 
 /* --------------------------------------------------------------- Start */
@@ -1201,19 +1488,16 @@ function starteLokal() {
  clearAlleTimer();
  blattZu();
  S.online = false; S.mark = ''; S.id = ''; S.marke = ''; S.gegner = '';
- S.state = BackgammonRegeln.initial(); S.player = 0; S.dice = []; S.selectedDie = null; S.selectedFrom = null;
+ S.state = BackgammonRegeln.initial(); S.player = 0; S.dice = []; S.selectedFrom = null;
  S.rolled = false; S.gameOver = false; S.pausiert = false; S.rolling = false;
  S.zuege = 0; S.status = 'active'; S.winner = ''; S.multiplier = 0; S.endeGemeldet = false;
+ S.meldung = ''; S.meldungArt = '';
  S.laeuft = true; S.startbildschirm = false;
  S.namen.red = S.modus === 'lokal' ? (CONNECTOR_NAME || 'Spieler 1') : (CONNECTOR_NAME || 'Du');
  S.namen.blue = S.modus === 'lokal' ? 'Spieler 2'
   : (window.TGBotNamen && TGBotNamen.ziehen ? TGBotNamen.ziehen(1, [S.namen.red])[0] : botNamenZiehen(1, [S.namen.red])[0]);
  cache.clear();
  zeigeSpiel();
- setHinweis('Du beginnst. Würfle mit beiden Würfeln.');
- setStatus(S.namen.red + ' ist am Zug.');
- zugHilfe('Tippe <b>Würfeln</b>. Danach wählst du einen Würfel, deinen Stein und ein leuchtendes Ziel.');
- draw();
 }
 function starteOnline(info) {
  S.online = true; S.modus = 'online';
@@ -1223,6 +1507,7 @@ function starteOnline(info) {
  S.gegner = '';
  S.startbildschirm = true; S.laeuft = false; S.pausiert = false; S.gameOver = false;
  S.status = 'invited'; S.endeGemeldet = false;
+ S.selectedFrom = null; S.meldung = ''; S.meldungArt = '';
  if (S.mark) {
   const meinName = CONNECTOR_NAME || 'Du';
   S.namen.red = S.mark === 'red' ? meinName : 'Rot';
@@ -1232,7 +1517,7 @@ function starteOnline(info) {
  zeigeStart(true);
  waehleStart(true);
  zeichneWahl();
- setStatus('Warte auf die Einladung im Connector.');
+ draw();
 }
 function pruefeStart(o) {
  if (o === undefined || o === null) o = {};
@@ -1298,7 +1583,8 @@ function zumStart() {
  blattZu();
  S.pausiert = false; S.laeuft = false; S.rolled = false; S.gameOver = false;
  S.status = 'idle'; S.winner = ''; S.multiplier = 0;
- S.dice = []; S.selectedDie = null; S.selectedFrom = null;
+ S.dice = []; S.selectedFrom = null;
+ S.meldung = ''; S.meldungArt = '';
  S.startbildschirm = true;
  if (S.online) {
   zeigeStart(true);
@@ -1308,16 +1594,16 @@ function zumStart() {
  }
  zeigeStart(true);
  zeichneWahl();
+ draw();
  return { ok: true };
 }
 function pause() {
  if (!S.laeuft && !S.online) return { ok: false, fehler: 'spiel-laeuft-nicht' };
  if (S.pausiert) return { ok: true, pausiert: true };
  S.pausiert = true;
+ S.meldung = ''; S.meldungArt = '';
  clearAlleTimer();
  draw();
- setHinweis('Pausiert. Kein Zug geht verloren.');
- setStatus('Pause');
  melde('backgammon:pausiert', { tick: S.zuege });
  return { ok: true, pausiert: true };
 }
@@ -1325,8 +1611,8 @@ function resume() {
  if (!S.laeuft && !S.online) return { ok: false, fehler: 'spiel-laeuft-nicht' };
  if (!S.pausiert) return { ok: true, pausiert: false };
  S.pausiert = false;
+ S.meldung = ''; S.meldungArt = '';
  draw();
- setStatus('Weiter.');
  melde('backgammon:weiter', { tick: S.zuege });
  if (S.modus === 'bot' && S.player === 1 && !S.online) scheduleBot(500);
  return { ok: true, pausiert: false };
@@ -1350,18 +1636,19 @@ function standUebernehmen(d) {
  S.namen.blue = g.blueName || 'Blau';
  S.status = typeof g.status === 'string' ? g.status : 'active';
  S.onlineBusy = false;
+ S.meldung = ''; S.meldungArt = '';
  if (S.status === 'declined') {
   S.startbildschirm = true; S.laeuft = false; S.gameOver = false;
   zeigeStart(true); waehleStart(true);
   el.startHinweis.textContent = 'Die Einladung wurde abgelehnt.';
-  setStatus('Die Einladung wurde abgelehnt.');
+  draw();
   return { ok: true, status: S.status };
  }
  if (S.status === 'invited') {
   S.startbildschirm = true; S.laeuft = false; S.gameOver = false;
   zeigeStart(true); waehleStart(true);
   el.startHinweis.textContent = (g.redName || 'Ein Spieler') + ' hat dich zu Backgammon eingeladen.';
-  setStatus('Warte auf Annahme im Connector.');
+  draw();
   return { ok: true, status: S.status };
  }
  const pts = Array.isArray(g.points) && g.points.length === 24 ? g.points.map(Number) : S.state.points.slice();
@@ -1378,9 +1665,7 @@ function standUebernehmen(d) {
   if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(2); } catch (e) {} }
  }
  S.selectedFrom = null;
- S.selectedDie = null;
  cache.clear();
- if (S.rolled) naechsterWuerfel();
  zeigeSpiel();
  if (S.status === 'finished') {
   S.gameOver = true; S.laeuft = false;
@@ -1394,8 +1679,6 @@ function standUebernehmen(d) {
   el.blattOff0.textContent = S.state.off[0] + ' / 15';
   el.blattOff1.textContent = S.state.off[1] + ' / 15';
   el.blatt.hidden = false;
-  setHinweis('Partie beendet.', 'gut');
-  setStatus(siegerName + ' gewinnt.');
   const stellung = S.marke + '|' + S.status + '|' + S.winner + '|' + S.state.off.join(',');
   if (stellung !== letzteStellung) {
    letzteStellung = stellung;
@@ -1410,8 +1693,6 @@ function standUebernehmen(d) {
  } else {
   S.gameOver = false; S.laeuft = true; S.endeGemeldet = false; letzteStellung = '';
   blattZu();
-  setHinweis(d.hinweis || (S.rolled ? 'Würfel liegen bereit.' : 'Würfle, um deinen Zug zu beginnen.'));
-  setStatus(d.hinweis || (S.namen[S.player === 0 ? 'red' : 'blue'] + ' ist am Zug.'));
  }
  draw();
  return { ok: true, status: S.status };
@@ -1494,8 +1775,159 @@ function zustand() {
   punkte: { red: S.state.off[0], blue: S.state.off[1] },
   bar: S.state.bar.slice(), off: S.state.off.slice(),
   winner: S.winner, multiplier: S.multiplier,
+  hilfeAn: S.hilfeAn,
   namen: { red: S.namen.red, blue: S.namen.blue }
  };
+}
+
+/* --------------------------------------------------------------- Regeln-Bilder */
+function regelSvg(inner, hoehe) {
+ return '<svg viewBox="0 0 220 ' + (hoehe || 104) + '" aria-hidden="true" focusable="false">' + inner + '</svg>';
+}
+function rPunkt(x, nr) {
+ const klasse = nr % 2 ? 'r-punkt-b' : 'r-punkt-a';
+ return '<path class="' + klasse + '" d="M ' + (x - 11) + ' 82 L ' + (x + 11) + ' 82 L ' + x + ' 40 Z"/>' +
+  '<text class="r-text" x="' + x + '" y="95">' + nr + '</text>';
+}
+function rStein(x, y, art) {
+ return '<circle class="r-' + art + '" cx="' + x + '" cy="' + y + '" r="8"/>' +
+  '<circle class="r-ring" cx="' + x + '" cy="' + y + '" r="4"/>';
+}
+function rPfeil(x1, y1, x2, y2, farbe) {
+ const w = Math.atan2(y2 - y1, x2 - x1), s = 7;
+ const a1 = x2 - s * Math.cos(w - 0.5), b1 = y2 - s * Math.sin(w - 0.5);
+ const a2 = x2 - s * Math.cos(w + 0.5), b2 = y2 - s * Math.sin(w + 0.5);
+ const zusatz = farbe ? ' ' + farbe : '';
+ return '<line class="r-pfeil' + zusatz + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + (x2 - 3 * Math.cos(w)).toFixed(1) + '" y2="' + (y2 - 3 * Math.sin(w)).toFixed(1) + '"/>' +
+  '<polygon class="r-spitze' + zusatz + '" points="' + x2 + ',' + y2 + ' ' + a1.toFixed(1) + ',' + b1.toFixed(1) + ' ' + a2.toFixed(1) + ',' + b2.toFixed(1) + '"/>';
+}
+function rWuerfel(x, y, wert, groesse) {
+ const s = groesse || 22;
+ const punkte = { 1: [[.5, .5]], 2: [[.28, .28], [.72, .72]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.28, .28], [.72, .28], [.28, .72], [.72, .72]], 5: [[.28, .28], [.72, .28], [.5, .5], [.28, .72], [.72, .72]], 6: [[.28, .25], [.72, .25], [.28, .5], [.72, .5], [.28, .75], [.72, .75]] }[wert] || [];
+ let out = '<rect class="r-wuerfel" x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="4"/>';
+ for (const p of punkte) out += '<circle class="r-wuerfel-punkt" cx="' + (x + p[0] * s).toFixed(1) + '" cy="' + (y + p[1] * s).toFixed(1) + '" r="' + Math.max(1.4, s * .075).toFixed(1) + '"/>';
+ return out;
+}
+function rReihe(von, bis, x1, x2) {
+ let out = '';
+ const anzahl = von - bis + 1;
+ for (let k = 0; k < anzahl; k++) {
+  const nr = von - k;
+  const x = x1 + (x2 - x1) * (anzahl === 1 ? 0 : k / (anzahl - 1));
+  out += rPunkt(x, nr);
+ }
+ return out;
+}
+function rXPos(von, bis, nr, x1, x2) {
+ const anzahl = von - bis + 1;
+ return x1 + (x2 - x1) * ((von - nr) / (anzahl - 1));
+}
+function rKreuz(x, y, r) {
+ const s = r || 6;
+ return '<line class="r-sperre" x1="' + (x - s) + '" y1="' + (y - s) + '" x2="' + (x + s) + '" y2="' + (y + s) + '"/>' +
+  '<line class="r-sperre" x1="' + (x + s) + '" y1="' + (y - s) + '" x2="' + (x - s) + '" y2="' + (y + s) + '"/>';
+}
+const REGEL_BILDER = {
+ ziel() {
+  return regelSvg(
+   '<rect class="r-flaeche" x="34" y="14" width="152" height="68" rx="14"/>' +
+   '<text class="r-text" x="24" y="24">13</text><text class="r-text" x="196" y="24">24</text>' +
+   '<text class="r-text" x="24" y="92">12</text><text class="r-text" x="196" y="92">1</text>' +
+   rPfeil(166, 34, 54, 34) + rPfeil(48, 42, 48, 64) + rPfeil(54, 68, 166, 68) +
+   '<text class="r-label" x="110" y="104">Rot: 24 → 13 → 12 → 1</text>', 110);
+ },
+ wuerfel() {
+  return regelSvg(
+   rWuerfel(16, 12, 3, 26) + rWuerfel(16, 48, 5, 26) +
+   rPfeil(50, 26, 112, 26) + '<text class="r-label" x="82" y="18">3 Felder</text>' +
+   rPfeil(50, 62, 176, 62) + '<text class="r-label" x="112" y="54">5 Felder</text>' +
+   '<text class="r-label" x="150" y="92">beide Würfel nutzen</text>', 102);
+ },
+ verteilen() {
+  const x1 = 24, x2 = 196;
+  return regelSvg(
+   rReihe(13, 5, x1, x2) +
+   rStein(rXPos(13, 5, 13, x1, x2), 68, 'hell') +
+   rPfeil(rXPos(13, 5, 13, x1, x2) + 10, 26, rXPos(13, 5, 10, x1, x2) - 2, 26) +
+   rPfeil(rXPos(13, 5, 10, x1, x2) + 2, 26, rXPos(13, 5, 5, x1, x2), 26) +
+   '<text class="r-text" x="' + ((rXPos(13, 5, 13, x1, x2) + rXPos(13, 5, 10, x1, x2)) / 2).toFixed(1) + '" y="17">3</text>' +
+   '<text class="r-text" x="' + ((rXPos(13, 5, 10, x1, x2) + rXPos(13, 5, 5, x1, x2)) / 2).toFixed(1) + '" y="17">5</text>', 104);
+ },
+ pasch() {
+  let s = '';
+  for (let i = 0; i < 4; i++) s += rWuerfel(28 + i * 44, 12, 4, 24);
+  for (let i = 0; i < 4; i++) s += rPfeil(22 + i * 46, 66, 58 + i * 46, 66);
+  for (let i = 0; i < 4; i++) s += '<text class="r-text" x="' + (40 + i * 46) + '" y="88">4</text>';
+  return regelSvg(s, 98);
+ },
+ blockiert() {
+  const x1 = 22, x2 = 198;
+  const x8 = rXPos(8, 3, 8, x1, x2), x5 = rXPos(8, 3, 5, x1, x2), x3 = rXPos(8, 3, 3, x1, x2);
+  return regelSvg(
+   rReihe(8, 3, x1, x2) +
+   rStein(x8, 68, 'hell') +
+   rStein(x5, 72, 'dunkel') + rStein(x5, 63, 'dunkel') +
+   rKreuz(x5, 52, 7) +
+   rPfeil(x8 + 12, 24, x3 - 2, 24) +
+   '<text class="r-text" x="' + ((x8 + x3) / 2).toFixed(1) + '" y="16">5</text>', 104);
+ },
+ schlagen() {
+  const xs = [18, 46, 74, 102];
+  let s = '';
+  for (let k = 0; k < 4; k++) s += rPunkt(xs[k], 8 - k);
+  s += rStein(xs[0], 68, 'hell') + rStein(xs[3], 68, 'dunkel');
+  s += rPfeil(xs[0] + 11, 30, xs[3] - 2, 30) + '<text class="r-text" x="' + ((xs[0] + xs[3]) / 2).toFixed(1) + '" y="22">3</text>';
+  s += '<rect class="r-box" x="154" y="30" width="52" height="56" rx="10"/>';
+  s += '<text class="r-box-text" x="180" y="45">BAR</text>';
+  s += rStein(180, 66, 'dunkel');
+  s += rPfeil(124, 66, 150, 66);
+  return regelSvg(s, 104);
+ },
+ bar() {
+  const x1 = 72, x2 = 208;
+  const x22 = rXPos(24, 19, 22, x1, x2);
+  return regelSvg(
+   '<rect class="r-box" x="8" y="32" width="48" height="54" rx="10"/>' +
+   '<text class="r-box-text" x="32" y="46">BAR</text>' + rStein(32, 64, 'hell') +
+   rReihe(24, 19, x1, x2) +
+   rWuerfel(x1 - 4, 4, 3, 22) +
+   rPfeil(50, 54, x22 - 12, 54) +
+   '<circle class="r-ziel-flaeche" cx="' + x22 + '" cy="66" r="12"/>', 108);
+ },
+ raus() {
+  const x1 = 16, x2 = 132;
+  const x3 = rXPos(6, 1, 3, x1, x2), x1p = rXPos(6, 1, 1, x1, x2);
+  return regelSvg(
+   rReihe(6, 1, x1, x2) +
+   rStein(x3, 68, 'hell') + rStein(x1p, 68, 'hell') +
+   '<rect class="r-box" x="160" y="30" width="52" height="54" rx="10"/>' +
+   '<text class="r-box-text" x="186" y="46">RAUS</text>' +
+   rWuerfel(138, 4, 3, 19) + rWuerfel(162, 4, 5, 19) +
+   rPfeil(x3 + 10, 60, 156, 66) + rPfeil(x1p + 10, 52, 162, 58) +
+   '<text class="r-label" x="110" y="104">Würfel 3 · Würfel 5</text>', 112);
+ },
+ sieg() {
+  let s = '<rect class="r-box" x="18" y="10" width="184" height="52" rx="12"/>';
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) s += rStein(48 + c * 31, 24 + r * 14, 'hell');
+  s += '<text class="r-label" x="110" y="78">15 / 15 im Ziel – gewonnen</text>';
+  s += '<text class="r-label" x="110" y="94">Gammon 2 Punkte · Backgammon 3 Punkte</text>';
+  return regelSvg(s, 100);
+ }
+};
+function regelnBilderFuellen() {
+ document.querySelectorAll('.regel-bild[data-bild]').forEach(fig => {
+  const bauer = REGEL_BILDER[fig.dataset.bild];
+  if (bauer && !fig.querySelector('svg')) fig.insertAdjacentHTML('afterbegin', bauer());
+ });
+}
+function regelnOeffnen() {
+ el.regelnBlatt.hidden = false;
+ document.body.classList.add('regeln-offen');
+ try { el.regelnZu.focus(); } catch (e) { /* egal */ }
+}
+function regelnSchliessen() {
+ el.regelnBlatt.hidden = true;
+ document.body.classList.remove('regeln-offen');
 }
 
 /* --------------------------------------------------------------- Verbinden */
@@ -1510,8 +1942,10 @@ document.querySelectorAll('.stil-karte').forEach(b => b.addEventListener('click'
  S.stilVorgabe = false; stilSetzen(b.dataset.stil, true);
 }));
 el.wurfBtn.addEventListener('click', () => wuerfeln(false));
-el.ausBtn.addEventListener('click', rauswerfen);
-el.pauseBtn.addEventListener('click', () => { if (S.pausiert) resume(); else pause(); });
+el.hilfeSchalter.addEventListener('click', () => {
+ S.hilfeAn = !S.hilfeAn;
+ aktualisiereHilfe();
+});
 el.neuBtn.addEventListener('click', () => {
  if (S.online) { if (S.gameOver) onlineNeu(); return; }
  starteLokal();
@@ -1522,39 +1956,34 @@ el.nochmalBtn.addEventListener('click', () => {
  if (S.online) { onlineNeu(); return; }
  starteLokal();
 });
-el.heimBtn.addEventListener('click', () => { if (window.tgZurueck) tgZurueck(); else zumStart(); });
-el.regelnBtn.addEventListener('click', () => {
- const text = 'Ziel: Bring alle 15 Steine in dein Heimfeld und würfle sie heraus. Ziehe nach der Augenzahl, beide Würfel möglichst vollständig. Ein einzelner gegnerischer Stein wird geschlagen und muss von der Bar neu starten. Pasch zählt vier Züge. Wer zuerst alle Steine draußen hat, gewinnt; Gammon zählt 2, Backgammon 3 Punkte.';
- if (el.zugHilfe.dataset.regeln === '1') { el.zugHilfe.dataset.regeln = ''; zugHilfe('Tippe einen Würfel an, dann einen deiner Steine und ein leuchtendes Zielfeld.'); }
- else { el.zugHilfe.dataset.regeln = '1'; zugHilfe(text); }
-});
-if (window.TGSpiel && TGSpiel.vollbild) {
- TGSpiel.vollbild.knopf(el.vollbild, { textAn: 'Vollbild aus', textAus: 'Vollbild' });
- TGSpiel.vollbild.beiWechsel(() => setTimeout(() => { draw(); }, 80));
-}
+el.regelnBtn.addEventListener('click', regelnOeffnen);
+el.regelnZu.addEventListener('click', regelnSchliessen);
+el.regelnBlatt.addEventListener('click', e => { if (e.target === el.regelnBlatt) regelnSchliessen(); });
 el.brett.addEventListener('click', e => {
  const t = e.target.closest('[data-target]');
  if (t) { klickPunkt(Number(t.dataset.target)); return; }
+ const off = e.target.closest('[data-off-target]');
+ if (off) { klickOff(); return; }
  const bar = e.target.closest('[data-bar-source]');
  if (bar) { klickBar(); return; }
  const src = e.target.closest('[data-source]');
- if (src) { waehleQuelle(Number(src.dataset.source)); return; }
+ if (src) { const v = src.dataset.source; waehleQuelle(v === 'bar' ? 'bar' : Number(v)); return; }
  const hit = e.target.closest('[data-point]');
  if (hit) klickPunkt(Number(hit.dataset.point));
 });
 el.brett.addEventListener('keydown', e => {
  if (e.key !== 'Enter' && e.key !== ' ') return;
+ const off = e.target.closest('[data-off-target]');
+ if (off) { e.preventDefault(); klickOff(); return; }
  const hit = e.target.closest('[data-point]');
  if (!hit) return;
  e.preventDefault();
  klickPunkt(Number(hit.dataset.point));
 });
 document.addEventListener('keydown', e => {
- if (e.key === 'Escape' && !el.blatt.hidden) { if (!S.online) blattZu(); return; }
- if (e.key === 'p' || e.key === 'P') {
-  if (S.startbildschirm || !S.laeuft || S.online) return;
-  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-  if (S.pausiert) resume(); else pause();
+ if (e.key === 'Escape') {
+  if (!el.regelnBlatt.hidden) { regelnSchliessen(); return; }
+  if (!el.blatt.hidden) { if (!S.online) blattZu(); return; }
  }
 });
 window.addEventListener('tg-stil', e => {
@@ -1565,6 +1994,7 @@ window.addEventListener('tg-stil', e => {
 window.addEventListener('resize', () => { /* SVG skaliert selbst */ });
 
 buildBoard();
+regelnBilderFuellen();
 stilSetzen(S.stil, false);
 zeichneWahl();
 waehleStart(false);
