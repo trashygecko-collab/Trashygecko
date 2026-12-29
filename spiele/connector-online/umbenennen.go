@@ -491,6 +491,9 @@ func (r *Room) spielerUmbenennen(id, neu string) {
 	if g := r.Schlangen; g != nil {
 		benenne(g.Spieler, id, neu, func(p *SchlangenSpieler) string { return p.ID }, func(p *SchlangenSpieler) *string { return &p.Name })
 	}
+	if g := r.GeckoClever; g != nil {
+		benenne(g.Spieler, id, neu, func(p *GeckoCleverSpieler) string { return p.ID }, func(p *GeckoCleverSpieler) *string { return &p.Name })
+	}
 	if g := r.Pig; g != nil {
 		benenne(g.Spieler, id, neu, func(p *PigSpieler) string { return p.ID }, func(p *PigSpieler) *string { return &p.Name })
 	}

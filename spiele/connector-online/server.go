@@ -393,6 +393,7 @@ func routes() http.Handler {
 	mux.HandleFunc("/api/wortsuche", wortsucheHandler)
 	mux.HandleFunc("/api/domino", dominoHandler)
 	mux.HandleFunc("/api/schlangen", schlangenHandler)
+	mux.HandleFunc("/api/geckoclever", geckocleverHandler)
 	mux.HandleFunc("/api/pig", pigHandler)
 	mux.HandleFunc("/api/ferkelspiel", ferkelHandler)
 	mux.HandleFunc("/api/gaensespiel", gaenseHandler)

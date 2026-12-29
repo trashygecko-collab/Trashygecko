@@ -166,6 +166,8 @@ func mpZugKandidaten(t *testing.T, s RegisterSpiel, stand map[string]any, id str
 	// --- Würfelspiele -------------------------------------------------------
 	case "kniffel":
 		return []mpKandidat{k("roll", map[string]any{"kept": []bool{false, false, false, false, false}})}
+	case "geckoclever":
+		return []mpKandidat{k("zug", map[string]any{"wahl": 0, "karte": 0, "revision": 1})}
 	case "zehntausend", "maexchen", "shipcrew", "pig":
 		return []mpKandidat{k(map[string]string{"zehntausend": "roll", "maexchen": "roll",
 			"shipcrew": "wurf", "pig": "wuerfeln"}[s.ID], nil)}

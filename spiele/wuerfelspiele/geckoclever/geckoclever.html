@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gecko Clever</title>
+<style>
+*{box-sizing:border-box}body{--bg:#092f30;--deep:#072325;--accent:#bcf790;margin:0;color:#fffaf0;background:radial-gradient(ellipse at top,var(--bg),var(--deep)) fixed;font:16px/1.35 system-ui}
+body.maedchen{--bg:#693456;--deep:#331d42;--accent:#ffc8ec}body.buben{--bg:#274e76;--deep:#0f203a;--accent:#9ee3ff}
+main{max-width:1220px;margin:auto;padding:6px}button,select,input{font:inherit;accent-color:var(--accent)}button,select{min-height:44px;background:var(--bg);color:white;border:1px solid #ffffff50;border-radius:13px;font-weight:650;padding:6px 10px;cursor:pointer}
+button:disabled{opacity:.52;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid white}button:not(:disabled):hover{filter:brightness(1.13)}
+#home,dialog{max-width:min(420px,96vw);margin:5vh auto;padding:20px;border-radius:24px;background:var(--deep);color:inherit;border:1px solid #ffffff30}
+dialog{max-height:88dvh;overflow:auto}dialog::backdrop{background:#0009}
+h1{font-size:2.1em;margin:8px 0 18px;letter-spacing:-.05em}h1 span,b{color:var(--accent)}label{display:block;margin:10px 0}select{display:block;width:100%;margin-top:4px}input{width:21px;height:21px;vertical-align:middle}
+.primary{background:var(--accent);color:#182035}#home button{width:100%;margin-top:8px}
+header{position:sticky;top:0;background:var(--deep);padding:6px;border-radius:16px;z-index:1;box-shadow:0 6px 18px #0003}
+.row{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#dice{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:6px auto;max-width:570px}
+#dice button{min-width:0;padding:0;border:2px solid transparent;background:#ffffff0b}
+#dice button:enabled{border-color:var(--accent)}#dice button[aria-pressed=true]{background:var(--accent)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1}#cards{display:grid;gap:7px;margin:9px auto}
+.card{background:var(--paper);color:#172130;border:0;border-radius:17px;text-align:left;padding:9px 13px;box-shadow:inset 0 -3px #0002;min-width:0}
+.card strong{font-size:1.13em}.card small{font-size:.92em;font-weight:500}.track{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.track span{background:#ffffffa8;padding:2px 6px;border-radius:7px;min-width:29px;text-align:center}
+.hot{outline:3px solid white;outline-offset:-4px}.hot strong:before{content:'＋ '}.score{padding:5px 8px;border-radius:9px;background:#ffffff13;overflow-wrap:anywhere;max-width:100%}
+#hint{font-size:.94em;color:var(--accent)}#turn{overflow-wrap:anywhere}dialog .card{font-size:1.18em;margin-bottom:12px}
+@media(min-width:700px){body{font-size:19px}#cards{grid-template-columns:repeat(2,1fr)}.card{padding:18px}}
+@media(min-width:1050px){#cards{grid-template-columns:repeat(3,1fr)}.card{min-height:154px}}
+@media(max-height:460px){#dice{max-width:305px;margin:1px auto}header{padding:3px}#hint{display:none}}
+body .tg-ton-schalter{position:relative;display:block;left:auto;bottom:auto;margin:8px auto 16px}
+#finish{padding-bottom:54px}
+@media(max-width:500px){#dice{gap:2px}header{padding:4px}#cards{gap:6px}.card{padding:8px 11px}}
+</style>
+<body><main>
+<section id="home"><h1>Gecko <span>Clever</span></h1>
+<label>Stil<select id="style"><option value="normal">Klassisch</option><option value="maedchen">Mädchen</option><option value="buben">Buben</option></select></label>
+<label>Partie<select id="mode"><option value="solo">Solo</option><option value="bot">Gegen Bot</option><option value="2">2 am Gerät</option><option value="3">3 am Gerät</option><option value="4">4 am Gerät</option></select></label>
+<label id="level" hidden>Bot<select id="bot"><option>Leicht</option><option>Mittel</option><option>Schwer</option></select></label>
+<label><input id="help" type="checkbox" checked> Anfängerhilfe</label><div id="record"></div>
+<button id="rules">Regeln</button><button id="start" class="primary">Spiel starten</button></section>
+<section id="board" hidden><header><div class="row"><b id="turn" aria-live="polite"></b><span id="round"></span></div><div id="dice"></div>
+<div class="row"><button id="extra"></button><button id="info">Regeln</button></div><div id="hint"></div></header>
+<div id="cards"></div><div class="row" id="scores"></div><p id="balance"></p>
+<div id="finish" hidden><h2 id="winner"></h2><button class="primary" id="again">Revanche</button> <button id="back">Zum Start</button></div>
+</section></main>
+<dialog id="modal"><div id="content"></div><button id="close">Schließen</button></dialog>
+<script src="../../sound.js"></script><script src="../../bot-namen.js"></script><script src="../../wuerfel/wuerfel.js"></script><script src="clever.js"></script></body></html>

@@ -623,6 +623,14 @@ func (r *Room) partien() []partie {
 				return false, false, 0
 			},
 			func() { r.Schlangen = nil }),
+		sitz("GeckoClever",
+			func(id, n string) (bool, bool, int) {
+				if g := r.GeckoClever; g != nil {
+					return geckocleverRemoveSeat(g, id, n)
+				}
+				return false, false, 0
+			},
+			func() { r.GeckoClever = nil }),
 		sitz("Pig",
 			func(id, n string) (bool, bool, int) {
 				if g := r.Pig; g != nil {
@@ -1689,6 +1697,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return s
 		}
 	}
+	if g := r.GeckoClever; g != nil {
+		if s := fuerSitz("geckoclever", g.Status, geckocleverIDs(g)); s != "" {
+			return s
+		}
+	}
 	if g := r.Pig; g != nil {
 		if s := fuerSitz("pig", g.Status, pigIDs(g)); s != "" {
 			return s
@@ -2135,6 +2148,13 @@ func (r *Room) playerInGame(id string) bool {
 		}
 	}
 	if g := r.Schlangen; g != nil {
+		for _, p := range g.Spieler {
+			if p.ID == id {
+				return true
+			}
+		}
+	}
+	if g := r.GeckoClever; g != nil {
 		for _, p := range g.Spieler {
 			if p.ID == id {
 				return true

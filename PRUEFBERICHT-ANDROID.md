@@ -853,3 +853,8 @@ Chrome mit Touch-Emulation, je drei Stile auf 320 × 568, 390 × 844, 800 × 120
 ## 29.12.2026 – C64 und Game Boy im Connector
 
 Chrome, zwei unabhängige Kontexte am lokalen Connector. Bubble Bobble mit zwei gleichzeitig gesteuerten Figuren und Punkten für beide Spieler. Nach Umstellung der Signaturprüfung bei beiden Clients Bild 232 und getrennte Portmasken 8/4, gemessene Touch-Weitergabe 112 ms inklusive Teststeuerung. Gast neu geladen, Gastgeber pausierte, beide bei Bild 250 wieder aktiv. Mario Kart – Super Circuit über Multi-Pak Link bis ins Rennen mit zwei Fahrern, Touch und Tastatur. Neuer Link nach vollständigem Reload mit denselben Rollen, Verlust des laufenden Rennens. Tisch nach dem Schließen entfernt. Solo-C64 mit Test-PRG und GBC-Einzelstart ohne automatischen Link geprüft. Weitere Titel und physische Geräte nicht einzeln getestet.
+
+
+## Gecko Clever · 29.12.2026
+
+Chrome mit 320 × 640, 768 × 1024 und 1280 × 840 CSS-Pixeln. Drei Stile, Solo und lokal mit zwei bis vier Plätzen bis zur Wertung, Botzüge in allen Stufen, Touch auf 320 px. Lokaler Connector mit unabhängigen Browserprofilen, Einladung und Autostart. Drei Plätze 122/163/108, vier Plätze 142/136/127/144. Falsche Solo-Beschriftung im Online-Endstand korrigiert und zu zweit 114/125 mit übereinstimmender Siegeranzeige und Revanche geprüft. Go-Tests für Ketten, Restwahl und Wiederholungsschutz bestanden. Keine physischen Android-Geräte.

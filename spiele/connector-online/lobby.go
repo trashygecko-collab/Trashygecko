@@ -218,6 +218,7 @@ var lobbySpiele = []lobbySpielEintrag{
 	{"tetris", func(r *Room) bool { return r.Tetris != nil && lobbyAktiv(r.Tetris.Status) }, ""},
 	{"einsxeins", func(r *Room) bool { return r.Rechen != nil && lobbyAktiv(r.Rechen.Status) }, ""},
 	// Eigene Statuswerte statt active/invited.
+	{"geckoclever", func(r *Room) bool { return r.GeckoClever != nil && lobbyStatus(r.GeckoClever.Status, "spiel") }, ""},
 	{"pig", func(r *Room) bool { return r.Pig != nil && lobbyStatus(r.Pig.Status, "spiel") }, ""},
 	{"ferkelspiel", func(r *Room) bool { return r.Ferkel != nil && lobbyStatus(r.Ferkel.Status, "spiel") }, ""},
 	{"doodlejump", func(r *Room) bool { return r.Doodle != nil && lobbyStatus(r.Doodle.Status, "spiel") }, ""},

@@ -11282,3 +11282,8 @@ Die drei Landschaften enthalten einen gemeinsamen Weg mit 63 Feldern und Startpl
 ## 29.12.2026 – C64 und Game Boy im Connector
 
 Game Boy nutzt das zentrale Mehrspielerregister und den vorhandenen Einladungsablauf. Die Auswahl enthält zehn GBA-Titel aus der Bibliothek. Der Einzelstart bleibt separat. Dingbat koppelt die Instanzen per WebRTC mit den Rollen des Tisches. Bei vollständigem Neuladen ist eine erneute Kopplung mit frischem Spiel möglich. C64 sendet über WebSocket pro zwei PAL-Bildern beide Portmasken und eine optionale Starttaste. Der Gast prüft die Bildsignatur am selben Schritt. Der Connector schließt den Tisch beim Verlassen und nutzt für private Räume die Rückkehr in die Halle.
+
+
+## Gecko Clever · 29.12.2026
+
+Eigenständiges Würfelspiel in spiele/wuerfelspiele/geckoclever. Zwei Wahlen mit Paritätswechsel, gemeinsame Restwahl, fünf Farbaufgaben, Spiegelbonus und doppelte Mindestwertung. Solo mit Rekord, drei Botstufen, zwei bis vier am Gerät oder im Connector. Server prüft pro Sitz die Revision. Spielvertrag über GeckoClever und TGBruecke. 95 Registereinträge.

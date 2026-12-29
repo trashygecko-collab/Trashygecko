@@ -63,6 +63,7 @@ window.TGSpieldaten = (function () {
     ["Kniffel", "wuerfelspiele/kniffel/kniffel.html", "wuerfel", "lokal zwei computer", "yahtzee"],
     ["Lügen Mäxchen", "wuerfelspiele/maexchen/maexchen.html", "wuerfel", "lokal zwei computer", "maexchen mäxchen"],
     ["Ferkelspiel", "wuerfelspiele/ferkelspiel/ferkelspiel.html", "wuerfel", "lokal zwei computer", "ferkel rombol 6407 schweinchen"],
+    ["Gecko Clever", "wuerfelspiele/geckoclever/geckoclever.html", "wuerfel", "lokal zwei computer", "würfel farbketten"],
     ["Pig", "wuerfelspiele/pig/pig.html", "wuerfel", "lokal zwei computer", "schweinchen"],
     ["Ship Captain Crew", "wuerfelspiele/shipcrew/shipcrew.html", "wuerfel", "lokal zwei computer", "schiffe versenken"],
 
@@ -189,6 +190,7 @@ window.TGSpieldaten = (function () {
     "wuerfelspiele/kniffel/kniffel.html": "Fünf Würfel, drei Würfe, 13 Kategorien.",
     "wuerfelspiele/maexchen/maexchen.html": "Zwei verdeckte Würfel, Ansage und Zweifel.",
     "wuerfelspiele/ferkelspiel/ferkelspiel.html": "Schweinchen in die Mulden setzen, volle Mulden einsammeln, die 6 durchs Loch.",
+    "wuerfelspiele/geckoclever/geckoclever.html": "Würfel verbinden und Farbketten auslösen.",
     "wuerfelspiele/pig/pig.html": "Würfeln und sammeln – aber vor der Eins aufhören.",
     "wuerfelspiele/shipcrew/shipcrew.html": "Schiff, Kapitän, Crew – dann 500 Punkte sammeln.",
     "wuerfelspiele/der-turm.html": "Eigene Stichzahl treffen und Steine aus dem Turm holen.",

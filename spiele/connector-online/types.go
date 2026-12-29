@@ -337,6 +337,7 @@ type Room struct {
 	Wortsuche       *WortsucheGame         // Wortsuche
 	Domino          *DominoGame            // Domino
 	Schlangen       *SchlangenGame         // Schlangen und Leitern
+	GeckoClever     *GeckoCleverGame       // GeckoClever
 	Pig             *PigGame               // Pig
 	Ferkel          *FerkelGame            // Ferkelspiel (ROMBOL 6407)
 	Gaense          *GaenseGame            // Gänsespiel

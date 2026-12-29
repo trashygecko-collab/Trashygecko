@@ -99,6 +99,7 @@ var spielFeld = map[string]string{
 	"wortsuche":        "Wortsuche",
 	"domino":           "Domino",
 	"schlangen":        "Schlangen",
+	"geckoclever":      "GeckoClever",
 	"pig":              "Pig",
 	"ferkelspiel":      "Ferkel",
 	"gaensespiel":      "Gaense",

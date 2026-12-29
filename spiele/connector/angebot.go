@@ -261,6 +261,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Schlangen; g != nil {
 			return g.Status, true
 		}
+	case "geckoclever":
+		if g := r.GeckoClever; g != nil {
+			return g.Status, true
+		}
 	case "pig":
 		if g := r.Pig; g != nil {
 			return g.Status, true

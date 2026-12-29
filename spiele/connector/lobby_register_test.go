@@ -63,7 +63,7 @@ var lobbyNeuListe = []string{
 	"streichhoelzer", "teure-sieben", "unter-oder-ueber", "wuerfelpoker",
 	"maumau", "uno", "schwimmen", "arschloch", "poker", "menschaerger",
 	"labyrinth", "mastermind", "memory", "risiko", "tetris", "einsxeins",
-	"pig", "ferkelspiel", "doodlejump", "bingo", "domino", "schlangen",
+	"geckoclever", "pig", "ferkelspiel", "doodlejump", "bingo", "domino", "schlangen",
 	"gaensespiel", "pong", "geckovolley", "geckoreborn", "geckorunner",
 	"flappybird", "frogger", "pacman", "invaders", "arkanoid", "voigtzone", "geckoshooter",
 	"bubble", "galgen", "wortsuche", "tron", "bomberman", "snake",
@@ -86,7 +86,7 @@ func lobbyTestStatus(id string) string {
 	switch id {
 	case "chicago", "shipcrew", "tron", "bomberman", "snake":
 		return "runde"
-	case "sechsundsechzig", "pig", "ferkelspiel", "doodlejump", "bingo",
+	case "sechsundsechzig", "geckoclever", "pig", "ferkelspiel", "doodlejump", "bingo",
 		"domino", "schlangen", "gaensespiel", "pong", "geckovolley",
 		"geckoreborn", "geckorunner", "flappybird", "frogger", "pacman", "invaders", "voigtzone", "geckoshooter", "airhockey", "bubble", "galgen", "wortsuche":
 		return "spiel"
@@ -151,8 +151,8 @@ func TestLobbySpieleAusRegister(t *testing.T) {
 	if len(lobbyAltListe) != 41 {
 		t.Fatalf("alte Lobbyliste hat %d Spiele, erwartet 41", len(lobbyAltListe))
 	}
-	if len(lobbyNeuListe) != 47 {
-		t.Fatalf("neue Lobbyliste hat %d Spiele, erwartet 47", len(lobbyNeuListe))
+	if len(lobbyNeuListe) != 48 {
+		t.Fatalf("neue Lobbyliste hat %d Spiele, erwartet 48", len(lobbyNeuListe))
 	}
 	gesucht := len(lobbyAltListe) + len(lobbyNeuListe) + len(lobbyZusatzListe)
 	if len(lobbySpiele) != gesucht {

@@ -97,6 +97,13 @@ func TestSpieleverwaltungPasstZuGo(t *testing.T) {
 		}
 		// Pig spricht den Endpunkt nicht selbst an: Der Connector holt den
 		// Stand über /api/pig und schiebt ihn über window.Pick hinein.
+		if s.ID == "geckoclever" && strings.Contains(seiteText, "clever.js") {
+			js, err := os.ReadFile(filepath.Join(filepath.Dir(seite), "clever.js"))
+			if err != nil || !strings.Contains(string(js), "window.GeckoClever") {
+				t.Error("Gecko Clever: Schnittstelle fehlt")
+			}
+			continue
+		}
 		if s.ID == "pig" && strings.Contains(seiteText, "window.Pick") {
 			continue
 		}
