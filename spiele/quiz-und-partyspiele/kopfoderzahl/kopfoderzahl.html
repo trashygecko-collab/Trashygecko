@@ -69,6 +69,14 @@ html[data-stil="klassisch"]{
  --antwort-nein:#ff9a8f;
  --antwort-glow:rgba(232,197,106,.42);
  --deko:rgba(247,227,161,.28);
+ --kante-1:#f4f1e8;
+ --kante-2:#a8a29a;
+ --kante-3:#4a4640;
+ --kante-4:#ded9cf;
+ --nebel-1:rgba(150,214,255,.52);
+ --nebel-2:rgba(255,255,255,.32);
+ --nebel-3:rgba(232,197,106,.26);
+ --kugel-schein:rgba(160,220,255,.55);
 }
 html[data-stil="maedchen"]{
  --bg-base:#1d0712;
@@ -124,6 +132,14 @@ html[data-stil="maedchen"]{
  --antwort-nein:#ff7c95;
  --antwort-glow:rgba(255,111,168,.48);
  --deko:rgba(255,150,190,.28);
+ --kante-1:#ffd9c7;
+ --kante-2:#e7a08e;
+ --kante-3:#7d3e4a;
+ --kante-4:#ffc2b0;
+ --nebel-1:rgba(255,190,235,.55);
+ --nebel-2:rgba(255,255,255,.36);
+ --nebel-3:rgba(255,170,140,.30);
+ --kugel-schein:rgba(255,185,220,.58);
 }
 html[data-stil="buben"]{
  --bg-base:#07080b;
@@ -179,6 +195,14 @@ html[data-stil="buben"]{
  --antwort-nein:#ff5b4d;
  --antwort-glow:rgba(255,107,26,.44);
  --deko:rgba(255,120,50,.30);
+ --kante-1:#76808f;
+ --kante-2:#3c444f;
+ --kante-3:#0e1117;
+ --kante-4:#b33a2e;
+ --nebel-1:rgba(120,255,150,.48);
+ --nebel-2:rgba(210,255,120,.26);
+ --nebel-3:rgba(40,180,90,.38);
+ --kugel-schein:rgba(130,255,160,.52);
 }
 html{color-scheme:dark !important;background:var(--bg-base);}
 *{box-sizing:border-box;}
@@ -321,18 +345,8 @@ html[data-stil="klassisch"] .modus-karte{background:radial-gradient(200px 150px 
 
 /* Illustrationen */
 .ill{position:relative;display:block;flex:none;z-index:2;}
-.ill-muenze{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;
- background:radial-gradient(circle at 32% 26%,var(--coin-licht) 0%,var(--coin-1) 30%,var(--coin-2) 64%,var(--coin-3) 100%);
- border:3px solid var(--coin-rand);
- box-shadow:inset 0 0 0 5px var(--coin-ring), inset 0 4px 12px rgba(255,255,255,.32), 0 10px 22px rgba(0,0,0,.42), 0 0 26px var(--glow);
-}
-.ill-muenze::before{content:"";position:absolute;inset:9px;border-radius:50%;border:2px dashed var(--coin-innen);opacity:.75;}
-.ill-muenze .sym{position:relative;z-index:1;font-size:42px;font-weight:900;line-height:1;color:var(--coin-zeichen);text-shadow:0 2px 0 rgba(255,255,255,.28),0 -1px 0 rgba(0,0,0,.35);}
-.t-sym{display:none;align-items:center;justify-content:center;}
-.t-sym svg{width:1em;height:1em;display:block;}
-html[data-stil="klassisch"] .t-sym-k{display:flex;}
-html[data-stil="maedchen"] .t-sym-m{display:flex;}
-html[data-stil="buben"] .t-sym-b{display:flex;}
+.ill-muenze{width:96px;height:96px;display:grid;place-items:center;filter:drop-shadow(0 9px 14px rgba(0,0,0,.42)) drop-shadow(0 0 16px var(--glow));}
+.ill-muenze img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;}
 
 .ill-wuerfel{width:92px;height:92px;transform:rotate(-8deg);}
 .wuerfel{position:relative;display:block;line-height:0}
@@ -342,17 +356,8 @@ html[data-stil="maedchen"] .pip{background:transparent;box-shadow:none;display:g
 html[data-stil="maedchen"] .pip::before{content:"♥";font-size:clamp(10px,2.4vw,17px);line-height:1;color:var(--wuerfel-punkt);text-shadow:0 0 8px var(--wuerfel-punkt-glow);}
 html[data-stil="buben"] .pip{border-radius:16%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.4),0 0 10px var(--wuerfel-punkt-glow);}
 
-.ill-orakel{width:102px;height:106px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;}
-.kugel{position:relative;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
- background:radial-gradient(circle at 34% 28%,var(--orakel-licht) 0%,var(--orakel-1) 25%,var(--orakel-2) 62%,var(--orakel-3) 100%);
- box-shadow:inset -8px -10px 18px rgba(0,0,0,.35), inset 8px 8px 18px rgba(255,255,255,.24), 0 0 28px var(--orakel-glow);
- border:2px solid rgba(255,255,255,.16);
-}
-.kugel::before{content:"";position:absolute;width:78%;height:38%;left:11%;top:9%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.58),transparent);transform:rotate(-20deg);filter:blur(1px);}
-.kugel::after{content:"";position:absolute;inset:17%;border-radius:50%;background:radial-gradient(circle,var(--orakel-kern),transparent 72%);animation:kugelPuls 3.2s ease-in-out infinite;}
-.kugel .t-sym{position:relative;z-index:2;font-size:34px;line-height:1;color:#fff;text-shadow:0 0 14px var(--orakel-glow),0 0 4px rgba(255,255,255,.6);}
-.kugel-fuss{width:58px;height:15px;border-radius:5px 5px 12px 12px;margin-top:-7px;background:linear-gradient(180deg,var(--orakel-fuss1),var(--orakel-fuss2));box-shadow:0 6px 14px rgba(0,0,0,.42);z-index:3;position:relative;}
-@keyframes kugelPuls{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+.ill-orakel{width:102px;height:106px;display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 8px 12px rgba(0,0,0,.4)) drop-shadow(0 0 16px var(--orakel-glow));}
+.ill-orakel img{display:block;width:auto;height:100%;max-width:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none;}
 
 .stil-block{width:100%;max-width:560px;}
 html[data-stil="klassisch"] [data-tg-start-stil]{border-color:rgba(232,197,106,.36);background:rgba(10,14,22,.62);}
@@ -415,27 +420,25 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 @keyframes ergPop{0%{opacity:0;transform:scale(.55) translateY(10px)}100%{opacity:1;transform:scale(1) translateY(0)}}
 
 /* Münze */
-.muenze-wurf{width:clamp(126px,30vw,178px);aspect-ratio:1;display:grid;place-items:center;perspective:900px;}
-.muenze-3d{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:muenzWirbel 1.05s linear infinite;}
-.m-seite{position:absolute;inset:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
- backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
- border:3px solid var(--coin-rand);
- background:radial-gradient(circle at 32% 26%,var(--coin-licht) 0%,var(--coin-1) 30%,var(--coin-2) 64%,var(--coin-3) 100%);
- box-shadow:inset 0 0 0 7px var(--coin-ring), inset 0 5px 14px rgba(255,255,255,.32), 0 16px 30px rgba(0,0,0,.45), 0 0 34px var(--glow);
- color:var(--coin-zeichen);
-}
-.m-seite::before{content:"";position:absolute;inset:11%;border-radius:50%;border:2px dashed var(--coin-innen);opacity:.8;}
-.m-vorn{transform:rotateY(0deg);}
-.m-hinten{transform:rotateY(180deg);}
-.m-bst{position:relative;z-index:1;font-size:clamp(58px,15vw,92px);font-weight:900;line-height:.9;text-shadow:0 2px 0 rgba(255,255,255,.28),0 -1px 0 rgba(0,0,0,.35);}
-.m-wort{position:relative;z-index:1;font-size:clamp(10px,2.4vw,13px);font-weight:900;letter-spacing:.16em;text-transform:uppercase;opacity:.82;}
-@keyframes muenzWirbel{0%{transform:rotateY(0deg) rotateX(8deg)}100%{transform:rotateY(360deg) rotateX(8deg)}}
-.muenze-ergebnis{width:clamp(112px,26vw,154px);aspect-ratio:1;display:grid;place-items:center;perspective:900px;animation:muenzPop .5s cubic-bezier(.2,1.35,.4,1);}
-.muenze-ergebnis .muenze-3d{animation:none;transition:transform .5s cubic-bezier(.2,1.2,.4,1);transform:rotateY(0deg);}
-.muenze-ergebnis.zeigt-zahl .muenze-3d{transform:rotateY(180deg);}
+.muenze-wurf{position:relative;width:clamp(150px,min(46vw,30vh),248px);aspect-ratio:1/1.78;perspective:900px;perspective-origin:50% 42%;}
+.muenze-3d{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:1;transform-style:preserve-3d;will-change:transform;transform-origin:50% 50%;}
+.m-seite{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;background:transparent;}
+.m-seite img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;}
+.m-vorn{transform:translateZ(calc(var(--muenz-dicke,10px) / 2));}
+.m-hinten{transform:rotateY(180deg) translateZ(calc(var(--muenz-dicke,10px) / 2));}
+.m-rand{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;}
+.m-kante{position:absolute;display:block;left:50%;top:50%;width:var(--kante-breite,12px);height:var(--muenz-dicke,10px);margin-left:calc(var(--kante-breite,12px) / -2);margin-top:calc(var(--muenz-dicke,10px) / -2);
+ background:
+  repeating-linear-gradient(90deg,rgba(255,255,255,.40) 0 1px,rgba(0,0,0,.32) 1px 2px,transparent 2px 4px),
+  linear-gradient(180deg,var(--kante-1) 0%,var(--kante-2) 36%,var(--kante-3) 50%,var(--kante-2) 64%,var(--kante-1) 100%);
+ box-shadow:inset 0 0 2px rgba(0,0,0,.55);}
+.muenze-schatten{position:absolute;left:50%;bottom:1.5%;width:78%;height:11%;border-radius:50%;transform:translateX(-50%) scale(1);background:radial-gradient(ellipse at center,rgba(0,0,0,.62) 0%,rgba(0,0,0,.36) 44%,transparent 72%);filter:blur(5px);opacity:.62;will-change:transform,opacity,filter;pointer-events:none;}
+.muenze-ergebnis{position:relative;width:clamp(140px,min(36vw,24vh),200px);aspect-ratio:1;display:grid;place-items:center;animation:muenzPop .5s cubic-bezier(.2,1.35,.4,1);filter:drop-shadow(0 14px 20px rgba(0,0,0,.45)) drop-shadow(0 0 22px var(--glow));}
+.muenze-ergebnis .mf-bild{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .18s ease;pointer-events:none;-webkit-user-drag:none;}
+.muenze-ergebnis.zeigt-kopf .mf-kopf,.muenze-ergebnis.zeigt-zahl .mf-zahl{opacity:1;}
 @keyframes muenzPop{0%{opacity:0;transform:scale(.6) translateY(12px)}100%{opacity:1;transform:scale(1) translateY(0)}}
 
-/* Würfel */
+/* Würfel *//* Würfel */
 .wuerfel-gross{width:clamp(126px,30vw,170px);aspect-ratio:1;padding:0;gap:0}
 .wuerfel.rollt{animation:wuerfelWirbel .38s linear infinite;}
 .wuerfel.landet{animation:wuerfelPop .5s cubic-bezier(.2,1.35,.4,1);}
@@ -452,10 +455,35 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 .erg-kat{font-size:clamp(34px,9vw,64px);font-weight:900;line-height:1;letter-spacing:.06em;color:var(--akzent2);text-shadow:0 0 30px var(--glow);animation:ergPop .42s cubic-bezier(.2,1.35,.4,1);}
 
 /* Orakel */
-.ill-orakel.gross{width:clamp(130px,34vw,170px);height:auto;}
-.ill-orakel.gross .kugel{width:100%;aspect-ratio:1;height:auto;}
-.ill-orakel.gross .kugel .t-sym{font-size:clamp(46px,12vw,64px);}
-.ill-orakel.gross .kugel-fuss{width:62%;height:clamp(14px,4vw,20px);}
+.kugel-buehne{position:relative;isolation:isolate;flex:none;width:clamp(180px,min(66vw,36vh),316px);filter:drop-shadow(0 16px 22px rgba(0,0,0,.42)) drop-shadow(0 0 20px var(--kugel-schein));}
+.kugel-buehne.gross{width:clamp(196px,min(72vw,44vh),352px);}
+.kugel-bild{position:relative;z-index:1;display:block;width:100%;height:auto;user-select:none;pointer-events:none;-webkit-user-drag:none;}
+.kugel-schein{position:absolute;z-index:0;left:8%;top:7%;width:84%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 46%,var(--kugel-schein),transparent 68%);filter:blur(16px);opacity:.55;animation:kugelGlanz 4.2s ease-in-out infinite;pointer-events:none;}
+.kugel-nebel{position:absolute;z-index:2;left:2%;top:3%;width:96%;aspect-ratio:1;border-radius:50%;overflow:hidden;pointer-events:none;mix-blend-mode:screen;opacity:.62;background:radial-gradient(circle at 36% 28%,var(--nebel-2),transparent 58%),radial-gradient(circle at 68% 66%,var(--nebel-1),transparent 62%),radial-gradient(circle at 42% 74%,var(--nebel-3),transparent 58%);-webkit-mask-image:radial-gradient(circle,#000 58%,rgba(0,0,0,.62) 72%,transparent 82%);mask-image:radial-gradient(circle,#000 58%,rgba(0,0,0,.62) 72%,transparent 82%);transition:opacity .6s ease;}
+.kugel-nebel::before,.kugel-nebel::after{content:"";position:absolute;border-radius:50%;filter:blur(9px);pointer-events:none;}
+.kugel-nebel::before{inset:-18%;background:conic-gradient(from 20deg,transparent 0 10%,var(--nebel-2) 24%,transparent 40%,var(--nebel-1) 56%,transparent 72%,var(--nebel-3) 86%,transparent 100%);opacity:.72;animation:nebelDrehen 22s linear infinite;}
+.kugel-nebel::after{left:12%;top:34%;width:74%;height:52%;border-radius:50%;background:radial-gradient(ellipse at 46% 50%,var(--nebel-1),transparent 66%),radial-gradient(ellipse at 68% 42%,var(--nebel-3),transparent 62%);opacity:.66;animation:nebelWabern 9s ease-in-out infinite alternate;}
+.kugel-buehne::after{content:"";position:absolute;z-index:0;left:2%;top:3%;width:96%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px var(--kugel-schein),0 0 34px 6px var(--kugel-schein);opacity:0;transition:opacity .5s ease;pointer-events:none;}
+.kugel-buehne.denkt .kugel-nebel{opacity:.96;}
+.kugel-buehne.denkt .kugel-nebel::before{animation-duration:4.8s;}
+.kugel-buehne.denkt .kugel-nebel::after{animation-duration:2.6s;}
+.kugel-buehne.denkt .kugel-bild{animation:kugelAtmen 2.2s ease-in-out infinite;}
+.kugel-buehne.denkt .kugel-schein{opacity:.9;animation-duration:1.7s;}
+.kugel-buehne.denkt::after{opacity:.82;animation:kugelRing 2.2s ease-in-out infinite;}
+.kugel-buehne.antwortet .kugel-nebel{opacity:.52;}
+.kugel-buehne.antwortet .kugel-nebel::before{animation-duration:28s;}
+.kugel-buehne.antwortet .kugel-nebel::after{animation-duration:11s;}
+.kugel-buehne.antwortet .kugel-schein{opacity:.42;animation-duration:5.5s;}
+.kugel-antwort{position:absolute;z-index:4;left:12%;top:13%;width:76%;height:52%;display:flex;align-items:center;justify-content:center;border-radius:50%;text-align:center;font-size:clamp(50px,14.5vw,88px);font-weight:900;line-height:.95;letter-spacing:.04em;background:radial-gradient(ellipse at center,rgba(4,8,14,.5) 0%,rgba(4,8,14,.24) 48%,transparent 76%);text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.55),0 0 26px var(--sieg-glow);opacity:0;overflow-wrap:anywhere;}
+.orakel-antwort-anim .kugel-antwort{animation:antwortEinblenden 1.3s cubic-bezier(.3,.05,.35,1) .12s forwards;}
+.kugel-antwort.ja{color:var(--antwort-ja);}
+.kugel-antwort.nein{color:var(--antwort-nein);text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 6px rgba(0,0,0,.55),0 0 26px rgba(255,80,80,.34);}
+@keyframes nebelDrehen{from{transform:rotate(0deg) scale(1.08)}to{transform:rotate(360deg) scale(1.08)}}
+@keyframes nebelWabern{0%{transform:translate(-4%,-2%) scale(.94);opacity:.5}100%{transform:translate(5%,3%) scale(1.08);opacity:.84}}
+@keyframes kugelAtmen{0%,100%{filter:brightness(1) saturate(1)}50%{filter:brightness(1.1) saturate(1.12)}}
+@keyframes kugelGlanz{0%,100%{opacity:.42;transform:scale(.96)}50%{opacity:.78;transform:scale(1.04)}}
+@keyframes kugelRing{0%,100%{transform:scale(.985);opacity:.46}50%{transform:scale(1.03);opacity:.88}}
+@keyframes antwortEinblenden{0%{opacity:0;transform:scale(.72);filter:blur(8px)}55%{opacity:1;filter:blur(0)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
 .frage-feld{
  width:100%;max-width:560px;min-height:76px;max-height:46vh;resize:none;overflow-y:auto;
  font:inherit;font-size:clamp(18px,2.2vw,21px);line-height:1.45;font-weight:600;
@@ -466,20 +494,9 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
 .frage-feld::placeholder{color:var(--muted);opacity:.75;}
 .frage-feld:focus{border-color:var(--akzent2);box-shadow:inset 0 2px 10px rgba(0,0,0,.28),0 0 0 3px var(--glow);}
 .orakel-hinweis{margin:0;font-size:12px;line-height:1.35;color:var(--muted);text-align:center;max-width:520px;}
-.kugel-anim{position:relative;width:clamp(156px,42vw,236px);aspect-ratio:1;display:grid;place-items:center;}
-.kugel-anim::before{content:"";position:absolute;inset:-16%;border-radius:50%;border:2px solid var(--orakel-glow);opacity:.4;animation:ringPuls 1.2s ease-out infinite;}
-.kugel-anim::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 18%,var(--orakel-glow) 34%,transparent 54% 100%);opacity:.42;filter:blur(7px);animation:ringDrehen 1.5s linear infinite;}
-.kugel-anim .kugel{position:relative;z-index:1;width:100%;height:100%;animation:kugelSchweben 1.8s ease-in-out infinite;}
-.kugel-anim .kugel .t-sym{font-size:clamp(58px,15vw,84px);}
 .orakel-wartet{margin:0;font-size:clamp(14px,3.8vw,17px);font-weight:800;letter-spacing:.05em;color:var(--title);text-align:center;animation:wartePuls 1.5s ease-in-out infinite;}
-@keyframes ringPuls{0%{transform:scale(.72);opacity:.55}100%{transform:scale(1.08);opacity:0}}
-@keyframes ringDrehen{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-@keyframes kugelSchweben{0%,100%{transform:translateY(0) scale(.98);filter:brightness(.96)}50%{transform:translateY(-8px) scale(1.02);filter:brightness(1.12)}}
-.frage-zeige{width:100%;max-width:660px;margin:0;padding:0 4px;font-size:clamp(22px,5.6vw,32px);font-weight:600;font-style:italic;line-height:1.35;color:var(--text);text-align:center;overflow-wrap:anywhere;word-break:break-word;}
-.orakel-antwort{max-width:100%;font-size:clamp(88px,24vw,176px);font-weight:900;line-height:.9;letter-spacing:.03em;text-align:center;overflow-wrap:anywhere;animation:antwortPop .58s cubic-bezier(.2,1.4,.4,1);}
-.orakel-antwort.ja{color:var(--antwort-ja);text-shadow:0 0 46px var(--sieg-glow),0 6px 0 rgba(0,0,0,.3);}
-.orakel-antwort.nein{color:var(--antwort-nein);text-shadow:0 0 46px rgba(255,80,80,.25),0 6px 0 rgba(0,0,0,.3);}
-@keyframes antwortPop{0%{opacity:0;transform:scale(.35) rotate(-4deg)}55%{transform:scale(1.08) rotate(1deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+.frage-zeige{width:100%;max-width:620px;margin:0;padding:0 4px;font-size:clamp(15px,3.8vw,20px);font-weight:600;font-style:italic;line-height:1.35;color:var(--muted);text-align:center;overflow-wrap:anywhere;word-break:break-word;}
+.orakel-antwort-lang{margin:0;max-width:min(92vw,560px);font-size:clamp(17px,4.4vw,23px);font-weight:800;line-height:1.4;color:var(--text);text-align:center;overflow-wrap:anywhere;text-shadow:0 2px 8px rgba(0,0,0,.5);}
 
 /* --- Handy --------------------------------------------------------------- */
 @media (max-width:720px){
@@ -496,13 +513,9 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
  .modus-karte{flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;min-height:92px;padding:11px 13px;border-radius:18px;}
  .modus-karte .ill{flex:none;}
  .modus-karte .ill-muenze{width:66px;height:66px;}
- .modus-karte .ill-muenze .sym{font-size:30px;}
  .modus-karte .ill-wuerfel{width:66px;height:66px;padding:8px;gap:4px;}
  .modus-karte .pip::before{font-size:clamp(8px,2vw,13px);}
  .modus-karte .ill-orakel{width:70px;height:74px;}
- .modus-karte .ill-orakel .kugel{width:58px;height:58px;}
- .modus-karte .ill-orakel .kugel .t-sym{font-size:24px;}
- .modus-karte .ill-orakel .kugel-fuss{width:40px;height:11px;}
  .modus-karte .mk-body{align-items:flex-start;gap:3px;}
  .modus-karte .mk-text{max-width:100%;}
  .modus-karte::after{display:none;}
@@ -520,14 +533,12 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
  .gross-wahl{min-height:104px;border-radius:16px;padding:10px 8px;}
  .gw-ico{width:34px;height:34px;font-size:17px;}
  .knopf.gross{min-height:54px;padding:14px 26px;}
- .m-seite .m-bst{font-size:clamp(54px,16vw,76px);}
  .ergebnis-zone{gap:11px;}
 }
 @media (max-width:360px){
  .modus-karte{min-height:84px;padding:9px 11px;gap:10px;}
  .modus-karte .ill-muenze,.modus-karte .ill-wuerfel{width:58px;height:58px;}
  .modus-karte .ill-orakel{width:62px;height:66px;}
- .modus-karte .ill-orakel .kugel{width:52px;height:52px;}
 }
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;scroll-behavior:auto !important;}
@@ -578,7 +589,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
      <span class="mk-deko mk-deko-stern" aria-hidden="true">✦</span>
      <span class="mk-deko mk-deko-herz" aria-hidden="true">♥</span>
      <svg class="mk-deko mk-deko-skull" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
-     <span class="ill ill-muenze" aria-hidden="true"><span class="sym t-sym t-sym-k">K</span><span class="sym t-sym t-sym-m">♥</span><span class="sym t-sym t-sym-b"><svg viewBox="0 0 64 64"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg></span></span>
+     <span class="ill ill-muenze" aria-hidden="true"><img data-bild="kopf" src="kopf-klassisch.webp" alt="" draggable="false"></span>
      <span class="mk-body"><span class="mk-titel"><span class="mk-emoji" aria-hidden="true">🪙</span>Kopf oder Zahl</span><span class="mk-text">Münze werfen und richtig tippen.</span></span>
     </button>
     <button class="modus-karte" data-modus="hoch" type="button">
@@ -592,7 +603,7 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
      <span class="mk-deko mk-deko-stern" aria-hidden="true">✦</span>
      <span class="mk-deko mk-deko-herz" aria-hidden="true">♥</span>
      <svg class="mk-deko mk-deko-skull" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg>
-     <span class="ill ill-orakel" aria-hidden="true"><span class="kugel"><span class="t-sym t-sym-k">✦</span><span class="t-sym t-sym-m">♥</span><span class="t-sym t-sym-b"><svg viewBox="0 0 64 64"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg></span></span><span class="kugel-fuss"></span></span>
+     <span class="ill ill-orakel" aria-hidden="true"><img data-bild="kugel" src="kugel-klassisch.webp" alt="" draggable="false"></span>
      <span class="mk-body"><span class="mk-titel"><span class="mk-emoji" aria-hidden="true">🔮</span>Orakel</span><span class="mk-text">Stell eine Frage und lass das Orakel antworten.</span></span>
     </button>
    </div>
@@ -637,20 +648,20 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
     </div>
 
     <div class="anim-zone" id="kopfAnim" hidden aria-hidden="true">
-     <div class="muenze-wurf">
-      <div class="muenze-3d">
-       <div class="m-seite m-vorn"><span class="m-bst">K</span><span class="m-wort">Kopf</span></div>
-       <div class="m-seite m-hinten"><span class="m-bst">Z</span><span class="m-wort">Zahl</span></div>
+     <div class="muenze-wurf" id="muenzeWurf">
+      <div class="muenze-schatten" id="muenzeSchatten"></div>
+      <div class="muenze-3d" id="muenze3d">
+       <div class="m-seite m-vorn"><img data-bild="kopf" src="kopf-klassisch.webp" alt="" draggable="false"></div>
+       <div class="m-seite m-hinten"><img data-bild="zahl" src="zahl-klassisch.webp" alt="" draggable="false"></div>
+       <div class="m-rand" aria-hidden="true"></div>
       </div>
      </div>
     </div>
 
     <div class="ergebnis-zone" id="kopfErg" hidden aria-live="polite">
      <div class="muenze-ergebnis" id="muenzeFinal" aria-hidden="true">
-      <div class="muenze-3d">
-       <div class="m-seite m-vorn"><span class="m-bst">K</span><span class="m-wort">Kopf</span></div>
-       <div class="m-seite m-hinten"><span class="m-bst">Z</span><span class="m-wort">Zahl</span></div>
-      </div>
+      <img class="mf-bild mf-kopf" data-bild="kopf" src="kopf-klassisch.webp" alt="" draggable="false">
+      <img class="mf-bild mf-zahl" data-bild="zahl" src="zahl-klassisch.webp" alt="" draggable="false">
      </div>
      <div class="erg-gross" id="kopfErgWert"></div>
      <p class="erg-text" id="kopfErgText"></p>
@@ -689,9 +700,10 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
    <!-- C) Orakel -->
    <div class="buehne-mitte" id="orakelBereich" hidden>
     <div class="aktion-zone" id="orakelBereit">
-     <div class="ill-orakel gross" aria-hidden="true">
-      <span class="kugel"><span class="t-sym t-sym-k">✦</span><span class="t-sym t-sym-m">♥</span><span class="t-sym t-sym-b"><svg viewBox="0 0 64 64"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg></span></span>
-      <span class="kugel-fuss"></span>
+     <div class="kugel-buehne" aria-hidden="true">
+      <span class="kugel-schein"></span>
+      <img class="kugel-bild" data-bild="kugel" src="kugel-klassisch.webp" alt="" draggable="false">
+      <span class="kugel-nebel"></span>
      </div>
      <p class="hinweis" id="orakelPrompt"></p>
      <textarea class="frage-feld" id="orakelFrage" rows="2" placeholder="Stell dem Orakel deine Frage …" aria-label="Deine Frage an das Orakel" autocomplete="off" spellcheck="false"></textarea>
@@ -700,15 +712,23 @@ html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);b
     </div>
 
     <div class="anim-zone" id="orakelAnim" hidden aria-hidden="true">
-     <div class="kugel-anim">
-      <span class="kugel"><span class="t-sym t-sym-k">✦</span><span class="t-sym t-sym-m">♥</span><span class="t-sym t-sym-b"><svg viewBox="0 0 64 64"><path d="M32 5C18 5 9 14 9 27c0 8 4 13 9 16v9h8v-5h4v5h4v-5h4v5h8v-9c5-3 9-8 9-16C55 14 46 5 32 5Zm-10 23a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm20 0a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM32 36l-4 6h8Z" fill="currentColor"/></svg></span></span>
+     <div class="kugel-buehne gross denkt" aria-hidden="true">
+      <span class="kugel-schein"></span>
+      <img class="kugel-bild" data-bild="kugel" src="kugel-klassisch.webp" alt="" draggable="false">
+      <span class="kugel-nebel"></span>
      </div>
      <p class="orakel-wartet">Das Orakel denkt nach …</p>
     </div>
 
     <div class="ergebnis-zone" id="orakelErg" hidden aria-live="polite">
      <p class="frage-zeige" id="orakelFrageZeige"></p>
-     <div class="orakel-antwort" id="orakelAntwort"></div>
+     <div class="kugel-buehne gross antwortet" aria-hidden="true">
+      <span class="kugel-schein"></span>
+      <img class="kugel-bild" data-bild="kugel" src="kugel-klassisch.webp" alt="" draggable="false">
+      <span class="kugel-nebel"></span>
+      <span class="kugel-antwort" id="orakelAntwort"></span>
+     </div>
+     <p class="orakel-antwort-lang" id="orakelAntwortLang" hidden></p>
      <p class="orakel-hinweis">Nur zur Unterhaltung – keine echte Vorhersage.</p>
      <button class="knopf gross" id="btnOrakelNochmal" type="button">Nochmal</button>
     </div>
@@ -751,7 +771,7 @@ var S = {
  startbildschirm: true, lokalMenue: true,
  anzeige: "bereit", animKey: "", rohResultKey: "",
  standKey: "", onlineRoh: null, note: "",
- animTimer: 0, wuerfelTimer: 0, wuerfelBild: 1
+ animTimer: 0, wuerfelTimer: 0, orakelTimer: 0, wuerfelBild: 1
 };
 
 var el = {};
@@ -779,6 +799,102 @@ var Klang = (function () {
  return { spiele: spiele };
 })();
 
+
+/* Münzwurf: echtes Hochwerfen mit 3D-Rotation, Münzrand, Schatten und Nachfedern.
+   Das Ende der Drehung folgt exakt dem vorher bestimmten Ergebnis (Kopf/Zahl). */
+var MuenzenWurf = (function () {
+ var raf = 0, startZeit = 0, landetTimer = 0, klickTimer = 0, aktiv = false;
+ var FLUG = 1320, GESAMT = 1800, KANTEN = 24;
+ function stop() {
+  if (raf) { try { window.cancelAnimationFrame(raf); } catch (e) {} raf = 0; }
+  landetTimer = timerWeg(landetTimer);
+  klickTimer = timerWeg(klickTimer);
+  aktiv = false;
+ }
+ function kantenBauen(drei, d) {
+  var rand = drei.querySelector(".m-rand");
+  if (!rand) return;
+  var dicke = Math.max(5, Math.round(d * 0.085));
+  var breite = (2 * Math.PI * (d / 2) / KANTEN + 1.1).toFixed(2) + "px";
+  drei.style.setProperty("--muenz-dicke", dicke + "px");
+  drei.style.setProperty("--kante-breite", breite);
+  rand.textContent = "";
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < KANTEN; i++) {
+   var k = document.createElement("i");
+   k.className = "m-kante";
+   k.style.transform = "rotateZ(" + (i * 360 / KANTEN) + "deg) translateY(" + (d / 2 - 0.5) + "px) rotateX(90deg)";
+   frag.appendChild(k);
+  }
+  rand.appendChild(frag);
+ }
+ function starte(wert) {
+  stop();
+  if (!el.muenzeWurf || !el.muenze3d) return;
+  var drei = el.muenze3d, schatten = el.muenzeSchatten;
+  var d = Math.max(110, el.muenzeWurf.clientWidth || 180);
+  var zahl = wert === "zahl";
+  var ende = zahl ? 180 + 4 * 360 : 5 * 360;
+  kantenBauen(drei, d);
+  function schattenSetzen(h) {
+   if (!schatten) return;
+   var anteil = Math.max(0, Math.min(1, h));
+   schatten.style.transform = "translateX(-50%) scale(" + (1 - 0.42 * anteil).toFixed(3) + ")";
+   schatten.style.opacity = (0.62 - 0.36 * anteil).toFixed(3);
+   schatten.style.filter = "blur(" + (5 + 9 * anteil).toFixed(1) + "px)";
+  }
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+   drei.style.transform = "rotateX(" + ende + "deg)";
+   schattenSetzen(0);
+   return;
+  }
+  var hoehe = d * 0.78;
+  aktiv = true;
+  schattenSetzen(0);
+  drei.style.transform = "translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)";
+  function bild(now) {
+   if (!aktiv) return;
+   if (!startZeit) startZeit = now;
+   var t = now - startZeit;
+   if (t >= GESAMT) {
+    drei.style.transform = "translate3d(0,0,0) rotateX(" + ende + "deg) rotateY(0deg) rotateZ(0deg) scale(1)";
+    schattenSetzen(0);
+    aktiv = false; raf = 0;
+    return;
+   }
+   var x, y, rx, ry, rz, sc, h;
+   if (t < FLUG) {
+    var p = t / FLUG;
+    h = 4 * p * (1 - p);
+    y = -hoehe * h;
+    x = d * 0.045 * Math.sin(p * Math.PI * 2);
+    var ease = 1 - Math.pow(1 - p, 2);
+    rx = ende * ease;
+    ry = 16 * Math.sin(p * Math.PI);
+    rz = 9 * Math.sin(p * Math.PI * 2);
+    sc = 1 + 0.15 * h;
+   } else {
+    var q = (t - FLUG) / (GESAMT - FLUG), rest = 1 - q;
+    var sprung = Math.abs(Math.sin(q * Math.PI * 2)) * rest * rest * d * 0.075;
+    h = sprung / hoehe;
+    y = -sprung;
+    x = 0;
+    rx = ende + 8.5 * rest * rest * Math.sin(q * Math.PI * 5);
+    ry = 3.5 * rest * rest * Math.sin(q * Math.PI * 3);
+    rz = 2 * rest * rest * Math.sin(q * Math.PI * 4);
+    sc = 1;
+   }
+   drei.style.transform = "translate3d(" + x.toFixed(2) + "px," + y.toFixed(2) + "px,0) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg) rotateZ(" + rz.toFixed(2) + "deg) scale(" + sc.toFixed(3) + ")";
+   schattenSetzen(h);
+   raf = window.requestAnimationFrame(bild);
+  }
+  landetTimer = window.setTimeout(function () { landetTimer = 0; Klang.spiele("arcade-muenze", 90); }, FLUG);
+  klickTimer = window.setTimeout(function () { klickTimer = 0; Klang.spiele("arcade-muenze", 70); }, FLUG + 150);
+  raf = window.requestAnimationFrame(bild);
+ }
+ return { starte: starte, stop: stop };
+})();
+
 function $(id) { return document.getElementById(id); }
 function istObjekt(w) { return w !== null && typeof w === "object" && !Array.isArray(w); }
 function ereignis(name, detail) {
@@ -789,6 +905,8 @@ function intervalWeg(t) { if (t) { try { window.clearInterval(t); } catch (e) {}
 function clearAlleTimer() {
  S.animTimer = timerWeg(S.animTimer);
  S.wuerfelTimer = intervalWeg(S.wuerfelTimer);
+ S.orakelTimer = timerWeg(S.orakelTimer);
+ if (MuenzenWurf) MuenzenWurf.stop();
 }
 
 /* ---------------------------------------------------------------- Zufall */
@@ -828,6 +946,13 @@ function aktuellerStil() {
  if (window.TGStil && typeof TGStil.hole === "function") return stilWert(TGStil.hole());
  try { return stilWert(localStorage.getItem("tg-stil")); } catch (e) { return "klassisch"; }
 }
+function bildPfad(art, stil) {
+ return art + "-" + (stil || S.stil || "klassisch") + ".webp";
+}
+function bilderSetzen() {
+ var bilder = document.querySelectorAll("img[data-bild]");
+ for (var i = 0; i < bilder.length; i++) bilder[i].setAttribute("src", bildPfad(bilder[i].getAttribute("data-bild")));
+}
 function stilSetzen(w) {
  var n = stilWert(w);
  S.stil = n;
@@ -835,6 +960,7 @@ function stilSetzen(w) {
  var meta = document.querySelector('meta[name="theme-color"]');
  if (meta) meta.setAttribute("content", n === "maedchen" ? "#2a0718" : n === "buben" ? "#07080b" : "#0b0f18");
  if (window.TGWuerfel) TGWuerfel.alleFaerben(document, n);
+ bilderSetzen();
 }
 
 /* ---------------------------------------------------------------- Spielstand */
@@ -1009,8 +1135,17 @@ function starteAnimation() {
    if (el.wuerfelAnim) setzeWuerfelPips(el.wuerfelAnim, S.wuerfelBild);
   }, 85);
  }
- var dauer = S.modus === "kopf" ? 2200 : (S.modus === "hoch" ? 1900 : 2500);
+ var dauer = S.modus === "kopf" ? 1900 : (S.modus === "hoch" ? 1900 : 2500);
  zeichneAlles();
+ if (S.modus === "kopf") {
+  MuenzenWurf.starte(S.ergebnis && S.ergebnis.wert === "zahl" ? "zahl" : "kopf");
+ } else if (S.modus === "orakel") {
+  Klang.spiele("bejeweled-special-stern", 120);
+  S.orakelTimer = window.setTimeout(function () {
+   S.orakelTimer = 0;
+   if (S.anzeige === "animiert" && S.modus === "orakel") Klang.spiele("bejeweled-special-spawn", 120);
+  }, 850);
+ }
  S.animTimer = window.setTimeout(function () {
   S.animTimer = 0;
   S.wuerfelTimer = intervalWeg(S.wuerfelTimer);
@@ -1301,6 +1436,9 @@ function cacheEls() {
  el.btnMuenzeWerfen = $("btnMuenzeWerfen");
  el.kopfAnim = $("kopfAnim");
  el.kopfErg = $("kopfErg");
+ el.muenzeWurf = $("muenzeWurf");
+ el.muenze3d = $("muenze3d");
+ el.muenzeSchatten = $("muenzeSchatten");
  el.muenzeFinal = $("muenzeFinal");
  el.kopfErgWert = $("kopfErgWert");
  el.kopfErgText = $("kopfErgText");
@@ -1328,6 +1466,7 @@ function cacheEls() {
  el.orakelErg = $("orakelErg");
  el.orakelFrageZeige = $("orakelFrageZeige");
  el.orakelAntwort = $("orakelAntwort");
+ el.orakelAntwortLang = $("orakelAntwortLang");
  el.btnOrakelNochmal = $("btnOrakelNochmal");
 }
 
@@ -1376,7 +1515,8 @@ function leereErgebnisseAusser(modus, ansicht) {
  if (modus !== "orakel" || ansicht !== "ergebnis") {
   if (el.orakelErg) el.orakelErg.hidden = true;
   if (el.orakelFrageZeige) el.orakelFrageZeige.textContent = "";
-  if (el.orakelAntwort) { el.orakelAntwort.textContent = ""; el.orakelAntwort.className = "orakel-antwort"; }
+  if (el.orakelAntwort) { el.orakelAntwort.textContent = ""; el.orakelAntwort.className = "kugel-antwort"; }
+  if (el.orakelAntwortLang) { el.orakelAntwortLang.textContent = ""; el.orakelAntwortLang.hidden = true; }
  }
 }
 
@@ -1536,14 +1676,24 @@ function zeichneOrakel(ansicht) {
  el.orakelBereit.hidden = ansicht !== "bereit";
  el.orakelAnim.hidden = ansicht !== "animiert";
  el.orakelErg.hidden = ansicht !== "ergebnis";
+ if (el.orakelErg) el.orakelErg.classList.toggle("orakel-antwort-anim", ansicht === "ergebnis");
  if (ansicht !== "bereit") {
   if (el.orakelFrageZeige) el.orakelFrageZeige.textContent = "";
-  if (el.orakelAntwort) { el.orakelAntwort.textContent = ""; el.orakelAntwort.className = "orakel-antwort"; }
+  if (el.orakelAntwort) { el.orakelAntwort.textContent = ""; el.orakelAntwort.className = "kugel-antwort"; }
+  if (el.orakelAntwortLang) { el.orakelAntwortLang.textContent = ""; el.orakelAntwortLang.hidden = true; }
   if (ansicht === "ergebnis" && e) {
    el.orakelFrageZeige.textContent = "„" + String(e.frage || "") + "“";
-   var antwort = (e.antwort || e.wert) === "ja" ? "ja" : "nein";
+   var quelle = String(e.antwort || e.wert || "");
+   var antwort = quelle === "ja" ? "ja" : "nein";
+   if (/^ja\b/i.test(quelle.trim())) antwort = "ja";
+   else if (/^nein\b/i.test(quelle.trim())) antwort = "nein";
    el.orakelAntwort.textContent = antwort === "ja" ? "JA" : "NEIN";
-   el.orakelAntwort.className = "orakel-antwort " + antwort;
+   el.orakelAntwort.className = "kugel-antwort " + antwort;
+   var lang = quelle.trim();
+   if (el.orakelAntwortLang && lang && !/^(ja|nein)$/i.test(lang)) {
+    el.orakelAntwortLang.textContent = lang;
+    el.orakelAntwortLang.hidden = false;
+   }
   }
   return;
  }
