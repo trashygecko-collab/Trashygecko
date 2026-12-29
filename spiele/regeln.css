@@ -147,12 +147,12 @@
    (bis 700 px) und Desktop mit Maus bleiben unveraendert. */
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse) {
-  .so-gehts { font-size: var(--tg-text-klein); line-height: 1.5; padding-top: 8px; }
+  .so-gehts { font-size: var(--tg-regel); line-height: 1.5; padding-top: 8px; }
   .so-gehts b { font-size: var(--tg-marke); }
   .so-mehr { font-size: var(--tg-knopf-klein); min-height: 40px; padding: 8px 14px; }
   .regeln-kopf .regeln-marke { font-size: var(--tg-marke); }
   .regeln-kopf h2 { font-size: var(--tg-abschnitt); }
-  .regeln-zu { font-size: var(--tg-text-klein); padding: 8px 14px; min-height: 40px; }
+  .regeln-zu { font-size: var(--tg-knopf-klein); padding: 8px 14px; min-height: 40px; }
   .regeln-inhalt { padding: 2px 18px 14px; }
   .regeln-inhalt li { font-size: var(--tg-regel); line-height: 1.55; margin-bottom: 8px; }
   .regeln-fuss button { min-height: 50px; font-size: var(--tg-knopf); }

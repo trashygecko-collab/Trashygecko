@@ -512,11 +512,11 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
   .arcade-start__inhalt{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}
   .arcade-start__steuerung li{font-size:var(--tg-text-klein);padding:4px 0}
   .arcade-start__steuerung .taste{min-width:32px;height:28px;font-size:var(--tg-knopf-klein)}
-  .arcade-start__infos .wert{font-size:clamp(17px,2.2vh,20px)}
+  .arcade-start__infos .wert{font-size:18px}
   .arcade-start__infos .was{font-size:var(--tg-marke)}
   .arcade-start__fussnote{font-size:var(--tg-hinweis)}
-  .arcade-knopf--haupt{min-height:52px;font-size:clamp(17px,2.2vh,20px);padding:15px 28px}
-  .arcade-blatt__titel{font-size:clamp(24px,3.8vh,30px)}
+  .arcade-knopf--haupt{min-height:52px;font-size:18px;padding:15px 28px}
+  .arcade-blatt__titel{font-size:var(--tg-abschnitt)}
   .arcade-blatt__text{font-size:var(--tg-regel)}
   .arcade-blatt__werte .was{font-size:var(--tg-marke)}
   details.start-hilfe>summary{min-height:52px;font-size:17px}
@@ -529,7 +529,7 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
       .start-text,.startText,.start-satz,.start-unter,.start-unterzeile,
       .startInfo,.start-info,.start-hinweis,.startHinweis,.so-gehts,
       .arcade-start__text,.arcade-start__unterzeile,
-      .back,.start-zurueck,.start-back-link){font-size:17.5px!important;line-height:1.5!important}
+      .back,.start-zurueck,.start-back-link){font-size:17px!important;line-height:1.5!important}
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
       .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
@@ -539,7 +539,7 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
       .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
-      .start-karte,.einrichten) :is(h2,.startBlock h2,.block__titel){font-size:20px!important;line-height:1.25!important}
+      .start-karte,.einrichten) :is(h2,.startBlock h2,.block__titel){font-size:var(--tg-abschnitt)!important;line-height:1.25!important}
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
       .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
@@ -548,7 +548,7 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
       .wahl,.choice,.modus-karte,.back,.start-zurueck,.start-back-link,
       .primary-button,.ghost-button,a.start-knopf,a.knopf,a.haupt,a.back,
       a.start-back-link,details>summary){
-    min-height:52px!important;font-size:17.5px!important;line-height:1.2!important;
+    min-height:52px!important;font-size:17px!important;line-height:1.2!important;
     white-space:normal!important;touch-action:manipulation!important}
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
@@ -558,5 +558,5 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
       .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
-      .start-karte,.einrichten) :is(input,select,textarea){min-height:52px!important;font-size:17.5px!important;max-width:100%!important}
+      .start-karte,.einrichten) :is(input,select,textarea){min-height:52px!important;font-size:17px!important;max-width:100%!important}
 }

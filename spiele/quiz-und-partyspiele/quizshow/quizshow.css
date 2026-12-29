@@ -464,3 +464,9 @@ html[data-stil="buben"] .blatt{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14
   .feld select{min-height:48px}
   .start-knopf{width:100%;font-size:16px}
 }
+
+/* TABLET-SCHRIFT-FUSS: Lautstaerke-Knopf unten links nicht ueberlappen. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+  .spiel-fuss { padding-left: 44px; }
+}

@@ -509,32 +509,32 @@ html[data-stil="maedchen"] .ergebnisBox { background: #ffffff55; }
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse) {
   .topLeiste { min-height: 54px; padding: 8px 14px; gap: 12px; }
-  .titel { font-size: 19px; }
-  .kopfInfo { font-size: 15px; }
-  .topAktionen button { font-size: 15px; padding: 10px 14px; min-height: 42px; }
-  .marke { font-size: 12.5px; }
-  .unter { font-size: 19px; }
+  .titel { font-size: var(--tg-abschnitt); }
+  .kopfInfo { font-size: 16px; }
+  .topAktionen button { font-size: var(--tg-knopf); padding: 10px 14px; min-height: 42px; }
+  .marke { font-size: 14px; }
+  .unter { font-size: 18px; }
   .intro { font-size: 18px; line-height: 1.5; }
-  .infos li { font-size: 13px; padding: 7px 11px; }
-  .infos b { font-size: 19px; }
-  .kurzRegeln { font-size: 15px; line-height: 1.5; }
-  .wahl { font-size: 15px; padding: 11px 10px; min-height: 44px; }
+  .infos li { font-size: 16px; padding: 7px 11px; }
+  .infos b { font-size: 18px; }
+  .kurzRegeln { font-size: 16px; line-height: 1.5; }
+  .wahl { font-size: var(--tg-knopf); padding: 11px 10px; min-height: 44px; }
   .wahlReihe { gap: 7px; }
   .hauptKnopf { font-size: 18px; padding: 15px 24px; min-height: 52px; }
   .zweitKnopf, .knopf { font-size: 16px; padding: 12px 18px; min-height: 46px; }
-  .fussnote { font-size: 13.5px; }
-  .onlineText { font-size: 15px; }
-  .onlineKnoepfe .knopf { font-size: 15px; padding: 10px 15px; }
-  .sitz { font-size: 15px; padding: 8px 11px; }
+  .fussnote { font-size: 14px; }
+  .onlineText { font-size: 16px; }
+  .onlineKnoepfe .knopf { font-size: 16px; padding: 10px 15px; }
+  .sitz { font-size: 16px; padding: 8px 11px; }
   .reizInfo { font-size: 14px; }
-  .infoChip { font-size: 13px; padding: 5px 11px; }
-  .infoChip b { font-size: 15px; }
-  .stichLabel { font-size: 13px; }
-  .stichName { font-size: 12px; }
+  .infoChip { font-size: 14px; padding: 5px 11px; }
+  .infoChip b { font-size: 16px; }
+  .stichLabel { font-size: 14px; }
+  .stichName { font-size: var(--tg-spieler); }
   .stichLeer { font-size: 14px; }
-  .handKopf { font-size: 13.5px; }
-  .handKopf b { font-size: 15px; }
-  .rolle { font-size: 11px; }
+  .handKopf { font-size: 14px; }
+  .handKopf b { font-size: 16px; }
+  .rolle { font-size: 14px; }
   .blatt { font-size: 16px; }
   .klein { font-size: 14px; line-height: 1.45; }
 }

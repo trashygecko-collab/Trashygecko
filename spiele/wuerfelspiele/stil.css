@@ -542,46 +542,46 @@ html:not([data-stil]) .knopf.haupt:disabled {
   body { font-size: 17px; }
   .rahmen { max-width: 960px; padding: 18px 18px 36px; }
   .kopf { gap: 14px; margin: 6px 0 16px; }
-  .kopf p { font-size: 15.5px; }
-  .kopf .zurueck a { font-size: 15px; padding: 9px 15px; min-height: 42px; display: inline-flex; align-items: center; }
+  .kopf p { font-size: 16px; }
+  .kopf .zurueck a { font-size: 16px; padding: 9px 15px; min-height: 42px; display: inline-flex; align-items: center; }
   .spieler-liste { gap: 10px; }
   .spieler { padding: 11px 13px; }
-  .spieler .name { font-size: 15.5px; }
-  .spieler .name .jetzt { font-size: 13px; }
-  .spieler .wert { font-size: 25px; }
+  .spieler .name { font-size: var(--tg-spieler); }
+  .spieler .name .jetzt { font-size: 14px; }
+  .spieler .wert { font-size: var(--tg-punkte); }
   .spieler .neben { font-size: 14px; }
   .wurf-summe { font-size: 14px; }
-  .wurf-summe b { font-size: 30px; }
-  .hinweis .gross { font-size: 19px; }
-  .hinweis .klein { font-size: 15px; }
-  .knopf { font-size: 17px; min-height: 52px; }
-  .knopf.wahl { font-size: 16px; }
-  .einrichten .mini-titel { font-size: 19px; }
-  .einrichten .stufe-wahl .knopf, .einrichten .stil-wahl .knopf { font-size: 15.5px; min-height: 46px; }
-  .einrichten .anzahl-wahl { font-size: 15px; }
-  .einrichten .anzahl-wahl .anzahl-wert { font-size: 19px; }
-  .leiste .titel { font-size: 14px; }
+  .wurf-summe b { font-size: 24px; }
+  .hinweis .gross { font-size: 20px; }
+  .hinweis .klein { font-size: 14px; }
+  .knopf { font-size: var(--tg-knopf); min-height: 52px; }
+  .knopf.wahl { font-size: var(--tg-knopf); }
+  .einrichten .mini-titel { font-size: 20px; }
+  .einrichten .stufe-wahl .knopf, .einrichten .stil-wahl .knopf { font-size: var(--tg-knopf); min-height: 46px; }
+  .einrichten .anzahl-wahl { font-size: 16px; }
+  .einrichten .anzahl-wahl .anzahl-wert { font-size: 18px; }
+  .leiste .titel { font-size: 20px; }
   .zahl { min-width: 46px; height: 46px; font-size: 17px; }
   .tabelle { font-size: 16px; }
   .tabelle caption, .tabelle th { font-size: 14px; }
   .tabelle th, .tabelle td { padding: 8px 10px; }
-  .verlauf { font-size: 15px; }
-  .rundenzahl { font-size: 15px; }
+  .verlauf { font-size: 16px; }
+  .rundenzahl { font-size: 16px; }
   .sieg b { font-size: 22px; }
-  .sieg p { font-size: 15px; }
+  .sieg p { font-size: 16px; }
   details.regeln summary { font-size: 16px; padding: 10px 0; min-height: 44px; }
   details.regeln ol { font-size: 16px; }
-  .so-gehts { font-size: 14.5px; line-height: 1.5; padding-top: 10px; }
-  .so-gehts b { font-size: 12.5px; }
-  .so-mehr { font-size: 13px; min-height: 40px; padding: 8px 14px; }
-  .regeln-kopf h2 { font-size: 23px; }
-  .regeln-zu { font-size: 15px; padding: 8px 14px; min-height: 40px; }
-  .regeln-intro { font-size: 16px; line-height: 1.55; }
-  .regeln-abschnitt h3 { font-size: 13px; }
-  .regeln-abschnitt p { font-size: 16px; line-height: 1.55; }
+  .so-gehts { font-size: 17px; line-height: 1.5; padding-top: 10px; }
+  .so-gehts b { font-size: 14px; }
+  .so-mehr { font-size: 16px; min-height: 40px; padding: 8px 14px; }
+  .regeln-kopf h2 { font-size: var(--tg-abschnitt); }
+  .regeln-zu { font-size: 16px; padding: 8px 14px; min-height: 40px; }
+  .regeln-intro { font-size: 17px; line-height: 1.55; }
+  .regeln-abschnitt h3 { font-size: 20px; }
+  .regeln-abschnitt p { font-size: 17px; line-height: 1.55; }
   .karte b { font-size: 18px; }
-  .karte span { font-size: 14.5px; }
-  .kombi-kopf h4 { font-size: 17px; }
+  .karte span { font-size: 16px; }
+  .kombi-kopf h4 { font-size: 20px; }
   .wuerfel { width: 82px; height: 82px; }
   .wurf-flaeche { min-height: 122px; }
   .regeln-fuss .knopf { min-height: 52px; }
