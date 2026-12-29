@@ -37,36 +37,135 @@ func TestDameKetteGueltig(t *testing.T) {
 		[4]any{0, 0, "blue", false},
 	)
 	nach := dameTestZug(vor, [2]int{5, 2}, [2]int{1, 6}, [][2]int{{4, 3}, {2, 5}})
-	if err := validateDameBoard(vor, nach, "red"); err != nil {
-		t.Fatalf("Doppelschlag wurde abgelehnt: %v", err)
-	}
 	// Nur der erste Sprung ist kein vollständiger Zug (Kette muss weitergehen).
 	halb := dameTestZug(vor, [2]int{5, 2}, [2]int{3, 4}, [][2]int{{4, 3}})
-	if err := validateDameBoard(vor, halb, "red"); err == nil {
-		t.Fatal("halber Kettenzug wurde angenommen")
-	}
 	// Erfundene zusätzliche Figur entfernt.
 	falsch := dameKopie(nach)
 	falsch[0][0] = nil
-	if err := validateDameBoard(vor, falsch, "red"); err == nil {
-		t.Fatal("erfundener Schlag wurde angenommen")
+	for _, variante := range []string{dameStandard, dameRueckwaerts} {
+		if err := validateDameBoard(vor, nach, "red", variante); err != nil {
+			t.Fatalf("%s: Doppelschlag wurde abgelehnt: %v", variante, err)
+		}
+		if err := validateDameBoard(vor, halb, "red", variante); err == nil {
+			t.Fatalf("%s: halber Kettenzug wurde angenommen", variante)
+		}
+		if err := validateDameBoard(vor, falsch, "red", variante); err == nil {
+			t.Fatalf("%s: erfundener Schlag wurde angenommen", variante)
+		}
 	}
 }
 
-func TestDameRueckwaertsUndEinfach(t *testing.T) {
-	vor := dameTestBrett(
+func TestDameVariantenRegeln(t *testing.T) {
+	// Rückwärtsschlag Rot: Standard verbietet ihn, Rückwärtsschlagen erlaubt ihn.
+	rueck := dameTestBrett(
 		[4]any{3, 2, "red", false},
 		[4]any{4, 3, "blue", false},
 		[4]any{0, 0, "blue", false},
 	)
-	nach := dameTestZug(vor, [2]int{3, 2}, [2]int{5, 4}, [][2]int{{4, 3}})
-	if err := validateDameBoard(vor, nach, "red"); err != nil {
-		t.Fatalf("Rückwärtsschlag wurde abgelehnt: %v", err)
+	nachRueck := dameTestZug(rueck, [2]int{3, 2}, [2]int{5, 4}, [][2]int{{4, 3}})
+	if err := validateDameBoard(rueck, nachRueck, "red", dameStandard); err == nil {
+		t.Fatal("Standard: roter Mann hat rückwärts geschlagen")
 	}
-	einfach := dameTestBrett([4]any{7, 0, "red", false}, [4]any{0, 7, "blue", false})
-	ziel := dameTestZug(einfach, [2]int{7, 0}, [2]int{6, 1}, nil)
-	if err := validateDameBoard(einfach, ziel, "red"); err != nil {
-		t.Fatalf("einfacher Zug wurde abgelehnt: %v", err)
+	if err := validateDameBoard(rueck, nachRueck, "red", dameRueckwaerts); err != nil {
+		t.Fatalf("Rückwärtsschlagen: roter Rückwärtsschlag abgelehnt: %v", err)
+	}
+
+	// Blau spiegelt: Rückwärtsschlag nur mit Rückwärtsschlagen.
+	blauRueck := dameTestBrett(
+		[4]any{4, 3, "blue", false},
+		[4]any{3, 2, "red", false},
+		[4]any{7, 7, "red", false},
+	)
+	nachBlau := dameTestZug(blauRueck, [2]int{4, 3}, [2]int{2, 1}, [][2]int{{3, 2}})
+	if err := validateDameBoard(blauRueck, nachBlau, "blue", dameStandard); err == nil {
+		t.Fatal("Standard: blauer Mann hat rückwärts geschlagen")
+	}
+	if err := validateDameBoard(blauRueck, nachBlau, "blue", dameRueckwaerts); err != nil {
+		t.Fatalf("Rückwärtsschlagen: blauer Rückwärtsschlag abgelehnt: %v", err)
+	}
+
+	// Vorwärtsschlag gilt in beiden Varianten.
+	vor := dameTestBrett(
+		[4]any{4, 1, "red", false},
+		[4]any{3, 2, "blue", false},
+		[4]any{0, 7, "blue", false},
+	)
+	nachVor := dameTestZug(vor, [2]int{4, 1}, [2]int{2, 3}, [][2]int{{3, 2}})
+	for _, variante := range []string{dameStandard, dameRueckwaerts} {
+		if err := validateDameBoard(vor, nachVor, "red", variante); err != nil {
+			t.Fatalf("%s: Vorwärtsschlag abgelehnt: %v", variante, err)
+		}
+	}
+
+	// Die Dame schlägt und zieht auch in der Standardvariante rückwärts.
+	dameSchlagBrett := dameTestBrett(
+		[4]any{3, 2, "red", true},
+		[4]any{4, 3, "blue", false},
+		[4]any{0, 7, "blue", false},
+	)
+	dameSchlag := dameTestZug(dameSchlagBrett, [2]int{3, 2}, [2]int{5, 4}, [][2]int{{4, 3}})
+	if err := validateDameBoard(dameSchlagBrett, dameSchlag, "red", dameStandard); err != nil {
+		t.Fatalf("Standard: Dame schlägt rückwärts nicht: %v", err)
+	}
+	dameZugBrett := dameTestBrett([4]any{4, 4, "red", true}, [4]any{0, 0, "blue", false})
+	dameZugNach := dameTestZug(dameZugBrett, [2]int{4, 4}, [2]int{6, 6}, nil)
+	if err := validateDameBoard(dameZugBrett, dameZugNach, "red", dameStandard); err != nil {
+		t.Fatalf("Standard: Dame zieht rückwärts nicht: %v", err)
+	}
+
+	// Ein Mann zieht in keiner Variante rückwärts.
+	rueckZug := dameTestBrett([4]any{4, 1, "red", false}, [4]any{0, 7, "blue", false})
+	rueckZugNach := dameTestZug(rueckZug, [2]int{4, 1}, [2]int{5, 0}, nil)
+	for _, variante := range []string{dameStandard, dameRueckwaerts} {
+		if err := validateDameBoard(rueckZug, rueckZugNach, "red", variante); err == nil {
+			t.Fatalf("%s: Rückwärtsschritt eines Mannes wurde angenommen", variante)
+		}
+	}
+}
+
+func TestDameSchlagzwangJeVariante(t *testing.T) {
+	// Rot kann nur mit dem Mann auf 5/0 rückwärts schlagen; der Mann auf 5/4
+	// könnte normal vorwärts ziehen.
+	vor := dameTestBrett(
+		[4]any{5, 0, "red", false},
+		[4]any{6, 1, "blue", false},
+		[4]any{5, 4, "red", false},
+		[4]any{0, 7, "blue", false},
+	)
+	schritt := dameTestZug(vor, [2]int{5, 4}, [2]int{4, 5}, nil)
+	if err := validateDameBoard(vor, schritt, "red", dameStandard); err != nil {
+		t.Fatalf("Standard: normaler Schritt muss erlaubt sein, wenn nur rückwärts geschlagen werden könnte: %v", err)
+	}
+	if err := validateDameBoard(vor, schritt, "red", dameRueckwaerts); err == nil {
+		t.Fatal("Rückwärtsschlagen: normaler Schritt trotz Schlagzwang angenommen")
+	}
+	sprung := dameTestZug(vor, [2]int{5, 0}, [2]int{7, 2}, [][2]int{{6, 1}})
+	if err := validateDameBoard(vor, sprung, "red", dameStandard); err == nil {
+		t.Fatal("Standard: rückwärtiger Pflichtsprung angenommen")
+	}
+	if err := validateDameBoard(vor, sprung, "red", dameRueckwaerts); err != nil {
+		t.Fatalf("Rückwärtsschlagen: Pflichtsprung abgelehnt: %v", err)
+	}
+}
+
+func TestDameKetteMitRichtungswechsel(t *testing.T) {
+	vor := dameTestBrett(
+		[4]any{3, 2, "red", false},
+		[4]any{4, 3, "blue", false},
+		[4]any{4, 5, "blue", false},
+		[4]any{0, 7, "blue", false},
+	)
+	// Rückwärts über 4/3 nach 5/4, dann vorwärts über 4/5 nach 3/6.
+	voll := dameTestZug(vor, [2]int{3, 2}, [2]int{3, 6}, [][2]int{{4, 3}, {4, 5}})
+	if err := validateDameBoard(vor, voll, "red", dameRueckwaerts); err != nil {
+		t.Fatalf("Rückwärtsschlagen: Kette mit Richtungswechsel abgelehnt: %v", err)
+	}
+	if err := validateDameBoard(vor, voll, "red", dameStandard); err == nil {
+		t.Fatal("Standard: Kette mit Rückwärtsschlag angenommen")
+	}
+	halb := dameTestZug(vor, [2]int{3, 2}, [2]int{5, 4}, [][2]int{{4, 3}})
+	if err := validateDameBoard(vor, halb, "red", dameRueckwaerts); err == nil {
+		t.Fatal("Rückwärtsschlagen: halbe Kette angenommen")
 	}
 }
 
@@ -77,8 +176,10 @@ func TestDameUmwandlungBeendetKette(t *testing.T) {
 		[4]any{1, 4, "blue", false},
 	)
 	nach := dameTestZug(vor, [2]int{2, 1}, [2]int{0, 3}, [][2]int{{1, 2}})
-	if err := validateDameBoard(vor, nach, "red"); err != nil {
-		t.Fatalf("Umwandlung wurde abgelehnt: %v", err)
+	for _, variante := range []string{dameStandard, dameRueckwaerts} {
+		if err := validateDameBoard(vor, nach, "red", variante); err != nil {
+			t.Fatalf("%s: Umwandlung wurde abgelehnt: %v", variante, err)
+		}
 	}
 }
 
@@ -89,17 +190,19 @@ func TestDameSchrittBeendetZug(t *testing.T) {
 		[4]any{0, 7, "blue", false},
 	)
 	schritt := dameTestZug(vor, [2]int{5, 0}, [2]int{4, 1}, nil)
-	if err := validateDameBoard(vor, schritt, "red"); err != nil {
-		t.Fatalf("normaler Schritt wurde abgelehnt: %v", err)
-	}
 	// Gemeldeter Fehler: erst Schritt 40 -> 33, dann im selben Zug über 26 nach 19.
 	verboten := dameTestZug(vor, [2]int{5, 0}, [2]int{4, 1}, nil)
 	verboten = dameTestZug(verboten, [2]int{4, 1}, [2]int{2, 3}, [][2]int{{3, 2}})
-	if err := validateDameBoard(vor, verboten, "red"); err == nil {
-		t.Fatal("Schritt mit Folgesprung im selben Zug wurde angenommen")
-	}
-	if dameZugPasst(vor, verboten, "red") {
-		t.Fatal("dameZugPasst hält Schritt plus Folgesprung für gültig")
+	for _, variante := range []string{dameStandard, dameRueckwaerts} {
+		if err := validateDameBoard(vor, schritt, "red", variante); err != nil {
+			t.Fatalf("%s: normaler Schritt wurde abgelehnt: %v", variante, err)
+		}
+		if err := validateDameBoard(vor, verboten, "red", variante); err == nil {
+			t.Fatalf("%s: Schritt mit Folgesprung im selben Zug wurde angenommen", variante)
+		}
+		if dameZugPasst(vor, verboten, "red", variante) {
+			t.Fatalf("%s: dameZugPasst hält Schritt plus Folgesprung für gültig", variante)
+		}
 	}
 	// Nach dem normalen Schritt ist Blau am Zug; der rote Stein bleibt auf 33.
 	if dameColor(schritt[4][1]) != "red" || dameColor(schritt[3][2]) != "blue" {
@@ -115,18 +218,14 @@ func TestDameSchlagzwangUndBewegung(t *testing.T) {
 		[4]any{5, 4, "red", false},
 	)
 	schritt := dameTestZug(vor, [2]int{5, 4}, [2]int{4, 5}, nil)
-	if err := validateDameBoard(vor, schritt, "red"); err == nil {
-		t.Fatal("normaler Schritt trotz Schlagzwang wurde angenommen")
-	}
 	sprung := dameTestZug(vor, [2]int{4, 1}, [2]int{2, 3}, [][2]int{{3, 2}})
-	if err := validateDameBoard(vor, sprung, "red"); err != nil {
-		t.Fatalf("Pflichtsprung wurde abgelehnt: %v", err)
-	}
-	// Mann zieht nicht rückwärts (ohne Schlag).
-	rueck := dameTestBrett([4]any{4, 1, "red", false}, [4]any{0, 7, "blue", false})
-	rueckNach := dameTestZug(rueck, [2]int{4, 1}, [2]int{5, 0}, nil)
-	if err := validateDameBoard(rueck, rueckNach, "red"); err == nil {
-		t.Fatal("Rückwärtsschritt eines Mannes wurde angenommen")
+	for _, variante := range []string{dameStandard, dameRueckwaerts} {
+		if err := validateDameBoard(vor, schritt, "red", variante); err == nil {
+			t.Fatalf("%s: normaler Schritt trotz Schlagzwang wurde angenommen", variante)
+		}
+		if err := validateDameBoard(vor, sprung, "red", variante); err != nil {
+			t.Fatalf("%s: Pflichtsprung wurde abgelehnt: %v", variante, err)
+		}
 	}
 	// Dame: ein Gegner je Sprung, Landung direkt dahinter, Kette vollständig.
 	dame := dameTestBrett(
@@ -134,15 +233,17 @@ func TestDameSchlagzwangUndBewegung(t *testing.T) {
 		[4]any{3, 2, "blue", false},
 		[4]any{1, 4, "blue", false},
 	)
-	if got := dameSpruenge(dame, 4, 1); len(got) != 1 || got[0] != [4]int{2, 3, 3, 2} {
-		t.Fatalf("Dame: Sprünge %v statt nur über 3/2 nach 2/3", got)
-	}
 	halb := dameTestZug(dame, [2]int{4, 1}, [2]int{2, 3}, [][2]int{{3, 2}})
-	if err := validateDameBoard(dame, halb, "red"); err == nil {
-		t.Fatal("Dame: halbe Kette wurde angenommen")
-	}
 	voll := dameTestZug(dame, [2]int{4, 1}, [2]int{0, 5}, [][2]int{{3, 2}, {1, 4}})
-	if err := validateDameBoard(dame, voll, "red"); err != nil {
-		t.Fatalf("Dame: Doppelschlag wurde abgelehnt: %v", err)
+	for _, variante := range []string{dameStandard, dameRueckwaerts} {
+		if got := dameSpruenge(dame, 4, 1, variante); len(got) != 1 || got[0] != [4]int{2, 3, 3, 2} {
+			t.Fatalf("%s: Dame-Sprünge %v statt nur über 3/2 nach 2/3", variante, got)
+		}
+		if err := validateDameBoard(dame, halb, "red", variante); err == nil {
+			t.Fatalf("%s: Dame: halbe Kette wurde angenommen", variante)
+		}
+		if err := validateDameBoard(dame, voll, "red", variante); err != nil {
+			t.Fatalf("%s: Dame: Doppelschlag wurde abgelehnt: %v", variante, err)
+		}
 	}
 }

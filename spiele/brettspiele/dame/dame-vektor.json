@@ -1,5 +1,5 @@
 {
- "hinweis": "Prüfvektor für Dame: Grundstellung, Sprünge, Schritte, Schlagzwang, Zugzwang und ganze Züge. Brett kompakt mit 64 Zeichen: . leer, r/b Mann, R/B Dame.",
+ "hinweis": "Prüfvektor für Dame: Grundstellung, Sprünge, Schritte, Schlagzwang, Zugzwang und ganze Züge. Brett kompakt mit 64 Zeichen: . leer, r/b Mann, R/B Dame. Feld variante: standard (Deutsche Dame) oder rueckwaertsschlagen; ohne Angabe gilt standard.",
  "start": ".b.b.b.bb.b.b.b..b.b.b.b................r.r.r.r..r.r.r.rr.r.r.r.",
  "springe": [
   {
@@ -45,10 +45,29 @@
      58,
      49
     ]
+   ],
+   "variante": "rueckwaertsschlagen"
+  },
+  {
+   "name": "Mann schlägt rückwärts (Standard)",
+   "brett": "........................................r........b..............",
+   "feld": 40,
+   "zuege": []
+  },
+  {
+   "name": "Mann schlägt vorwärts",
+   "brett": ".................................b......r.......................",
+   "feld": 40,
+   "zuege": [
+    [
+     26,
+     33
+    ]
    ]
   },
   {
    "name": "Mann schlägt vorwärts",
+   "variante": "rueckwaertsschlagen",
    "brett": ".................................b......r.......................",
    "feld": 40,
    "zuege": [
@@ -66,6 +85,24 @@
     [
      19,
      26
+    ]
+   ]
+  },
+  {
+   "name": "Mann blau schlägt rückwärts (Standard)",
+   "brett": "...........r......b.............................................",
+   "feld": 18,
+   "zuege": []
+  },
+  {
+   "name": "Mann blau schlägt rückwärts (Rückwärtsschlagen)",
+   "variante": "rueckwaertsschlagen",
+   "brett": "...........r......b.............................................",
+   "feld": 18,
+   "zuege": [
+    [
+     4,
+     11
     ]
    ]
   }
@@ -142,6 +179,19 @@
    "brett": ".................................b......r.......................",
    "farbe": "red",
    "wert": true
+  },
+  {
+   "name": "nur Rückwärtsschlag (Standard)",
+   "brett": "........................................r........b..............",
+   "farbe": "red",
+   "wert": false
+  },
+  {
+   "name": "nur Rückwärtsschlag (Rückwärtsschlagen)",
+   "variante": "rueckwaertsschlagen",
+   "brett": "........................................r........b..............",
+   "farbe": "red",
+   "wert": true
   }
  ],
  "hatZug": [
@@ -166,6 +216,19 @@
   {
    "name": "Mann kann vorwärts",
    "brett": "...........................................r....................",
+   "farbe": "red",
+   "wert": true
+  },
+  {
+   "name": "nur Rückwärtsschlag möglich (Standard)",
+   "brett": "..........................b......b......r........b..............",
+   "farbe": "red",
+   "wert": false
+  },
+  {
+   "name": "nur Rückwärtsschlag möglich (Rückwärtsschlagen)",
+   "variante": "rueckwaertsschlagen",
+   "brett": "..........................b......b......r........b..............",
    "farbe": "red",
    "wert": true
   }
@@ -227,6 +290,16 @@
    "endbretter": [
     "............b..........................r........................",
     "...R..........................b................................."
+   ],
+   "variante": "rueckwaertsschlagen"
+  },
+  {
+   "name": "Umwandlung beendet Kette (Standard)",
+   "brett": "............b........r........b.................................",
+   "farbe": "red",
+   "anzahl": 1,
+   "endbretter": [
+    "...R..........................b................................."
    ]
   },
   {
@@ -245,6 +318,25 @@
    "anzahl": 1,
    "endbretter": [
     ".....R.........................................................."
+   ]
+  },
+  {
+   "name": "Rückwärtsschlag verboten, normaler Schritt erlaubt (Standard)",
+   "brett": "........................................r........b..............",
+   "farbe": "red",
+   "anzahl": 1,
+   "endbretter": [
+    ".................................r...............b.............."
+   ]
+  },
+  {
+   "name": "Rückwärtsschlag Pflicht (Rückwärtsschlagen)",
+   "variante": "rueckwaertsschlagen",
+   "brett": "........................................r........b..............",
+   "farbe": "red",
+   "anzahl": 1,
+   "endbretter": [
+    "..........................................................r....."
    ]
   }
  ],
@@ -332,6 +424,43 @@
    "farbe": "red",
    "nach": ".......b................................r.......................",
    "ok": false
+  },
+  {
+   "name": "Mann schlägt rückwärts (Standard)",
+   "brett": "........................................r........b..............",
+   "farbe": "red",
+   "nach": "..........................................................r.....",
+   "ok": false
+  },
+  {
+   "name": "Mann schlägt rückwärts (Rückwärtsschlagen)",
+   "variante": "rueckwaertsschlagen",
+   "brett": "........................................r........b..............",
+   "farbe": "red",
+   "nach": "..........................................................r.....",
+   "ok": true
+  },
+  {
+   "name": "Mann blau schlägt rückwärts (Standard)",
+   "brett": "...........r......b.............................................",
+   "farbe": "blue",
+   "nach": "....b...........................................................",
+   "ok": false
+  },
+  {
+   "name": "Mann blau schlägt rückwärts (Rückwärtsschlagen)",
+   "variante": "rueckwaertsschlagen",
+   "brett": "...........r......b.............................................",
+   "farbe": "blue",
+   "nach": "....b...........................................................",
+   "ok": true
+  },
+  {
+   "name": "Dame schlägt rückwärts (Standard)",
+   "brett": "..........................R........b............................",
+   "farbe": "red",
+   "nach": "............................................R...................",
+   "ok": true
   }
  ]
 }

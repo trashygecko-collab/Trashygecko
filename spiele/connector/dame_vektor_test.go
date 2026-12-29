@@ -13,10 +13,11 @@ import (
 )
 
 type dameVSprung struct {
-	Name  string  `json:"name"`
-	Brett string  `json:"brett"`
-	Feld  int     `json:"feld"`
-	Zuege [][]int `json:"zuege"`
+	Name     string  `json:"name"`
+	Variante string  `json:"variante"`
+	Brett    string  `json:"brett"`
+	Feld     int     `json:"feld"`
+	Zuege    [][]int `json:"zuege"`
 }
 
 type dameVSchritt struct {
@@ -27,14 +28,16 @@ type dameVSchritt struct {
 }
 
 type dameVFlagge struct {
-	Name  string `json:"name"`
-	Brett string `json:"brett"`
-	Farbe string `json:"farbe"`
-	Wert  bool   `json:"wert"`
+	Name     string `json:"name"`
+	Variante string `json:"variante"`
+	Brett    string `json:"brett"`
+	Farbe    string `json:"farbe"`
+	Wert     bool   `json:"wert"`
 }
 
 type dameVZuege struct {
 	Name       string   `json:"name"`
+	Variante   string   `json:"variante"`
 	Brett      string   `json:"brett"`
 	Farbe      string   `json:"farbe"`
 	Anzahl     int      `json:"anzahl"`
@@ -42,11 +45,12 @@ type dameVZuege struct {
 }
 
 type dameVZug struct {
-	Name  string `json:"name"`
-	Brett string `json:"brett"`
-	Farbe string `json:"farbe"`
-	Nach  string `json:"nach"`
-	Ok    bool   `json:"ok"`
+	Name     string `json:"name"`
+	Variante string `json:"variante"`
+	Brett    string `json:"brett"`
+	Farbe    string `json:"farbe"`
+	Nach     string `json:"nach"`
+	Ok       bool   `json:"ok"`
 }
 
 type dameVektor struct {
@@ -119,13 +123,13 @@ func TestDameVektorStimmt(t *testing.T) {
 	if got := dameVektorText(newDameBoard()); got != v.Start {
 		t.Fatalf("Grundstellung: %q statt %q", got, v.Start)
 	}
-	if len(v.Springe) != 7 || len(v.Schritte) != 5 || len(v.HatSchlag) != 4 || len(v.HatZug) != 4 || len(v.Zuege) != 7 || len(v.Zug) != 12 {
+	if len(v.Springe) != 11 || len(v.Schritte) != 5 || len(v.HatSchlag) != 6 || len(v.HatZug) != 6 || len(v.Zuege) != 10 || len(v.Zug) != 17 {
 		t.Fatalf("Fallzahl: %d/%d/%d/%d/%d/%d", len(v.Springe), len(v.Schritte), len(v.HatSchlag), len(v.HatZug), len(v.Zuege), len(v.Zug))
 	}
 
 	for _, f := range v.Springe {
 		b := dameVektorBrett(f.Brett)
-		got := dameSpruenge(b, f.Feld/8, f.Feld%8)
+		got := dameSpruenge(b, f.Feld/8, f.Feld%8, dameVariante(f.Variante))
 		paare := make([][2]int, 0, len(got))
 		for _, s := range got {
 			paare = append(paare, [2]int{s[0]*8 + s[1], s[2]*8 + s[3]})
@@ -160,30 +164,31 @@ func TestDameVektorStimmt(t *testing.T) {
 	}
 
 	for _, f := range v.HatSchlag {
-		if got := dameHatSchlagJa(dameVektorBrett(f.Brett), f.Farbe); got != f.Wert {
+		if got := dameHatSchlagJa(dameVektorBrett(f.Brett), f.Farbe, dameVariante(f.Variante)); got != f.Wert {
 			t.Fatalf("%s: Schlagzwang %v statt %v", f.Name, got, f.Wert)
 		}
 	}
 	for _, f := range v.HatZug {
-		if got := dameHasAnyMove(dameVektorBrett(f.Brett), f.Farbe); got != f.Wert {
+		if got := dameHasAnyMove(dameVektorBrett(f.Brett), f.Farbe, dameVariante(f.Variante)); got != f.Wert {
 			t.Fatalf("%s: Zug möglich %v statt %v", f.Name, got, f.Wert)
 		}
 	}
 
 	for _, f := range v.Zuege {
 		b := dameVektorBrett(f.Brett)
-		if got := dameHasAnyMove(b, f.Farbe); got != (f.Anzahl > 0) {
+		variante := dameVariante(f.Variante)
+		if got := dameHasAnyMove(b, f.Farbe, variante); got != (f.Anzahl > 0) {
 			t.Fatalf("%s: ziehen möglich %v bei %d Zügen", f.Name, got, f.Anzahl)
 		}
 		for _, ziel := range f.Endbretter {
-			if !dameZugPasst(b, dameVektorBrett(ziel), f.Farbe) {
+			if !dameZugPasst(b, dameVektorBrett(ziel), f.Farbe, variante) {
 				t.Fatalf("%s: Ziel %q abgelehnt", f.Name, ziel)
 			}
 		}
 	}
 
 	for _, f := range v.Zug {
-		got := dameZugPasst(dameVektorBrett(f.Brett), dameVektorBrett(f.Nach), f.Farbe)
+		got := dameZugPasst(dameVektorBrett(f.Brett), dameVektorBrett(f.Nach), f.Farbe, dameVariante(f.Variante))
 		if got != f.Ok {
 			t.Fatalf("%s: Zug %v statt %v", f.Name, got, f.Ok)
 		}

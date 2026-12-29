@@ -455,6 +455,13 @@ html[data-stil="normal"] .feld.letzte::before{box-shadow:inset 0 0 0 2px #3a1a06
           <button type="button" class="seg" data-stufe="schwer" aria-pressed="false">Schwer</button>
         </div>
       </div>
+      <div class="feldchen" id="feldVariante">
+        <span class="marke">Regelvariante</span>
+        <div class="segmente" id="segVariante">
+          <button type="button" class="seg" data-variante="standard" aria-pressed="true">Deutsche Dame (Standard)</button>
+          <button type="button" class="seg" data-variante="rueckwaertsschlagen" aria-pressed="false">Dame mit Rückwärtsschlagen</button>
+        </div>
+      </div>
       <div class="feldchen" id="feldStil">
         <span class="marke">Grafikstil</span>
         <div class="stile" id="segStil">
@@ -507,10 +514,12 @@ html[data-stil="normal"] .feld.letzte::before{box-shadow:inset 0 0 0 2px #3a1a06
   <details class="regeln" hidden>
     <summary>Spielregeln</summary>
     <ul>
-      <li>Gespielt wird auf 8 × 8 Feldern; jede Seite hat 12 Steine. Rot beginnt, die Steine ziehen diagonal nach vorn.</li>
-      <li><b>Schlagen ist Pflicht:</b> Ein Stein springt über einen Gegner auf das freie Feld dahinter – auch rückwärts. Ein normaler Stein springt ein Feld weit, eine Dame über beliebig viele leere Felder und wieder auf ein freies Feld dahinter.</li>
-      <li><b>Mehrfachschlag:</b> Wer nach dem Sprung weiterschlagen kann, muss weiter. Die Umwandlung zur Dame beendet den Zug.</li>
-      <li><b>Dame:</b> Sie zieht und schlägt diagonal über das ganze Brett. Wer auf der letzten Reihe ankommt, wird zur Dame.</li>
+      <li><b>Deutsche Dame (Standard):</b> Ein normaler Stein zieht nur vorwärts und schlägt nur vorwärts. Erst als Dame darf er auch rückwärts ziehen und schlagen.</li>
+      <li><b>Dame mit Rückwärtsschlagen:</b> Ein normaler Stein zieht nur vorwärts, schlägt aber vorwärts und rückwärts. Die Dame zieht und schlägt in beide Richtungen.</li>
+      <li><b>Für beide Varianten:</b> Gespielt wird auf 8 × 8 Feldern mit je 12 Steinen; Rot beginnt. Die Variante wird auf der Startseite gewählt, online gilt die Auswahl des Gastgebers.</li>
+      <li><b>Schlagen ist Pflicht:</b> Kann eine Seite schlagen, muss sie schlagen. Ein normaler Stein springt über einen direkt angrenzenden Gegner, eine Dame über beliebig viele leere Felder hinweg über einen Gegner; in beiden Fällen landet die Figur auf dem freien Feld direkt dahinter.</li>
+      <li><b>Mehrfachschlag:</b> Nach einem erfolgreichen Schlag muss dieselbe Figur weiterspringen, solange ein weiterer Schlag möglich ist. Ein gewöhnlicher Zug ohne Schlag beendet den Spielzug sofort. Die Umwandlung zur Dame beendet den Zug.</li>
+      <li><b>Dame:</b> Wer auf der letzten Reihe ankommt, wird zur Dame und darf über das ganze Brett gleiten.</li>
       <li>Ein Zug ohne Schlag zählt für die Remis-Regel; nach 100 Zügen ohne Schlag ist die Partie unentschieden.</li>
       <li><b>Ende:</b> Wer keine Steine oder keinen gültigen Zug mehr hat, verliert. „Neue Partie“ beginnt eine frische Runde.</li>
       <li>Steuerung: Feld antippen oder mit der Tastatur anwählen, mögliche Ziele leuchten. <b>P</b> pausiert, <b>Esc</b> schließt ein Blatt.</li>
@@ -566,6 +575,7 @@ var Klang = (function () {
 var API_VERSION = "2.0.0";
 var STILE = ["normal", "maedchen", "buben"];
 var STUFEN = ["leicht", "mittel", "schwer"];
+var REGELVARIANTEN = ["standard", "rueckwaertsschlagen"];
 var FIGUREN = ["red", "blue"];
 var bereit = false;
 var botUhr = 0;
@@ -608,6 +618,7 @@ function fehler(code, extra) {
 }
 function kopie(o) { return JSON.parse(JSON.stringify(o)); }
 function stilOk(s) { return STILE.indexOf(s) >= 0; }
+function varianteOk(v) { return REGELVARIANTEN.indexOf(v) >= 0; }
 function ereignis(name, detail) {
   try { window.dispatchEvent(new CustomEvent(name, { detail: detail || {} })); } catch (e) { /* alt */ }
 }
@@ -615,7 +626,7 @@ function ereignis(name, detail) {
 function zustandNeu() {
   return {
     startbildschirm: true, laeuft: false, pausiert: false, beendet: false,
-    modus: "bot", stufe: "mittel", stil: "normal", stilWahl: true,
+    modus: "bot", stufe: "mittel", stil: "normal", stilWahl: true, variante: "standard",
     brett: null, amZug: "red", auswahl: null, ziele: [], kette: null,
     letzter: null, blitz: null, tick: 0, ruhe: 0, gewinner: null,
     botDenkt: false, botWeg: null, botName: "",
@@ -661,14 +672,14 @@ function bewerte(b, f) {
   return wert;
 }
 
-function minimax(b, amZug, f, tiefe, alpha, beta, frist) {
-  var zuege = DameRegeln.alleZuege(b, amZug);
+function minimax(b, amZug, f, tiefe, alpha, beta, frist, variante) {
+  var zuege = DameRegeln.alleZuege(b, amZug, variante);
   if (!zuege.length) return amZug === f ? -900000 - tiefe * 100 : 900000 + tiefe * 100;
   if (tiefe <= 0 || Date.now() > frist) return bewerte(b, f);
   if (amZug === f) {
     var best = -Infinity;
     for (var i = 0; i < zuege.length; i++) {
-      var w = minimax(zuege[i].brett, gegner(amZug), f, tiefe - 1, alpha, beta, frist);
+      var w = minimax(zuege[i].brett, gegner(amZug), f, tiefe - 1, alpha, beta, frist, variante);
       if (w > best) best = w;
       if (best > alpha) alpha = best;
       if (alpha >= beta) break;
@@ -677,7 +688,7 @@ function minimax(b, amZug, f, tiefe, alpha, beta, frist) {
   }
   var schlecht = Infinity;
   for (var j = 0; j < zuege.length; j++) {
-    var w2 = minimax(zuege[j].brett, gegner(amZug), f, tiefe - 1, alpha, beta, frist);
+    var w2 = minimax(zuege[j].brett, gegner(amZug), f, tiefe - 1, alpha, beta, frist, variante);
     if (w2 < schlecht) schlecht = w2;
     if (schlecht < beta) beta = schlecht;
     if (alpha >= beta) break;
@@ -686,7 +697,7 @@ function minimax(b, amZug, f, tiefe, alpha, beta, frist) {
 }
 
 function botZug(f) {
-  var zuege = DameRegeln.alleZuege(Z.brett, f);
+  var zuege = DameRegeln.alleZuege(Z.brett, f, Z.variante);
   if (!zuege.length) return null;
   if (Z.stufe === "leicht" && Math.random() < 0.4) {
     return zuege[Math.floor(Math.random() * zuege.length)];
@@ -696,7 +707,7 @@ function botZug(f) {
   var sortiert = zuege.slice().sort(function (a, b) { return b.schlaege - a.schlaege; });
   var best = null, bestWert = -Infinity;
   for (var i = 0; i < sortiert.length; i++) {
-    var w = minimax(sortiert[i].brett, gegner(f), f, tiefe - 1, -Infinity, Infinity, frist);
+    var w = minimax(sortiert[i].brett, gegner(f), f, tiefe - 1, -Infinity, Infinity, frist, Z.variante);
     if (w > bestWert || (w === bestWert && Math.random() < 0.25)) {
       bestWert = w; best = sortiert[i];
     }
@@ -748,7 +759,7 @@ function baueBrett() {
 
 function zielListe() {
   if (!Z.auswahl && Z.auswahl !== 0) return [];
-  return DameRegeln.zieleVon(Z.brett, Z.auswahl);
+  return DameRegeln.zieleVon(Z.brett, Z.auswahl, Z.variante);
 }
 
 var DAME_MOTIVE = {
@@ -865,7 +876,7 @@ function hinweisStandard() {
     return;
   }
   if (Z.kette) { hinweisSetzen("Weiter schlagen! Du bist noch einmal dran.", "gut"); return; }
-  if (DameRegeln.hatSchlag(Z.brett, Z.amZug)) {
+  if (DameRegeln.hatSchlag(Z.brett, Z.amZug, Z.variante)) {
     hinweisSetzen(Z.amZug === "red" ? "Schlagzwang! Du musst einen Stein schlagen." : "Schlagzwang – " + nameVon(Z.amZug) + " muss schlagen.", "");
     return;
   }
@@ -880,9 +891,12 @@ function zeichneStart() {
   for (var j = 0; j < segS.length; j++) segS[j].setAttribute("aria-pressed", String(segS[j].dataset.stufe === Z.stufe));
   var segT = $("segStil").children;
   for (var k = 0; k < segT.length; k++) segT[k].setAttribute("aria-pressed", String(segT[k].dataset.stil === Z.stil));
+  var segV = $("segVariante").children;
+  for (var n = 0; n < segV.length; n++) segV[n].setAttribute("aria-pressed", String(segV[n].dataset.variante === Z.variante));
   $("feldModus").hidden = !!Z.online;
   $("feldOnline").hidden = !Z.online;
   $("feldStufe").hidden = !!Z.online || Z.modus !== "bot";
+  $("feldVariante").hidden = !!Z.online;
   $("feldStil").hidden = !Z.stilWahl;
   $("btnLos").textContent = Z.online ? "ZUM SPIEL" : "SPIEL STARTEN";
   var onlineText = $("onlineText");
@@ -937,7 +951,7 @@ function waehle(i) {
 
   var p = Z.brett[i];
   if (p && p.c === Z.amZug) {
-    if (!DameRegeln.waehlbar(Z.brett, i)) {
+    if (!DameRegeln.waehlbar(Z.brett, i, Z.variante)) {
       Klang.spiele("denk-falsch", 150);
       hinweisSetzen("Schlagzwang – dieser Stein kann nicht schlagen.", "schlecht");
       return;
@@ -971,7 +985,7 @@ function menschSchritt(von, nach, schlag) {
   Z.auswahl = null; Z.ziele = []; Z.kette = null;
   if (schlag !== null && schlag !== undefined) Z.ruhe = 0; else Z.ruhe++;
 
-  var weitere = DameRegeln.folgeSpringe(Z.brett, nach, schlag, erg.dame);
+  var weitere = DameRegeln.folgeSpringe(Z.brett, nach, schlag, erg.dame, Z.variante);
   var weiter = weitere.length > 0;
   if (erg.dame) Klang.spiele("denk-richtig", 90);
   else if (schlag !== null && schlag !== undefined) Klang.spiele("arcade-treffer", 70);
@@ -1003,7 +1017,7 @@ function zugBeenden() {
     sende("zug", { brett: serverBrett() });
   }
 
-  if (!DameRegeln.hatZug(Z.brett, naechster)) {
+  if (!DameRegeln.hatZug(Z.brett, naechster, Z.variante)) {
     zeichne();
     beenden(zieher);
     return;
@@ -1205,6 +1219,7 @@ function onlineStand(daten) {
   Z.onlineSpiel = kopie(sp);
   Z.online = true;
   Z.modus = "online";
+  Z.variante = varianteOk(sp.variante) ? sp.variante : "standard";
   Z.pausiert = false;
   Z.botDenkt = false;
   loescheBot();
@@ -1281,7 +1296,7 @@ function apiStart(d) {
   if (!bereit) return fehler("spiel-nicht-bereit");
   if (d === undefined || d === null) d = {};
   if (typeof d !== "object" || Array.isArray(d)) return fehler("konfiguration-muss-objekt-sein");
-  var erlaubt = ["stil", "modus", "stufe", "online"];
+  var erlaubt = ["stil", "modus", "stufe", "online", "variante"];
   var schluessel = Object.keys(d);
   for (var i = 0; i < schluessel.length; i++) {
     if (erlaubt.indexOf(schluessel[i]) < 0) return fehler("unbekanntes-feld", { feld: schluessel[i] });
@@ -1289,6 +1304,8 @@ function apiStart(d) {
   if (schluessel.indexOf("stil") >= 0 && typeof d.stil !== "string") return fehler("stil-muss-text-sein");
   if (schluessel.indexOf("modus") >= 0 && typeof d.modus !== "string") return fehler("modus-muss-text-sein");
   if (schluessel.indexOf("stufe") >= 0 && typeof d.stufe !== "string") return fehler("stufe-muss-text-sein");
+  if (schluessel.indexOf("variante") >= 0 && typeof d.variante !== "string") return fehler("variante-muss-text-sein");
+  if (schluessel.indexOf("variante") >= 0 && !varianteOk(d.variante)) return fehler("unbekannte-variante");
 
   if (schluessel.indexOf("stil") >= 0) {
     Z.stilWahl = false;
@@ -1307,6 +1324,7 @@ function apiStart(d) {
     Z.pausiert = false;
     if (wechsel) {
       Z.onlineSpiel = null;
+      Z.variante = "standard";
       Z.brett = DameRegeln.neuesBrett();
       Z.laeuft = false; Z.beendet = false; endeGemeldet = false;
       Z.auswahl = null; Z.ziele = []; Z.kette = null; Z.letzter = null;
@@ -1319,6 +1337,10 @@ function apiStart(d) {
   if (schluessel.length === 1 && schluessel[0] === "stil") {
     zeichne();
     return { ok: true, stil: Z.stil, stilWahl: Z.stilWahl };
+  }
+  if (schluessel.length === 1 && schluessel[0] === "variante") {
+    zeichne();
+    return { ok: true, variante: Z.variante };
   }
   if (Z.online) {
     if (Z.startbildschirm) {
@@ -1335,15 +1357,17 @@ function apiStart(d) {
   if (Z.laeuft && !Z.startbildschirm && !Z.beendet) return fehler("spiel-laeuft");
   if (schluessel.indexOf("modus") >= 0) Z.modus = d.modus;
   if (schluessel.indexOf("stufe") >= 0) Z.stufe = d.stufe;
+  if (schluessel.indexOf("variante") >= 0) Z.variante = d.variante;
   speichern();
   neuePartie();
-  return { ok: true, modus: Z.modus, stufe: Z.stufe, stil: Z.stil, levelAnzahl: 1 };
+  return { ok: true, modus: Z.modus, stufe: Z.stufe, stil: Z.stil, variante: Z.variante, levelAnzahl: 1 };
 }
 
 function apiEinstellungen() {
   return kopie({
     modi: ["bot", "lokal"], modus: Z.online ? "online" : Z.modus,
     stufen: STUFEN.slice(), stufe: Z.stufe,
+    varianten: REGELVARIANTEN.slice(), variante: Z.variante,
     stile: STILE.slice(), stil: Z.stil, stilWahl: Z.stilWahl,
     online: Z.online, levelAnzahl: 1
   });
@@ -1361,12 +1385,12 @@ function apiZustand() {
     startbildschirm: Z.startbildschirm,
     modus: Z.online ? "online" : Z.modus,
     online: Z.online,
-    stufe: Z.stufe, stil: Z.stil, stilWahl: Z.stilWahl,
+    stufe: Z.stufe, stil: Z.stil, stilWahl: Z.stilWahl, variante: Z.variante,
     brett: Z.brett ? Z.brett.map(function (p) { return p ? { c: p.c, k: !!p.k } : null; }) : [],
     amZug: Z.amZug,
     auswahl: Z.auswahl,
     kette: Z.kette,
-    pflicht: Z.brett ? DameRegeln.hatSchlag(Z.brett, Z.amZug) : false,
+    pflicht: Z.brett ? DameRegeln.hatSchlag(Z.brett, Z.amZug, Z.variante) : false,
     beendet: Z.beendet,
     gewinner: Z.gewinner,
     botDenkt: Z.botDenkt,
@@ -1455,7 +1479,7 @@ function apiAktion(name, daten) {
       // Online wird nur die Absicht gemeldet; den Stand hält der Connector.
       var p = Z.brett[i];
       if (Z.kette === null && p && p.c === me) {
-        if (!DameRegeln.waehlbar(Z.brett, i)) return fehler("aktion-nicht-erlaubt");
+        if (!DameRegeln.waehlbar(Z.brett, i, Z.variante)) return fehler("aktion-nicht-erlaubt");
         Z.auswahl = i; Z.ziele = zielListe(); hinweisStandard(); zeichne();
         return { ok: true, auswahl: i };
       }
@@ -1467,7 +1491,7 @@ function apiAktion(name, daten) {
             if (!erg) return fehler("aktion-nicht-erlaubt");
             Z.brett = erg.brett; Z.letzter = { von: von, nach: i }; Z.blitz = schlag;
             Z.auswahl = null; Z.ziele = [];
-            var weitere = DameRegeln.folgeSpringe(Z.brett, i, schlag, erg.dame);
+            var weitere = DameRegeln.folgeSpringe(Z.brett, i, schlag, erg.dame, Z.variante);
             if (weitere.length) {
               Z.kette = i; Z.auswahl = i; Z.ziele = weitere; zeichne();
               return { ok: true, weiter: true };
@@ -1501,6 +1525,7 @@ function speichern() {
     localStorage.setItem("dame-modus", Z.modus);
     localStorage.setItem("dame-stufe", Z.stufe);
     localStorage.setItem("dame-stil", Z.stil);
+    localStorage.setItem("dame-variante", Z.variante);
   } catch (e) { /* privat */ }
 }
 
@@ -1537,6 +1562,13 @@ function binde() {
     if (!b) return;
     Z.stilWahl = true;
     stilSetzen(b.dataset.stil);
+    zeichneStart();
+  });
+  $("segVariante").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-variante]");
+    if (!b || Z.online) return;
+    Z.variante = varianteOk(b.dataset.variante) ? b.dataset.variante : "standard";
+    speichern();
     zeichneStart();
   });
   $("btnLos").addEventListener("click", function () { apiStart({}); });
@@ -1596,6 +1628,8 @@ function passeBrett() {
     if (m === "bot" || m === "lokal") Z.modus = m;
     var s = localStorage.getItem("dame-stufe");
     if (STUFEN.indexOf(s) >= 0) Z.stufe = s;
+    var rv = localStorage.getItem("dame-variante");
+    if (varianteOk(rv)) Z.variante = rv;
     var eigen = localStorage.getItem("dame-stil");
     if (stilOk(eigen)) Z.stil = eigen;
     else {

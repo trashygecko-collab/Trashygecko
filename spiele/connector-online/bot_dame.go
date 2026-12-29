@@ -13,8 +13,12 @@ import "time"
    - Nach einem Schlag springt dieselbe Figur weiter, solange ein weiterer
      Sprung möglich ist; jeder weitere Sprung schlägt einen Gegner.
    - Die Umwandlung zur Dame beendet den Zug.
-   - Ein Mann geht nur vorwärts, die Dame gleitet über die ganze Diagonale.
-     Die Dame schlägt je Sprung genau einen Gegner und landet direkt dahinter.
+   - Ein Mann zieht nur vorwärts. Schlagen darf er in der Standardvariante
+     nur vorwärts, mit Rückwärtsschlagen in beide Richtungen. Die Dame zieht
+     und schlägt in beide Richtungen über die ganze Diagonale; sie schlägt je
+     Sprung genau einen Gegner und landet direkt dahinter.
+   - Die Regelvariante steht in DameGame.Variante (standard oder
+     rueckwaertsschlagen) und gilt für Mensch, Bot und Serverprüfung gleich.
 
    Stufen:
      leicht  – nimmt zu 40 % irgendeinen erlaubten Zug, sonst einen Schritt
@@ -102,7 +106,7 @@ func dameBotWende(board [][]map[string]any, s dameBotSchritt, farbe string) ([][
 // dameBotKette sammelt eine vollständige Schlagkette derselben Figur. Die
 // Kette endet erst, wenn kein weiterer Sprung möglich ist oder die Dame
 // geworden wurde.
-func dameBotKette(board [][]map[string]any, s dameBotSchritt, weg []dameBotSchritt, farbe string, out *[]dameBotZug) {
+func dameBotKette(board [][]map[string]any, s dameBotSchritt, weg []dameBotSchritt, farbe, variante string, out *[]dameBotZug) {
 	nb, wurdeDame := dameBotWende(board, s, farbe)
 	if nb == nil {
 		return
@@ -112,7 +116,7 @@ func dameBotKette(board [][]map[string]any, s dameBotSchritt, weg []dameBotSchri
 		*out = append(*out, dameBotZug{weg: neuerWeg, brett: nb})
 		return
 	}
-	weitere := dameSpruenge(nb, s.nachR, s.nachC)
+	weitere := dameSpruenge(nb, s.nachR, s.nachC, variante)
 	if len(weitere) == 0 {
 		*out = append(*out, dameBotZug{weg: neuerWeg, brett: nb})
 		return
@@ -122,12 +126,12 @@ func dameBotKette(board [][]map[string]any, s dameBotSchritt, weg []dameBotSchri
 			vonR: s.nachR, vonC: s.nachC,
 			nachR: w[0], nachC: w[1],
 			schlagR: w[2], schlagC: w[3],
-		}, neuerWeg, farbe, out)
+		}, neuerWeg, farbe, variante, out)
 	}
 }
 
 // dameBotZuege liefert alle vollständigen, regelgerechten Züge der Farbe.
-func dameBotZuege(board [][]map[string]any, farbe string) []dameBotZug {
+func dameBotZuege(board [][]map[string]any, farbe, variante string) []dameBotZug {
 	zuege := []dameBotZug{}
 	if len(board) != 8 {
 		return zuege
@@ -137,19 +141,19 @@ func dameBotZuege(board [][]map[string]any, farbe string) []dameBotZug {
 			return zuege
 		}
 	}
-	pflicht := dameHatSchlagJa(board, farbe)
+	pflicht := dameHatSchlagJa(board, farbe, variante)
 	for r := 0; r < 8; r++ {
 		for c := 0; c < 8; c++ {
 			if dameColor(board[r][c]) != farbe {
 				continue
 			}
 			if pflicht {
-				for _, s := range dameSpruenge(board, r, c) {
+				for _, s := range dameSpruenge(board, r, c, variante) {
 					dameBotKette(board, dameBotSchritt{
 						vonR: r, vonC: c,
 						nachR: s[0], nachC: s[1],
 						schlagR: s[2], schlagC: s[3],
-					}, nil, farbe, &zuege)
+					}, nil, farbe, variante, &zuege)
 				}
 				continue
 			}
@@ -171,7 +175,8 @@ func dameBotZuege(board [][]map[string]any, farbe string) []dameBotZug {
 }
 
 func dameBotZugWahl(g *DameGame, farbe, stufe string) (dameBotZug, bool) {
-	zuege := dameBotZuege(g.Board, farbe)
+	variante := dameVariante(g.Variante)
+	zuege := dameBotZuege(g.Board, farbe, variante)
 	if len(zuege) == 0 {
 		return dameBotZug{}, false
 	}
@@ -227,7 +232,8 @@ func dameBotAnwenden(g *DameGame, farbe string, zug dameBotZug) bool {
 			return false
 		}
 	}
-	if !dameZugPasst(g.Board, zug.brett, farbe) {
+	variante := dameVariante(g.Variante)
+	if !dameZugPasst(g.Board, zug.brett, farbe, variante) {
 		return false
 	}
 	vorher := dameBotGegnerZahl(g.Board, farbe)
@@ -245,7 +251,7 @@ func dameBotAnwenden(g *DameGame, farbe string, zug dameBotZug) bool {
 		g.Winner = "draw"
 		return true
 	}
-	if !dameHasAnyMove(g.Board, gegner) {
+	if !dameHasAnyMove(g.Board, gegner, variante) {
 		g.Winner = farbe
 		g.Status = "finished"
 	}
@@ -256,7 +262,7 @@ func dameBotSuche(g *DameGame, farbe string, tiefe, alpha, beta int) int {
 	if g.Status == "finished" || tiefe <= 0 {
 		return dameBotWert(g, farbe)
 	}
-	zuege := dameBotZuege(g.Board, g.Current)
+	zuege := dameBotZuege(g.Board, g.Current, dameVariante(g.Variante))
 	if len(zuege) == 0 {
 		return dameBotWert(g, farbe)
 	}

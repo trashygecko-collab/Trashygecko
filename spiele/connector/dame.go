@@ -25,14 +25,37 @@ type DameGame struct {
 	RedName  string             `json:"redName"`
 	BlueID   string             `json:"blueId"`
 	BlueName string             `json:"blueName"`
-	Board    [][]map[string]any `json:"board"`   // 8x8 cells: null or {color: "red"|"blue", king: bool}
-	Current  string             `json:"current"` // "red" or "blue"
-	Status   string             `json:"status"`  // "invited", "active", "declined", "finished"
+	Board    [][]map[string]any `json:"board"`    // 8x8 cells: null or {color: "red"|"blue", king: bool}
+	Current  string             `json:"current"`  // "red" or "blue"
+	Variante string             `json:"variante"` // "standard" oder "rueckwaertsschlagen"
+	Status   string             `json:"status"`   // "invited", "active", "declined", "finished"
 	Winner   string             `json:"winner,omitempty"`
 	BotID    string             `json:"botId,omitempty"`
 	BotStufe string             `json:"-"`
 	BotFrist time.Time          `json:"-"`
 	Ruhe     int                `json:"-"`
+}
+
+const (
+	dameStandard    = "standard"
+	dameRueckwaerts = "rueckwaertsschlagen"
+)
+
+// dameVariante prüft die Regelvariante. Leer oder unbekannt heißt
+// "Deutsche Dame (Standard)". Dieselben Werte stehen in dame-regeln.js und
+// in der Spieleliste (multiplayer-register.js).
+func dameVariante(wert string) string {
+	if strings.ToLower(strings.TrimSpace(wert)) == dameRueckwaerts {
+		return dameRueckwaerts
+	}
+	return dameStandard
+}
+
+func dameVarianteText(wert string) string {
+	if dameVariante(wert) == dameRueckwaerts {
+		return "Dame mit Rückwärtsschlagen"
+	}
+	return "Deutsche Dame (Standard)"
 }
 
 func newDameBoard() [][]map[string]any {
@@ -103,7 +126,8 @@ func absInt(v int) int {
 // Ein Zug darf ein einzelner Schritt oder eine ganze Schlagkette sein; die
 // Figuren und das Brett bleiben die Wahrheit, ein Client kann also nichts
 // erfinden. Die Regeln selbst (Schlagzwang, Ketten, Dame) liegen im Spiel.
-func validateDameBoard(prev, next [][]map[string]any, color string) error {
+// Die Regelvariante entscheidet, ob ein Mann auch rückwärts schlagen darf.
+func validateDameBoard(prev, next [][]map[string]any, color, variante string) error {
 	if len(prev) != 8 || len(next) != 8 {
 		return errors.New("ungültiges Brett")
 	}
@@ -140,7 +164,7 @@ func validateDameBoard(prev, next [][]map[string]any, color string) error {
 	if eigeneVor != eigeneNach {
 		return errors.New("Figurenanzahl stimmt nicht")
 	}
-	if dameZugPasst(prev, next, color) {
+	if dameZugPasst(prev, next, color, variante) {
 		return nil
 	}
 	return errors.New("kein gültiger Zug")
@@ -175,7 +199,9 @@ func dameBretterGleich(a, b [][]map[string]any) bool {
 }
 
 // dameSpruenge liefert alle Einzelsprünge der Figur: nachR, nachC, schlagR, schlagC.
-func dameSpruenge(board [][]map[string]any, r, c int) [][4]int {
+// In der Standardvariante schlägt ein Mann nur vorwärts, mit Rückwärtsschlagen
+// in alle vier Diagonalen. Die Dame schlägt immer in alle vier Diagonalen.
+func dameSpruenge(board [][]map[string]any, r, c int, variante string) [][4]int {
 	out := [][4]int{}
 	p := board[r][c]
 	if p == nil {
@@ -183,7 +209,15 @@ func dameSpruenge(board [][]map[string]any, r, c int) [][4]int {
 	}
 	farbe := dameColor(p)
 	king := dameIsKing(p)
-	for _, d := range [][2]int{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
+	richtungen := [][2]int{{1, 1}, {1, -1}, {-1, 1}, {-1, -1}}
+	if !king && dameVariante(variante) != dameRueckwaerts {
+		if farbe == "red" {
+			richtungen = [][2]int{{-1, -1}, {-1, 1}}
+		} else {
+			richtungen = [][2]int{{1, -1}, {1, 1}}
+		}
+	}
+	for _, d := range richtungen {
 		if king {
 			rr, cc := r+d[0], c+d[1]
 			for rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && board[rr][cc] == nil {
@@ -244,10 +278,10 @@ func dameSchritte(board [][]map[string]any, r, c int) [][2]int {
 	return out
 }
 
-func dameHatSchlagJa(board [][]map[string]any, farbe string) bool {
+func dameHatSchlagJa(board [][]map[string]any, farbe, variante string) bool {
 	for r := 0; r < 8; r++ {
 		for c := 0; c < 8; c++ {
-			if dameColor(board[r][c]) == farbe && len(dameSpruenge(board, r, c)) > 0 {
+			if dameColor(board[r][c]) == farbe && len(dameSpruenge(board, r, c, variante)) > 0 {
 				return true
 			}
 		}
@@ -255,8 +289,8 @@ func dameHatSchlagJa(board [][]map[string]any, farbe string) bool {
 	return false
 }
 
-func dameKettePasst(board [][]map[string]any, r, c int, ziel [][]map[string]any) bool {
-	spruenge := dameSpruenge(board, r, c)
+func dameKettePasst(board [][]map[string]any, r, c int, ziel [][]map[string]any, variante string) bool {
+	spruenge := dameSpruenge(board, r, c, variante)
 	if len(spruenge) == 0 {
 		return dameBretterGleich(board, ziel)
 	}
@@ -280,22 +314,22 @@ func dameKettePasst(board [][]map[string]any, r, c int, ziel [][]map[string]any)
 			}
 			continue
 		}
-		if dameKettePasst(nb, s[0], s[1], ziel) {
+		if dameKettePasst(nb, s[0], s[1], ziel, variante) {
 			return true
 		}
 	}
 	return false
 }
 
-func dameZugPasst(prev, next [][]map[string]any, farbe string) bool {
-	pflicht := dameHatSchlagJa(prev, farbe)
+func dameZugPasst(prev, next [][]map[string]any, farbe, variante string) bool {
+	pflicht := dameHatSchlagJa(prev, farbe, variante)
 	for r := 0; r < 8; r++ {
 		for c := 0; c < 8; c++ {
 			if dameColor(prev[r][c]) != farbe {
 				continue
 			}
 			if pflicht {
-				if len(dameSpruenge(prev, r, c)) > 0 && dameKettePasst(prev, r, c, next) {
+				if len(dameSpruenge(prev, r, c, variante)) > 0 && dameKettePasst(prev, r, c, next, variante) {
 					return true
 				}
 				continue
@@ -319,8 +353,9 @@ func dameZugPasst(prev, next [][]map[string]any, farbe string) bool {
 
 // dameHasAnyMove meldet, ob color überhaupt noch ziehen kann. Es gelten genau
 // die Züge aus dameSpruenge und dameSchritte: ein Mann geht nur vorwärts, die
-// Dame die ganze Diagonale. Dieselbe Regel steht in dame-regeln.js (hatZug).
-func dameHasAnyMove(board [][]map[string]any, color string) bool {
+// Dame die ganze Diagonale; ob ein Mann rückwärts schlagen darf, sagt die
+// Regelvariante. Dieselbe Regel steht in dame-regeln.js (hatZug).
+func dameHasAnyMove(board [][]map[string]any, color, variante string) bool {
 	if len(board) != 8 {
 		return false
 	}
@@ -329,7 +364,7 @@ func dameHasAnyMove(board [][]map[string]any, color string) bool {
 			return false
 		}
 	}
-	if dameHatSchlagJa(board, color) {
+	if dameHatSchlagJa(board, color, variante) {
 		return true
 	}
 	for r := 0; r < 8; r++ {
@@ -376,10 +411,11 @@ func dameHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID    string             `json:"id"`
-		ToID  string             `json:"toId"`
-		Board [][]map[string]any `json:"board"`
-		Stufe string             `json:"stufe"`
+		ID       string             `json:"id"`
+		ToID     string             `json:"toId"`
+		Board    [][]map[string]any `json:"board"`
+		Stufe    string             `json:"stufe"`
+		Variante string             `json:"variante"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -425,6 +461,7 @@ func dameHandler(w http.ResponseWriter, r *http.Request) {
 			BlueName: target.Name,
 			Board:    newDameBoard(),
 			Current:  "red",
+			Variante: dameVariante(input.Variante),
 			Status:   "invited",
 		}
 		room.addMessage(Message{
@@ -487,7 +524,8 @@ func dameHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Kein Spielbrett übermittelt.", http.StatusBadRequest)
 			return
 		}
-		if err := validateDameBoard(game.Board, input.Board, color); err != nil {
+		variante := dameVariante(game.Variante)
+		if err := validateDameBoard(game.Board, input.Board, color, variante); err != nil {
 			mu.Unlock()
 			http.Error(w, "Ungültiger Zug: "+err.Error(), http.StatusBadRequest)
 			return
@@ -516,7 +554,7 @@ func dameHandler(w http.ResponseWriter, r *http.Request) {
 		} else {
 			game.Ruhe++
 		}
-		if !dameHasAnyMove(game.Board, game.Current) {
+		if !dameHasAnyMove(game.Board, game.Current, variante) {
 			game.Winner = color
 			game.Status = "finished"
 		} else if game.Ruhe >= 100 {
