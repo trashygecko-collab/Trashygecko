@@ -15,7 +15,7 @@ import (
 // Ergebnisanzeige startet die nächste Runde automatisch; Gleichstände
 // bringen keinen Punkt. Wer zuerst das Ziel erreicht, gewinnt die Partie.
 const (
-	sspAufdeckZeit = 2 * time.Second
+	sspAufdeckZeit = 3200 * time.Millisecond
 	sspMaxSpieler  = 2
 )
 

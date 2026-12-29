@@ -349,9 +349,8 @@ html[data-stil="buben"] .fuehrt-chip{background:#ffd23f;color:#15120a;border-rad
 html[data-stil="buben"] .spieler-punkte{color:#fff;text-shadow:0 2px 0 #000,0 0 16px #ff2a3677}
 html[data-stil="buben"] .runde{color:#ffd23f;text-transform:uppercase;letter-spacing:.08em}
 html[data-stil="buben"] .vs{background:radial-gradient(circle,#ffd23f 0%,#ff2a36 46%,#6e0b12 100%);border:2px solid #000;border-radius:50%;box-shadow:0 0 0 3px #ffd23f55,0 0 26px #ff2a3688}
-html[data-stil="buben"] .vs::before{content:"";position:absolute;inset:-42%;z-index:-1;background:#ffd23f;clip-path:polygon(50% 0,59% 27%,84% 12%,72% 38%,100% 45%,72% 56%,88% 84%,60% 70%,50% 100%,40% 70%,12% 86%,28% 56%,0 45%,28% 38%,16% 12%,41% 27%);opacity:.72;animation:burstDreh 9s linear infinite}
+html[data-stil="buben"] .vs::before{content:"";position:absolute;inset:-42%;z-index:-1;background:#ffd23f;clip-path:polygon(50% 0,59% 27%,84% 12%,72% 38%,100% 45%,72% 56%,88% 84%,60% 70%,50% 100%,40% 70%,12% 86%,28% 56%,0 45%,28% 38%,16% 12%,41% 27%);opacity:.72;transform:rotate(12deg)}
 html[data-stil="buben"] .vs span{color:#111;text-shadow:0 1px 0 #ffd23f}
-@keyframes burstDreh{to{transform:rotate(360deg)}}
 html[data-stil="buben"] .duell.aufgedeckt .vs{animation:vsKrach .5s ease-out}
 @keyframes vsKrach{0%{transform:scale(.7) rotate(-8deg)}45%{transform:scale(1.22) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
 html[data-stil="buben"] .karte-seite{border-radius:10px;border-width:2px;border-color:#3f444c}
@@ -385,21 +384,253 @@ html[data-stil="buben"] .regeln-liste li::marker{color:#ff2a36}
 html[data-stil="buben"] .regeln-liste b{color:#ffd23f}
 html[data-stil="buben"] .karte-hinten{background:repeating-linear-gradient(-45deg,#ffd23f08 0 9px,transparent 9px 20px),linear-gradient(160deg,#202329,#0c0d0f)}
 
+/* ================= Grafik-Überarbeitung 29.12.2026: Motive, große Auswahl, Duell-Animationen ================= */
+.punkte-leiste{gap:clamp(5px,1.4vw,10px)}
+.spieler-karte{padding:8px clamp(6px,1.6vw,12px);border-radius:18px}
+.spieler-kopf{flex-wrap:wrap;justify-content:center;gap:3px 6px}
+.spieler-tag{font-size:12px;letter-spacing:.1em}
+.fuehrt-chip{font-size:11.5px;padding:2px 7px}
+.spieler-name{font-size:clamp(14px,2.4vw,18px);font-weight:800;line-height:1.2;max-width:100%;text-align:center;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.spieler-punkte{font-size:clamp(30px,5.6vw,42px);line-height:1.05}
+.mitte-info{min-width:clamp(78px,17vw,118px);padding:4px}
+.runde{font-size:clamp(15px,2.4vw,19px)}
+.ziel{font-size:12.5px;line-height:1.25;max-width:clamp(96px,20vw,160px)}
+
+/* Duell: zwei große Motive, Kartenrücken nur solange verdeckt */
+.duell{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:clamp(6px,2.4vw,22px);width:100%;max-width:820px;margin:0 auto;--anim-dauer:780ms;--flug:0px}
+.seite{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;width:100%}
+.seite-a{--dir:1}
+.seite-b{--dir:-1}
+.wahl-label{max-width:100%;font-size:13px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.buehne-slot{position:relative;width:min(100%,264px);aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+.symbol-karte{position:absolute;inset:0;z-index:1;width:auto;height:auto;aspect-ratio:auto;perspective:none;display:flex;align-items:center;justify-content:center;border-radius:22px;border:1px solid var(--linie);background:var(--card-back);box-shadow:inset 0 0 0 1px #ffffff10,0 10px 24px #0006;overflow:hidden;transition:transform .2s ease-in,opacity .2s ease-in,visibility 0s 0s}
+.symbol-karte::before{content:"";position:absolute;inset:7px;border-radius:16px;border:1px solid var(--linie);opacity:.55;pointer-events:none}
+.karte-inner{position:static;width:auto;height:auto;transform:none;transform-style:flat;transition:none}
+.karte-vorn-zeichen{position:relative;z-index:1;font-size:clamp(42px,11vw,76px);font-weight:900;line-height:1;color:var(--gold2);text-shadow:var(--symbol-schatten)}
+.symbol-karte.bereit{border-color:var(--sieg);box-shadow:inset 0 0 0 2px var(--sieg),0 0 22px var(--sieg-glow),0 10px 24px #0006}
+.symbol-karte.bereit .karte-vorn-zeichen{color:var(--sieg)}
+.duell.aufgedeckt .symbol-karte{transform:rotateY(82deg) scale(.9);opacity:0;visibility:hidden;transition:transform .2s ease-in,opacity .2s ease-in,visibility 0s .2s}
+.karte-status{font-size:13px;font-weight:700;color:var(--muted);min-height:19px;letter-spacing:.02em;text-align:center}
+.duell.aufgedeckt .karte-status{color:var(--gold2)}
+.vs{z-index:2}
+.duell.aufgedeckt .vs{animation:vsPuls .55s ease-out both}
+
+.motiv-buehne{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;will-change:transform,opacity}
+.duell:not(.aufgedeckt) .motiv-buehne{display:none}
+.duell.aufgedeckt .motiv-buehne{opacity:1}
+.motiv-inhalt{position:relative;width:100%;height:100%;transform-origin:50% 50%}
+.seite-b .motiv-inhalt{transform:scaleX(-1)}
+.motiv-bild{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;-webkit-user-drag:none;user-select:none;filter:drop-shadow(0 11px 8px #00000080) drop-shadow(0 3px 2px #00000059)}
+.motiv-teil{display:none}
+.teil-links{clip-path:polygon(0 0,54% 0,46% 100%,0 100%)}
+.teil-rechts{clip-path:polygon(54% 0,100% 0,100% 100%,46% 100%)}
+.duell.aufgedeckt.phase-schere-papier .seite.verlierer .motiv-bild:not(.motiv-teil){display:none}
+.duell.aufgedeckt.phase-schere-papier .seite.verlierer .motiv-teil{display:block}
+.duell.aufgedeckt .seite.gewinner{z-index:5}
+.duell.aufgedeckt .seite.gewinner .motiv-bild{filter:drop-shadow(0 11px 8px #00000080) drop-shadow(0 0 18px var(--sieg-glow))}
+.duell.aufgedeckt .seite.verlierer .motiv-bild{filter:drop-shadow(0 8px 6px #00000073) saturate(.94)}
+
+/* Trefferblitz und Aufprallbeben nur beim Stein-Aufprall */
+.treffer{position:absolute;left:50%;top:50%;width:clamp(48px,10vw,84px);aspect-ratio:1/1;pointer-events:none;opacity:0;z-index:6;transform:translate(-50%,-50%) scale(.3);background:radial-gradient(circle,#fffbe6 0%,#ffe08a 26%,#ff9d2e80 50%,transparent 70%);clip-path:polygon(50% 0,58% 32%,86% 14%,68% 42%,100% 50%,68% 58%,86% 86%,58% 68%,50% 100%,42% 68%,14% 86%,32% 58%,0 50%,32% 42%,14% 14%,42% 32%)}
+.duell.aufgedeckt.phase-stein-schere .treffer{animation:trefferBlitz var(--anim-dauer) ease-out both}
+.duell.aufgedeckt.phase-stein-schere{animation:duellBeben var(--anim-dauer) ease-out both}
+
+/* Aufdecken: beide Motive bewegen sich aufeinander zu, danach kurzer Ausgang */
+.duell.aufgedeckt.phase-schere-papier .seite.gewinner .motiv-buehne{animation:schereSiegt var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+.duell.aufgedeckt.phase-schere-papier .seite.verlierer .motiv-buehne{animation:paperWirdGeschnitten var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+.duell.aufgedeckt.phase-schere-papier .seite.verlierer .teil-links{animation:teilLinks var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+.duell.aufgedeckt.phase-schere-papier .seite.verlierer .teil-rechts{animation:teilRechts var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+.duell.aufgedeckt.phase-stein-schere .seite.gewinner .motiv-buehne{animation:steinSchlaegt var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+.duell.aufgedeckt.phase-stein-schere .seite.verlierer .motiv-buehne{animation:schereWackelt var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+.duell.aufgedeckt.phase-papier-stein .seite.gewinner .motiv-buehne{animation:papierLegtSich var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+.duell.aufgedeckt.phase-papier-stein .seite.verlierer .motiv-buehne{animation:steinWirdBedeckt var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+.duell.aufgedeckt.phase-gleich .motiv-buehne{animation:gleichPrallt var(--anim-dauer) cubic-bezier(.22,.68,.3,1) both}
+
+@keyframes schereSiegt{
+ 0%{opacity:0;transform:translateX(calc(var(--dir) * -14px)) rotate(0deg) scale(.84)}
+ 20%{opacity:1;transform:translateX(calc(var(--dir) * 26px)) rotate(calc(var(--dir) * -10deg)) scale(1.04)}
+ 31%{transform:translateX(calc(var(--dir) * 52px)) rotate(calc(var(--dir) * 14deg)) scale(1.06)}
+ 40%{transform:translateX(calc(var(--dir) * 40px)) rotate(calc(var(--dir) * -7deg)) scale(1.02)}
+ 50%{transform:translateX(calc(var(--dir) * 54px)) rotate(calc(var(--dir) * 12deg)) scale(1.05)}
+ 62%{transform:translateX(calc(var(--dir) * 42px)) rotate(calc(var(--dir) * -2deg)) scale(1.01)}
+ 78%{transform:translateX(calc(var(--dir) * 16px)) rotate(0deg) scale(1)}
+ 100%{opacity:1;transform:translateX(calc(var(--dir) * 10px)) rotate(0deg) scale(1)}
+}
+@keyframes paperWirdGeschnitten{
+ 0%{opacity:0;transform:translateX(calc(var(--dir) * -14px)) scale(.84)}
+ 26%{opacity:1;transform:translateX(calc(var(--dir) * 22px)) scale(1.03)}
+ 34%{transform:translateX(calc(var(--dir) * 22px)) scale(1.03)}
+ 42%{transform:translateX(calc(var(--dir) * 16px)) scale(.99)}
+ 100%{opacity:1;transform:translateX(calc(var(--dir) * 16px)) scale(.98)}
+}
+@keyframes teilLinks{
+ 0%,34%{transform:translate(0,0) rotate(0deg);opacity:1}
+ 48%{transform:translate(-4px,7px) rotate(-3deg)}
+ 70%{transform:translate(-8px,20px) rotate(-7deg)}
+ 100%{transform:translate(-10px,30px) rotate(-9deg);opacity:.96}
+}
+@keyframes teilRechts{
+ 0%,34%{transform:translate(0,0) rotate(0deg);opacity:1}
+ 48%{transform:translate(4px,7px) rotate(3deg)}
+ 70%{transform:translate(8px,20px) rotate(7deg)}
+ 100%{transform:translate(10px,30px) rotate(9deg);opacity:.96}
+}
+@keyframes steinSchlaegt{
+ 0%{opacity:0;transform:translateX(calc(var(--dir) * -14px)) scale(.84)}
+ 18%{opacity:1;transform:translateX(calc(var(--dir) * 22px)) scale(1.04)}
+ 31%{transform:translateX(calc(var(--dir) * 62px)) scale(1.12)}
+ 38%{transform:translateX(calc(var(--dir) * 46px)) scale(1)}
+ 50%{transform:translateX(calc(var(--dir) * 28px)) scale(1.02)}
+ 64%{transform:translateX(calc(var(--dir) * 16px)) scale(1)}
+ 100%{opacity:1;transform:translateX(calc(var(--dir) * 10px)) scale(1)}
+}
+@keyframes schereWackelt{
+ 0%{opacity:0;transform:translateX(calc(var(--dir) * -14px)) rotate(0deg) scale(.84)}
+ 26%{opacity:1;transform:translateX(calc(var(--dir) * 22px)) rotate(0deg) scale(1.02)}
+ 32%{transform:translateX(calc(var(--dir) * 24px)) rotate(0deg) scale(1.02)}
+ 37%{transform:translateX(calc(var(--dir) * -6px)) rotate(calc(var(--dir) * 10deg)) scale(.99)}
+ 45%{transform:translateX(calc(var(--dir) * 8px)) rotate(calc(var(--dir) * -9deg)) scale(1.01)}
+ 53%{transform:translateX(calc(var(--dir) * 12px)) rotate(calc(var(--dir) * 7deg)) scale(1)}
+ 62%{transform:translateX(calc(var(--dir) * 9px)) rotate(calc(var(--dir) * -5deg)) scale(1)}
+ 71%{transform:translateX(calc(var(--dir) * 11px)) rotate(calc(var(--dir) * 3deg)) scale(1)}
+ 81%{transform:translateX(calc(var(--dir) * 10px)) rotate(calc(var(--dir) * -1.5deg)) scale(1)}
+ 92%{transform:translateX(calc(var(--dir) * 10px)) rotate(calc(var(--dir) * .6deg)) scale(1)}
+ 100%{opacity:1;transform:translateX(calc(var(--dir) * 10px)) rotate(0deg) scale(1)}
+}
+@keyframes papierLegtSich{
+ 0%{opacity:0;transform:translateX(calc(var(--dir) * -14px)) scale(.84)}
+ 22%{opacity:1;transform:translateX(calc(var(--dir) * 20px)) scale(1.03)}
+ 30%{transform:translateX(calc(var(--dir) * 26px)) scale(1.04)}
+ 56%{transform:translateX(var(--flug)) translateY(-6px) rotate(calc(var(--dir) * -7deg)) scale(1.08)}
+ 66%{transform:translateX(var(--flug)) translateY(1px) rotate(calc(var(--dir) * -6deg)) scale(1.04)}
+ 78%{transform:translateX(var(--flug)) translateY(0px) rotate(calc(var(--dir) * -6.5deg)) scale(1.05)}
+ 100%{opacity:1;transform:translateX(var(--flug)) translateY(0px) rotate(calc(var(--dir) * -6deg)) scale(1.04)}
+}
+@keyframes steinWirdBedeckt{
+ 0%{opacity:0;transform:translateX(calc(var(--dir) * -14px)) scale(.84);filter:brightness(1)}
+ 24%{opacity:1;transform:translateX(calc(var(--dir) * 22px)) scale(1.02);filter:brightness(1)}
+ 34%{transform:translateX(calc(var(--dir) * 22px)) scale(.98);filter:brightness(1)}
+ 56%{transform:translateX(calc(var(--dir) * 18px)) scale(.9);filter:brightness(.62)}
+ 70%{transform:translateX(calc(var(--dir) * 18px)) scale(.89);filter:brightness(.58)}
+ 100%{opacity:1;transform:translateX(calc(var(--dir) * 18px)) scale(.9);filter:brightness(.58)}
+}
+@keyframes gleichPrallt{
+ 0%{opacity:0;transform:translateX(calc(var(--dir) * -14px)) scale(.84)}
+ 26%{opacity:1;transform:translateX(calc(var(--dir) * 22px)) scale(1.03)}
+ 36%{transform:translateX(calc(var(--dir) * 26px)) scale(1.04)}
+ 50%{transform:translateX(calc(var(--dir) * 2px)) scale(.97)}
+ 64%{transform:translateX(calc(var(--dir) * -6px)) scale(1.01)}
+ 78%{transform:translateX(calc(var(--dir) * 6px)) scale(1)}
+ 100%{opacity:1;transform:translateX(calc(var(--dir) * 10px)) scale(1)}
+}
+@keyframes trefferBlitz{
+ 0%,29%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(0deg)}
+ 32%{opacity:1;transform:translate(-50%,-50%) scale(.85) rotate(12deg)}
+ 46%{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(38deg)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(38deg)}
+}
+@keyframes duellBeben{
+ 0%,29%,52%,100%{transform:translate(0,0)}
+ 32%{transform:translate(-3px,1px)}
+ 37%{transform:translate(3px,-1px)}
+ 42%{transform:translate(-2px,1px)}
+ 47%{transform:translate(2px,0)}
+}
+
+/* Ergebnis: große, eindeutige Rückmeldung; der Platz bleibt reserviert, damit nichts springt */
+.ergebnis-banner{max-width:680px;min-height:76px;justify-content:center;padding:9px 16px 10px;border-radius:18px;gap:2px;animation:bannerRein .32s cubic-bezier(.2,.8,.3,1) both}
+.ergebnis-banner[hidden]{display:flex!important;visibility:hidden;opacity:0;animation:none}
+.spiel #duell[hidden] ~ .ergebnis-banner[hidden]{display:none!important}
+.banner-kicker{font-size:12px;letter-spacing:.12em}
+.banner-text{font-size:clamp(22px,4.4vw,34px);font-weight:900;line-height:1.15;text-wrap:balance}
+.hinweis{font-size:13px;min-height:20px}
+
+/* Drei große, gut erkennbare Auswahlmotive nebeneinander */
+.auswahl{gap:clamp(6px,2vw,14px);max-width:760px}
+.wahl-knopf{min-height:0;padding:9px 6px 10px;border-radius:20px;justify-content:flex-start;gap:3px}
+.wahl-bild{width:min(100%,160px);height:auto;aspect-ratio:1/1;object-fit:contain;display:block;margin-bottom:1px;pointer-events:none;filter:drop-shadow(0 7px 5px #00000073) drop-shadow(0 2px 1px #00000059)}
+.wahl-name{font-size:clamp(16px,3.6vw,20px);font-weight:800;line-height:1.12}
+.wahl-sub{font-size:12px;line-height:1.2;color:var(--muted)}
+.wahl-knopf:disabled{opacity:.46;cursor:default;filter:saturate(.65)}
+.wahl-knopf.gewaehlt:disabled{opacity:1;filter:none;border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset,var(--glow)}
+html[data-stil="buben"] .wahl-knopf::after{width:26px;height:26px;opacity:.8}
+
+/* Stilbegleitende Farben für Kartenrücken und Kontaktschatten */
+html[data-stil="maedchen"] .symbol-karte{border-radius:26px;border-color:#ffb4d2cc;box-shadow:inset 0 0 0 1px #fff0ea33,0 12px 26px #16000b99,0 0 20px #ff8fc42e}
+html[data-stil="maedchen"] .symbol-karte::before{border-radius:19px;border-color:#ffd0e499}
+html[data-stil="maedchen"] .symbol-karte.bereit{border-color:#8ff0b6;box-shadow:inset 0 0 0 2px #8ff0b6,0 0 24px #8ff0b666,0 12px 26px #16000b99}
+html[data-stil="maedchen"] .karte-vorn-zeichen{color:#ffdce9;text-shadow:0 2px 0 #3a0822aa,0 0 20px #ffb4d288}
+html[data-stil="maedchen"] .symbol-karte.bereit .karte-vorn-zeichen{color:#8ff0b6}
+html[data-stil="maedchen"] .motiv-bild{filter:drop-shadow(0 11px 8px #26001599) drop-shadow(0 3px 2px #26001580)}
+html[data-stil="maedchen"] .duell.aufgedeckt .seite.gewinner .motiv-bild{filter:drop-shadow(0 11px 8px #26001599) drop-shadow(0 0 18px var(--sieg-glow))}
+html[data-stil="maedchen"] .duell.aufgedeckt .seite.verlierer .motiv-bild{filter:drop-shadow(0 8px 6px #26001599) saturate(.94)}
+html[data-stil="maedchen"] .wahl-bild{filter:drop-shadow(0 7px 5px #26001599) drop-shadow(0 2px 1px #26001580)}
+html[data-stil="buben"] .symbol-karte{border-radius:10px;border-width:2px;border-color:#3f444c;box-shadow:inset 0 0 0 1px #ffffff14,0 10px 24px #0009}
+html[data-stil="buben"] .symbol-karte::before{border-radius:6px;border-color:#ffffff16}
+html[data-stil="buben"] .symbol-karte.bereit{border-color:#ffd23f;box-shadow:inset 0 0 0 2px #ffd23f,0 0 22px #ffd23f55,0 10px 24px #0009}
+html[data-stil="buben"] .symbol-karte.bereit .karte-vorn-zeichen{color:#ffd23f}
+html[data-stil="buben"] .treffer{background:radial-gradient(circle,#fffbe6 0%,#ffd23f 26%,#ff2a3688 52%,transparent 72%)}
+
+@media (max-width:520px){
+ .wahl-sub{display:none}
+ .wahl-knopf{padding:8px 4px 9px;border-radius:17px}
+ .spieler-tag{font-size:11px;letter-spacing:.08em}
+ .spieler-name{font-size:14px}
+ .spieler-punkte{font-size:30px}
+ .mitte-info{min-width:76px}
+ .ziel{font-size:12px;max-width:104px}
+ .wahl-name{font-size:16.5px}
+ .duell{gap:6px}
+ .seite{gap:4px}
+ .karte-status{font-size:12.5px;min-height:18px}
+ .banner-text{font-size:24px}
+ .ergebnis-banner{min-height:70px;padding:8px 12px 9px}
+}
+@media (max-width:600px){
+ .kopf .variante-chip{display:none}
+ .kopf h1{font-size:15px;letter-spacing:.04em}
+ html[data-stil="buben"] .kopf h1{font-size:13.5px;letter-spacing:.045em}
+}
+@media (max-width:340px){
+ .wahl-name{font-size:15.5px}
+ .wahl-knopf{padding:7px 3px 8px}
+}
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse){
+ .wahl-label,.karte-status{font-size:15px}
+ .karte-status{min-height:22px}
+ .banner-kicker{font-size:14px}
+ .spieler-tag{font-size:14px;letter-spacing:.1em}
+ .fuehrt-chip{font-size:13px}
+ .spieler-name{font-size:19px}
+ .spieler-punkte{font-size:42px}
+ .runde{font-size:20px}
+ .ziel{font-size:14px;max-width:170px}
+ .wahl-sub{font-size:14px}
+ .wahl-name{font-size:20px}
+ .wahl-bild{width:min(100%,172px)}
+ .wahl-knopf{padding:12px 8px 13px}
+ .ergebnis-banner{min-height:88px;padding:12px 18px 13px}
+ .banner-text{font-size:32px}
+}
+/* PC und Querformat mit wenig Höhe: alles bleibt ohne Scrollen im Bild */
+@media (max-height:860px) and (min-width:601px){
+ main{padding-top:10px;padding-bottom:10px}
+ .spiel{gap:10px}
+ .spieler-karte{padding:6px 10px}
+ .spieler-punkte{font-size:36px}
+ .buehne-slot{width:min(100%,240px)}
+ .ergebnis-banner{min-height:66px;padding:7px 14px 8px}
+ .banner-text{font-size:30px}
+ .wahl-bild{width:min(100%,136px)}
+ .wahl-knopf{padding:8px 6px 9px}
+ .hinweis{min-height:18px}
+}
 </style>
 <link rel="stylesheet" href="../../spiel-ui.css">
 <script defer src="../../spiel-ui.js" data-api="SchereSteinPapier"></script>
 </head>
 <body>
-<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
- <defs>
-  <linearGradient id="tgSym" x1="0" y1="0" x2="0" y2="1">
-   <stop offset="0" stop-color="var(--sym-1)"/>
-   <stop offset=".5" stop-color="var(--sym-2)"/>
-   <stop offset="1" stop-color="var(--sym-3)"/>
-  </linearGradient>
- </defs>
-</svg>
-
 <div id="buehne">
  <div class="schmuck schmuck-gold" aria-hidden="true">◆</div>
  <div class="schmuck schmuck-herzen" aria-hidden="true">♥ ♥ ♥</div>
@@ -484,27 +715,36 @@ html[data-stil="buben"] .karte-hinten{background:repeating-linear-gradient(-45de
    </div>
 
    <div class="duell" id="duell">
-    <div class="seite">
+    <div class="seite seite-a" id="seiteA">
      <span class="wahl-label" id="labelA">Deine Wahl</span>
-     <div class="symbol-karte" id="karteA" aria-label="Deine Karte: verdeckt">
-      <div class="karte-inner">
-       <div class="karte-seite karte-vorn"><span class="karte-vorn-zeichen" id="vornA">?</span></div>
-       <div class="karte-seite karte-hinten" id="faceA"></div>
+     <div class="buehne-slot">
+      <div class="symbol-karte" id="karteA" aria-label="Deine Karte: verdeckt"><span class="karte-vorn-zeichen" id="vornA">?</span></div>
+      <div class="motiv-buehne" id="buehneA" role="img" aria-label="">
+       <div class="motiv-inhalt">
+        <img class="motiv-bild" id="bildA" alt="" draggable="false">
+        <img class="motiv-bild motiv-teil teil-links" id="teilLinksA" alt="" draggable="false">
+        <img class="motiv-bild motiv-teil teil-rechts" id="teilRechtsA" alt="" draggable="false">
+       </div>
       </div>
      </div>
      <span class="karte-status" id="statusA">Geheim</span>
     </div>
     <div class="vs" id="vs" aria-hidden="true"><span>VS</span></div>
-    <div class="seite">
+    <div class="seite seite-b" id="seiteB">
      <span class="wahl-label" id="labelB">Gegner</span>
-     <div class="symbol-karte" id="karteB" aria-label="Karte des Gegners: verdeckt">
-      <div class="karte-inner">
-       <div class="karte-seite karte-vorn"><span class="karte-vorn-zeichen" id="vornB">?</span></div>
-       <div class="karte-seite karte-hinten" id="faceB"></div>
+     <div class="buehne-slot">
+      <div class="symbol-karte" id="karteB" aria-label="Karte des Gegners: verdeckt"><span class="karte-vorn-zeichen" id="vornB">?</span></div>
+      <div class="motiv-buehne" id="buehneB" role="img" aria-label="">
+       <div class="motiv-inhalt">
+        <img class="motiv-bild" id="bildB" alt="" draggable="false">
+        <img class="motiv-bild motiv-teil teil-links" id="teilLinksB" alt="" draggable="false">
+        <img class="motiv-bild motiv-teil teil-rechts" id="teilRechtsB" alt="" draggable="false">
+       </div>
       </div>
      </div>
      <span class="karte-status" id="statusB">Wartet</span>
     </div>
+    <span class="treffer" aria-hidden="true"></span>
    </div>
 
    <div class="ergebnis-banner" id="ergebnisBanner" hidden role="status" aria-live="polite">
@@ -514,17 +754,17 @@ html[data-stil="buben"] .karte-hinten{background:repeating-linear-gradient(-45de
 
    <div class="auswahl" id="auswahlFlaeche" role="group" aria-label="Deine Wahl">
     <button type="button" class="wahl-knopf" data-wahl="schere" aria-label="Schere wählen">
-     <svg class="symbol-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="18" cy="50" r="8" fill="none" stroke="url(#tgSym)" stroke-width="4"/><circle cx="46" cy="50" r="8" fill="none" stroke="url(#tgSym)" stroke-width="4"/><path d="M23.5 43 46 8M40.5 43 18 8" fill="none" stroke="url(#tgSym)" stroke-width="4.2" stroke-linecap="round"/><circle cx="32" cy="29" r="2.4" fill="url(#tgSym)"/></svg>
+     <img class="wahl-bild" src="schere-klassisch.webp" alt="" draggable="false">
      <span class="wahl-name">Schere</span>
      <span class="wahl-sub">schlägt Papier</span>
     </button>
     <button type="button" class="wahl-knopf" data-wahl="stein" aria-label="Stein wählen">
-     <svg class="symbol-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M32 7 51 17 57 36 45 55 19 55 7 36 13 17Z" fill="url(#tgSym)" fill-opacity=".2" stroke="url(#tgSym)" stroke-width="3.6" stroke-linejoin="round"/><path d="M32 7 27 29 13 17M27 29l11 4 19-4M27 29l-8 26M38 33l7 22" fill="none" stroke="url(#tgSym)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg>
+     <img class="wahl-bild" src="stein-klassisch.webp" alt="" draggable="false">
      <span class="wahl-name">Stein</span>
      <span class="wahl-sub">schlägt Schere</span>
     </button>
     <button type="button" class="wahl-knopf" data-wahl="papier" aria-label="Papier wählen">
-     <svg class="symbol-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M16 7h23l11 11v39H16Z" fill="url(#tgSym)" fill-opacity=".12" stroke="url(#tgSym)" stroke-width="3.6" stroke-linejoin="round"/><path d="M39 7v11h11M24 30h20M24 38h20M24 46h13" fill="none" stroke="url(#tgSym)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+     <img class="wahl-bild" src="papier-klassisch.webp" alt="" draggable="false">
      <span class="wahl-name">Papier</span>
      <span class="wahl-sub">schlägt Stein</span>
     </button>
@@ -545,7 +785,7 @@ html[data-stil="buben"] .karte-hinten{background:repeating-linear-gradient(-45de
   <h2 id="regelnTitel">So geht Schere, Stein, Papier</h2>
   <ul class="regeln-liste">
    <li>Beide Spieler wählen geheim zwischen <b>Schere</b>, <b>Stein</b> und <b>Papier</b>.</li>
-   <li>Aufgedeckt wird erst, wenn beide gewählt haben – dann drehen sich beide Karten gleichzeitig um.</li>
+   <li>Aufgedeckt wird erst, wenn beide gewählt haben – dann werden beide Motive gleichzeitig gezeigt.</li>
    <li><b>Schere</b> schlägt Papier, <b>Papier</b> schlägt Stein, <b>Stein</b> schlägt Schere.</li>
    <li>Bei Gleichstand bekommt niemand einen Punkt. Die nächste Runde startet nach kurzer Anzeige automatisch.</li>
    <li><b>Best of 3 / 5 / 10:</b> Wer zuerst 2 / 3 / 5 Runden gewinnt, gewinnt die Partie. <b>Wer zuerst 10 Punkte erreicht:</b> bis 10 Punkte.</li>
@@ -585,22 +825,27 @@ var S = {
  ergebnis: null, siegerId: "", note: "",
  deineWahl: "", meineWahl: "", botGeheim: "", botStrategie: "",
  botHistorie: [], strategieBeutel: [], letzteStrategie: "",
- rohStand: null, kartenKey: "", kartenOffen: false,
+ rohStand: null, kartenKey: "", kartenOffen: false, ergebnisSichtbar: false,
  pendingWahl: "", startbildschirm: true
 };
 
 var el = {};
-var botTimer = 0, naechsteTimer = 0, pendingTimer = 0;
+var botTimer = 0, naechsteTimer = 0, pendingTimer = 0, ergebnisTimer = 0;
+var klangTimers = [];
+var ANIM_ERGEBNIS = 760; /* ms ab Aufdecken bis Ergebnisbanner und Ergebnisklang */
+var RUHE_MS = 2600; /* lokale Anzeigedauer, danach startet die nächste Runde */
 
 /* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
    Stummschaltung oder erste Bedienung bleibt das Spiel still. */
 var Klang = (function () {
- var geste = false, letzte = {}, letzterOnlineKlang = "";
+ var geste = false, letzte = {};
  try {
   ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
    window.addEventListener(ev, function () { geste = true; }, { capture: true, once: true, passive: true });
   });
  } catch (e) {}
+ /* Klänge laufen nur über die vorhandene Soundbibliothek (sound.js) und
+    bleiben bei Stummschaltung oder fehlender Bedienung still. */
  function spiele(name, abstand) {
   try {
    if (!geste || typeof TGSound === "undefined" || !TGSound || typeof TGSound.spielen !== "function") return false;
@@ -611,24 +856,7 @@ var Klang = (function () {
    return TGSound.spielen(name) !== false;
   } catch (e) { return false; }
  }
- function onlineKlangPruefen() {
-  try {
-   if (S.online !== true || S.startbildschirm || S.status === "invited") return;
-   var key = "", sound = "";
-   if (S.status === "finished") {
-    key = "ende:" + S.runde + ":" + S.siegerId + ":" + (S.spieler[0] ? S.spieler[0].punkte : 0) + ":" + (S.spieler[1] ? S.spieler[1].punkte : 0);
-    sound = (S.ichId && S.siegerId === S.ichId) ? "arcade-sieg" : "arcade-niederlage";
-   } else if (S.status === "active" && S.phase === "aufgedeckt" && S.ergebnis) {
-    key = "runde:" + S.runde + ":" + S.ergebnis.wahlA + ":" + S.ergebnis.wahlB;
-    var eigener = S.ichSitz === 0 ? "a" : "b";
-    sound = S.ergebnis.sieger === "unentschieden" ? "arcade-bewegen" : (S.ergebnis.sieger === eigener ? "denk-richtig" : "denk-falsch");
-   }
-   if (!key || key === letzterOnlineKlang) return;
-   letzterOnlineKlang = key;
-   Klang.spiele(sound, 180);
-  } catch (e) {}
- }
- return { spiele: spiele, onlinePruefen: onlineKlangPruefen };
+ return { spiele: spiele };
 })();
 var onlineRahmen = /[?&]modus=online(?:&|$)/.test(window.location.search);
 
@@ -639,10 +867,19 @@ function ereignis(name, detail) {
 }
 function timerWeg(t) { if (t) { try { window.clearTimeout(t); } catch (e) {} } }
 function clearPendingTimer() { timerWeg(pendingTimer); pendingTimer = 0; }
+function clearKlangTimer() {
+ for (var i = 0; i < klangTimers.length; i++) timerWeg(klangTimers[i]);
+ klangTimers = [];
+ timerWeg(ergebnisTimer); ergebnisTimer = 0;
+}
 function clearAlleTimer() {
  timerWeg(botTimer); botTimer = 0;
  timerWeg(naechsteTimer); naechsteTimer = 0;
  clearPendingTimer();
+ clearKlangTimer();
+}
+function bewegungAus() {
+ try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; }
 }
 
 /* ---------------------------------------------------------------- Stil */
@@ -661,26 +898,33 @@ function stilSetzen(w) {
  document.documentElement.setAttribute("data-stil", n);
  var meta = document.querySelector('meta[name="theme-color"]');
  if (meta) meta.setAttribute("content", n === "maedchen" ? "#2a0719" : n === "buben" ? "#050506" : "#06100c");
+ motiveLaden(n);
+ wahlBilderSetzen();
 }
 
-/* ---------------------------------------------------------------- Symbole */
-function symbolSvg(wahl) {
- var g = "url(#tgSym)";
- if (wahl === "schere") {
-  return '<svg class="symbol-svg" viewBox="0 0 64 64" role="img" aria-label="Schere" focusable="false">' +
-   '<circle cx="18" cy="50" r="8" fill="none" stroke="' + g + '" stroke-width="4"/>' +
-   '<circle cx="46" cy="50" r="8" fill="none" stroke="' + g + '" stroke-width="4"/>' +
-   '<path d="M23.5 43 46 8M40.5 43 18 8" fill="none" stroke="' + g + '" stroke-width="4.2" stroke-linecap="round"/>' +
-   '<circle cx="32" cy="29" r="2.4" fill="' + g + '"/></svg>';
+/* ---------------------------------------------------------------- Motive */
+/* Die drei Spalten des Grafikbogens: Klassisch, Mädchen, Buben. */
+var MOTIVE = {
+ klassisch: { schere: "schere-klassisch.webp", stein: "stein-klassisch.webp", papier: "papier-klassisch.webp" },
+ maedchen: { schere: "schere-maedchen.webp", stein: "stein-maedchen.webp", papier: "papier-maedchen.webp" },
+ buben: { schere: "schere-buben.webp", stein: "stein-buben.webp", papier: "papier-buben.webp" }
+};
+function motiveFuer(stil) { return MOTIVE[stil] || MOTIVE.klassisch; }
+function motivUrl(stil, wahl) { var m = motiveFuer(stil); return m[wahl] || m.schere; }
+function motiveLaden(stil) {
+ var m = motiveFuer(stil);
+ for (var i = 0; i < WAHLEN.length; i++) {
+  try { var b = new Image(); b.src = m[WAHLEN[i]]; } catch (e) {}
  }
- if (wahl === "stein") {
-  return '<svg class="symbol-svg" viewBox="0 0 64 64" role="img" aria-label="Stein" focusable="false">' +
-   '<path d="M32 7 51 17 57 36 45 55 19 55 7 36 13 17Z" fill="' + g + '" fill-opacity=".2" stroke="' + g + '" stroke-width="3.6" stroke-linejoin="round"/>' +
-   '<path d="M32 7 27 29 13 17M27 29l11 4 19-4M27 29l-8 26M38 33l7 22" fill="none" stroke="' + g + '" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg>';
+}
+function wahlBilderSetzen() {
+ if (!el.auswahlFlaeche) return;
+ var knoepfe = el.auswahlFlaeche.querySelectorAll("[data-wahl]");
+ for (var i = 0; i < knoepfe.length; i++) {
+  var img = knoepfe[i].querySelector(".wahl-bild");
+  var url = motivUrl(S.stil, knoepfe[i].dataset.wahl);
+  if (img && img.getAttribute("src") !== url) img.setAttribute("src", url);
  }
- return '<svg class="symbol-svg" viewBox="0 0 64 64" role="img" aria-label="Papier" focusable="false">' +
-  '<path d="M16 7h23l11 11v39H16Z" fill="' + g + '" fill-opacity=".12" stroke="' + g + '" stroke-width="3.6" stroke-linejoin="round"/>' +
-  '<path d="M39 7v11h11M24 30h20M24 38h20M24 46h13" fill="none" stroke="' + g + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
 /* ---------------------------------------------------------------- Bot */
@@ -814,11 +1058,6 @@ function loeseRundeAufLokal() {
  else if (sieger === "b") S.spieler[1].punkte++;
  S.phase = "aufgedeckt";
  S.ergebnis = { runde: S.runde, wahlA: wA, wahlB: wB, sieger: sieger, text: text };
- if (S.spieler[0].punkte >= S.ziel) Klang.spiele("arcade-sieg", 200);
- else if (S.spieler[1].punkte >= S.ziel) Klang.spiele("arcade-niederlage", 200);
- else if (sieger === "a") Klang.spiele("denk-richtig", 150);
- else if (sieger === "b") Klang.spiele("denk-falsch", 150);
- else Klang.spiele("arcade-bewegen", 150);
  S.botHistorie.push({ runde: S.runde, mensch: wA, bot: wB, sieger: sieger });
  S.spieler[0].gewaehlt = true; S.spieler[1].gewaehlt = true;
  if (S.spieler[0].punkte >= S.ziel || S.spieler[1].punkte >= S.ziel) {
@@ -836,7 +1075,7 @@ function loeseRundeAufLokal() {
   naechsteTimer = window.setTimeout(function () {
    naechsteTimer = 0;
    if (!S.online && S.status === "active" && S.phase === "aufgedeckt") neueBotRunde();
-  }, 2000);
+  }, RUHE_MS);
  } else {
   ereignis("ssp:ende", { sieger: S.siegerId, punkte: [S.spieler[0].punkte, S.spieler[1].punkte], variante: S.variante });
  }
@@ -971,7 +1210,6 @@ function standUebernehmen(game) {
    text: String(e.text || "")
   };
  }
- Klang.onlinePruefen();
  S.deineWahl = (S.status === "active" || S.status === "finished") ? String(g.deineWahl || "") : "";
  var meiner = S.spieler[S.ichSitz];
  if (S.status === "active") {
@@ -1006,7 +1244,12 @@ function cacheEls() {
  el.nameA = $("nameA"); el.nameB = $("nameB"); el.punkteA = $("punkteA"); el.punkteB = $("punkteB");
  el.rundeAnzeige = $("rundeAnzeige"); el.zielAnzeige = $("zielAnzeige");
  el.duell = $("duell"); el.karteA = $("karteA"); el.karteB = $("karteB");
- el.vornA = $("vornA"); el.vornB = $("vornB"); el.faceA = $("faceA"); el.faceB = $("faceB");
+ el.vornA = $("vornA"); el.vornB = $("vornB");
+ el.seiteA = $("seiteA"); el.seiteB = $("seiteB");
+ el.buehneA = $("buehneA"); el.buehneB = $("buehneB");
+ el.bildA = $("bildA"); el.bildB = $("bildB");
+ el.teilLinksA = $("teilLinksA"); el.teilRechtsA = $("teilRechtsA");
+ el.teilLinksB = $("teilLinksB"); el.teilRechtsB = $("teilRechtsB");
  el.labelA = $("labelA"); el.labelB = $("labelB"); el.statusA = $("statusA"); el.statusB = $("statusB");
  el.ergebnisBanner = $("ergebnisBanner"); el.bannerKicker = $("bannerKicker"); el.bannerText = $("bannerText");
  el.auswahlFlaeche = $("auswahlFlaeche"); el.hinweis = $("hinweis"); el.leiste = $("leiste");
@@ -1041,77 +1284,148 @@ function zeichneSpieler(side) {
  chipEl.textContent = sieger ? "SIEGER" : "FÜHRT";
 }
 
+function motivInhaltSetzen(side, wahl) {
+ var bild = side === 0 ? el.bildA : el.bildB;
+ var links = side === 0 ? el.teilLinksA : el.teilLinksB;
+ var rechts = side === 0 ? el.teilRechtsA : el.teilRechtsB;
+ var buehne = side === 0 ? el.buehneA : el.buehneB;
+ var url = motivUrl(S.stil, wahl);
+ var imgs = [bild, links, rechts];
+ for (var i = 0; i < imgs.length; i++) {
+  if (!imgs[i]) continue;
+  if (imgs[i].getAttribute("src") !== url) imgs[i].setAttribute("src", url);
+ }
+ if (buehne) {
+  var wer = side === S.ichSitz ? "Deine Wahl" : ((S.spieler[side] && S.spieler[side].name) || "Gegner");
+  buehne.setAttribute("aria-label", wer + ": " + (WAHL_TEXT[wahl] || wahl));
+ }
+}
+
+function duellZuruecksetzen() {
+ var d = el.duell;
+ if (!d) return;
+ d.classList.remove("aufgedeckt", "phase-schere-papier", "phase-stein-schere", "phase-papier-stein", "phase-gleich");
+ d.style.removeProperty("--flug");
+ var seiten = [el.seiteA, el.seiteB];
+ for (var i = 0; i < seiten.length; i++) if (seiten[i]) seiten[i].classList.remove("gewinner", "verlierer", "gleich");
+ var imgs = [el.bildA, el.bildB, el.teilLinksA, el.teilRechtsA, el.teilLinksB, el.teilRechtsB];
+ for (var j = 0; j < imgs.length; j++) if (imgs[j]) { imgs[j].removeAttribute("src"); imgs[j].alt = ""; }
+ if (el.buehneA) el.buehneA.setAttribute("aria-label", "");
+ if (el.buehneB) el.buehneB.setAttribute("aria-label", "");
+}
+
+function phasenArt(gewinner, verlierer) {
+ if (gewinner === "schere" && verlierer === "papier") return "schere-papier";
+ if (gewinner === "stein" && verlierer === "schere") return "stein-schere";
+ if (gewinner === "papier" && verlierer === "stein") return "papier-stein";
+ return "gleich";
+}
+
+function ergebnisKlang(e) {
+ var siegerSitz = e.sieger === "a" ? 0 : (e.sieger === "b" ? 1 : -1);
+ if (siegerSitz < 0) return "arcade-ereignis";
+ var gewonnen = siegerSitz === S.ichSitz;
+ if (S.status === "finished") return gewonnen ? "arcade-sieg" : "arcade-niederlage";
+ return gewonnen ? "denk-richtig" : "denk-falsch";
+}
+
+function planeKlang(ms, name, abstand, key) {
+ var t = window.setTimeout(function () {
+  if (S.kartenKey === key && S.phase === "aufgedeckt" && !S.startbildschirm) Klang.spiele(name, abstand || 60);
+ }, Math.max(0, Math.round(ms)));
+ klangTimers.push(t);
+}
+
+function duellAufdecken(e) {
+ var d = el.duell;
+ if (!d) return;
+ clearKlangTimer();
+ d.classList.remove("aufgedeckt", "phase-schere-papier", "phase-stein-schere", "phase-papier-stein", "phase-gleich");
+ el.seiteA.classList.remove("gewinner", "verlierer", "gleich");
+ el.seiteB.classList.remove("gewinner", "verlierer", "gleich");
+ d.style.removeProperty("--flug");
+ void d.offsetWidth;
+ var siegerSitz = e.sieger === "a" ? 0 : (e.sieger === "b" ? 1 : -1);
+ var art = "gleich", key = S.kartenKey, tempo = bewegungAus() ? 0 : 1;
+ if (siegerSitz >= 0) {
+  art = phasenArt(siegerSitz === 0 ? e.wahlA : e.wahlB, siegerSitz === 0 ? e.wahlB : e.wahlA);
+  var ws = siegerSitz === 0 ? el.seiteA : el.seiteB;
+  var ls = siegerSitz === 0 ? el.seiteB : el.seiteA;
+  ws.classList.add("gewinner"); ls.classList.add("verlierer");
+  if (art === "papier-stein") {
+   /* Die Bühnenplätze sind immer sichtbar; ihre Mitten liegen unter den Motiven. */
+   var wr = ws.querySelector(".buehne-slot").getBoundingClientRect();
+   var lr = ls.querySelector(".buehne-slot").getBoundingClientRect();
+   var delta = (lr.left + lr.width / 2) - (wr.left + wr.width / 2);
+   d.style.setProperty("--flug", Math.round(delta) + "px");
+  }
+ } else {
+  el.seiteA.classList.add("gleich"); el.seiteB.classList.add("gleich");
+ }
+ d.classList.add("aufgedeckt", "phase-" + art);
+ /* Materialklänge im Takt der 780-ms-Animation (31 % = 242 ms, 56 % = 437 ms). */
+ if (art === "schere-papier") {
+  planeKlang(242 * tempo, "arcade-muenze", 110, key);
+  planeKlang(282 * tempo, "karte-ziehen", 110, key);
+  planeKlang(390 * tempo, "arcade-muenze", 110, key);
+ } else if (art === "stein-schere") {
+  planeKlang(250 * tempo, "stein", 110, key);
+ } else if (art === "papier-stein") {
+  planeKlang(200 * tempo, "karte-ziehen", 110, key);
+  planeKlang(438 * tempo, "arcade-landen", 110, key);
+ }
+ var schlussKlang = ergebnisKlang(e);
+ timerWeg(ergebnisTimer);
+ ergebnisTimer = window.setTimeout(function () {
+  ergebnisTimer = 0;
+  if (S.kartenKey !== key || S.phase !== "aufgedeckt" || !S.ergebnis) return;
+  S.ergebnisSichtbar = true;
+  if (el.ergebnisBanner) el.ergebnisBanner.hidden = false;
+  Klang.spiele(schlussKlang, 160);
+ }, Math.round(ANIM_ERGEBNIS * tempo));
+}
+
 function kartenZeichnen(reveal, key) {
- var ka = el.karteA, kb = el.karteB;
  if (reveal && S.ergebnis) {
-  el.faceA.innerHTML = symbolSvg(S.ergebnis.wahlA) + '<span class="face-name">' + (WAHL_TEXT[S.ergebnis.wahlA] || "") + '</span>';
-  el.faceB.innerHTML = symbolSvg(S.ergebnis.wahlB) + '<span class="face-name">' + (WAHL_TEXT[S.ergebnis.wahlB] || "") + '</span>';
+  /* Motive erst bei der Aufdeckung laden und zeigen – nie vorher. */
+  motivInhaltSetzen(0, S.ergebnis.wahlA);
+  motivInhaltSetzen(1, S.ergebnis.wahlB);
   if (S.kartenKey !== key) {
    S.kartenKey = key;
-   ka.classList.remove("aufgedeckt"); kb.classList.remove("aufgedeckt");
-   el.duell.classList.remove("aufgedeckt");
-   void ka.offsetWidth;
-   window.requestAnimationFrame(function () {
-    if (S.phase === "aufgedeckt" && S.kartenKey === key) {
-     ka.classList.add("aufgedeckt"); kb.classList.add("aufgedeckt");
-     el.duell.classList.add("aufgedeckt");
-    }
-   });
-  } else if (ka.classList.contains("aufgedeckt")) {
-   kb.classList.add("aufgedeckt");
-   el.duell.classList.add("aufgedeckt");
+   S.ergebnisSichtbar = false;
+   duellAufdecken(S.ergebnis);
   }
  } else if (S.kartenKey !== key) {
   S.kartenKey = key;
-  el.faceA.innerHTML = ""; el.faceB.innerHTML = "";
-  ka.classList.add("sofort"); kb.classList.add("sofort");
-  ka.classList.remove("aufgedeckt"); kb.classList.remove("aufgedeckt");
-  el.duell.classList.remove("aufgedeckt");
-  void ka.offsetWidth;
-  ka.classList.remove("sofort"); kb.classList.remove("sofort");
+  S.ergebnisSichtbar = false;
+  clearKlangTimer();
+  duellZuruecksetzen();
  }
 }
 
 function zeichneErgebnis(reveal) {
- var ka = el.karteA, kb = el.karteB;
- ["karte-sieg", "karte-niederlage", "karte-gleich"].forEach(function (c) {
-  ka.classList.remove(c); kb.classList.remove(c);
- });
  var banner = el.ergebnisBanner;
  banner.className = "ergebnis-banner";
  if (!reveal || !S.ergebnis) { banner.hidden = true; return; }
  var e = S.ergebnis;
  var siegerSitz = e.sieger === "a" ? 0 : (e.sieger === "b" ? 1 : -1);
- var art = "unentschieden";
- var kicker = "Runde " + e.runde;
- var text = "Unentschieden – kein Punkt.";
+ /* Nach Spielende zählt der Partiensieger (siegerId), sonst das Rundenergebnis. */
+ if (S.status === "finished" && S.siegerId) {
+  for (var k = 0; k < S.spieler.length; k++) if (S.spieler[k] && S.spieler[k].id === S.siegerId) siegerSitz = k;
+ }
+ var art = "unentschieden", kicker = "Runde " + e.runde, text = "Unentschieden!";
  if (siegerSitz >= 0) {
-  var siegKarte = siegerSitz === 0 ? ka : kb;
-  var niederKarte = siegerSitz === 0 ? kb : ka;
-  siegKarte.classList.add("karte-sieg");
-  niederKarte.classList.add("karte-niederlage");
-  if (siegerSitz === S.ichSitz) { art = "sieg"; text = "Du gewinnst die Runde!"; }
-  else { art = "niederlage"; text = (S.spieler[siegerSitz].name || "Dein Gegner") + " gewinnt die Runde."; }
- } else {
-  ka.classList.add("karte-gleich"); kb.classList.add("karte-gleich");
+  if (siegerSitz === S.ichSitz) { art = "sieg"; text = "Du hast gewonnen!"; }
+  else { art = "niederlage"; text = "Du hast verloren!"; }
  }
  if (S.status === "finished") {
-  kicker = "Spiel beendet";
-  var p0 = S.spieler[0].punkte || 0, p1 = S.spieler[1].punkte || 0;
-  var siegerP = null;
-  for (var i = 0; i < S.spieler.length; i++) if (S.siegerId && S.spieler[i].id === S.siegerId) siegerP = S.spieler[i];
-  if (siegerP && S.spieler[S.ichSitz] && siegerP.id === S.spieler[S.ichSitz].id) {
-   art = "sieg"; text = "Du gewinnst das Spiel " + p0 + ":" + p1 + "!";
-  } else {
-   art = "niederlage";
-   text = (siegerP ? siegerP.name : "Dein Gegner") + " gewinnt das Spiel " + p0 + ":" + p1 + ".";
-  }
+  kicker = "Spiel beendet · " + (S.spieler[0].punkte || 0) + ":" + (S.spieler[1].punkte || 0);
   banner.classList.add("finale");
  }
  banner.classList.add(art);
  el.bannerKicker.textContent = kicker;
  el.bannerText.textContent = text;
- banner.hidden = false;
+ banner.hidden = !S.ergebnisSichtbar;
 }
 
 function zeichneKartenTexte(reveal) {
@@ -1226,10 +1540,12 @@ function zeichneAlles() {
  var meine = meinSpieler();
  var eigeneGewaehlt = !!(meine && meine.gewaehlt) || !!S.pendingWahl;
  var sperre = S.status !== "active" || S.phase !== "waehlen" || eigeneGewaehlt;
+ var eigeneWahl = S.pendingWahl || ((meine && meine.gewaehlt) ? (S.deineWahl || S.meineWahl) : "");
  var wk = el.auswahlFlaeche.querySelectorAll("[data-wahl]");
  for (var j = 0; j < wk.length; j++) {
   wk[j].disabled = sperre;
   wk[j].setAttribute("aria-disabled", sperre ? "true" : "false");
+  wk[j].classList.toggle("gewaehlt", !!eigeneWahl && wk[j].dataset.wahl === eigeneWahl);
  }
  el.btnRevanche.hidden = S.status !== "finished";
  el.btnStartNeu.hidden = S.online || S.status !== "finished";
