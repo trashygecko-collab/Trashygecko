@@ -19,7 +19,7 @@
   --bg:#071a15; --panel:#0f2b23; --panel2:#0b241d; --line:#1d4a3a; --gold:#e8cd8e; --gold2:#c9a95f;
   --ink:#f6edda; --muted:#a9c3b6; --gruen:#4fbf72; --rot:#e04b3f;
   --tisch1:#1b5c46; --tisch2:#0e372a; --tisch3:#082019;
-  --stein-hell:#fbf4e2; --stein-dunkel:#e3d4b2; --stein-rand:#b9a273; --stein-punkt:#241c14; --stein-trenn:#8d7a52;
+  --stein-bild:url("domino-klassisch.webp"); --pip-dunkel:#1c0f05; --pip-mitte:#4a2e12; --pip-hell:#9a6c35; --pip-rand:#f6e7cae0;
   --rueck-hell:#1f5a45; --rueck-dunkel:#0f2f25; --rueck-rand:#2f6b53; --rueck-punkt:#3c7a60;
   --marker-bg:#0b241d; --marker-rand:#e8cd8e; --marker-text:#e8cd8e;
   --hand-w:clamp(56px,15.5vw,92px); --hand-h:calc(var(--hand-w)*.5);
@@ -109,15 +109,13 @@ button.aktion.gross{min-height:46px;font-size:15px;width:100%}
 .hinweis{font-size:12px;color:#ffb3aa;text-align:right;min-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---------- SVG-Steine ---------- */
-.svg-stein .stein-schatten{fill:rgba(0,0,0,.38)}
-.svg-stein .stein-koerper{fill:url(#steinGrad);stroke:var(--stein-rand);stroke-width:.045}
-.svg-stein .stein-glanz{fill:rgba(255,255,255,.16)}
-.svg-stein .stein-trenn{stroke:var(--stein-trenn);stroke-width:.045;stroke-linecap:round}
-.svg-stein .stein-punkt{fill:var(--stein-punkt)}
+.svg-stein .stein-punkt-kante{fill:var(--pip-rand);opacity:.5}
+.svg-stein .stein-punkt{fill:url(#punktGrad)}
+.pip-dunkel{stop-color:var(--pip-dunkel)}
+.pip-mitte{stop-color:var(--pip-mitte)}
+.pip-hell{stop-color:var(--pip-hell)}
 .svg-stein.neu .stein-inhalt{animation:legen .3s cubic-bezier(.2,.9,.3,1.15);transform-box:fill-box;transform-origin:center}
 @keyframes legen{0%{opacity:0;transform:scale(.7) rotate(-4deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
-.grad-hell{stop-color:var(--stein-hell)}
-.grad-dunkel{stop-color:var(--stein-dunkel)}
 
 .ende-marker{cursor:default;pointer-events:none}
 .ende-marker .ende-hit{fill:transparent}
@@ -144,19 +142,23 @@ button.aktion.gross{min-height:46px;font-size:15px;width:100%}
 .hand .leer{color:var(--muted);font-size:13px;align-self:center;padding:10px}
 .hand-stein{
   width:var(--hand-w);height:var(--hand-h);flex:0 0 auto;display:flex;padding:2px;position:relative;overflow:visible;
-  background:linear-gradient(160deg,var(--stein-hell),var(--stein-dunkel));border:1px solid var(--stein-rand);border-radius:8px;
-  box-shadow:0 3px 0 rgba(0,0,0,.4),0 5px 10px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.65);
+  background:var(--stein-bild) center/100% 100% no-repeat;border:0;border-radius:9px;
+  box-shadow:0 3px 0 rgba(0,0,0,.4),0 4px 9px rgba(0,0,0,.28);
   cursor:pointer;font:inherit;color:inherit;transition:transform .12s ease,box-shadow .15s ease,opacity .15s ease,filter .15s ease;
 }
-.hand-stein::after{content:"";position:absolute;inset:0;border-radius:7px;pointer-events:none;background:linear-gradient(200deg,rgba(255,255,255,.28),transparent 45%)}
+.hand-stein::after{display:none}
 .hand-stein:hover:not(.gesperrt){transform:translateY(-4px)}
 .hand-stein.passt{box-shadow:0 0 0 2px var(--gruen),0 3px 0 rgba(0,0,0,.4),0 0 16px rgba(79,191,114,.4)}
 .hand-stein.wahl{transform:translateY(-6px);box-shadow:0 0 0 3px var(--gold),0 3px 0 rgba(0,0,0,.4),0 0 18px rgba(232,205,142,.45);z-index:2}
 .hand-stein.gesperrt{opacity:.58;cursor:default;filter:saturate(.7)}
-.hand-stein .haelfte{flex:1 1 0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8%;min-width:0}
-.hand-stein .haelfte:first-child{border-right:1px solid var(--stein-trenn)}
+.hand-stein .haelfte{flex:1 1 0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8% 9%;min-width:0;position:relative;z-index:1}
+.hand-stein .haelfte:first-child{border-right:0}
 .hand-stein .punkt{display:block;width:100%;height:100%;border-radius:50%}
-.hand-stein .punkt.an{background:radial-gradient(circle at 35% 30%,#5a4736,var(--stein-punkt) 62%);transform:scale(.78)}
+.hand-stein .punkt.an{
+  transform:scale(.82);
+  background:radial-gradient(circle at 34% 30%,var(--pip-dunkel) 0%,var(--pip-mitte) 56%,var(--pip-hell) 100%);
+  box-shadow:inset .11em .13em .18em rgba(0,0,0,.78),inset -.05em -.06em .1em rgba(255,255,255,.32),0 .05em .04em var(--pip-rand);
+}
 .start-badge{
   position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;
   background:var(--gold);color:#1a1408;border-radius:999px;padding:1px 6px;font-size:12px;font-weight:700;letter-spacing:.04em;
@@ -219,7 +221,7 @@ html[data-stil="maedchen"]{
   --bg:#eb7bc0;--panel:#fff6fa;--panel2:#ffeaf3;--line:#ef7aa8;--gold:#8f2450;--gold2:#b06bff;
   --ink:#3a0f24;--muted:#8f2450;--gruen:#2a8f6a;--rot:#b0286a;
   --tisch1:#fff6fa;--tisch2:#ffeaf3;--tisch3:#ffd9ec;
-  --stein-hell:#ffffff;--stein-dunkel:#ffeaf3;--stein-rand:#ef7aa8;--stein-punkt:#b0286a;--stein-trenn:#ef7aa8;
+  --stein-bild:url("domino-maedchen.webp");--pip-dunkel:#5e0e30;--pip-mitte:#a81e58;--pip-hell:#e07aa5;--pip-rand:#fff0f6e0;
   --rueck-hell:#ffb8d4;--rueck-dunkel:#ef7aa8;--rueck-rand:#b06bff;--rueck-punkt:#ffffffcc;
   --marker-bg:#fff6fa;--marker-rand:#b06bff;--marker-text:#7a2fbf;
 }
@@ -240,7 +242,6 @@ html[data-stil="maedchen"] .ende-marker.aktiv .ende-wert{fill:#fff}
 html[data-stil="maedchen"] .ende-marker.aktiv .ende-label{fill:#7a2fbf}
 html[data-stil="maedchen"] .hand-stein.passt{box-shadow:0 0 0 2px #b06bff,0 3px 0 rgba(181,42,99,.25),0 0 14px rgba(176,107,255,.35)}
 html[data-stil="maedchen"] .hand-stein.wahl{box-shadow:0 0 0 3px #b06bff,0 3px 0 rgba(181,42,99,.25),0 0 16px rgba(176,107,255,.4)}
-html[data-stil="maedchen"] .hand-stein .punkt.an{background:radial-gradient(circle at 35% 30%,#ff9ec4,#b0286a 62%)}
 html[data-stil="maedchen"] .hinweis{color:#b0286a}
 html[data-stil="maedchen"] .start-badge{background:#b06bff;color:#fff}
 
@@ -248,7 +249,7 @@ html[data-stil="buben"]{
   --bg:#04070b;--panel:#111316;--panel2:#16181c;--line:#2b3540;--gold:#c8ff3d;--gold2:#6dff4a;
   --ink:#e6e9ec;--muted:#adb4bc;--gruen:#6dff4a;--rot:#ff5560;
   --tisch1:#141a21;--tisch2:#0a0d10;--tisch3:#070a0d;
-  --stein-hell:#1b2128;--stein-dunkel:#12171d;--stein-rand:#3a424b;--stein-punkt:#c9d1d9;--stein-trenn:#3a424b;
+  --stein-bild:url("domino-buben.webp");--pip-dunkel:#04070b;--pip-mitte:#3a4754;--pip-hell:#bccbd9;--pip-rand:#e2edf780;
   --rueck-hell:#1b2128;--rueck-dunkel:#0d1116;--rueck-rand:#2b3540;--rueck-punkt:#e0242f88;
   --marker-bg:#12161a;--marker-rand:#c8ff3d;--marker-text:#c8ff3d;
 }
@@ -269,7 +270,6 @@ html[data-stil="buben"] .ende-marker.aktiv .ende-wert{fill:#0b241d}
 html[data-stil="buben"] .ende-marker.aktiv .ende-label{fill:#c8ff3d}
 html[data-stil="buben"] .hand-stein.passt{box-shadow:0 0 0 2px #6dff4a,0 3px 0 rgba(0,0,0,.45),0 0 14px rgba(109,255,74,.35)}
 html[data-stil="buben"] .hand-stein.wahl{box-shadow:0 0 0 3px #c8ff3d,0 3px 0 rgba(0,0,0,.45),0 0 16px rgba(200,255,61,.4)}
-html[data-stil="buben"] .hand-stein .punkt.an{background:radial-gradient(circle at 35% 30%,#ffffff,#c9d1d9 62%)}
 html[data-stil="buben"] .hinweis{color:#ff8a90}
 html[data-stil="buben"] .start-badge{background:#c8ff3d;color:#0b241d}
 
@@ -376,10 +376,11 @@ html[data-stil="buben"] .start-badge{background:#c8ff3d;color:#0b241d}
       <div class="tisch" id="tisch">
         <svg id="ketteSvg" viewBox="0 0 10 6" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Domino-Kette">
           <defs>
-            <linearGradient id="steinGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" class="grad-hell"></stop>
-              <stop offset="1" class="grad-dunkel"></stop>
-            </linearGradient>
+            <radialGradient id="punktGrad" cx="58%" cy="60%" r="70%" fx="34%" fy="30%">
+              <stop offset="0" class="pip-dunkel"></stop>
+              <stop offset="0.58" class="pip-mitte"></stop>
+              <stop offset="1" class="pip-hell"></stop>
+            </radialGradient>
           </defs>
         </svg>
         <div class="kette-leer" id="ketteLeer">Noch kein Stein auf dem Tisch.</div>
@@ -517,11 +518,11 @@ const PUNKTE_HTML = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], 
 const PUNKTE_SVG = {
   0: [],
   1: [[0, 0]],
-  2: [[-0.27, -0.27], [0.27, 0.27]],
-  3: [[-0.27, -0.27], [0, 0], [0.27, 0.27]],
-  4: [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0.27], [0.27, 0.27]],
-  5: [[-0.27, -0.27], [0.27, -0.27], [0, 0], [-0.27, 0.27], [0.27, 0.27]],
-  6: [[-0.27, -0.27], [0.27, -0.27], [-0.27, 0], [0.27, 0], [-0.27, 0.27], [0.27, 0.27]]
+  2: [[-0.26, -0.26], [0.26, 0.26]],
+  3: [[-0.26, -0.26], [0, 0], [0.26, 0.26]],
+  4: [[-0.26, -0.26], [0.26, -0.26], [-0.26, 0.26], [0.26, 0.26]],
+  5: [[-0.26, -0.26], [0.26, -0.26], [0, 0], [-0.26, 0.26], [0.26, 0.26]],
+  6: [[-0.26, -0.26], [0.26, -0.26], [-0.26, 0], [0.26, 0], [-0.26, 0.26], [0.26, 0.26]]
 };
 const STUFEN = ["leicht", "mittel", "schwer"];
 const STUFEN_TEXT = { leicht: "Leicht", mittel: "Mittel", schwer: "Schwer" };
@@ -916,6 +917,12 @@ function svgEl(tag, attrs) {
 function ketteGleich(a, b) {
   return a.length === b.length && a.every((t, i) => t[0] === b[i][0] && t[1] === b[i][1]);
 }
+function dominoBasisBild() {
+  const st = document.documentElement.dataset.stil || "";
+  if (st === "maedchen") return "domino-maedchen.webp";
+  if (st === "buben") return "domino-buben.webp";
+  return "domino-klassisch.webp";
+}
 
 function zeichneKette(kette, startIndex, optionen) {
   const opt = optionen || {};
@@ -954,12 +961,14 @@ function zeichneKette(kette, startIndex, optionen) {
   letzteKette = kette.map((t) => [t[0], t[1]]);
 
   const defs = svgEl("defs");
-  const grad = svgEl("linearGradient", { id: "steinGrad", x1: "0", y1: "0", x2: "0", y2: "1" });
-  grad.appendChild(svgEl("stop", { offset: "0", class: "grad-hell" }));
-  grad.appendChild(svgEl("stop", { offset: "1", class: "grad-dunkel" }));
-  defs.appendChild(grad);
+  const pg = svgEl("radialGradient", { id: "punktGrad", cx: "58%", cy: "60%", r: "70%", fx: "34%", fy: "30%" });
+  pg.appendChild(svgEl("stop", { offset: "0", class: "pip-dunkel" }));
+  pg.appendChild(svgEl("stop", { offset: "0.58", class: "pip-mitte" }));
+  pg.appendChild(svgEl("stop", { offset: "1", class: "pip-hell" }));
+  defs.appendChild(pg);
   elSvg.appendChild(defs);
 
+  const basis = dominoBasisBild();
   for (const t of lay.tiles) {
     const winkel = t.double ? (t.angle + 90) % 360 : t.angle;
     const g = svgEl("g", {
@@ -969,14 +978,12 @@ function zeichneKette(kette, startIndex, optionen) {
       transform: "translate(" + t.cx + " " + t.cy + ") rotate(" + winkel + ")"
     });
     const inhalt = svgEl("g", { class: "stein-inhalt" });
-    inhalt.appendChild(svgEl("rect", { x: -1.03, y: -0.53, width: 2.06, height: 1.06, rx: 0.16, class: "stein-schatten", transform: "translate(0.06 0.08)" }));
-    inhalt.appendChild(svgEl("rect", { x: -1, y: -0.5, width: 2, height: 1, rx: 0.14, class: "stein-koerper" }));
-    inhalt.appendChild(svgEl("rect", { x: -0.92, y: -0.42, width: 1.84, height: 0.32, rx: 0.1, class: "stein-glanz" }));
-    inhalt.appendChild(svgEl("line", { x1: 0, y1: -0.5, x2: 0, y2: 0.5, class: "stein-trenn" }));
+    inhalt.appendChild(svgEl("image", { href: basis, x: -1, y: -0.5, width: 2, height: 1, preserveAspectRatio: "none", class: "stein-basis" }));
     const werte = [[t.startValue, -0.5], [t.endValue, 0.5]];
     for (const [wert, cx] of werte) {
       for (const [px, py] of PUNKTE_SVG[wert]) {
-        inhalt.appendChild(svgEl("circle", { cx: cx + px, cy: py, r: 0.105, class: "stein-punkt" }));
+        inhalt.appendChild(svgEl("circle", { cx: cx + px, cy: py, r: 0.118, class: "stein-punkt-kante" }));
+        inhalt.appendChild(svgEl("circle", { cx: cx + px, cy: py, r: 0.102, class: "stein-punkt" }));
       }
     }
     g.appendChild(inhalt);
@@ -1382,6 +1389,9 @@ window.addEventListener("resize", () => {
   if (ONLINE) zeichneOnline();
   else if (lokal) zeichneLokal();
 });
+if (window.TGStil && typeof TGStil.beiWechsel === "function") {
+  TGStil.beiWechsel(() => { if (ONLINE || lokal) zeichne(); });
+}
 
 /* ------------------------- Schnittstelle 2.0 ------------------------- */
 const DOMINO_STILE = ["klassisch", "maedchen", "buben"];

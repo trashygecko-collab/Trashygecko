@@ -680,12 +680,13 @@ function wegeZeichnen(sp) {
 }
 
 /* ------------------------------ Figuren --------------------------------- */
-/* Die vier plastischen Figuren aus „Mensch ärgere dich nicht“: Klassisch
-   Ritter, Mädchen Teddybär, Buben Drache. fussX/fussY sind der Mittelpunkt
-   der Standfläche in Quellpixeln; die Figur wird daran auf dem Feld verankert. */
+/* Klassisch und Buben zeigen die bisherigen Figuren; im Mädchenstil stehen
+   jetzt vier Prinzessinnen (Gelb, Grün, Blau, Rot) im Spielordner. fussX/fussY
+   sind der Mittelpunkt der Standfläche in Quellpixeln; die Figur wird daran
+   auf dem Feld verankert. */
 const FIGUR_PFAD = "../menschaerger/";
 const FIGUR_FARBEN = ["rot", "gelb", "gruen", "blau"];
-const FIGUR_HOEHE = { normal: 56, maedchen: 48, buben: 51 };
+const FIGUR_HOEHE = { normal: 56, maedchen: 64, buben: 51 };
 const FIGUREN_3D = {
   normal: { teile: {
     rot:   { datei: "figur-ritter-rot.webp",   w: 223, h: 327, fussX: 104.5, fussY: 307.3 },
@@ -693,11 +694,11 @@ const FIGUREN_3D = {
     gruen: { datei: "figur-ritter-gruen.webp", w: 219, h: 325, fussX: 103.0, fussY: 303.8 },
     blau:  { datei: "figur-ritter-blau.webp",  w: 219, h: 325, fussX: 103.0, fussY: 305.3 }
   } },
-  maedchen: { teile: {
-    rot:   { datei: "figur-maedchen-rot.webp",   w: 229, h: 280, fussX: 116.0, fussY: 265.3 },
-    gelb:  { datei: "figur-maedchen-gelb.webp",  w: 235, h: 278, fussX: 118.5, fussY: 262.6 },
-    gruen: { datei: "figur-maedchen-gruen.webp", w: 233, h: 278, fussX: 118.0, fussY: 263.1 },
-    blau:  { datei: "figur-maedchen-blau.webp",  w: 232, h: 280, fussX: 118.0, fussY: 265.6 }
+  maedchen: { pfad: "", teile: {
+    rot:   { datei: "prinzessin-rot.webp",   w: 257, h: 418, fussX: 127.5, fussY: 414.0 },
+    gelb:  { datei: "prinzessin-gelb.webp",  w: 254, h: 418, fussX: 122.0, fussY: 414.0 },
+    gruen: { datei: "prinzessin-gruen.webp", w: 255, h: 418, fussX: 125.0, fussY: 414.0 },
+    blau:  { datei: "prinzessin-blau.webp",  w: 254, h: 418, fussX: 125.5, fussY: 414.0 }
   } },
   buben: { teile: {
     rot:   { datei: "figur-buben-rot.webp",   w: 269, h: 297, fussX: 146.5, fussY: 277.9 },
@@ -707,10 +708,15 @@ const FIGUREN_3D = {
   } }
 };
 const figurBilder = new Map();
+function figurUrl(stil, teil) {
+  const s = FIGUREN_3D[stil] ? stil : "normal";
+  const basis = typeof FIGUREN_3D[s].pfad === "string" ? FIGUREN_3D[s].pfad : FIGUR_PFAD;
+  return basis + teil.datei;
+}
 function figurenVorladen(stil) {
   const s = FIGUREN_3D[stil] ? stil : "normal";
   FIGUR_FARBEN.forEach((farbe) => {
-    const url = FIGUR_PFAD + FIGUREN_3D[s].teile[farbe].datei;
+    const url = figurUrl(s, FIGUREN_3D[s].teile[farbe]);
     if (!figurBilder.has(url)) {
       const im = new Image();
       im.src = url;
@@ -724,8 +730,9 @@ function figurTeil(nr, stil) {
   return FIGUREN_3D[s].teile[farbe];
 }
 function figurGrafik(nr) {
-  const teil = figurTeil(nr, aktuellerStil());
-  return `<span class="figur-wippe"><img alt="" draggable="false" src="${FIGUR_PFAD}${teil.datei}"></span>`;
+  const stil = aktuellerStil();
+  const teil = figurTeil(nr, stil);
+  return `<span class="figur-wippe"><img alt="" draggable="false" src="${figurUrl(stil, teil)}"></span>`;
 }
 function figurGestalt(f, nr) {
   const stil = FIGUREN_3D[aktuellerStil()] ? aktuellerStil() : "normal";
