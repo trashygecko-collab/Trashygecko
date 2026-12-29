@@ -56,16 +56,17 @@ main{max-width:860px;margin:auto}
 .kreuz{color:var(--muted);border:1px solid var(--linie2);border-radius:50%;width:28px;height:28px;
  line-height:26px;text-align:center;font-size:15px;text-decoration:none;background:#ffffff08}
 .kreuz:hover{background:#ffffff16;color:#fff}
+.titelLinks{display:flex;align-items:center;gap:8px;min-width:0}
 .vollbild{margin-left:0;margin-right:auto;width:30px;height:28px;padding:0;display:inline-flex;align-items:center;
  justify-content:center;font-size:15px;line-height:1;border-radius:8px;border:1px solid var(--linie2);
  background:#ffffff0d;color:var(--muted)}
+.titelLinks .vollbild{margin-right:0}
+.titelleiste #btnNeu{font-size:12.5px;padding:6px 12px}
 .vollbild:hover{color:#fff;background:#ffffff16}
 .vollbild[aria-pressed="true"]{color:var(--gold);border-color:var(--gold2)}
 body.pseudo-vollbild{overflow:auto;padding:0}
 body.pseudo-vollbild .fenster{max-width:none;min-height:100vh}
 
-.menueleiste{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
- padding:10px 12px;border-bottom:1px solid var(--linie)}
 .knopf{font-family:inherit;font-size:13px;padding:9px 14px;border-radius:10px;cursor:pointer;
  border:1px solid var(--linie2);background:#ffffff0a;color:#e9f1ec;
  transition:background .15s,border-color .15s,transform .06s}
@@ -76,9 +77,7 @@ body.pseudo-vollbild .fenster{max-width:none;min-height:100vh}
  border-color:#ffffff40;font-weight:600;box-shadow:0 8px 18px -10px #000}
 .knopf.haupt:hover{filter:brightness(1.06)}
 .knopf.aktiv{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#20180a;border-color:#ffffff40;font-weight:600}
-.menueleiste .gruppe{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.menueleiste .etikett{color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-right:2px}
-select{font-family:inherit;font-size:13px;padding:8px 10px;border-radius:9px;color:#e9f1ec;
+select{font-family:inherit;font-size:14px;padding:9px 12px;border-radius:9px;color:#e9f1ec;
  background:#122a22;border:1px solid var(--linie2)}
 body[data-thema="schloss"] select{background:#241c3a}
 body[data-thema="dungeon"] select{background:#241d16}
@@ -100,6 +99,7 @@ html body .tg-ton-schalter{position:absolute!important;left:50%!important;top:16
 .einrichtung .unter{color:var(--muted);font-size:13.5px;margin:-6px 0 0}
 .reihe{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .reihe > .etikett{min-width:104px;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.08em}
+.einrichtung select{min-height:40px;min-width:170px;max-width:100%}
 .auswahl{display:flex;gap:6px;flex-wrap:wrap}
 .wahl{font-family:inherit;font-size:13.5px;padding:8px 13px;border-radius:9px;cursor:pointer;
  border:1px solid var(--linie2);background:#ffffff08;color:#dfeae4}
@@ -210,13 +210,12 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
  .brettGitter{gap:1px}
  .pfeil{border-radius:5px}
  .pfeil svg{width:11px;height:11px}
- .einrichtung{padding:14px 11px 16px}
+ .einrichtung{padding:14px 11px 16px;gap:8px}
+ .einrichtung .reihe{margin:0}
  .einrichtung h1{font-size:19px}
  .reihe{gap:6px}
  .reihe > .etikett{min-width:100%}
  .spielerleiste{padding:9px;grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
- .menueleiste{padding:8px}
- .menueleiste .knopf{font-size:12.5px;padding:8px 11px}
  /* Am Handy steht der freie Stein als schmale Leiste UNTER dem Brett:
     das Brett bekommt die volle Breite, nichts liegt auf dem Spielfeld. */
  .buehne{flex-direction:column;align-items:center}
@@ -241,10 +240,8 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
  .tg-zurueck{font-size:0 !important;padding:0 !important;width:32px;height:30px;overflow:hidden;
   display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
  .tg-zurueck::after{content:"‹";font-size:19px;line-height:1}
- /* Welt-Auswahl bleibt in einer Zeile und scrollt seitwärts. */
- #themenLeiste{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:3px;scrollbar-width:none}
- #themenLeiste::-webkit-scrollbar{display:none}
- #themenLeiste .etikett{display:none}
+ #reiheThema > .etikett{min-width:100%}
+ .einrichtung select{font-size:16px;min-height:48px;padding:8px 12px}
  .statuszeile{padding:8px 9px;gap:6px}
  .statuszeile .pill{font-size:11.5px;padding:4px 9px}
 }
@@ -264,9 +261,6 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
  .einrichtung #btnStart{width:100%;min-height:48px;font-size:17px;padding:10px 12px}
  .hinweiszeile{display:none}
  .einrichtung .schalter{min-height:48px;font-size:15px;display:flex;align-items:center;gap:8px}
- .menueleiste{padding:6px 8px;gap:6px}
- #themenLeiste{flex-wrap:wrap;overflow-x:visible;width:auto;min-width:0;padding-bottom:0}
- .menueleiste .etikett{font-size:12px}
 }
 </style>
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
@@ -277,26 +271,28 @@ canvas#frei{display:block;border-radius:10px;cursor:pointer;background:#00000030
 <main>
  <div class="fenster">
   <div class="titelleiste">
-   <button class="knopf vollbild" id="btnVollbild" type="button" title="Vollbild" aria-pressed="false">⛶</button>
+   <div class="titelLinks">
+    <button class="knopf vollbild" id="btnVollbild" type="button" title="Vollbild" aria-pressed="false">⛶</button>
+    <button class="knopf haupt" id="btnNeu" type="button">Neues Spiel</button>
+   </div>
    <a class="kreuz" href="../../spiele.html" title="Zurück zur Spieleübersicht" aria-label="Zurück zur Spieleübersicht">×</a>
   </div>
 
-  <div class="menueleiste">
-   <button class="knopf haupt" id="btnNeu" type="button">Neues Spiel</button>
-   <div class="gruppe" id="themenLeiste" role="group" aria-label="Themenwelt">
-    <span class="etikett">Welt</span>
+  <div class="einrichtung" id="einrichtung">
+   <div class="reihe" id="reiheThema">
+    <span class="etikett" id="themaEtikett">Welt</span>
+    <div class="auswahl" id="themenLeiste" role="group" aria-labelledby="themaEtikett"></div>
    </div>
-   <div class="gruppe" id="stufeGruppe">
-    <span class="etikett">Computer</span>
+
+   <div class="reihe" id="reiheStufe">
+    <label class="etikett" for="selStufe">Computer</label>
     <select id="selStufe" aria-label="Schwierigkeit der Computergegner">
      <option value="leicht">Leicht</option>
      <option value="normal" selected>Normal</option>
      <option value="schwer">Schwer</option>
     </select>
    </div>
-  </div>
 
-  <div class="einrichtung" id="einrichtung">
    <div class="reihe">
     <span class="etikett">Spielart</span>
     <div class="auswahl" id="wahlModus" role="group" aria-label="Spielart">
@@ -2017,7 +2013,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
   }
 
   function setzeThema(id) {
-    if (!THEMEN[id]) return;
+    if (!startOffen || !THEMEN[id]) return;
     S.thema = id;
     document.body.dataset.thema = id;
     document.querySelectorAll("#themenLeiste .wahl").forEach(function (b) {
@@ -2126,7 +2122,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     var freiBox = document.querySelector(".freiBox");
     if (!schmal && freiBox) platz -= (freiBox.offsetWidth + 14);
     platz -= 2 * (pfeilS + luecke);
-    var maxH = Math.max(schmal ? 260 : 320, window.innerHeight - (schmal ? 250 : 270));
+    var maxH = Math.max(schmal ? 260 : 320, window.innerHeight - (schmal ? 90 : 170));
     var kante = Math.max(180, Math.min(platz, maxH));
     zelle = Math.max(24, Math.floor(kante / S.groesse));
     bpx = zelle * S.groesse;
@@ -2620,7 +2616,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
       groesse: einst.groesse || S.groesse,
       aufgaben: einst.aufgaben || S.aufgaben,
       kreuze: typeof einst.kreuze === "boolean" ? einst.kreuze : el("chkKreuze").checked,
-      stufe: einst.stufe || el("selStufe").value,
+      stufe: einst.stufe || S.stufe,
       thema: S.thema,
       namen: einst.namen
     });
@@ -2675,6 +2671,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     });
 
     el("selStufe").addEventListener("change", function () {
+      if (!startOffen) { el("selStufe").value = S.stufe; return; }
       S.stufe = el("selStufe").value;
       speichereEinst();
       baueSpielerleiste();
@@ -2795,7 +2792,7 @@ var MENSCH_NAME = CONNECTOR_NAME || "Du";
     if (!eigenesThema() && window.TGStil) stilSetzen(stilThema());
     if (window.TGStil) {
       TGStil.beiWechsel(function () {
-        if (eigenesThema()) return;
+        if (!startOffen || eigenesThema()) return;
         stilSetzen(stilThema());
         document.querySelectorAll("#themenLeiste .wahl").forEach(function (b) {
           b.setAttribute("aria-pressed", b.dataset.thema === S.thema ? "true" : "false");
