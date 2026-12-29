@@ -84,11 +84,24 @@
     var zahl = Math.max(0, Math.floor(Number(anzahl) || 0));
     return frei.slice(0, zahl);
   }
+  // Vom Server vergebene Platzhalter ("Namenloser 1") dürfen einen bereits
+  // gespeicherten Namen aus dem Connector nicht verdrängen.
+  function istNamenlos(wert) {
+    return /^Namenlos(?:er|e|en)?\s*\d*$/i.test(normal(wert));
+  }
   function connectorName(fallback) {
-    var name = "";
-    try { name = normal(new URLSearchParams(window.location.search).get("name")); } catch (e) {}
-    if (!name) { try { name = normal(sessionStorage.getItem("tg-player-name")); } catch (e) {} }
-    if (!name) { try { name = normal(localStorage.getItem("tg-player-name")); } catch (e) {} }
+    var ausAdresse = "";
+    var ausSitzung = "";
+    var ausSpeicher = "";
+    try { ausAdresse = normal(new URLSearchParams(window.location.search).get("name")); } catch (e) {}
+    try { ausSitzung = normal(sessionStorage.getItem("tg-player-name")); } catch (e) {}
+    try { ausSpeicher = normal(localStorage.getItem("tg-player-name")); } catch (e) {}
+    var gespeichert = ausSitzung && !istNamenlos(ausSitzung) ? ausSitzung :
+      (ausSpeicher && !istNamenlos(ausSpeicher) ? ausSpeicher : (ausSitzung || ausSpeicher));
+    var name = ausAdresse;
+    if (!name || (istNamenlos(name) && gespeichert && !istNamenlos(gespeichert))) {
+      name = gespeichert || ausSitzung || ausSpeicher;
+    }
     return name || normal(fallback);
   }
   var oeffentlich = {
