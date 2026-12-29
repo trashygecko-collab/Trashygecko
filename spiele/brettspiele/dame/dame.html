@@ -167,10 +167,10 @@ html[data-stil="buben"] .seg[aria-pressed="true"]{color:#fff}
 .probe{display:flex;gap:4px;height:16px;align-items:center}
 .probe i{width:14px;height:14px;display:block;background-position:center;background-size:contain;background-repeat:no-repeat}
 .stilwahl[data-stil="normal"] .probe .p1{background-image:url("../../spielsteine/glatt-hell.webp")}
-.stilwahl[data-stil="normal"] .probe .p2{background-image:url("../../spielsteine/glatt-dunkel.webp")}
+.stilwahl[data-stil="normal"] .probe .p2{background-image:url("../../spielsteine/ringe-dunkel.webp")}
 .stilwahl[data-stil="maedchen"] .probe .p1{background-image:url("../../spielsteine/herz-hell.webp")}
-.stilwahl[data-stil="maedchen"] .probe .p2{background-image:url("../../spielsteine/herz-dunkel.webp")}
-.stilwahl[data-stil="buben"] .probe .p1{background-image:url("../../spielsteine/pentagramm-hell.webp")}
+.stilwahl[data-stil="maedchen"] .probe .p2{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+.stilwahl[data-stil="buben"] .probe .p1{background-image:url("../../spielsteine/totenkopf-hell.webp")}
 .stilwahl[data-stil="buben"] .probe .p2{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 
 .start-fuss{grid-column:1/-1;display:grid;gap:8px}
@@ -200,10 +200,10 @@ html[data-stil="buben"] .los{color:#fff;background:linear-gradient(180deg,#b3222
   background-position:center;background-size:contain;background-repeat:no-repeat;
 }
 .karte.rot .punkt{background-image:url("../../spielsteine/glatt-hell.webp")}
-.karte.blau .punkt{background-image:url("../../spielsteine/glatt-dunkel.webp")}
+.karte.blau .punkt{background-image:url("../../spielsteine/ringe-dunkel.webp")}
 html[data-stil="maedchen"] .karte.rot .punkt{background-image:url("../../spielsteine/herz-hell.webp")}
-html[data-stil="maedchen"] .karte.blau .punkt{background-image:url("../../spielsteine/herz-dunkel.webp")}
-html[data-stil="buben"] .karte.rot .punkt{background-image:url("../../spielsteine/pentagramm-hell.webp")}
+html[data-stil="maedchen"] .karte.blau .punkt{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="buben"] .karte.rot .punkt{background-image:url("../../spielsteine/totenkopf-hell.webp")}
 html[data-stil="buben"] .karte.blau .punkt{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 .karte .txt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .karte .nm{font-size:clamp(12px,1.4vw,14px);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -751,10 +751,15 @@ function zielListe() {
   return DameRegeln.zieleVon(Z.brett, Z.auswahl);
 }
 
-var DAME_MOTIVE = { normal: "glatt", maedchen: "herz", buben: "pentagramm" };
+var DAME_MOTIVE = {
+  normal: { red: "glatt", blue: "ringe" },
+  maedchen: { red: "herz", blue: "schmetterling" },
+  buben: { red: "totenkopf", blue: "pentagramm" }
+};
 function steinBildDame(farbe) {
   var stil = Z.stil || document.documentElement.getAttribute("data-stil") || "normal";
-  var motiv = DAME_MOTIVE[stil] || "glatt";
+  var motive = DAME_MOTIVE[stil] || DAME_MOTIVE.normal;
+  var motiv = farbe === "red" ? motive.red : motive.blue;
   var variante = farbe === "red" ? "hell" : "dunkel";
   return window.TGSteine ? TGSteine.bild(motiv + "-" + variante) : "../../spielsteine/" + motiv + "-" + variante + ".webp";
 }

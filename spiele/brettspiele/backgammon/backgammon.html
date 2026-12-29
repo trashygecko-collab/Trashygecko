@@ -239,11 +239,11 @@ button:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
 .spieler-karte{display:flex;align-items:center;gap:8px;border:1px solid var(--linie);border-radius:9px;padding:6px 8px;background:var(--panel2);font-size:11.5px;color:var(--muted);min-width:0}
 .spieler-karte.aktiv{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .spieler-karte .punkt{width:12px;height:12px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat}
-.spieler-karte.hell .punkt{background-image:url("../../spielsteine/ringe-hell.webp")}
+.spieler-karte.hell .punkt{background-image:url("../../spielsteine/glatt-hell.webp")}
 .spieler-karte.dunkel .punkt{background-image:url("../../spielsteine/ringe-dunkel.webp")}
 html[data-stil="maedchen"] .spieler-karte.hell .punkt{background-image:url("../../spielsteine/herz-hell.webp")}
-html[data-stil="maedchen"] .spieler-karte.dunkel .punkt{background-image:url("../../spielsteine/herz-dunkel.webp")}
-html[data-stil="buben"] .spieler-karte.hell .punkt{background-image:url("../../spielsteine/pentagramm-hell.webp")}
+html[data-stil="maedchen"] .spieler-karte.dunkel .punkt{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="buben"] .spieler-karte.hell .punkt{background-image:url("../../spielsteine/totenkopf-hell.webp")}
 html[data-stil="buben"] .spieler-karte.dunkel .punkt{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 .spieler-karte .name{color:var(--text);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .spieler-karte.aktiv .name{color:var(--gold2)}
@@ -827,11 +827,16 @@ function checkerPos(i, k) {
  const top = pointRow(i) === 'top';
  return { x: pointX(i), y: top ? 82 + k * 29 : 644 - k * 29 };
 }
-const BG_MOTIVE = { normal: 'ringe', maedchen: 'herz', buben: 'pentagramm' };
+const BG_MOTIVE = {
+ normal: { hell: 'glatt', dunkel: 'ringe' },
+ maedchen: { hell: 'herz', dunkel: 'schmetterling' },
+ buben: { hell: 'totenkopf', dunkel: 'pentagramm' }
+};
 const BG_BREITE = 44;
 function checkBild(p) {
  const variante = p === 0 ? 'hell' : 'dunkel';
- const motiv = BG_MOTIVE[S.stil] || 'ringe';
+ const motive = BG_MOTIVE[S.stil] || BG_MOTIVE.normal;
+ const motiv = motive[variante] || motive.hell;
  return window.TGSteine ? TGSteine.bild(motiv + '-' + variante) : '../../spielsteine/' + motiv + '-' + variante + '.webp';
 }
 function addChecker(parent, x, y, p, extra) {

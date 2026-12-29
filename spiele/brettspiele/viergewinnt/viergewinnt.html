@@ -126,9 +126,9 @@ html[data-stil="buben"] .block{border-color:#343b42}
 .wahl--klein{flex:0 1 116px;text-align:center;font-weight:700;min-height:40px;padding:9px}
 .wahl--stil{flex:1 1 130px;min-height:54px;position:relative;padding-left:36px}
 .wahl--stil::before{content:"";position:absolute;left:12px;top:50%;width:15px;height:15px;margin-top:-8px;background-position:center;background-size:contain;background-repeat:no-repeat}
-.wahl--stil[data-stil="normal"]::before{background-image:url("../../spielsteine/ringe-hell.webp")}
-.wahl--stil[data-stil="maedchen"]::before{background-image:url("../../spielsteine/teddy-hell.webp")}
-.wahl--stil[data-stil="buben"]::before{background-image:url("../../spielsteine/drache-hell.webp")}
+.wahl--stil[data-stil="normal"]::before{background-image:url("../../spielsteine/glatt-hell.webp")}
+.wahl--stil[data-stil="maedchen"]::before{background-image:url("../../spielsteine/herz-hell.webp")}
+.wahl--stil[data-stil="buben"]::before{background-image:url("../../spielsteine/totenkopf-hell.webp")}
 html[data-stil="maedchen"] .wahl[aria-pressed="true"]{background:#ffe7f1;box-shadow:inset 0 0 0 1px #df6f9b,0 6px 16px #c9648c22}
 html[data-stil="buben"] .wahl{border-radius:5px;text-transform:uppercase;font-size:12px;letter-spacing:.04em}
 html[data-stil="buben"] .wahl[aria-pressed="true"]{background:#261015;border-color:#a52a35;box-shadow:inset 0 0 0 1px #a52a35,0 0 18px #9e1f2933}
@@ -148,15 +148,15 @@ html[data-stil="buben"] #knopfStarten{background:linear-gradient(#b5222e,#741018
   padding:9px 13px;border:1px solid var(--linie);border-radius:12px;
   background:var(--flaeche);font-size:13.5px;box-shadow:0 5px 18px #0002;
 }
-.status__stein{width:17px;height:17px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat;background-image:url("../../spielsteine/ringe-hell.webp")}
+.status__stein{width:17px;height:17px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat;background-image:url("../../spielsteine/glatt-hell.webp")}
 .status__stein.blau{background-image:url("../../spielsteine/ringe-dunkel.webp")}
-.status__stein.beide{background-image:url("../../spielsteine/ringe-hell.webp"),url("../../spielsteine/ringe-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
-html[data-stil="maedchen"] .status__stein{background-image:url("../../spielsteine/teddy-hell.webp")}
-html[data-stil="maedchen"] .status__stein.blau{background-image:url("../../spielsteine/teddy-dunkel.webp")}
-html[data-stil="maedchen"] .status__stein.beide{background-image:url("../../spielsteine/teddy-hell.webp"),url("../../spielsteine/teddy-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
-html[data-stil="buben"] .status__stein{background-image:url("../../spielsteine/drache-hell.webp")}
-html[data-stil="buben"] .status__stein.blau{background-image:url("../../spielsteine/drache-dunkel.webp")}
-html[data-stil="buben"] .status__stein.beide{background-image:url("../../spielsteine/drache-hell.webp"),url("../../spielsteine/drache-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
+.status__stein.beide{background-image:url("../../spielsteine/glatt-hell.webp"),url("../../spielsteine/ringe-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
+html[data-stil="maedchen"] .status__stein{background-image:url("../../spielsteine/herz-hell.webp")}
+html[data-stil="maedchen"] .status__stein.blau{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="maedchen"] .status__stein.beide{background-image:url("../../spielsteine/herz-hell.webp"),url("../../spielsteine/schmetterling-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
+html[data-stil="buben"] .status__stein{background-image:url("../../spielsteine/totenkopf-hell.webp")}
+html[data-stil="buben"] .status__stein.blau{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
+html[data-stil="buben"] .status__stein.beide{background-image:url("../../spielsteine/totenkopf-hell.webp"),url("../../spielsteine/pentagramm-dunkel.webp");background-size:58% 58%;background-position:left center,right center}
 .status__text{min-width:0;flex:1}
 .status__zuege{color:var(--muted);font-size:11px;white-space:nowrap}
 .brettrahmen{
@@ -185,9 +185,12 @@ html[data-stil="buben"] .spalte{border-radius:2px}
   transition:opacity .15s;z-index:2;
 }
 .brett.dran .spalte:not(.voll):hover::before,.brett.dran .spalte:not(.voll):focus-visible::before{opacity:.62}
-html[data-stil="normal"] .spalte::before{background-image:url("../../spielsteine/ringe-hell.webp")}
-html[data-stil="maedchen"] .spalte::before{background-image:url("../../spielsteine/teddy-hell.webp")}
-html[data-stil="buben"] .spalte::before{background-image:url("../../spielsteine/drache-hell.webp")}
+html[data-stil="normal"] .spalte::before{background-image:url("../../spielsteine/glatt-hell.webp")}
+html[data-stil="maedchen"] .spalte::before{background-image:url("../../spielsteine/herz-hell.webp")}
+html[data-stil="buben"] .spalte::before{background-image:url("../../spielsteine/totenkopf-hell.webp")}
+html[data-stil="normal"] .brett[data-amzug="blue"] .spalte::before{background-image:url("../../spielsteine/ringe-dunkel.webp")}
+html[data-stil="maedchen"] .brett[data-amzug="blue"] .spalte::before{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="buben"] .brett[data-amzug="blue"] .spalte::before{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 .feld{
   border-radius:50%;background:radial-gradient(circle at 42% 34%,var(--loch-rand),var(--loch) 68%);
   box-shadow:inset 0 3px 7px #0008,0 1px #ffffff12;position:relative;
@@ -201,12 +204,12 @@ html[data-stil="buben"] .feld{border-radius:4px;box-shadow:inset 0 3px 8px #000,
   box-shadow:0 2px 5px #0006;
 }
 .stein::after{display:none}
-html[data-stil="normal"] .stein.rot{background-image:url("../../spielsteine/ringe-hell.webp")}
+html[data-stil="normal"] .stein.rot{background-image:url("../../spielsteine/glatt-hell.webp")}
 html[data-stil="normal"] .stein.blau{background-image:url("../../spielsteine/ringe-dunkel.webp")}
-html[data-stil="maedchen"] .stein.rot{background-image:url("../../spielsteine/teddy-hell.webp")}
-html[data-stil="maedchen"] .stein.blau{background-image:url("../../spielsteine/teddy-dunkel.webp")}
-html[data-stil="buben"] .stein.rot{background-image:url("../../spielsteine/drache-hell.webp")}
-html[data-stil="buben"] .stein.blau{background-image:url("../../spielsteine/drache-dunkel.webp")}
+html[data-stil="maedchen"] .stein.rot{background-image:url("../../spielsteine/herz-hell.webp")}
+html[data-stil="maedchen"] .stein.blau{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="buben"] .stein.rot{background-image:url("../../spielsteine/totenkopf-hell.webp")}
+html[data-stil="buben"] .stein.blau{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 .stein.neu{animation:fallen .42s cubic-bezier(.3,.72,.4,1) both}
 @keyframes fallen{from{transform:translateY(calc(-1 * var(--fall,500px)));opacity:.85}to{transform:none;opacity:1}}
 html[data-stil="buben"] .stein.neu{animation-name:fallen}
@@ -644,6 +647,7 @@ function tgBotNamenZiehen(anzahl, belegt) {
     }
     S.letzterZug = null;
     el.brett.classList.toggle("dran", !S.startbildschirm && !S.pausiert && S.status === "active" && !(S.online && S.amZug !== S.mark) && !botAmZug());
+    el.brett.dataset.amzug = S.amZug === "blue" ? "blue" : "red";
     zeigeStatus();
   }
 

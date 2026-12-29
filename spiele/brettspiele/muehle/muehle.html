@@ -195,10 +195,10 @@ html[data-stil="buben"] .los{color:#fff;background:linear-gradient(180deg,#b3222
   background-position:center;background-size:contain;background-repeat:no-repeat;
 }
 .karte.rot .punkt{background-image:url("../../spielsteine/glatt-hell.webp")}
-.karte.blau .punkt{background-image:url("../../spielsteine/glatt-dunkel.webp")}
+.karte.blau .punkt{background-image:url("../../spielsteine/ringe-dunkel.webp")}
 html[data-stil="maedchen"] .karte.rot .punkt{background-image:url("../../spielsteine/herz-hell.webp")}
-html[data-stil="maedchen"] .karte.blau .punkt{background-image:url("../../spielsteine/herz-dunkel.webp")}
-html[data-stil="buben"] .karte.rot .punkt{background-image:url("../../spielsteine/pentagramm-hell.webp")}
+html[data-stil="maedchen"] .karte.blau .punkt{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="buben"] .karte.rot .punkt{background-image:url("../../spielsteine/totenkopf-hell.webp")}
 html[data-stil="buben"] .karte.blau .punkt{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 .karte .txt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
 .karte .nm{font-size:clamp(12px,1.4vw,14px);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -643,10 +643,15 @@ function zeichneSpiel() {
   window.requestAnimationFrame(passeBrett);
 }
 
-var MUEHLE_MOTIVE = { normal: "glatt", maedchen: "herz", buben: "pentagramm" };
+var MUEHLE_MOTIVE = {
+  normal: { red: "glatt", blue: "ringe" },
+  maedchen: { red: "herz", blue: "schmetterling" },
+  buben: { red: "totenkopf", blue: "pentagramm" }
+};
 function steinBildMuehle(farbe) {
   var stil = Z.stil || document.documentElement.getAttribute("data-stil") || "normal";
-  var motiv = MUEHLE_MOTIVE[stil] || "glatt";
+  var motive = MUEHLE_MOTIVE[stil] || MUEHLE_MOTIVE.normal;
+  var motiv = farbe === "red" ? motive.red : motive.blue;
   var variante = farbe === "red" ? "hell" : "dunkel";
   return window.TGSteine ? TGSteine.bild(motiv + "-" + variante) : "../../spielsteine/" + motiv + "-" + variante + ".webp";
 }

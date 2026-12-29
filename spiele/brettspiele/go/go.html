@@ -69,9 +69,9 @@ html[data-stil="buben"] .seg button.aktiv{background:var(--steinB);color:#fff;bo
 .stilKarte small{display:block;font-size:12px;color:var(--muted)}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:4px;border-radius:8px;aspect-ratio:1.55;align-content:center}
 .mini i{aspect-ratio:1;display:block;background-position:center;background-size:contain;background-repeat:no-repeat}
-.mini.normal{background:#d9b878}.mini.normal i{background-image:url("../../spielsteine/glatt-dunkel.webp")}.mini.normal i:nth-child(2n){background-image:url("../../spielsteine/glatt-hell.webp")}
-.mini.maedchen{background:#ffe3ef}.mini.maedchen i{background-image:url("../../spielsteine/teddy-dunkel.webp")}.mini.maedchen i:nth-child(2n){background-image:url("../../spielsteine/teddy-hell.webp")}
-.mini.buben{background:#14191d;border:1px solid #2a6a78}.mini.buben i{background-image:url("../../spielsteine/totenkopf-dunkel.webp")}.mini.buben i:nth-child(2n){background-image:url("../../spielsteine/totenkopf-hell.webp")}
+.mini.normal{background:#d9b878}.mini.normal i{background-image:url("../../spielsteine/glatt-hell.webp")}.mini.normal i:nth-child(2n){background-image:url("../../spielsteine/ringe-dunkel.webp")}
+.mini.maedchen{background:#ffe3ef}.mini.maedchen i{background-image:url("../../spielsteine/herz-hell.webp")}.mini.maedchen i:nth-child(2n){background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+.mini.buben{background:#14191d;border:1px solid #2a6a78}.mini.buben i{background-image:url("../../spielsteine/totenkopf-hell.webp")}.mini.buben i:nth-child(2n){background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 .startKnopf{width:100%;margin-top:14px;padding:14px;border-radius:14px;border:1px solid var(--gold2);background:linear-gradient(180deg,var(--gold) 0%,var(--gold2) 100%);color:#10251e;font-size:16px;font-weight:700;letter-spacing:.04em;box-shadow:0 8px 20px var(--schatten)}
 html[data-stil="buben"] .startKnopf{background:linear-gradient(180deg,#b3121e,#7c0a12);color:#fff;border-color:#ff525c}
 html[data-stil="maedchen"] .startKnopf{background:linear-gradient(180deg,#ffb4d3,#ef7aa8);color:#4a1230}
@@ -89,11 +89,11 @@ html[data-stil="maedchen"] .startKnopf{background:linear-gradient(180deg,#ffb4d3
 .spieler.rechts{flex-direction:row-reverse;text-align:right}
 .spieler.aktiv{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)55}
 .spieler .punkt{width:18px;height:18px;flex:none;background-position:center;background-size:contain;background-repeat:no-repeat}
-.spieler .punkt.b{background-image:url("../../spielsteine/glatt-dunkel.webp")}
+.spieler .punkt.b{background-image:url("../../spielsteine/ringe-dunkel.webp")}
 .spieler .punkt.w{background-image:url("../../spielsteine/glatt-hell.webp")}
-html[data-stil="maedchen"] .spieler .punkt.b{background-image:url("../../spielsteine/teddy-dunkel.webp")}
-html[data-stil="maedchen"] .spieler .punkt.w{background-image:url("../../spielsteine/teddy-hell.webp")}
-html[data-stil="buben"] .spieler .punkt.b{background-image:url("../../spielsteine/totenkopf-dunkel.webp")}
+html[data-stil="maedchen"] .spieler .punkt.b{background-image:url("../../spielsteine/schmetterling-dunkel.webp")}
+html[data-stil="maedchen"] .spieler .punkt.w{background-image:url("../../spielsteine/herz-hell.webp")}
+html[data-stil="buben"] .spieler .punkt.b{background-image:url("../../spielsteine/pentagramm-dunkel.webp")}
 html[data-stil="buben"] .spieler .punkt.w{background-image:url("../../spielsteine/totenkopf-hell.webp")}
 .spieler .wer{min-width:0}
 .spieler b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -359,7 +359,11 @@ function alleZuege(b,positionen,farbe){
 function punkte(b){return GoRegeln.punkte(b);}
 
 /* ---------------- Darstellung ---------------- */
-const GO_MOTIVE={normal:"glatt",maedchen:"teddy",buben:"totenkopf"};
+const GO_MOTIVE={
+  normal:{B:"ringe",W:"glatt"},
+  maedchen:{B:"schmetterling",W:"herz"},
+  buben:{B:"pentagramm",W:"totenkopf"}
+};
 function render(){
   const b=Z.brett;
   let h='<rect class="brettFläche" x="0" y="0" width="540" height="540" rx="10"/>';
@@ -376,7 +380,8 @@ function render(){
     if(f){
       const cls=f==="B"?"b":"w";
       const variante=f==="B"?"dunkel":"hell";
-      const motiv=GO_MOTIVE[Z.stil]||"glatt";
+      const motive=GO_MOTIVE[Z.stil]||GO_MOTIVE.normal;
+      const motiv=motive[f]||"glatt";
       const datei=window.TGSteine?TGSteine.bild(motiv+"-"+variante):"../../spielsteine/"+motiv+"-"+variante+".webp";
       h+=`<image class="steinbild ${cls}" href="${datei}" x="${x-29}" y="${y-29}" width="58" height="58" preserveAspectRatio="xMidYMid meet"/>`;
     }
