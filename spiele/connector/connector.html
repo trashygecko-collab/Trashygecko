@@ -689,20 +689,9 @@ body.griff-aktiv iframe{pointer-events:none}
   overflow-wrap:anywhere;hyphens:auto}
 }
 /* --- Spieleübersicht (Vorlage: spiele/spiele.html) ----------------------- */
-.ueber{margin-top:10px}
-.ueber-filter{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-.ueber-chip{font:inherit;font-size:12.5px;padding:6px 11px;border-radius:999px;border:1px solid var(--c-rahmen);background:var(--c-flaeche-3);color:var(--c-text);cursor:pointer}
-.ueber-chip[aria-pressed="true"]{border-color:var(--c-akzent);color:var(--c-akzent);font-weight:600}
-/* Hauptauswahl (Alle Spiele / Einzelspieler / Mehrspieler); darunter, nur bei
-   Mehrspieler, die zwei Arten als Unterfilter. */
-.ueber-haupt{margin:2px 0 8px}
-.ueber-hauptchip{font-size:13.5px;padding:7px 14px}
-.ueber-unter{margin:0 0 12px;padding-left:6px}
-.ueber-unter::before{content:"Mehrspieler:";align-self:center;font-size:11px;
- color:var(--c-leise);margin-right:2px}
-.ueber-unterchip{font-size:12px;padding:5px 10px}
+.ueber{margin-top:0}
 #modusbox .modus-panel{margin-top:0}
-.ueber-highlights{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:2px 0 12px}
+.ueber-highlights{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:0 0 12px}
 .ueber-hl{display:flex;flex-direction:column;border-radius:9px;overflow:hidden;border:1px solid var(--c-rahmen);background:var(--c-flaeche-2);color:inherit;text-decoration:none}
 .ueber-hl:hover{border-color:var(--c-rahmen-2)}
 .ueber-hl-bild{width:100%;height:52px;object-fit:cover;display:block;flex:0 0 auto}
@@ -1077,10 +1066,6 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
  #addressbox summary{font-size:16px}
  #addressbox summary::after{font-size:16px}
  .solo-pch{font-size:16px}
- .ueber-chip{font-size:16px;padding:8px 13px;min-height:40px}
- .ueber-hauptchip{font-size:16px;padding:9px 16px}
- .ueber-unter::before{font-size:14px}
- .ueber-unterchip{font-size:16px;padding:7px 12px}
  .ueber-hl-bild{height:64px}
  .ueber-hl-text b{font-size:16px}
  .ueber-kat{font-size:17px;padding:11px 13px}
@@ -8439,14 +8424,6 @@ function spielEintraege() {
   return liste;
 }
 
-function ueberPasst(e, filter) {
-  if (filter === "solo" && !e.solo) return false;
-  if (filter === "multi" && !e.online && !e.zwei && !e.lokal) return false;
-  if (filter === "online" && !e.online) return false;
-  if (filter === "zweit" && !e.zwei && !e.lokal) return false;
-  return true;
-}
-
 // Eine Zeile je Startmöglichkeit: links der Modus mit einer kurzen Erklärung,
 // rechts genau ein Knopf. Jede Aktion gibt es nur einmal – Einzelspieler und
 // Mitspieler am Gerät beginnen beide in derselben Spielseite und teilen sich
@@ -8936,10 +8913,9 @@ function zeigeSpielKarte(pfad) {
   };
   let karte = finden();
   if (!karte) {
-    // Der Filter kann die Karte gerade verstecken: Auswahl zurücksetzen
-    // und die Übersicht neu zeichnen, statt einen Modus zu raten.
+    // Karte fehlt noch: Übersicht neu zeichnen, statt einen Modus zu raten.
     const ueber = document.querySelector("#gameplayers .spieluebersicht");
-    if (ueber) { ueber.dataset.filter = "alle"; ueber.dataset.sig = ""; }
+    if (ueber) { delete ueber.dataset.filter; ueber.dataset.sig = ""; }
     if (typeof renderGamePicker === "function") renderGamePicker(currentPlayersList);
     karte = finden();
   }
@@ -9000,16 +8976,17 @@ function ueberBereich(name, key, liste, akzent, basis) {
   return bereich;
 }
 
-function uebersichtZeichnen(ziel, filter) {
+function uebersichtZeichnen(ziel) {
   if (!ziel) return;
   const eintraege = spielEintraege();
   if (!eintraege.length) {
     ziel.innerHTML = '<p class="ueber-leer">Die Spieleliste konnte nicht geladen werden.</p>';
     return;
   }
-  const aktiv = ziel.dataset.filter || filter || "alle";
-  ziel.dataset.filter = aktiv;
-  const sig = aktiv + "|" + eintraege.length + "|" + SUPPORTED_GAMES.length;
+  // Keine Filter mehr: Ein alter Filterstand im DOM oder ein alter
+  // Aufrufparameter wird nicht gelesen. Alle Spiele stehen immer da.
+  delete ziel.dataset.filter;
+  const sig = eintraege.length + "|" + SUPPORTED_GAMES.length;
   if (ziel.dataset.sig === sig && ziel.querySelector(".ueber")) return;
   ziel.dataset.sig = sig;
   const klappBasis = ziel.id || (ziel.closest && ziel.closest("#gameplayers") ? "multi" : "liste");
@@ -9017,88 +8994,45 @@ function uebersichtZeichnen(ziel, filter) {
   const box = document.createElement("div");
   box.className = "ueber";
 
-  // Drei Hauptauswahlen: alle Spiele, Einzelspieler, Mehrspieler. Die zwei
-  // Mehrspieler-Arten stehen als Unterfilter darunter, nicht als eigene
-  // Hauptnavigation.
-  const leiste = document.createElement("div");
-  leiste.className = "ueber-filter ueber-haupt";
-  [["alle", "Alle Spiele"], ["solo", "Einzelspieler"], ["multi", "Mehrspieler"]].forEach(function (f) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "ueber-chip ueber-hauptchip";
-    b.textContent = f[1];
-    const dran = f[0] === "multi"
-      ? (aktiv === "multi" || aktiv === "online" || aktiv === "zweit")
-      : aktiv === f[0];
-    b.setAttribute("aria-pressed", dran ? "true" : "false");
-    b.onclick = function () {
-      ziel.dataset.filter = f[0];
-      ziel.dataset.sig = "";
-      uebersichtZeichnen(ziel, f[0]);
-    };
-    leiste.appendChild(b);
-  });
-  box.appendChild(leiste);
-  if (aktiv === "multi" || aktiv === "online" || aktiv === "zweit") {
-    const unter = document.createElement("div");
-    unter.className = "ueber-filter ueber-unter";
-    [["online", "Online"], ["zweit", "Zusammen am Gerät"]].forEach(function (f) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "ueber-chip ueber-unterchip";
-      b.textContent = f[1];
-      b.setAttribute("aria-pressed", aktiv === f[0] ? "true" : "false");
-      b.onclick = function () {
-        ziel.dataset.filter = f[0];
-        ziel.dataset.sig = "";
-        uebersichtZeichnen(ziel, f[0]);
-      };
-      unter.appendChild(b);
+  // Die Favoriten stehen ohne Filterleiste direkt unter der Überschrift.
+  const hl = ((TGSpieldaten && TGSpieldaten.highlights) || []).map(function (x) {
+    const e = eintraege.find(function (y) { return y.pfad === x.pfad; });
+    return e ? { e: e, bild: x.bild, text: x.text } : null;
+  }).filter(Boolean);
+  if (hl.length) {
+    const reihe = document.createElement("div");
+    reihe.className = "ueber-highlights";
+    hl.forEach(function (x) {
+      const a = document.createElement("a");
+      a.className = "ueber-hl";
+      // Kein eigener Startweg: Die Kachel holt die Spielkarte in den Blick,
+      // dort stehen alle Modi – auch „Online spielen“ mit Tisch und
+      // Einladung. Vorher öffnete sie das Spiel ohne Tisch, dem niemand
+      // beitreten konnte.
+      a.href = "#" + spielKartenId(x.e.pfad);
+      a.title = x.e.name + " – Modus wählen";
+      a.onclick = function (ev) { ev.preventDefault(); zeigeSpielKarte(x.e.pfad); };
+      // Kompakt: ein Bildstreifen und der Name. Ohne eigenes Foto tritt das
+      // gezeichnete Brett (.ueber-hl-platz) an dieselbe Stelle.
+      const streifen = document.createElement(x.bild ? "img" : "span");
+      streifen.className = "ueber-hl-bild" + (x.bild ? "" : " ueber-hl-platz");
+      if (x.bild) {
+        streifen.src = "/spiele/" + x.bild;
+        streifen.alt = "";
+        streifen.loading = "lazy";
+      } else {
+        streifen.setAttribute("aria-hidden", "true");
+      }
+      a.appendChild(streifen);
+      const text = document.createElement("div");
+      text.className = "ueber-hl-text";
+      const n = document.createElement("b");
+      n.textContent = x.e.name;
+      text.appendChild(n);
+      a.append(text);
+      reihe.appendChild(a);
     });
-    box.appendChild(unter);
-  }
-
-  // Highlights nur in der Gesamtansicht – sonst wären sie eine zweite Liste.
-  if (aktiv === "alle") {
-    const hl = ((TGSpieldaten && TGSpieldaten.highlights) || []).map(function (x) {
-      const e = eintraege.find(function (y) { return y.pfad === x.pfad; });
-      return e ? { e: e, bild: x.bild, text: x.text } : null;
-    }).filter(Boolean);
-    if (hl.length) {
-      const reihe = document.createElement("div");
-      reihe.className = "ueber-highlights";
-      hl.forEach(function (x) {
-        const a = document.createElement("a");
-        a.className = "ueber-hl";
-        // Kein eigener Startweg: Die Kachel holt die Spielkarte in den Blick,
-        // dort stehen alle Modi – auch „Online spielen“ mit Tisch und
-        // Einladung. Vorher öffnete sie das Spiel ohne Tisch, dem niemand
-        // beitreten konnte.
-        a.href = "#" + spielKartenId(x.e.pfad);
-        a.title = x.e.name + " – Modus wählen";
-        a.onclick = function (ev) { ev.preventDefault(); zeigeSpielKarte(x.e.pfad); };
-        // Kompakt: ein Bildstreifen und der Name. Ohne eigenes Foto tritt das
-        // gezeichnete Brett (.ueber-hl-platz) an dieselbe Stelle.
-        const streifen = document.createElement(x.bild ? "img" : "span");
-        streifen.className = "ueber-hl-bild" + (x.bild ? "" : " ueber-hl-platz");
-        if (x.bild) {
-          streifen.src = "/spiele/" + x.bild;
-          streifen.alt = "";
-          streifen.loading = "lazy";
-        } else {
-          streifen.setAttribute("aria-hidden", "true");
-        }
-        a.appendChild(streifen);
-        const text = document.createElement("div");
-        text.className = "ueber-hl-text";
-        const n = document.createElement("b");
-        n.textContent = x.e.name;
-        text.appendChild(n);
-        a.append(text);
-        reihe.appendChild(a);
-      });
-      box.appendChild(reihe);
-    }
+    box.appendChild(reihe);
   }
 
   // Am PC stehen alle Kategorien offen; am Handy bleiben sie zugeklappt.
@@ -9106,14 +9040,14 @@ function uebersichtZeichnen(ziel, filter) {
   const kats = (TGSpieldaten && TGSpieldaten.kategorien) || [];
   let gezeigt = 0;
   kats.forEach(function (k) {
-    const liste = eintraege.filter(function (e) { return e.kat === k.id && ueberPasst(e, aktiv); });
+    const liste = eintraege.filter(function (e) { return e.kat === k.id; });
     if (!liste.length) return;
     gezeigt += liste.length;
     box.appendChild(ueberBereich(k.name, k.id || k.name, liste, k.akzent, klappBasis));
   });
   // Nichts darf verschwinden: Spiele ohne passende Kategorie kommen zum Schluss.
   const rest = eintraege.filter(function (e) {
-    return !kats.some(function (k) { return k.id === e.kat; }) && ueberPasst(e, aktiv);
+    return !kats.some(function (k) { return k.id === e.kat; });
   });
   // Malen bleibt der erste Eintrag; die Werkzeuge folgen darunter.
   rest.sort(function (a, b) {
@@ -9177,7 +9111,7 @@ function renderGamePicker(players){
   ueber.className="spieluebersicht";
   box.appendChild(ueber);
  }
- uebersichtZeichnen(ueber,"alle");
+ uebersichtZeichnen(ueber);
 
  let inhalt=box.querySelector(".runde-inhalt");
  if(!inhalt){
@@ -12328,10 +12262,10 @@ async function ladeAlleinSpiele(){
  if(!liste||liste.dataset.geladen==="1")return;
  liste.dataset.geladen="1";
  try{
-  // Dieselbe Übersicht wie im Multiplayer-Reiter, nur auf Einzelspieler
-  // gefiltert – ein Spiel steht damit nirgends doppelt als eigener Eintrag.
+  // Dieselbe Übersicht wie im Multiplayer-Reiter mit allen Spielen –
+  // ein Spiel steht damit nirgends doppelt als eigener Eintrag.
   liste.innerHTML="";
-  uebersichtZeichnen(liste,"solo");
+  uebersichtZeichnen(liste);
  }catch(e){
   liste.dataset.geladen="0";
   const status=await eigeneDateiStatus("/spiele/spiele.html");
