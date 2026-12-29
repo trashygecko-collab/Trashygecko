@@ -97,6 +97,16 @@
   let blinkUhr = 0;
   let hudSignatur = "";
   let hudPunkte = [0, 0];
+  let arenaBild = null;
+  let arenaSchluessel = "";
+
+  /* Drei Hintergrundbilder, 5:3 (1500 × 900 px), direkt im Spielordner. */
+  const HINTERGRUND_DATEIEN = {
+    normal: "hintergrund-klassisch.webp",
+    maedchen: "hintergrund-maedchen.webp",
+    buben: "hintergrund-buben.webp"
+  };
+  const HINTERGRUND = {};
 
   const STILBILDER = {
     normal: {
@@ -104,10 +114,12 @@
       wall: "#16513f", wall2: "#0a2a20", sand1: "#e2b76a", sand2: "#a67137",
       sand3: "#744721", line: "#f7e8bd", line2: "#d8b86e",
       net: "#f4dfaa", net2: "#b98d45", post: "#d8b36c",
-      ball1: "#fff8e1", ball2: "#e2b35d", ball3: "#8c5d2d",
+      band: "#fbf8ef", band2: "#d8cfbb", grund: "#175644",
+      ball1: "#fffaf0", ball2: "#e8b85f", ball3: "#7a4a1d", ballKontur: "#3b2410",
       left: { body: "#84d17a", body2: "#4e9f57", belly: "#e1f5ac", crest: "#f1d47c", eye: "#0b241d", cheek: "#e58a72", foot: "#c99d5b" },
       right: { body: "#e6ba5d", body2: "#b47c2e", belly: "#fff1bc", crest: "#f4e2a0", eye: "#24180b", cheek: "#dc7c63", foot: "#c18a45" },
       particle: "#f8e7a4", shadow: "#07130f", accent: "#e8cd8e",
+      sand: ["#f8d58f", "#e2aa5c", "#c58a44"], kontur: "rgba(8,34,24,0.4)", treffer: "#fff6dc",
       crowd: ["#37745e", "#1e5747", "#8b623a", "#c39a58", "#4e8d70"]
     },
     maedchen: {
@@ -115,10 +127,12 @@
       wall: "#f4b6d5", wall2: "#df8dbb", sand1: "#ffe7d2", sand2: "#f3bd9b",
       sand3: "#d58e7c", line: "#ffffff", line2: "#e276a8",
       net: "#fff2fa", net2: "#d75892", post: "#c95a92",
-      ball1: "#fff7fb", ball2: "#ef8dba", ball3: "#a54679",
+      band: "#fffafd", band2: "#f3c6d7", grund: "#d98cba",
+      ball1: "#fffafd", ball2: "#f0a0c6", ball3: "#8f3f78", ballKontur: "#591540",
       left: { body: "#ff9ec7", body2: "#d95792", belly: "#ffe6f2", crest: "#b875ff", eye: "#52122f", cheek: "#ff6e9e", foot: "#c46a9a" },
       right: { body: "#bc91ef", body2: "#8755bd", belly: "#f1dfff", crest: "#ff8fbd", eye: "#35124f", cheek: "#ef78a8", foot: "#9d68c9" },
       particle: "#fff0f7", shadow: "#6b1e4a", accent: "#d94b8b",
+      sand: ["#ffe4d4", "#f6c3ae", "#e6a392"], kontur: "rgba(82,18,52,0.38)", treffer: "#ffffff",
       crowd: ["#fff0f7", "#f7b6d4", "#d36b9e", "#b78be0", "#ffd3e5"]
     },
     buben: {
@@ -126,16 +140,23 @@
       wall: "#141b22", wall2: "#070b0f", sand1: "#3a3f45", sand2: "#20252b",
       sand3: "#10151a", line: "#c9d2da", line2: "#8a1720",
       net: "#d8e0e6", net2: "#8d1720", post: "#828c95",
-      ball1: "#f3f0e8", ball2: "#c7ced5", ball3: "#8d1720",
+      band: "#1b1f25", band2: "#8d1720", grund: "#12090c",
+      ball1: "#f5f2ea", ball2: "#c9d0d7", ball3: "#8d1720", ballKontur: "#16090a",
       left: { body: "#cdd5db", body2: "#727f89", belly: "#f1f4f5", crest: "#d7ff4a", eye: "#080c0f", cheek: "#c95a58", foot: "#8a949c" },
       right: { body: "#d9323d", body2: "#7e1017", belly: "#ffd0c3", crest: "#c7ced5", eye: "#080608", cheek: "#ff6a5e", foot: "#7d161c" },
       particle: "#d7ff4a", shadow: "#000000", accent: "#e13a43",
+      sand: ["#f0924a", "#c9612b", "#8f3d1c"], kontur: "rgba(0,0,0,0.55)", treffer: "#ffd29a",
       crowd: ["#30363d", "#191f25", "#7d1017", "#8e979f", "#272e35"]
     }
   };
 
   /* ---------------------------------------------------------------- Helfer */
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function rgba(hex, a) {
+    const h = String(hex || "#000000").replace("#", "");
+    const n = parseInt(h.length === 3 ? h.replace(/./g, "$&$&") : h, 16);
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + clamp(a, 0, 1).toFixed(3) + ")";
+  }
   function lerp(a, b, t) { return a + (b - a) * clamp(t, 0, 1); }
   function roundRect(c, x, y, w, h, r) {
     const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
@@ -174,15 +195,32 @@
     } catch (e) {}
     return "normal";
   }
+  function hintergrundLaden(s) {
+    const datei = HINTERGRUND_DATEIEN[s];
+    if (!datei) return null;
+    let e = HINTERGRUND[s];
+    if (!e) {
+      const img = new Image();
+      img.decoding = "async";
+      e = { img, bereit: false };
+      img.onload = () => { e.bereit = true; arenaBild = null; arenaSchluessel = ""; };
+      img.src = datei;
+      HINTERGRUND[s] = e;
+    }
+    return e;
+  }
   function stilSetzen(s, extern) {
     s = s === "klassisch" ? "normal" : s;
     if (STILE.indexOf(s) < 0) return false;
+    const gewechselt = s !== stil;
     stil = s;
     document.documentElement.dataset.stil = s;
     document.body.dataset.stil = s;
     if (extern) stilVorgabe = true;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", s === "maedchen" ? "#fff1f8" : s === "buben" ? "#1c0b10" : "#0b241d");
+    if (gewechselt || !HINTERGRUND[s]) { arenaBild = null; arenaSchluessel = ""; }
+    hintergrundLaden(s);
     return true;
   }
 
@@ -206,14 +244,13 @@
   /* ---------------------------------------------------------------- Anfang */
   einstellungenLaden();
   stilSetzen(stilAusTG(), false);
+  Object.keys(HINTERGRUND_DATEIEN).forEach(hintergrundLaden);
 
   // Bildpunkte je Spielfeld-Pixel. Wird in passeFeld aus Anzeigebreite und
   // Gerätedichte gesetzt; der Startwert gilt nur bis zum ersten Anpassen.
   let feldSkal = 1;
-  // Der statische Hintergrund (Himmel, Wand, Zuschauer, Sand, Netz, Banner)
-  // ändert sich nicht. Er wird einmal gezeichnet und dann nur noch kopiert.
-  let arenaBild = null;
-  let arenaSchluessel = "";
+  // Das Hintergrundbild und das Netz ändern sich nicht. Sie werden einmal
+  // gezeichnet und dann nur noch kopiert.
   if (feld) {
     feld.width = W;
     feld.height = H;
@@ -574,7 +611,6 @@
     G.message = (wer === 0 ? "Punkt links" : "Punkt rechts");
     G.effects.push({ type: "flash", x: NET_X, y: 410, t: 0, d: 0.5, color: STILBILDER[stil].particle });
     if (G.ball) G.effects.push({ type: "burst", x: G.ball.x, y: G.ball.y, t: 0, d: 0.62, color: STILBILDER[stil].particle });
-    G.shake = Math.max(G.shake, 5);
     ton("point");
     if (siegPruefen(wer)) {
       endeLokal(wer, grund);
@@ -633,6 +669,34 @@
   function seitlicheGrenzen(seite) {
     return seite === 0 ? [WALL_L + PRX, NET_X - PRX - 6] : [NET_X + PRX + 6, WALL_R - PRX];
   }
+  /* Sandpartikel an den Füßen: rein lokal, kurzlebig, ohne Physikwirkung. */
+  function sandSpur(x, staerke) {
+    if (!G || G.effects.length > 70) return;
+    const p = palette();
+    const farben = p.sand || ["#f8d58f", "#e2aa5c"];
+    const n = 5 + Math.round(staerke * 4);
+    for (let i = 0; i < n; i++) {
+      const w = Math.random() * 2 - 1;
+      G.effects.push({
+        type: "sand",
+        x: x + w * 24, y: FLOOR - 3 + Math.random() * 4,
+        vx: w * (55 + Math.random() * 55) * (0.8 + staerke * 0.4),
+        vy: -(55 + Math.random() * 115) * (0.65 + staerke * 0.55),
+        grav: 560, r: 2 + Math.random() * 2.2,
+        t: 0, d: 0.34 + Math.random() * 0.22,
+        color: farben[i % farben.length], hell: Math.random() < 0.3
+      });
+    }
+  }
+  /* Kurzer Treffereffekt bei kräftigen Balltreffern. */
+  function trefferEffekt(x, y, kraft, winkel, mitRing) {
+    if (!G) return;
+    const p = palette();
+    if (mitRing) G.effects.push({ type: "ring", x, y, t: 0, d: 0.2 + kraft * 0.06, color: p.particle });
+    if (kraft > 0.22) {
+      G.effects.push({ type: "treffer", x, y, t: 0, d: 0.15 + kraft * 0.07, kraft, winkel: winkel || 0, color: p.treffer || "#fff6dc" });
+    }
+  }
   function spielerSchritt(p, dt) {
     const [min, max] = seitlicheGrenzen(p.seite);
     const zielVX = (p.dir || 0) * (p.speed || SPEED);
@@ -647,8 +711,7 @@
     if (p.y >= PLAYER_Y) {
       if (!p.onGround && p.vy > 200) {
         p.squash = 0.76;
-        G.effects.push({ type: "dust", x: p.x - 12, y: PLAYER_Y + 2, t: 0, d: 0.34, color: STILBILDER[stil].line });
-        G.effects.push({ type: "dust", x: p.x + 12, y: PLAYER_Y + 2, t: 0, d: 0.4, color: STILBILDER[stil].line });
+        sandSpur(p.x, 1);
       }
       p.y = PLAYER_Y; p.vy = 0; p.onGround = true;
     } else p.onGround = false;
@@ -666,6 +729,7 @@
       p.stretch = 1.08;
       p.squash = 1;
       ton("jump");
+      sandSpur(p.x, 0.75);
     }
     p.squash = lerp(p.squash, 1, dt * 10);
     p.stretch = lerp(p.stretch, p.onGround ? 1 : (p.vy < 0 ? 1.06 : 1.025), dt * 8);
@@ -703,6 +767,7 @@
     G.ball.y = clamp(G.ball.y, CEIL + BALL_R, FLOOR - BALL_R);
     // Reflexion am Kreis: Einfallswinkel gleich Ausfallswinkel.
     const tempoVor = Math.hypot(G.ball.vx, G.ball.vy);
+    const kraft = clamp((tempoVor - 420) / 700, 0, 1);
     const vn = G.ball.vx * nx + G.ball.vy * ny;
     let rvx = G.ball.vx - 2 * vn * nx;
     let rvy = G.ball.vy - 2 * vn * ny;
@@ -735,10 +800,8 @@
     p.hitT = 0.34;
     p.squash = 0.72;
     p.face = "hit";
-    G.shake = Math.max(G.shake, 3.5);
-    G.effects.push({ type: "ring", x: G.ball.x, y: G.ball.y, t: 0, d: 0.28, color: STILBILDER[stil].particle });
-    G.effects.push({ type: "burst", x: G.ball.x, y: G.ball.y, t: 0, d: 0.3, color: STILBILDER[stil].line });
-    ton("hit");
+    trefferEffekt(G.ball.x, G.ball.y, kraft, Math.atan2(ny, nx), true);
+    ton("hit", kraft);
     return true;
   }
   function netzKollision() {
@@ -771,7 +834,6 @@
   function netzEffekt(x) {
     if (!G || G.netzT > 0.12) return;
     G.netzT = 0.18;
-    G.shake = Math.max(G.shake, 1.4);
     G.effects.push({ type: "ring", x: x, y: NET_TOP + 38, t: 0, d: 0.26, color: STILBILDER[stil].accent });
   }
   function ballSchritt(dt) {
@@ -987,7 +1049,6 @@
       const b = view.ball || {};
       if (Number.isFinite(b.x) && Number.isFinite(b.y)) {
         G.effects.push({ type: "burst", x: b.x, y: b.y, t: 0, d: 0.34, color: STILBILDER[stil].line });
-        G.shake = Math.max(G.shake || 0, 3);
       }
     }
     G.rallye = Number(view.rallye) || 0;
@@ -1063,8 +1124,12 @@
       const p = onlineRender.players[i], z = sp[i];
       if (!z) continue;
       let tx = Number(z.x) || p.x, ty = Number(z.y) || p.y;
+      const warBoden = p.onGround;
       p.vx = Number(z.vx) || 0; p.vy = Number(z.vy) || 0;
       p.onGround = z.amBoden !== false;
+      // Sprung und Landung nur lokal mit Sand begleiten (keine Netzwerkdaten).
+      if (warBoden && !p.onGround && p.vy < -180) sandSpur(p.x, 0.7);
+      else if (!warBoden && p.onGround) sandSpur(p.x, 0.9);
       if (i === onlineDu && view.status === "spiel") {
         const dir = eigeneRichtung;
         const zielVX = dir * SPEED;
@@ -1228,19 +1293,20 @@
   });
 
   /* ---------------------------------------------------------------- Audio */
-  function ton(art) {
+  function ton(art, kraft) {
     if (!tonAn) return;
     try {
       if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === "suspended") audio.resume();
       const o = audio.createOscillator(), g = audio.createGain();
       const t = audio.currentTime;
-      const freq = art === "hit" ? 280 : art === "jump" ? 190 : art === "point" ? 120 : 230;
+      const k = clamp(typeof kraft === "number" ? kraft : 0, 0, 1);
+      const freq = art === "hit" ? 280 + k * 90 : art === "jump" ? 190 : art === "point" ? 120 : 230;
       o.type = art === "point" ? "triangle" : "sine";
       o.frequency.setValueAtTime(freq, t);
-      if (art === "hit") o.frequency.exponentialRampToValueAtTime(520, t + 0.09);
+      if (art === "hit") o.frequency.exponentialRampToValueAtTime(520 + k * 60, t + 0.09);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(art === "point" ? 0.10 : 0.055, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(art === "point" ? 0.10 : (art === "hit" ? 0.055 + k * 0.02 : 0.055), t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t + (art === "point" ? 0.25 : 0.13));
       o.connect(g).connect(audio.destination);
       o.start(t); o.stop(t + 0.3);
@@ -1252,94 +1318,15 @@
 
   function arenaStatisch(c) {
     const p = palette();
-    const sky = c.createLinearGradient(0, 0, 0, FLOOR);
-    sky.addColorStop(0, p.sky1); sky.addColorStop(0.6, p.sky2); sky.addColorStop(1, p.sky3);
-    c.fillStyle = sky; c.fillRect(0, 0, W, H);
-    // Sonne bzw. Scheinwerfer
-    if (stil === "maedchen") {
-      c.save(); c.globalAlpha = 0.55; c.fillStyle = "#fff7d2";
-      c.beginPath(); c.arc(840, 92, 53, 0, Math.PI * 2); c.fill();
-      c.globalAlpha = 0.18; c.beginPath(); c.arc(840, 92, 82, 0, Math.PI * 2); c.fill();
-      c.restore();
-    } else if (stil === "buben") {
-      const gl = c.createLinearGradient(0, 0, 0, 380);
-      gl.addColorStop(0, "#ff3b3314"); gl.addColorStop(1, "transparent");
-      c.fillStyle = gl; c.fillRect(0, 0, W, 380);
-      c.save(); c.globalAlpha = 0.22; c.fillStyle = "#e13a43";
-      c.beginPath(); c.moveTo(100, 0); c.lineTo(280, 390); c.lineTo(30, 390); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(900, 0); c.lineTo(760, 390); c.lineTo(970, 390); c.closePath(); c.fill();
-      c.restore();
+    const e = hintergrundLaden(stil);
+    if (e && e.bereit) {
+      // 5:3-Bild exakt auf die Welt 1000 × 600, ohne Verzerrung und ohne Filter.
+      c.drawImage(e.img, 0, 0, W, H);
     } else {
-      c.save(); c.globalAlpha = 0.45; c.fillStyle = "#ffe7a0";
-      c.beginPath(); c.arc(840, 80, 42, 0, Math.PI * 2); c.fill(); c.restore();
+      c.fillStyle = p.grund;
+      c.fillRect(0, 0, W, H);
     }
-
-    // Zuschauer / Wand
-    c.save();
-    c.fillStyle = p.wall; c.fillRect(0, 95, W, 230);
-    c.fillStyle = p.wall2; c.fillRect(0, 286, W, 94);
-    for (let i = 0; i < 44; i++) {
-      const x = 20 + (i * 137) % 960, y = 145 + (i * 53) % 80;
-      c.fillStyle = p.crowd[i % p.crowd.length];
-      c.globalAlpha = 0.75;
-      c.beginPath(); c.arc(x, y, 8 + (i % 3) * 2, 0, Math.PI * 2); c.fill();
-      c.globalAlpha = 1;
-    }
-    c.restore();
-
-    // Bänder / Lichter
-    c.save();
-    if (stil === "maedchen") {
-      c.strokeStyle = "#ffffff99"; c.lineWidth = 2;
-      for (let i = 0; i < 9; i++) {
-        const x = 50 + i * 112, y = 125 + (i % 3) * 15;
-        c.beginPath(); c.arc(x, y, 16, 0, Math.PI * 2); c.stroke();
-        c.fillStyle = "#ffffff77"; c.beginPath(); c.arc(x, y, 6, 0, Math.PI * 2); c.fill();
-      }
-    } else if (stil === "buben") {
-      c.strokeStyle = "#d7ff4a44"; c.lineWidth = 1;
-      for (let x = 0; x < W; x += 45) { c.beginPath(); c.moveTo(x, 95); c.lineTo(x, 380); c.stroke(); }
-      for (let y = 120; y < 380; y += 38) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-      c.strokeStyle = "#e13a4355"; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(0, 300); c.lineTo(W, 300); c.stroke();
-    } else {
-      c.strokeStyle = "#f0d68a44"; c.lineWidth = 2;
-      for (let i = 0; i < 12; i++) {
-        const x = 10 + i * 82; c.beginPath(); c.moveTo(x, 120); c.quadraticCurveTo(x + 30, 135, x + 58, 122); c.stroke();
-      }
-    }
-    c.restore();
-
-    // Bühnenboden / Sand
-    const sand = c.createLinearGradient(0, 330, 0, FLOOR);
-    sand.addColorStop(0, p.sand1); sand.addColorStop(1, p.sand2);
-    c.fillStyle = p.sand3; c.fillRect(0, FLOOR, W, H - FLOOR);
-    c.fillStyle = sand;
-    c.beginPath(); c.moveTo(0, 330); c.lineTo(W, 330); c.lineTo(W, FLOOR); c.lineTo(0, FLOOR); c.closePath(); c.fill();
-    c.strokeStyle = p.line; c.globalAlpha = 0.14; c.lineWidth = 1;
-    for (let y = 355; y < FLOOR; y += 28) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-    for (let i = 0; i < 18; i++) {
-      const x = (i * 73 + 31) % W;
-      c.beginPath(); c.moveTo(x, 340); c.lineTo(NET_X + (x - NET_X) * 1.9, FLOOR); c.stroke();
-    }
-    c.globalAlpha = 1;
-    // Bodenlinie
-    c.strokeStyle = p.line; c.lineWidth = 3; c.globalAlpha = 0.65;
-    c.beginPath(); c.moveTo(0, FLOOR - 1); c.lineTo(W, FLOOR - 1); c.stroke(); c.globalAlpha = 1;
-    // Mittelkreis
-    c.save(); c.globalAlpha = 0.22; c.strokeStyle = p.line; c.lineWidth = 2;
-    c.beginPath(); c.ellipse(NET_X, 430, 165, 24, 0, 0, Math.PI * 2); c.stroke(); c.restore();
-
     drawNet(c, p);
-
-    // Werbebanner
-    c.save();
-    c.translate(W / 2, 348);
-    c.fillStyle = "#00000038"; roundRect(c, -125, -18, 250, 38, 5); c.fill();
-    c.strokeStyle = p.line2; c.globalAlpha = 0.45; c.stroke(); c.globalAlpha = 1;
-    c.fillStyle = p.line; c.font = "700 13px 'Atkinson Hyperlegible',sans-serif"; c.textAlign = "center";
-    c.fillText("GECKO VOLLEY", 0, 5);
-    c.restore();
   }
 
   // Einmalbild des Hintergrunds in Gerätepixeln. Schlüssel: Stil und Größe.
@@ -1356,7 +1343,8 @@
     return bild;
   }
   function arenaSchluesselFuer(bild) {
-    return stil + "|" + (bild ? bild.width + "x" + bild.height : "0");
+    const e = HINTERGRUND[stil];
+    return stil + "|" + (bild ? bild.width + "x" + bild.height : "0") + "|" + (e && e.bereit ? "bild" : "leer");
   }
 
   function drawArena(c, t, snap, preview) {
@@ -1367,40 +1355,203 @@
     if (!preview) {
       drawServing(c, t, snap, p);
     }
-    // Spieler-Schatten
-    for (const pl of snap.players || []) {
-      c.save(); c.globalAlpha = 0.24; c.fillStyle = p.shadow;
-      c.beginPath(); c.ellipse(pl.x, FLOOR + 3, PRX * 1.2, 9, 0, 0, Math.PI * 2); c.fill(); c.restore();
-    }
-    // Ball-Schatten
-    if (snap.ball) {
-      const bh = clamp((FLOOR - snap.ball.y) / 400, 0, 1);
-      c.save(); c.globalAlpha = 0.18 - bh * 0.1; c.fillStyle = p.shadow;
-      c.beginPath(); c.ellipse(snap.ball.x, FLOOR + 2, BALL_R * (1.15 - bh * 0.35), 5, 0, 0, Math.PI * 2); c.fill(); c.restore();
-    }
+    // Kontaktschatten auf dem Sand: in der Luft kleiner und weicher.
+    for (const pl of snap.players || []) drawPlayerShadow(c, pl, p);
+    if (snap.ball) drawBallShadow(c, snap.ball, p);
     for (const pl of snap.players || []) drawGecko(c, pl, p, t, pl.seite, snap.ball);
     if (snap.ball) drawBall(c, snap.ball, p, t);
     drawEffects(c, snap.effects || [], p);
     if (!preview) drawStatusText(c, snap, p);
   }
 
-  function drawNet(c, p) {
+  function drawPlayerShadow(c, pl, p) {
+    // pl.y = 486 am Boden; je höher der Sprung, desto kleiner und weicher.
+    const hoehe = clamp((PLAYER_Y - pl.y) / 230, 0, 1);
+    const rx = PRX * 1.16 * (1 - hoehe * 0.42);
+    const ry = 9.5 * (1 - hoehe * 0.38);
+    const alpha = 0.3 * (1 - hoehe * 0.58);
     c.save();
-    c.strokeStyle = p.net2; c.lineWidth = 7; c.globalAlpha = 0.9;
-    c.beginPath(); c.moveTo(NET_X - 7, NET_TOP); c.lineTo(NET_X - 7, FLOOR); c.stroke();
-    c.strokeStyle = p.post; c.lineWidth = 10; c.globalAlpha = 1;
-    c.beginPath(); c.moveTo(NET_X - 10, NET_TOP); c.lineTo(NET_X - 10, FLOOR); c.stroke();
-    c.beginPath(); c.moveTo(NET_X + 10, NET_TOP); c.lineTo(NET_X + 10, FLOOR); c.stroke();
-    c.strokeStyle = p.net; c.lineWidth = 2; c.globalAlpha = 0.7;
-    for (let y = NET_TOP + 8; y < FLOOR; y += 17) {
-      c.beginPath(); c.moveTo(NET_X - 12, y); c.lineTo(NET_X + 12, y); c.stroke();
+    c.translate(pl.x, FLOOR + 3);
+    c.scale(1, ry / rx);
+    const g = c.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx);
+    g.addColorStop(0, rgba(p.shadow, alpha));
+    g.addColorStop(0.52, rgba(p.shadow, alpha * 0.74));
+    g.addColorStop(1, rgba(p.shadow, 0));
+    c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  function drawBallShadow(c, b, p) {
+    const hoehe = clamp((FLOOR - b.y) / 500, 0, 1);
+    const rx = BALL_R * (1.3 - hoehe * 0.55);
+    const ry = 6.2 * (1 - hoehe * 0.35);
+    const alpha = 0.27 * (1 - hoehe * 0.72);
+    if (alpha <= 0.01) return;
+    c.save();
+    c.translate(b.x, FLOOR + 4);
+    c.scale(1, ry / rx);
+    const g = c.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
+    g.addColorStop(0, rgba(p.shadow, alpha));
+    g.addColorStop(0.55, rgba(p.shadow, alpha * 0.65));
+    g.addColorStop(1, rgba(p.shadow, 0));
+    c.fillStyle = g;
+    c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  /* Netz mit zwei Pfosten, durchsichtigen Maschen und Abschlussbändern.
+     Wird einmal in das statische Arenabild gezeichnet und liegt damit immer
+     hinter Ball und Geckos. */
+  function drawNet(c, p) {
+    const pL = NET_X - 21, pR = NET_X + 21;
+    const oben = NET_TOP - 18, unten = FLOOR + 7;
+    const bandOben = NET_TOP - 4, bandHoehe = 10;
+    const bandUnten = FLOOR - 17;
+    const meshOben = bandOben + bandHoehe, meshUnten = bandUnten;
+    const sandfarbe = (p.sand && (p.sand[1] || p.sand[0])) || "#e2aa5c";
+    c.save();
+
+    // Kontaktschatten der Pfosten auf dem Sand
+    for (const x of [pL, pR]) {
+      c.save();
+      c.translate(x, FLOOR + 5);
+      c.scale(1, 0.3);
+      const sg = c.createRadialGradient(0, 0, 1, 0, 0, 24);
+      sg.addColorStop(0, "rgba(0,0,0,0.28)");
+      sg.addColorStop(0.6, "rgba(0,0,0,0.12)");
+      sg.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = sg;
+      c.beginPath(); c.arc(0, 0, 24, 0, Math.PI * 2); c.fill();
+      c.restore();
     }
-    for (let x = -12; x <= 12; x += 8) {
-      c.beginPath(); c.moveTo(NET_X + x, NET_TOP); c.lineTo(NET_X + x, FLOOR); c.stroke();
+
+    // Maschen: nur Linien, kein Füllfeld – der Ball bleibt immer sichtbar.
+    c.lineCap = "butt";
+    c.lineWidth = 1.1;
+    if (stil === "buben") c.strokeStyle = "rgba(154,166,178,0.5)";
+    else if (stil === "maedchen") c.strokeStyle = "rgba(255,250,252,0.82)";
+    else c.strokeStyle = "rgba(252,247,235,0.86)";
+    c.beginPath();
+    for (let y = meshOben + 10; y < meshUnten - 2; y += 13) { c.moveTo(pL, y); c.lineTo(pR, y); }
+    for (let x = pL; x <= pR + 0.1; x += 7) { c.moveTo(x, meshOben); c.lineTo(x, meshUnten); }
+    c.stroke();
+
+    if (stil === "maedchen") {
+      // Roségoldene Pfosten
+      for (const x of [pL, pR]) {
+        const g = c.createLinearGradient(x - 5, 0, x + 5, 0);
+        g.addColorStop(0, "#ffe5d8"); g.addColorStop(0.45, "#e9ad98"); g.addColorStop(1, "#b56d5c");
+        c.fillStyle = g; roundRect(c, x - 5, oben + 2, 10, unten - oben - 2, 4); c.fill();
+        c.strokeStyle = "rgba(110,52,42,0.45)"; c.lineWidth = 1; c.stroke();
+        c.strokeStyle = "rgba(255,244,236,0.8)"; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(x - 2, oben + 8); c.lineTo(x - 2, unten - 10); c.stroke();
+      }
+      // Helles Band mit Roségold-Kante
+      const bg = c.createLinearGradient(0, bandOben, 0, bandOben + bandHoehe);
+      bg.addColorStop(0, "#fffdfd"); bg.addColorStop(0.65, "#fff2f7"); bg.addColorStop(1, "#f3cbd9");
+      c.fillStyle = bg; roundRect(c, pL - 2, bandOben, pR - pL + 4, bandHoehe, 3); c.fill();
+      c.strokeStyle = "#e7a28e"; c.lineWidth = 1.4; c.stroke();
+      c.fillStyle = "rgba(255,255,255,0.85)"; c.fillRect(pL + 2, bandOben + 2, pR - pL - 4, 1.4);
+      c.fillStyle = "#fbe4ee"; roundRect(c, pL, bandUnten - 4, pR - pL, 6, 2); c.fill();
+      c.strokeStyle = "#e7a28e"; c.lineWidth = 1.2; c.stroke();
+      // Dezente Blüten an Pfostenspitzen und Bandenden
+      const bluete = (x, y, r, farbe) => {
+        c.save();
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 2 / 5 - Math.PI / 2;
+          c.fillStyle = farbe;
+          c.beginPath(); c.ellipse(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.55, r * 0.4, a, 0, Math.PI * 2); c.fill();
+        }
+        c.fillStyle = "#f5c66e"; c.beginPath(); c.arc(x, y, r * 0.34, 0, Math.PI * 2); c.fill();
+        c.restore();
+      };
+      for (const x of [pL, pR]) {
+        c.fillStyle = "#f2c0ab"; c.beginPath(); c.arc(x, oben + 2, 6.2, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "#b56d5c"; c.lineWidth = 1; c.stroke();
+        bluete(x, oben - 4, 6.5, "#ffe1ee");
+      }
+      bluete(pL + 5, bandOben + 2, 4.2, "#ffe9f3");
+      bluete(pR - 5, bandOben + 2, 4.2, "#ffe9f3");
+    } else if (stil === "buben") {
+      // Geschmiedete Metallpfosten
+      for (const x of [pL, pR]) {
+        const g = c.createLinearGradient(x - 6, 0, x + 6, 0);
+        g.addColorStop(0, "#4d545d"); g.addColorStop(0.3, "#808893"); g.addColorStop(0.55, "#4a5058"); g.addColorStop(1, "#15181d");
+        c.fillStyle = g; roundRect(c, x - 5.5, oben + 6, 11, unten - oben - 6, 2); c.fill();
+        c.strokeStyle = "rgba(0,0,0,0.6)"; c.lineWidth = 1; c.stroke();
+        c.fillStyle = "#3a4048";
+        c.beginPath(); c.moveTo(x - 7, oben + 8); c.lineTo(x, oben - 6); c.lineTo(x + 7, oben + 8); c.closePath(); c.fill();
+        c.strokeStyle = "#0b0d10"; c.lineWidth = 1; c.stroke();
+        // Schmiederiemen
+        c.fillStyle = "#232830";
+        c.fillRect(x - 7, NET_TOP + 22, 14, 5);
+        c.fillRect(x - 7, FLOOR - 48, 14, 5);
+        c.fillStyle = "rgba(255,255,255,0.14)"; c.fillRect(x - 7, NET_TOP + 22, 14, 1.2);
+        c.fillStyle = "#98a1ab";
+        for (const y of [NET_TOP + 50, FLOOR - 72]) { c.beginPath(); c.arc(x, y, 1.6, 0, Math.PI * 2); c.fill(); }
+        // Glühende Lava-Risse (dezent)
+        c.save();
+        c.shadowColor = "#ff5a1f"; c.shadowBlur = 7;
+        c.strokeStyle = "#ff8a3d"; c.lineWidth = 1.5; c.lineCap = "round";
+        c.beginPath(); c.moveTo(x - 2, NET_TOP + 92); c.lineTo(x + 2, NET_TOP + 106); c.lineTo(x - 1, NET_TOP + 122); c.lineTo(x + 2, NET_TOP + 139); c.stroke();
+        c.restore();
+        // Glut an der Spitze
+        c.save();
+        c.shadowColor = "#ff6a1f"; c.shadowBlur = 8;
+        c.fillStyle = "#ff9a4a"; c.beginPath(); c.arc(x, oben - 1, 2.3, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+      // Dunkles Band mit roter Kante und glühenden Adern
+      const bg = c.createLinearGradient(0, bandOben, 0, bandOben + bandHoehe);
+      bg.addColorStop(0, "#333941"); bg.addColorStop(0.5, "#1b1f25"); bg.addColorStop(1, "#0d1014");
+      c.fillStyle = bg; roundRect(c, pL - 3, bandOben, pR - pL + 6, bandHoehe + 1, 2); c.fill();
+      c.strokeStyle = "#8d1720"; c.lineWidth = 1.3; c.stroke();
+      c.save();
+      c.shadowColor = "#ff5a1f"; c.shadowBlur = 6;
+      c.strokeStyle = "rgba(255,140,70,0.9)"; c.lineWidth = 1.4; c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(pL + 9, bandOben + 5); c.lineTo(pL + 17, bandOben + 5);
+      c.moveTo(pR - 17, bandOben + 5); c.lineTo(pR - 9, bandOben + 5);
+      c.stroke();
+      c.restore();
+      c.fillStyle = "#1a1e24"; roundRect(c, pL, bandUnten - 4, pR - pL, 6, 1.5); c.fill();
+      c.strokeStyle = "#8d1720"; c.lineWidth = 1.2; c.stroke();
+    } else {
+      // Holzpfosten
+      for (const x of [pL, pR]) {
+        const g = c.createLinearGradient(x - 6, 0, x + 6, 0);
+        g.addColorStop(0, "#7a4b26"); g.addColorStop(0.32, "#d8a064"); g.addColorStop(0.62, "#b0763f"); g.addColorStop(1, "#5c3719");
+        c.fillStyle = g; roundRect(c, x - 6, oben, 12, unten - oben, 4); c.fill();
+        c.strokeStyle = "rgba(48,28,12,0.6)"; c.lineWidth = 1.1; c.stroke();
+        c.strokeStyle = "rgba(70,40,18,0.32)"; c.lineWidth = 1;
+        for (const dx of [-2.5, 1.5]) {
+          c.beginPath(); c.moveTo(x + dx, oben + 14);
+          c.bezierCurveTo(x + dx + 1.5, NET_TOP + 40, x + dx - 1.5, NET_TOP + 100, x + dx, FLOOR - 32);
+          c.stroke();
+        }
+        c.fillStyle = "#e0b177"; c.beginPath(); c.ellipse(x, oben + 2, 7, 3.2, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = "rgba(48,28,12,0.55)"; c.lineWidth = 1; c.stroke();
+        c.strokeStyle = "#8c6a3f"; c.lineWidth = 2;
+        for (const y of [NET_TOP + 34, NET_TOP + 38]) { c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + 6, y + 1); c.stroke(); }
+      }
+      // Weißes Abschlussband
+      const bg = c.createLinearGradient(0, bandOben, 0, bandOben + bandHoehe);
+      bg.addColorStop(0, "#ffffff"); bg.addColorStop(0.6, "#f7f2e4"); bg.addColorStop(1, "#d9d0bc");
+      c.fillStyle = bg; roundRect(c, pL - 2, bandOben, pR - pL + 4, bandHoehe, 2); c.fill();
+      c.strokeStyle = "rgba(62,42,22,0.5)"; c.lineWidth = 1.1; c.stroke();
+      c.fillStyle = "rgba(255,255,255,0.9)"; c.fillRect(pL + 1, bandOben + 1.5, pR - pL - 2, 1.4);
+      c.fillStyle = "#efe7d4"; roundRect(c, pL, bandUnten - 4, pR - pL, 6, 2); c.fill();
+      c.strokeStyle = "rgba(62,42,22,0.42)"; c.lineWidth = 1; c.stroke();
     }
-    c.globalAlpha = 1; c.fillStyle = p.net;
-    roundRect(c, NET_X - 14, NET_TOP - 7, 28, 9, 4); c.fill();
-    c.fillStyle = p.line2; c.globalAlpha = 0.6; c.fillRect(NET_X - 12, NET_TOP + 2, 24, 3); c.globalAlpha = 1;
+
+    // Sandkragen: die Pfosten stecken sichtbar im Sand.
+    for (const x of [pL, pR]) {
+      c.fillStyle = sandfarbe;
+      c.beginPath(); c.ellipse(x, FLOOR + 4, 11, 3.6, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "rgba(255,255,255,0.22)";
+      c.beginPath(); c.ellipse(x - 2, FLOOR + 3, 6, 1.5, 0, 0, Math.PI * 2); c.fill();
+    }
     c.restore();
   }
 
@@ -1466,7 +1617,7 @@
     body.addColorStop(1, pal.body2);
     c.fillStyle = body;
     blobPfad(c, R); c.fill();
-    c.strokeStyle = "rgba(0,0,0,0.16)"; c.lineWidth = 2.5; c.stroke();
+    c.strokeStyle = p.kontur || "rgba(0,0,0,0.3)"; c.lineWidth = 3; c.stroke();
 
     // Ärmchen: kleine Stummel, die seitlich aus dem Körper schauen.
     const armSchwung = Math.sin(phase) * 0.3 * lauf + (pl.onGround === false ? -0.4 : 0);
@@ -1544,10 +1695,10 @@
 
   function drawBall(c, b, p, t) {
     c.save();
-    // Trail
+    // Trail (dezent)
     if (b.trail && b.trail.length) {
       for (let i = 0; i < b.trail.length; i++) {
-        const q = b.trail[i], a = (i / b.trail.length) * 0.16;
+        const q = b.trail[i], a = (i / b.trail.length) * 0.14;
         c.globalAlpha = a; c.fillStyle = p.ball2;
         c.beginPath(); c.arc(q.x, q.y, BALL_R * (0.45 + i / b.trail.length * 0.4), 0, Math.PI * 2); c.fill();
       }
@@ -1555,17 +1706,39 @@
     }
     c.translate(b.x, b.y);
     c.rotate((b.rotation || 0) + t * 0.0007);
-    c.fillStyle = p.ball1;
+    // Körper mit Licht von links oben und Schatten rechts unten
+    const kugel = c.createRadialGradient(-BALL_R * 0.38, -BALL_R * 0.42, BALL_R * 0.06, BALL_R * 0.14, BALL_R * 0.2, BALL_R * 1.3);
+    kugel.addColorStop(0, p.ball1);
+    kugel.addColorStop(0.36, p.ball1);
+    kugel.addColorStop(0.7, p.ball2);
+    kugel.addColorStop(1, p.ball3);
+    c.fillStyle = kugel;
     c.beginPath(); c.arc(0, 0, BALL_R, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = p.ball3; c.lineWidth = 2.6; c.stroke();
-    c.save(); c.beginPath(); c.arc(0, 0, BALL_R - 1, 0, Math.PI * 2); c.clip();
-    c.strokeStyle = p.ball2; c.lineWidth = 3;
+    // Bahnen des Volleyballs, innerhalb der Kugel beschnitten
+    c.save();
+    c.beginPath(); c.arc(0, 0, BALL_R - 0.6, 0, Math.PI * 2); c.clip();
+    c.strokeStyle = p.ball3; c.globalAlpha = 0.78; c.lineWidth = 2.2; c.lineCap = "round";
     c.beginPath(); c.arc(-BALL_R * 0.85, 0, BALL_R * 1.05, -1.1, 1.1); c.stroke();
     c.beginPath(); c.arc(BALL_R * 0.85, 0, BALL_R * 1.05, Math.PI - 1.1, Math.PI + 1.1); c.stroke();
+    c.strokeStyle = p.ball2; c.globalAlpha = 0.9; c.lineWidth = 2;
     c.beginPath(); c.moveTo(-BALL_R, -BALL_R * 0.4); c.quadraticCurveTo(0, 0, BALL_R, BALL_R * 0.4); c.stroke();
+    // Kernschatten unten rechts
+    const schatten = c.createRadialGradient(BALL_R * 0.45, BALL_R * 0.5, BALL_R * 0.1, BALL_R * 0.3, BALL_R * 0.3, BALL_R * 1.15);
+    schatten.addColorStop(0, "rgba(0,0,0,0.34)");
+    schatten.addColorStop(0.6, "rgba(0,0,0,0.12)");
+    schatten.addColorStop(1, "rgba(0,0,0,0)");
+    c.globalAlpha = 1; c.fillStyle = schatten;
+    c.beginPath(); c.arc(0, 0, BALL_R, 0, Math.PI * 2); c.fill();
+    // Lichtpunkte
+    c.fillStyle = "#ffffff";
+    c.globalAlpha = 0.85; c.beginPath(); c.ellipse(-6.2, -7.2, 5.2, 4.0, -0.5, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 0.5; c.beginPath(); c.ellipse(-9.6, 1.2, 2.2, 1.4, -0.15, 0, Math.PI * 2); c.fill();
     c.restore();
-    c.fillStyle = "#ffffff"; c.globalAlpha = 0.65;
-    c.beginPath(); c.ellipse(-6, -7, 5, 4, -0.5, 0, Math.PI * 2); c.fill();
+    // Feine, kontrastreiche Kontur: dunkle Außenlinie und helle Innenkante
+    c.strokeStyle = p.ballKontur || "#2a1a0c"; c.lineWidth = 2.6;
+    c.beginPath(); c.arc(0, 0, BALL_R, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,0.5)"; c.lineWidth = 1.1;
+    c.beginPath(); c.arc(0, 0, BALL_R - 2.3, 0, Math.PI * 2); c.stroke();
     c.restore();
   }
 
@@ -1581,8 +1754,29 @@
         const g = c.createRadialGradient(e.x, e.y, 0, e.x, e.y, 130);
         g.addColorStop(0, (e.color || p.particle) + "66"); g.addColorStop(1, "transparent");
         c.fillStyle = g; c.fillRect(0, 0, W, H);
-      } else if (e.type === "dust") {
-        c.fillStyle = e.color || p.line; c.beginPath(); c.arc(e.x, e.y, 5 * a, 0, Math.PI * 2); c.fill();
+      } else if (e.type === "sand") {
+        const t = e.t || 0;
+        const x = e.x + (e.vx || 0) * t;
+        const y = e.y + (e.vy || 0) * t + 0.5 * (e.grav || 560) * t * t;
+        if (y > FLOOR + 7) { c.restore(); continue; }
+        c.globalAlpha = a * (e.hell ? 0.95 : 0.85);
+        c.fillStyle = e.color || "#f8d58f";
+        c.beginPath(); c.arc(x, y, (e.r || 2.4) * (0.55 + 0.45 * a), 0, Math.PI * 2); c.fill();
+      } else if (e.type === "treffer") {
+        const kraft = clamp(e.kraft == null ? 0.5 : e.kraft, 0, 1);
+        const radius = 11 + (1 - a) * (10 + kraft * 12);
+        c.strokeStyle = e.color || "#fff6dc"; c.lineWidth = 1.6 + a * 1.4; c.lineCap = "round";
+        const w0 = e.winkel || 0;
+        c.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const w = w0 + (i / 6) * Math.PI * 2;
+          c.moveTo(e.x + Math.cos(w) * radius * 0.55, e.y + Math.sin(w) * radius * 0.55);
+          c.lineTo(e.x + Math.cos(w) * radius, e.y + Math.sin(w) * radius);
+        }
+        c.stroke();
+        c.globalAlpha = a * 0.45;
+        c.fillStyle = e.color || "#fff6dc";
+        c.beginPath(); c.arc(e.x, e.y, 4 + (1 - a) * 6, 0, Math.PI * 2); c.fill();
       } else if (e.type === "burst") {
         const radius = 10 + (1 - a) * 40;
         c.strokeStyle = e.color || p.particle; c.lineWidth = 2 + a * 2;
@@ -1676,12 +1870,8 @@
     ctx.clearRect(0, 0, W, H);
     const snap = buildSnapshot(now);
     if (snap) {
-      const sx = G && G.shake ? (Math.random() - 0.5) * G.shake : 0;
-      const sy = G && G.shake ? (Math.random() - 0.5) * G.shake : 0;
-      ctx.save(); ctx.translate(sx, sy);
       drawArena(ctx, now, snap, false);
-      ctx.restore();
-      if (G && G.shake) G.shake = Math.max(0, G.shake - 0.35);
+      if (G && G.shake) G.shake = 0;
     }
     if (startbildschirm) zeichneVorschau(now);
   }
