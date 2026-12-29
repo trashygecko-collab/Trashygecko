@@ -1358,29 +1358,26 @@
     // Kontaktschatten auf dem Sand: in der Luft kleiner und weicher.
     for (const pl of snap.players || []) drawPlayerShadow(c, pl, p);
     if (snap.ball) drawBallShadow(c, snap.ball, p);
-    for (const pl of snap.players || []) drawGecko(c, pl, p, t, pl.seite, snap.ball);
+    for (const pl of snap.players || []) drawGecko(c, pl, snap, t);
     if (snap.ball) drawBall(c, snap.ball, p, t);
     drawEffects(c, snap.effects || [], p);
     if (!preview) drawStatusText(c, snap, p);
   }
 
   function drawPlayerShadow(c, pl, p) {
-    // pl.y = 486 am Boden; je höher der Sprung, desto kleiner und weicher.
-    const hoehe = clamp((PLAYER_Y - pl.y) / 230, 0, 1);
-    const rx = PRX * 1.16 * (1 - hoehe * 0.42);
-    const ry = 9.5 * (1 - hoehe * 0.38);
-    const alpha = 0.3 * (1 - hoehe * 0.58);
-    c.save();
-    c.translate(pl.x, FLOOR + 3);
-    c.scale(1, ry / rx);
-    const g = c.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx);
-    g.addColorStop(0, rgba(p.shadow, alpha));
-    g.addColorStop(0.52, rgba(p.shadow, alpha * 0.74));
-    g.addColorStop(1, rgba(p.shadow, 0));
-    c.fillStyle = g;
-    c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
+    const luft=clamp((PLAYER_Y-pl.y)/160,0,1);
+    const breite=61-12*luft+2*Math.abs(pl.vx||0)/SPEED;
+    c.save(); c.translate(pl.x,FLOOR+2);
+    c.scale(breite,10+4*luft);
+    c.globalAlpha=.72-.48*luft;
+    const g=c.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,p.shadow);
+    g.addColorStop(.52,rgba(p.shadow,.76-.34*luft));
+    g.addColorStop(1,rgba(p.shadow,0));
+    c.fillStyle=g; c.fillRect(-1,-1,2,2);
     c.restore();
   }
+
 
   function drawBallShadow(c, b, p) {
     const hoehe = clamp((FLOOR - b.y) / 500, 0, 1);
@@ -1558,140 +1555,235 @@
   /* Die Figuren sind kleine, dicke Schleimwesen: ein großer runder Körper,
      der auf dem Sand sitzt. Die Kollision ist ein Kreis um denselben
      Mittelpunkt (BLOB_R), damit Treffer zur sichtbaren Form passen. */
-  function blobPfad(c, r) {
-    c.beginPath();
-    c.moveTo(-r, 0);
-    c.bezierCurveTo(-r * 1.02, -r * 0.96, -r * 0.58, -r * 1.12, 0, -r * 1.12);
-    c.bezierCurveTo(r * 0.58, -r * 1.12, r * 1.02, -r * 0.96, r, 0);
-    c.bezierCurveTo(r * 1.05, r * 0.56, r * 0.66, r * 0.9, 0, r * 0.9);
-    c.bezierCurveTo(-r * 0.66, r * 0.9, -r * 1.05, r * 0.56, -r, 0);
-    c.closePath();
+  // Ausschließlich Zeichenebene. Zwei kleine Textursätze je Stil, keine
+  // Zufallszahlen aus dem Spiel und keine Schreibzugriffe auf den Spielstand.
+  const geleeFarben = {
+    normal:   [["#094838","#008963","#32df78","#e8ff72","#1ee6a9"],
+               ["#752707","#ef650b","#ffb419","#fff69a","#fd7455"]],
+    maedchen: [["#822057","#e6317d","#ff81b7","#fff3bd","#ff64cf"],
+               ["#401c7e","#8332cd","#bc86ff","#ffe3fc","#659eff"]],
+    buben:    [["#102a53","#247bb7","#62dfff","#ddfffc","#69a7f9"],
+               ["#5e0829","#bf153d","#ff4847","#ffdb76","#ff6f29"]]
+  };
+  const gelBilder = new Map();
+  const animationsZustaende = new WeakMap();
+
+  function schicht(b, h, zeichnen) {
+    const bild = document.createElement("canvas");
+    bild.width = 3*b; bild.height = 3*h;
+    const c = bild.getContext("2d");
+    c.setTransform(3,0,0,3,1.5*b,1.5*h);
+    c.lineJoin = c.lineCap = "round";
+    zeichnen(c);
+    return bild;
   }
-
-  function drawGecko(c, pl, p, t, seite, ball) {
-    const pal = seite === 0 ? p.left : p.right;
-    const sq = clamp(pl.squash || 1, 0.65, 1.18);
-    const st = clamp(pl.stretch || 1, 0.86, 1.12);
-    const dir = seite === 0 ? 1 : -1;
-    const lauf = clamp(Math.abs(pl.vx || 0) / SPEED, 0, 1);
-    const phase = pl.runPhase || 0;
-    // Ruheatmung und Wackeln: klein, aber sichtbar.
-    const atem = Math.sin(t * 0.0021 + seite * 1.7);
-    const bob = atem * (1.5 + lauf * 1.1);
-    const wob = Math.sin(t * 0.0033 + phase * 0.6 + seite * 2) * (0.012 + lauf * 0.02);
-    // Squash macht breiter und flacher, Stretch schmaler und höher.
-    const squashX = (1 + (1 - sq) * 0.6) * (1 + wob);
-    const squashY = (1 - (1 - sq) * 0.5) * (1 - wob * 0.9);
-    const R = 48;
-    c.save();
-    c.translate(pl.x, pl.y + bob);
-    c.scale(squashX / st, squashY * st);
-
-    // Kamm bzw. Schleimzopf: bleibt hinter dem Körper und schaut oben heraus.
-    c.fillStyle = pal.crest;
-    if (stil === "maedchen") {
-      c.beginPath(); c.arc(-dir * 9, -52, 9, 0, Math.PI * 2); c.fill();
-      c.beginPath(); c.arc(dir * 9, -52, 9, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fff0f7"; c.beginPath(); c.arc(0, -52, 4.5, 0, Math.PI * 2); c.fill();
-    } else if (stil === "buben") {
-      for (let i = 0; i < 3; i++) {
-        const x = -dir * (14 - i * 14);
-        c.beginPath(); c.moveTo(x - 8, -46); c.lineTo(x, -64 - (i % 2) * 6); c.lineTo(x + 8, -46); c.closePath(); c.fill();
+  function kontur(c, d, farbe, rand, breite=1) {
+    const pfad = new Path2D(d);
+    if (farbe) { c.fillStyle=farbe; c.fill(pfad); }
+    if (rand) { c.strokeStyle=rand; c.lineWidth=breite; c.stroke(pfad); }
+    return pfad;
+  }
+  function verlauf(g, ...farben) {
+    farben.forEach((f,i)=>g.addColorStop(i/(farben.length-1),f));
+    return g;
+  }
+  function oval(c, x,y,b,h,farbe,a=0) {
+    c.fillStyle=farbe; c.beginPath(); c.ellipse(x,y,b,h,a,0,Math.PI*2); c.fill();
+  }
+  function gelTexturen(seite) {
+    const key = stil+seite;
+    if (gelBilder.has(key)) return gelBilder.get(key);
+    const [rand,tief,ton,licht,saum] = geleeFarben[stil][seite];
+    const koerper = schicht(116,116,c=>{
+      // Schulter, weiche Flanken und drei leicht verschiedene Standwellen.
+      const form = "M-48 21 C-45 10 -46 -10 -37 -25 C-28 -42 -10 -49 6 -47 C28 -45 39 -30 43 -10 C46 3 44 12 50 25 C56 40 44 51 31 50 C21 49 19 54 4 54 C-12 54 -19 50 -28 51 C-48 54 -56 38 -48 21Z";
+      const basis = verlauf(c.createLinearGradient(-6,-46,6,54),ton+"f0",ton+"d8",tief+"ef",rand+"f9");
+      const maske=kontur(c,form,basis,rand,2.7);
+      c.save(); c.clip(maske);
+      // Durchlicht und farbige Reflexion im unteren Teil des Gels.
+      const kern=verlauf(c.createRadialGradient(-7,17,1,0,8,51),licht+"f2",licht+"cb",ton+"c5",ton+"00");
+      c.fillStyle=kern; c.fillRect(-54,-50,108,106);
+      const fuss=verlauf(c.createLinearGradient(0,27,0,53),saum+"00",saum+"8a",ton+"db");
+      kontur(c,"M-54 19 Q-36 40 -18 36 Q13 31 39 36 Q47 34 52 24 L55 58 H-54Z",fuss);
+      c.strokeStyle=verlauf(c.createLinearGradient(0,-45,0,53),"#ffffffaf","#ffffff14",saum+"bf","#fff4a8cc");
+      c.lineWidth=5; c.stroke(maske);
+      kontur(c,"M-39 19 C-35 33 -20 36 -7 33 C9 30 28 29 38 14 Q35 41 2 43 C-18 46 -36 38 -39 19",verlauf(c.createLinearGradient(0,17,0,44),licht+"00",licht+"72",licht+"06"));
+      kontur(c,"M-41 -8 C-37 -45 -2 -54 22 -39 C36 -30 34 -19 19 -22 Q-17 -32 -41 -8",verlauf(c.createLinearGradient(-6,-47,-3,-14),"#ffffffaa","#ffffff38","#ffffff00"));
+      kontur(c,"M-33 -23 C-31 -32 -16 -41 -8 -39 C1 -36 -13 -33 -18 -29 C-26 -21 -33 -18 -33 -23","#ffffffdc");
+      oval(c,-36,-15,2.6,4,"#fff9",.42);
+      kontur(c,"M29 -31 Q45 -18 41 5 Q40 9 38 1 Q38 -17 29 -31","#ffffff7d");
+      kontur(c,"M-43 29 Q-38 49 -20 45 M-8 48 Q8 52 19 46 M29 44 Q44 43 46 32",null,"#ffffc977",2);
+      for(const [x,y,r] of [[-41,19,3.2],[-37,26,1.5],[39,24,4.1],[34,30,1.7],[22,-31,2.6],[16,-35,1.1],[-19,38,1.8]]){
+        oval(c,x,y,r,r,rand+"35");oval(c,x,y-.8,r*.94,r*.94,"#ffffff48");
+        oval(c,x-r*.3,y-r*.55,r*.33,r*.29,"#ffffffdb");
       }
-    } else {
-      for (let i = 0; i < 3; i++) {
-        c.beginPath(); c.ellipse(-dir * (13 - i * 13), -50 - (i % 2) * 3, 7, 11, -dir * 0.3, 0, Math.PI * 2); c.fill();
-      }
-    }
-
-    // Schleimsaum: flacher Fuß, der den Körper mit dem Sand verbindet.
-    const fuss = c.createLinearGradient(0, 26, 0, 56);
-    fuss.addColorStop(0, pal.body); fuss.addColorStop(1, pal.body2);
-    c.fillStyle = fuss;
-    c.beginPath(); c.ellipse(0, 40, 43, 15, 0, 0, Math.PI * 2); c.fill();
-
-    // Körper: große runde Blobform, Licht von links oben.
-    const body = c.createRadialGradient(-16, -22, 4, 0, 0, 66);
-    body.addColorStop(0, pal.body);
-    body.addColorStop(0.55, pal.body);
-    body.addColorStop(1, pal.body2);
-    c.fillStyle = body;
-    blobPfad(c, R); c.fill();
-    c.strokeStyle = p.kontur || "rgba(0,0,0,0.3)"; c.lineWidth = 3; c.stroke();
-
-    // Ärmchen: kleine Stummel, die seitlich aus dem Körper schauen.
-    const armSchwung = Math.sin(phase) * 0.3 * lauf + (pl.onGround === false ? -0.4 : 0);
-    for (const seiteArm of [-1, 1]) {
-      c.save();
-      c.translate(seiteArm * 43, 10);
-      c.rotate(seiteArm * (0.35 + armSchwung * 0.5));
-      c.fillStyle = pal.body2;
-      c.beginPath(); c.ellipse(0, 0, 10, 7, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "rgba(255,255,255,0.22)";
-      c.beginPath(); c.ellipse(-1.5, -2, 5, 3, -0.3, 0, Math.PI * 2); c.fill();
       c.restore();
-    }
+    });
+    const flosse=schicht(32,32,c=>{
+      kontur(c,"M-11 -5 C-9 -10 8 -12 12 -5 C17 5 5 14 -6 9 Q-13 6 -11 -5",
+        verlauf(c.createLinearGradient(-1,-10,2,11),licht,ton,tief),rand,2);
+      oval(c,5,-5,4,1.9,"#fff9",.32);
+    });
+    const locke=schicht(38,30,c=>{
+      const d=seite ? "M-15 9 C-15 -1 -9 -12 1 -11 Q9 -10 3 -5 Q-1 -2 1 1 C6 -6 15 -7 15 -2 Q15 2 10 3 Q7 5 7 9" :
+        "M-14 9 C-14 0 -7 -12 7 -12 C16 -12 17 -4 10 -4 Q2 -4 5 9";
+      const farbe=verlauf(c.createLinearGradient(0,-11,0,10),licht,ton,ton,ton+"00");
+      const linie=verlauf(c.createLinearGradient(0,-8,0,9),rand,rand,rand,rand+"00");
+      kontur(c,d,farbe,linie,2.1);
+      oval(c,-4,-6,5,2,"#ffffffe0",-.6);
+    });
+    const weiss=schicht(34,40,c=>{
+      oval(c,0,1.8,14.4,17.1,rand+"65");
+      oval(c,0,0,14.4,17,rand);
+      oval(c,0,.4,12.9,15.2,verlauf(c.createLinearGradient(0,-15,0,16),"#b9d1ea","#ffffff","#fffdf1"));
+    });
+    const pupille=schicht(24,28,c=>{
+      oval(c,0,0,9.45,12,"#120e24");
+      oval(c,0,.35,8.35,10.8,verlauf(c.createLinearGradient(0,-6,0,12),"#150f2d",rand,saum));
+      oval(c,.2,-1,6.6,8.7,"#100e21");
+      oval(c,-3.3,-5.7,3.35,3.9,"#fff",.35);
+      oval(c,3.3,2.3,1.7,1.7,"#fff");
+      oval(c,0,8.6,2.8,1,licht+"ba");
+    });
+    const wange=schicht(24,16,c=>{
+      c.scale(1,.66);
+      oval(c,0,0,11,11,verlauf(c.createRadialGradient(0,0,1,0,0,11),"#ff7089f2","#ff627a99","#ff627a00"));
+      oval(c,-2,0,1,3,"#fff9",.43);oval(c,2,0,1,3,"#fff9",.43);
+    });
+    const lachen=schicht(28,32,c=>{
+      const mund=kontur(c,"M-11 0 Q0 4 11 0 C9 16 -8 18 -11 0Z","#49162d","#2b112a",2.4);
+      c.clip(mund);oval(c,1,12,9.2,6,"#ff6888");oval(c,-1,8.3,3,1.1,"#ffadc0");
+    });
+    const paket={lachen,koerper,flosse,locke,weiss,pupille,wange,rand};
+    gelBilder.set(key,paket);return paket;
+  }
 
-    // Bauch, unterer Schatten und Glanz, alles im Körper eingeschlossen.
+  // Eigene Animationsuhr pro Canvas. Die Vorschau und der Online-Snapshot
+  // liefern teils neue Objekte pro Bild, deshalb ist der Sitz die Identität.
+  function gelPose(c, snap, pl, now) {
+    const i=pl.seite;
+    let szene=animationsZustaende.get(c);
+    if(!szene || szene.partie!==G){
+      szene={partie:G,sitze:[]};animationsZustaende.set(c,szene);
+    }
+    const a=szene.sitze[i] ||= {zeit:i*.63,letztes:now,boden:pl.onGround!==false,
+      blinzeln:1.55+i*1.72,land:-9,hit:-9,freude:0,bis:0,touch:0,tempo:0,
+      links:snap.punkte[0],rechts:snap.punkte[1],blickX:0,blickY:0};
+    const dt=G?.paused?0:clamp((now-a.letztes)/1000,0,.08);
+    a.letztes=now;
+    const t=a.zeit+=dt;
+    const boden=pl.onGround!==false;
+    if(!a.boden && boden) a.land=t;
+    a.boden=boden;
+    const touch=snap.beruehrungen[i]||0;
+    // Der Echtzeitkanal zählt die Treffer beider Seiten gemeinsam.
+    // Nur für die Animation die nächste Figur am Kontaktpunkt bestimmen.
+    const rallye = G?.online ? G.rallye : 0;
+    let onlineTreffer = false;
+    if (rallye > a.rallye && snap.ball && snap.players.length === 2) {
+      const abstand = p => Math.hypot(snap.ball.x-p.x, snap.ball.y-p.y);
+      onlineTreffer = (abstand(snap.players[0]) <= abstand(snap.players[1]) ? 0 : 1) === i;
+    }
+    a.rallye = rallye;
+    if(onlineTreffer || touch>a.touch || (pl.hitT||0)>(a.altHit||0)){
+      a.hit=t; a.richtung=clamp(((snap.ball?.x??pl.x)-pl.x)/60,-1,1);
+    }
+    a.touch=touch;a.altHit=pl.hitT||0;
+    if(snap.punkte[0]>a.links || snap.punkte[1]>a.rechts){
+      a.freude=(snap.punkte[0]>a.links)===(i===0)?1:-1;
+      a.bis=t+1.04;
+    }
+    a.links=snap.punkte[0]; a.rechts=snap.punkte[1];
+    if(t>a.blinzeln+.16) a.blinzeln=t+2.35+1.75*(.5+.5*Math.sin(5.8*t+i));
+    const dx=(snap.ball?.x??500)-pl.x,dy=(snap.ball?.y??250)-pl.y;
+    const dist=Math.max(42,Math.hypot(dx,dy));
+    const folge=1-Math.exp(-dt*20);
+    a.blickX+=((dx/dist)-a.blickX)*folge;
+    a.blickY+=((dy/dist)-a.blickY)*folge;
+    a.tempo+=(clamp((pl.vx||0)/SPEED,-1,1)-a.tempo)*folge;
+    return a;
+  }
+
+  function drawGecko(c, pl, snap, now) {
+    const i=pl.seite, dir=i?-1:1, bild=gelTexturen(i);
+    const a=gelPose(c,snap,pl,now),t=a.zeit;
+    const stimmung=snap.status==="end"?(pl.face==="happy"?1:-1):t<a.bis?a.freude:0;
+    const froh=stimmung===1,traurig=stimmung===-1;
+    const sprung=a.boden?0:clamp(-(pl.vy||0)/760,0,1);
+    const lauf=Math.abs(a.tempo), welle=Math.sin(t*4.3+i), schritt=Math.sin(pl.runPhase||t*14)*lauf;
+    const aufprall=t-a.land,kontakt=t-a.hit;
+    const land=aufprall<.52?Math.cos(aufprall*27)*Math.exp(-aufprall*8):0;
+    const hit=kontakt<.44?Math.cos(kontakt*40)*Math.exp(-kontakt*9):0;
+    const seite=(a.richtung||0)*hit;
+    const jubel=froh?Math.pow(Math.sin((a.bis-t)*8),2):0;
+    const sy=clamp(1+.024*welle+.028*schritt+.127*sprung-.18*land-.13*hit+.055*jubel-(traurig ? .085 : 0),.78,1.18);
+    const sx=1/Math.sqrt(sy)-.115*hit*Math.abs(seite);
+    const neigung=.105*a.tempo+.019*Math.cos(t*3.4+i)-.09*seite;
+    const anker=53-49*clamp((PLAYER_Y-pl.y)/80,0,1);
     c.save();
-    blobPfad(c, R); c.clip();
-    const bauch = c.createRadialGradient(dir * 4, 10, 4, dir * 4, 14, 40);
-    bauch.addColorStop(0, pal.belly); bauch.addColorStop(1, "rgba(255,255,255,0)");
-    c.fillStyle = bauch;
-    c.beginPath(); c.ellipse(dir * 4, 16, 30, 32, 0, 0, Math.PI * 2); c.fill();
-    const unten = c.createLinearGradient(0, 6, 0, 50);
-    unten.addColorStop(0, "rgba(0,0,0,0)"); unten.addColorStop(1, "rgba(0,0,0,0.22)");
-    c.fillStyle = unten; c.fillRect(-R, 6, R * 2, 48);
-    const glanz = c.createRadialGradient(-18, -26, 1, -18, -26, 22);
-    glanz.addColorStop(0, "rgba(255,255,255,0.7)"); glanz.addColorStop(1, "rgba(255,255,255,0)");
-    c.fillStyle = glanz;
-    c.beginPath(); c.ellipse(-18, -26, 20, 15, -0.5, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "rgba(255,255,255,0.85)";
-    c.beginPath(); c.ellipse(-25, -32, 4.5, 3, -0.5, 0, Math.PI * 2); c.fill();
-    c.restore();
-
-    // Augen schauen zum Ball, solange er in der Nähe ist.
-    const augenY = -14;
-    const blickX = ball ? clamp((ball.x - pl.x) / 200, -1, 1) * 2 : 0;
-    const blickY = ball ? clamp((ball.y - pl.y) / 240, -1, 1) * 1.4 : 0;
-    const blinzeln = (pl.blink || 0) < 0;
-    for (const s of [-1, 1]) {
-      c.fillStyle = "#fffdf4";
-      c.beginPath(); c.ellipse(s * 14, augenY, 10.5, blinzeln ? 1.8 : 12, 0, 0, Math.PI * 2); c.fill();
-      c.strokeStyle = "rgba(0,0,0,0.10)"; c.lineWidth = 1.2; c.stroke();
+    c.translate(pl.x,pl.y+anker);
+    c.transform(sx,0,-neigung,sy,0,0);
+    c.translate(0,-anker);
+    c.lineCap=c.lineJoin="round";
+    for(const s of [-1,1]){
+      c.save();
+      c.translate(s*43,15+schritt*s*6-7*sprung-20*jubel+(traurig?6:0));
+      c.scale(s,1);c.rotate(.65+.16*welle-.42*sprung-1.6*jubel+.24*s*schritt);
+      c.drawImage(bild.flosse,-13,-16,32,32);c.restore();
     }
-    if (!blinzeln) {
-      for (const s of [-1, 1]) {
-        const px = s * 14 + dir * 1.6 + blickX, py = augenY + 1.5 + blickY;
-        c.fillStyle = pal.eye;
-        c.beginPath(); c.arc(px, py, 5.2, 0, Math.PI * 2); c.fill();
-        c.fillStyle = "#ffffff";
-        c.beginPath(); c.arc(px - 1.6, py - 2.1, 1.8, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(px + 1.9, py + 1.9, 0.9, 0, Math.PI * 2); c.fill();
+    c.drawImage(bild.koerper,-58,-58,116,116);
+    c.save();c.translate(-dir*7,-44);c.scale(-dir,1);
+    c.rotate(.14*welle+.17*schritt+dir*neigung+.35*land-.31*hit);
+    c.drawImage(bild.locke,-19,-15,38,30);c.restore();
+    // Gesicht folgt träge dem Ball. Unterschiedlich starke Stauchung
+    // verhindert, dass die Augen bei einer Landung zu Schlitzen werden.
+    c.translate(3*dir+2*a.blickX,-1+1.7*a.blickY+.85*welle+2*land+(traurig?5:0));
+    c.scale(1,1/Math.sqrt(sy));
+    const offen=1-Math.sin(Math.PI*clamp((t-a.blinzeln)/.16,0,1))**2;
+    for(const s of [-1,1]){
+      c.drawImage(bild.wange,s*28-12,4,24,16);
+      c.save();c.translate(s*15.3,-5);
+      if(froh || offen<.11){
+        c.beginPath();c.moveTo(-10,1);c.quadraticCurveTo(0,froh?-15:7,10,1);
+        c.strokeStyle="#25162b";c.lineWidth=froh?4.6:3;c.stroke();
+      }else{
+        // Lid über das Auge schieben. Die Iris behält dabei ihre runde Form.
+        const lid=14-34*offen;
+        if(offen<.999){
+          c.save(); c.beginPath(); c.moveTo(-16,lid);
+          c.quadraticCurveTo(0,lid+5,16,lid);
+          c.lineTo(16,20); c.lineTo(-16,20); c.closePath(); c.clip();
+        }
+        c.drawImage(bild.weiss,-17,-20,34,40);
+        c.drawImage(bild.pupille,2.85*a.blickX-s*.65-12,2.7*a.blickY-14,24,28);
+        if(offen<.999){
+          c.restore();
+          const breit=14*Math.sqrt(Math.max(0,1-(lid/20)**2));
+          c.beginPath(); c.moveTo(-breit,lid);
+          c.quadraticCurveTo(0,lid+5,breit,lid);
+          c.strokeStyle=bild.rand; c.lineWidth=2.4; c.stroke();
+        }
+        if(traurig){
+          oval(c,4*s,12,6.4,3.2,"#91edffdf");oval(c,5*s,11,2,1.2,"white");
+        }
+      }
+      c.restore();
+      if(traurig){
+        c.strokeStyle=bild.rand;c.lineWidth=3;c.beginPath();c.moveTo(s*7,-25);c.quadraticCurveTo(s*13,-20,s*22,-20);c.stroke();
       }
     }
-    // Wangen
-    for (const s of [-1, 1]) {
-      const wange = c.createRadialGradient(s * 30, 4, 1, s * 30, 4, 10);
-      wange.addColorStop(0, pal.cheek); wange.addColorStop(1, "rgba(255,255,255,0)");
-      c.fillStyle = wange; c.globalAlpha = 0.75;
-      c.beginPath(); c.ellipse(s * 30, 4, 10, 7, 0, 0, Math.PI * 2); c.fill();
-    }
-    c.globalAlpha = 1;
-    // Mund
-    c.strokeStyle = pal.eye; c.lineWidth = 2.4; c.lineCap = "round";
-    if (pl.face === "hit") {
-      c.fillStyle = pal.eye; c.beginPath(); c.ellipse(0, 14, 7, 8, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#ff8d9a"; c.beginPath(); c.ellipse(0, 18, 4.5, 2.6, 0, 0, Math.PI * 2); c.fill();
-    } else if (pl.face === "happy") {
-      c.beginPath(); c.arc(0, 8, 10, 0.15, Math.PI - 0.15); c.stroke();
-    } else if (pl.face === "sad") {
-      c.beginPath(); c.arc(0, 22, 9, Math.PI + 0.25, -0.25); c.stroke();
-    } else {
-      c.beginPath(); c.arc(0, 10, 6.5, 0.25, Math.PI - 0.25); c.stroke();
+    c.translate(0,14);
+    if(traurig){
+      c.strokeStyle="#381629";c.lineWidth=3.1;c.beginPath();c.moveTo(-7,5);c.quadraticCurveTo(0,-3,7,5);c.stroke();
+    }else if(kontakt<.135){
+      oval(c,0,5,5.6,7,"#3d1731");oval(c,0,8,3.8,2.5,"#ff859e");
+    }else{
+      c.scale(froh?1.26:1,froh?1.32:1+.07*welle);
+      c.drawImage(bild.lachen,-14,-16,28,32);
     }
     c.restore();
   }
+
 
   function drawBall(c, b, p, t) {
     c.save();

@@ -11343,3 +11343,8 @@ Game Boy nutzt das zentrale Mehrspielerregister und den vorhandenen Einladungsab
 ## Gecko Clever · 29.12.2026
 
 Eigenständiges Würfelspiel in spiele/wuerfelspiele/geckoclever. Zwei Wahlen mit Paritätswechsel, gemeinsame Restwahl, fünf Farbaufgaben, Spiegelbonus und doppelte Mindestwertung. Solo mit Rekord, drei Botstufen, zwei bis vier am Gerät oder im Connector. Server prüft pro Sitz die Revision. Spielvertrag über GeckoClever und TGBruecke. 95 Registereinträge.
+
+
+## Gecko Volley · Schleimfiguren · 29.12.2026
+
+Die lokal abgenommene Canvas-Darstellung der sechs Schleimfiguren ist in spiele/arcade/gecko-volley/gecko-volley.js integriert. Eigene Animationszustände je Canvas und Sitz, vorgezeichnete Gel- und Lichtschichten, Blick zum Ball, elastische Landungen und Treffer sowie Punktreaktionen. Der WebSocket liefert den gemeinsamen Rallyezähler. Beim Anstieg bekommt die ballnächste Figur den sichtbaren Treffereffekt. Physik, Eingaben, Hintergründe und Protokoll bleiben unverändert.
