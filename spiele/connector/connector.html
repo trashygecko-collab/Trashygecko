@@ -2077,7 +2077,13 @@ let autoSpielLaeuft=false, autoSpielRaum="";
 async function autoSpielOeffnen(spiel){
  if(!spiel)return;
  // Einmal je Raum: Nach dem Wechsel in eine andere Partie zählt sie neu.
- if(autoSpielLaeuft&&autoSpielRaum===activeRoom)return;
+ // Ist der Rahmen inzwischen geleert (Raumwechsel), zählt der Lauf nicht mehr.
+ if(autoSpielLaeuft&&autoSpielRaum===activeRoom){
+  const rahmen=document.getElementById("spielRahmen");
+  const offen=document.body.classList.contains("spiel-offen")&&rahmen&&(rahmen.getAttribute("src")||"")!=="about:blank";
+  if(offen)return;
+  autoSpielLaeuft=false;
+ }
  autoSpielLaeuft=true;
  autoSpielRaum=activeRoom;
  openGame(gamePath(spiel), null, "online");
@@ -4884,7 +4890,11 @@ const TGBruecke = (function () {
    try {
     spiel.api.aktion("stand", nutz);
    } catch (e) { return false; }
-   takt.gesendet = schluessel;   // erst nach dem Absenden merken
+   // Gemerkt wird der rohe Spielstand: Bleibt er beim nächsten Takt gleich,
+   // wird vorStand nicht erneut aufgerufen. Sonst setzte ein Spiel wie Vier
+   // gewinnt bei jedem Takt seinen Startbildschirm und der Stand käme nicht
+   // mehr an (schluessel == gesendet).
+   takt.gesendet = grob ? "g|" + grob : schluessel;   // erst nach dem Absenden merken
    return true;
   }
 

@@ -1140,7 +1140,16 @@ function tgBotNamenZiehen(anzahl, belegt) {
     if (S.stilVorgabe || o.stil) S.stilVorgabe = true;
     stilSetzen(stil);
     if (istObjekt(o.online)) {
-      starteOnline(o.online);
+      // Der Connector meldet die Online-Partie vor jedem Stand erneut an.
+      // Läuft dieselbe Partie schon (gleiche Marke, gleiche Farbe), bleibt
+      // das Brett stehen; sonst würde die Ansicht zum Startbildschirm springen.
+      var onlineInfo = o.online;
+      var wunschMark = typeof onlineInfo.mark === "string" ? onlineInfo.mark : "";
+      var wunschMarke = typeof onlineInfo.marke === "string" ? onlineInfo.marke : "";
+      var laeuftSchon = S.online && S.mark && S.status !== "invited" &&
+        (!wunschMark || wunschMark === S.mark) &&
+        (!wunschMarke || wunschMarke === S.marke);
+      if (!laeuftSchon) starteOnline(onlineInfo);
       return { ok: true, gestartet: false, stil: S.stil, online: true, mark: S.mark, modus: "online" };
     }
     if (S.online) {

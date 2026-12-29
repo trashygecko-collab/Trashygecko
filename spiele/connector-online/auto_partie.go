@@ -339,10 +339,31 @@ func autoPartieHandler(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		gefunden := ""
 		for raum, p := range autoPartien {
+			raumDa := rooms[raum] != nil
 			for _, s := range p.Spieler {
-				if s == ich && rooms[raum] != nil {
-					gefunden = raum
+				if s != ich || !raumDa {
+					continue
 				}
+				// Erst zurückholen, wenn die Einladung angenommen ist (oder die
+				// Partie schon läuft) UND der Spieler im privaten Raum sitzt.
+				// Wer nur reserviert ist oder noch nichts zugesagt hat, bleibt
+				// im gemeinsamen Raum.
+				if _, da := rooms[raum].Players[ich]; !da {
+					continue
+				}
+				if !p.Gestartet {
+					angenommen := false
+					for _, e := range einladungen {
+						if e != nil && e.Raum == raum && e.Stand == "angenommen" {
+							angenommen = true
+							break
+						}
+					}
+					if !angenommen {
+						continue
+					}
+				}
+				gefunden = raum
 			}
 		}
 		mu.Unlock()
