@@ -491,33 +491,33 @@ html[data-stil="maedchen"] .ergebnisBox { background: #ffffff55; }
        (min-width:950px) and (hover:none) and (pointer:coarse) {
   .topLeiste { min-height: 54px; padding: 8px 14px; gap: 12px; }
   .titel { font-size: var(--tg-abschnitt); }
-  .kopfInfo { font-size: 16px; }
+  .kopfInfo { font-size: 18px; }
   .topAktionen button { font-size: var(--tg-knopf); padding: 10px 14px; min-height: 42px; }
-  .marke { font-size: 14px; }
-  .unter { font-size: 18px; }
-  .intro { font-size: 18px; line-height: 1.5; }
-  .infos li { font-size: 16px; padding: 7px 11px; }
-  .infos b { font-size: 18px; }
-  .kurzRegeln { font-size: 16px; line-height: 1.5; }
+  .marke { font-size: 16px; }
+  .unter { font-size: 20px; }
+  .intro { font-size: 20px; line-height: 1.5; }
+  .infos li { font-size: 19px; padding: 7px 11px; }
+  .infos b { font-size: 20px; }
+  .kurzRegeln { font-size: 19px; line-height: 1.5; }
   .wahl { font-size: var(--tg-knopf); padding: 11px 10px; min-height: 44px; }
   .wahlReihe { gap: 7px; }
-  .hauptKnopf { font-size: 18px; padding: 15px 24px; min-height: 52px; }
-  .zweitKnopf, .knopf { font-size: 16px; padding: 12px 18px; min-height: 46px; }
-  .fussnote { font-size: 14px; }
-  .onlineText { font-size: 16px; }
-  .onlineKnoepfe .knopf { font-size: 16px; padding: 10px 15px; }
-  .sitz { font-size: 16px; padding: 8px 11px; }
-  .reizInfo { font-size: 14px; }
-  .infoChip { font-size: 14px; padding: 5px 11px; }
-  .infoChip b { font-size: 16px; }
-  .stichLabel { font-size: 14px; }
+  .hauptKnopf { font-size: 20px; padding: 15px 24px; min-height: 52px; }
+  .zweitKnopf, .knopf { font-size: 19px; padding: 12px 18px; min-height: 46px; }
+  .fussnote { font-size: 16px; }
+  .onlineText { font-size: 19px; }
+  .onlineKnoepfe .knopf { font-size: 19px; padding: 10px 15px; }
+  .sitz { font-size: 19px; padding: 8px 11px; }
+  .reizInfo { font-size: 16px; }
+  .infoChip { font-size: 16px; padding: 5px 11px; }
+  .infoChip b { font-size: 20px; }
+  .stichLabel { font-size: 16px; }
   .stichName { font-size: var(--tg-spieler); }
-  .stichLeer { font-size: 14px; }
-  .handKopf { font-size: 14px; }
-  .handKopf b { font-size: 16px; }
-  .rolle { font-size: 14px; }
-  .blatt { font-size: 16px; }
-  .klein { font-size: 14px; line-height: 1.45; }
+  .stichLeer { font-size: 16px; }
+  .handKopf { font-size: 16px; }
+  .handKopf b { font-size: 20px; }
+  .rolle { font-size: 16px; }
+  .blatt { font-size: 18px; }
+  .klein { font-size: 16px; line-height: 1.45; }
 }
 
 /* TABLET-REGELN-2026-12-24: Kartenvorschau auf dem Tablet (Hochformat).

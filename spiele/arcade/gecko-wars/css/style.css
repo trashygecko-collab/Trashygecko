@@ -912,7 +912,7 @@ body[data-stil="buben"] .fire-button { background: linear-gradient(135deg, #df58
   list-style: none;
   font-size: 16px;
   font-weight: 600;
-  color: var(--gold, #e8cd8e);
+  color: var(--ink);
 }
 .setup-more > summary::-webkit-details-marker { display: none; }
 .setup-more > summary::after { content: "＋"; margin-left: auto; font-size: 18px; }
@@ -941,7 +941,7 @@ body[data-stil="buben"] .fire-button { background: linear-gradient(135deg, #df58
   .start-footer { margin-top: 8px; padding: 0; }
   .start-footer > span { display: none; }
   .start-screen .start-footer .start-back-link { display: flex; align-items: center; justify-content: center; min-height: 48px; font-size: 16px; color: var(--text, #efe6d2) !important; opacity: 1 !important; border: 1px solid var(--line, #d9bc7c55); border-radius: 8px; background: rgba(0, 0, 0, .12); text-decoration: none; }
-  .setup-more > summary { color: var(--text, #efe6d2); }
+  .setup-more > summary { color: var(--ink); }
   .style-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .style-card { min-height: 48px; }
   .style-card-text { padding: 5px 3px; }

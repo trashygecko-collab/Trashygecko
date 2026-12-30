@@ -335,26 +335,33 @@ html[data-stil="normal"] .lobbyKnoepfe button.hauptKnopf:not(:disabled):active {
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse) {
   .zurueckKnopf, .vollbildKnopf, .kopfKnopf { min-height: 42px; padding: 9px 13px; font-size: var(--tg-knopf); }
-  .augenbraue { font-size: 14px; }
+  .augenbraue { font-size: 16px; }
   .startBlock h2 { font-size: var(--tg-abschnitt); }
-  .startText { font-size: 17px; line-height: 1.45; }
-  .hinweis { font-size: 16px; line-height: 1.4; }
-  .startFehler { font-size: 16px; }
-  .regelnStart { font-size: 16px; min-height: 44px; padding: 8px 12px; }
-  .lobbyListe .nr { font-size: 14px; }
-  .lobbyListe .st { font-size: 14px; }
-  .spieler li { font-size: 16px; }
-  .spieler .ich { font-size: 14px; }
-  .rundenzeile { font-size: 16px; }
+  .startText { font-size: 20px; line-height: 1.45; }
+  .hinweis { font-size: 19px; line-height: 1.4; }
+  .startFehler { font-size: 19px; }
+  .regelnStart { font-size: 19px; min-height: 44px; padding: 8px 12px; }
+  .lobbyListe .nr { font-size: 16px; }
+  .lobbyListe .st { font-size: 16px; }
+  .spieler li { font-size: 19px; }
+  .spieler .ich { font-size: 16px; }
+  .rundenzeile { font-size: 19px; }
   .dran { font-size: 20px; }
-  .ansageReihe .ansageVon { font-size: 18px; }
-  .ansagewahl label, .ansagewahl .vorschau .marke { font-size: 14px; }
+  .ansageReihe .ansageVon { font-size: 20px; }
+  .ansagewahl label, .ansagewahl .vorschau .marke { font-size: 16px; }
   .knoepfe button { font-size: var(--tg-knopf); min-height: 48px; }
-  .spiel .hinweis { font-size: 16px; }
+  .spiel .hinweis { font-size: 19px; }
   .karte h2 { font-size: var(--tg-abschnitt); }
-  .karte .unter { font-size: 17px; }
+  .karte .unter { font-size: 19px; }
   .karte .gross { font-size: var(--tg-knopf); min-height: 52px; }
-  .karte .zweitknopf { font-size: 16px; min-height: 46px; }
-  .aufdeckZeilen { font-size: 16px; }
-  .rang li { font-size: 16px; }
+  .karte .zweitknopf { font-size: 19px; min-height: 46px; }
+  .aufdeckZeilen { font-size: 19px; }
+  .rang li { font-size: 19px; }
+}
+
+/* Tablet 2026-12-30: Startknoepfe 19 px, alte ID-Regel nicht mehr wirksam. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+  #start .wahl button { font-size: 19px !important; line-height: 1.25 !important; padding: 8px 6px !important; white-space: normal !important; }
+  #start .startBlock h2 { font-size: 22px !important; }
 }

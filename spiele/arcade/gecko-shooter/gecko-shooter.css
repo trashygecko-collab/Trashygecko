@@ -648,7 +648,10 @@ html.tg-im-rahmen #vollbildKnopf { display: none !important; }
   .start-raster { grid-template-columns: minmax(0, 1fr); }
   .start-block--zwei { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; }
   .modus-wahl { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-  .modus-karte__text { -webkit-line-clamp: 2; }
+  .modus-karte__text { -webkit-line-clamp: unset !important; display: block !important; overflow: visible !important; }
+  .waffe-karte__name, .waffe-karte__text { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  .waffe-knopf { grid-template-rows: auto auto; min-height: 52px; }
+  .waffe-knopf__name { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.05 !important; }
 }
 
 /* Handy-Querformat (kurze Hoehe): Startseite passt ohne Anschneiden,

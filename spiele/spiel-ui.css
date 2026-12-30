@@ -44,29 +44,50 @@ html body dialog.tg-spieldialog h2{color:inherit;margin:0 0 12px;font:700 21px s
 html body .tg-einstieg .tg-stil-sichtbar{display:block!important}
 html body .tg-einstieg .tg-stil-sichtbar:has(>button[data-stil]){display:flex!important;flex-wrap:wrap;gap:6px}
 
-/* TABLET-SCHRIFT-2026-12-29: Gemeinsame Schriftrollen fuer alle Spiele.
+/* TABLET-SCHRIFT-2026-12-30: Gemeinsame Schriftrollen fuer alle Spiele.
    Hochformat 701-1024 px und Querformat mit Touch. Die Regeln setzen die
    zentralen Tablet-Groessen auch dort durch, wo aeltere Spiel-Stylesheets
-   noch kleine Desktop- oder Handy-Werte mitbringen. Spielsteine, Karten,
-   Felder und Wuerfel behalten ihre eigenen Groessen. Smartphone und Desktop
-   bleiben unveraendert. */
+   noch kleine Desktop- oder Handy-Werte mitbringen: Text 20 px, kleine
+   Beschriftungen 16-18 px, Knoepfe 18-19 px, Ueberschriften 22-24 px,
+   Spielernamen 20 px, Punkte 24 px. Spielsteine, Karten, Felder und Wuerfel
+   behalten ihre eigenen Groessen. Smartphone und Desktop bleiben unveraendert. */
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse) {
 
-  /* Normaler Text: 16-18 px. */
-  html:root:root body { font-size: var(--tg-text, 17px) !important; }
+  /* Normaler Text: 20 px (mindestens 18 px). */
+  html:root:root body { font-size: var(--tg-text, 20px) !important; line-height: 1.5 !important; }
   html:root:root body :where(p, li, dd, dt, label, legend, figcaption, blockquote) {
-    font-size: var(--tg-text, 17px) !important;
+    font-size: var(--tg-text, 20px) !important;
     line-height: 1.5 !important;
   }
-  html:root:root body :where(td, th) { font-size: 16px !important; line-height: 1.4 !important; }
-  html:root:root body :where(a) { font-size: 16px !important; }
-  html:root:root body :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea) {
-    font-size: 17px !important;
+  html:root:root body :where(td, th) { font-size: 18px !important; line-height: 1.45 !important; }
+  html:root:root body :where(a) { font-size: 18px !important; }
+  /* Mindestgroesse fuer alle Inline-Texte (Spans, fett, stark, Bildunterschriften)
+     ausserhalb von Spielsteinen (Karten, Felder, Bretter, Wuerfel, Figuren). */
+  html:root:root body :where(span, b, strong, em, i, small, caption, kbd, code):not(:where(
+    [class*="karte" i], [class*="karte" i] *, [class*="card" i], [class*="card" i] *,
+    [class*="feld" i], [class*="feld" i] *, [class*="square" i], [class*="square" i] *,
+    [class*="zelle" i], [class*="zelle" i] *, [class*="cell" i], [class*="cell" i] *,
+    [class*="stein" i], [class*="stein" i] *, [class*="tile" i], [class*="tile" i] *,
+    [class*="board" i], [class*="board" i] *, [class*="brett" i], [class*="brett" i] *,
+    [class*="wuerfel" i], [class*="wuerfel" i] *, [class*="dice" i], [class*="dice" i] *,
+    [class*="piece" i], [class*="piece" i] *, [class*="figur" i], [class*="figur" i] *,
+    [class*="domino" i], [class*="domino" i] *, [class*="symbol" i], [class*="symbol" i] *,
+    [class*="token" i], [class*="token" i] *, [class*="grid" i], [class*="grid" i] *,
+    [class*="gitter" i], [class*="gitter" i] *, [class*="pit" i], [class*="pit" i] *,
+    [class*="mulde" i], [class*="mulde" i] *, [class*="buchstabe" i], [class*="buchstabe" i] *,
+    [class*="pflaster" i], [class*="pflaster" i] *, [class*="marker" i], [class*="marker" i] *,
+    svg, svg *
+  )) {
+    font-size: max(16px, 1em) !important;
+    line-height: 1.35 !important;
   }
-  html:root:root body :where(small) { font-size: 14px !important; line-height: 1.35 !important; }
+  html:root:root body :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea) {
+    font-size: 19px !important;
+  }
+  html:root:root body :where(small) { font-size: 16px !important; line-height: 1.4 !important; }
 
-  /* Kleine Nebeninformationen: mindestens 14 px. */
+  /* Kleine Nebeninformationen: mindestens 16 px. */
   html:root:root body :where(
     .mini, .marke, .badge, .hl-badge, .chip, .etikett, .label, .klein,
     .fuss, .fussnote, .startlabel, .start-label, .start-marke, .startmarke,
@@ -87,13 +108,54 @@ html body .tg-einstieg .tg-stil-sichtbar:has(>button[data-stil]){display:flex!im
     .start-stil-titel, .start-punkte, .spielerZeile .wer small,
     .startMarke, .abschnitt, .lage, .gegner-rolle, .gegner-mehr, .zug-badge,
     .start-oder, .gaense-marke, .welt-ort-tag, .geld-neben, .geld-neben span,
-    .startstand span, .stand, .ende-eig
+    .startstand span, .stand, .ende-eig,
+    .auge, .augenbraue, .botmarke, .stellenzahl, .platznummer, .zeitmarke,
+    .punkteLabel, .punkte-label, .zugZahl, .zugzahl, .rundenZeile,
+    .tg-start-stil__titel, .tg-titel, .startlabel, .block-titel, .stil-titel,
+    .fv-titel, .fv-hilfe, .fv-bsp, .wahlLabel, .wahl-label, .section-label,
+    .marke-tag, .marke-klein, .reborn-kopf__marke, .lbl, .padlabel, .huditem,
+    .stiltitel, .stilhinweis, .panel-kicker, .muted-label, .build-stamp,
+    .brand-mark, .markeCabo, .level-stand, .team-rolle, #rolleLinks, #rolleRechts,
+    #modusKurz, #stufeKurz, #zielKurz, #steuerungKurz, .gr-rekord-label,
+    .gr-touch-hinweis, kbd, .c64-abschnitt-hinweis, .start-kicker, .vb-wort,
+    .stil-name, #kopfStatus, #verbindungKurz, #schwelleText, #farbText,
+    .einsatz, .wort, .mini-label, .kicker-text, .meta, .meta-text,
+    .marke-klein, .sub-label, .option-label, .feld-titel, .start-hinweis-klein,
+    marke, .chips, .chips span, .keys, .keys span, .live-zeile, .live-zeile span,
+    .start-punkte, .start-punkte span, .fs-gruppe > span, .pk-gruppe > span,
+    .field > span, .feature-row, .feature-row span, .feature-row b,
+    .start-footer, .start-footer span, .fracht .titel, .becher-titel span,
+    .steuer-raster > div, .c64-main code, .c64-main kbd,
+    #counts .count, #startStilLabel, .ptext span,
+    .hud-was, .hud-next, .hud-label, .gr-kopf-marke, .gr-hud-label,
+    .gr-hud-biom, .gr-hud-rekord, .kugelLabel, .spielerWert, .stufeName,
+    #stufeName, .rubMit, .stichTrumpf, .stapelLabel, .handTitel, .suitBadge,
+    .pileLabel, .deckInfo, #deckInfo, .marke2, .bietLabel, .bietTitel,
+    .tischLeer, .stichLeer, .listenLeer, .spieler-rolle, .spieler-tag,
+    .status-klein, .status-modus, .dran-marke, .fort, .suchlabel,
+    .answer-label, .anzeige-label, .tafel__zahl, .pk-amzug, .handCount,
+    #handCount, #kontraktLeiste, .fortschrittText, .taktZeile, #taktText,
+    .zielBadge, .rundeText, .gezogenKurz, .barwert, .hinweis-klein,
+    .meta-pill, .stage-kicker, .section-owner, .ammo-summary, .fighter-role,
+    .pad-name, .kopf-marke, .touch-hinweis, .stat, #suitBadge, #handTitle,
+    #drawCount, .stapelZahl, #stapelZahl, .runde, .spielerWert,
+    .kopf-marke, .gr-kopf-marke, .fs-sp-badge, .tasten .block, .tasten .block b,
+    .pi, #extras, .richtungText, .barwert, #richtungText, #legendRed, #legendBlue,
+    .hud-chip, .stage-footer
   ) {
-    font-size: 14px !important;
-    line-height: 1.35 !important;
+    font-size: 16px !important;
+    line-height: 1.4 !important;
   }
 
-  /* Erklaerungen, Hinweise, Status, Dialoge und mittlere Texte: 16-17 px. */
+  html:root:root body :where(.section-label, .section-label span) {
+    font-size: 18px !important;
+    line-height: 1.35 !important;
+  }
+  html:root:root body :where(.geld-neben > span, .geld-neben span, .geld-neben b) {
+    font-size: 20px !important;
+    line-height: 1.3 !important;
+  }
+  /* Erklaerungen, Hinweise, Status, Dialoge und mittlere Texte: 19-20 px. */
   html:root:root body :where(
     .unter, .unterzeile, .untertitel, .start-unter, .start-unterzeile,
     .startunter, .starttext, .start-text, .starthinweis, .start-hinweis,
@@ -112,24 +174,45 @@ html body .tg-einstieg .tg-stil-sichtbar:has(>button[data-stil]){display:flex!im
     .waffe-karte__name, .waffe-karte__text, .welt-karte__inhalt,
     .kette-leer, #handTitel, #zugText, .hand-kopf, .ergebnis,
     .geld-neben b, .startstand b, .hr-text, .hr-kosten, .hr-fehlt,
-    .tipp-warnung, .ende-grund, .ende-regel
+    .tipp-warnung, .ende-grund, .ende-regel,
+    .zug-text, .zugtext, .info-text, .infotext, .hinweis-text, .meldung-text,
+    .stufe-text, .wahl-hinweis, .fv-kurz, .micro-copy, .einst-titel,
+    .start-label-text, .beschreibung-text, .hinweis-text-gross, .frage-text,
+    .infos b, .fv-option-text b, .modus > .titel,
+    .startSeite .zeile > span, #einstellungen .zeile > span,
+    #start .zeile > span, .start .zeile > span,
+    #startRekordMuenzen, .ptext span,
+    .jetzt, .bietLabel, .turn-hint, #turnHint, .canvas-toast, #activePlayerLabel,
+    #angleValue, #powerValue, .spielkopf-titel, .feedback, #feedback,
+    .operation, .mitte, .counter, #info, .rules, .erg, .wurfText,
+    #wurfText, #wurfTextVerteidigung, #wurfErgebnis, #phaseTextKurz,
+    .fs-sp-name, .tz-zeile, .ziel, .name.row, .pk-blase, .leben,
+    .fighter-role, .ammo-summary, .turn-hint, .brand, .brand i,
+    .wg-notiz, #notiz.wg-notiz, .gzeile, .gzug, .lives, .count,
+    .kopf .logo > span, .hud > span, .werte > span, .zug-zeile, .karteName,
+    .start-badge, .palette-kopf, .palette-kopf span, .legende, .legende span,
+    .legend span, .wg-sp, .wg-sp b, .stichZelle, .talonBox, .talonBox span,
+    .talonBox b, #reizLog, #reizLog div, #bietenLog, #bietenLog div,
+    #log.log, #log.log div, .gegner .gfuss span, .gegner .gpunkt small,
+    .section-title, .section-title span, .turn-banner,
+    .need, .need-sub, .leer, .stapelFlaeche span
   ) {
-    font-size: var(--tg-text, 17px) !important;
+    font-size: var(--tg-text, 20px) !important;
     line-height: 1.45 !important;
   }
-  html:root:root body :where(.turnBanner, #turnBanner) { font-size: 18px !important; }
-  html:root:root body :where(.sp) { font-size: var(--tg-spieler, 18px) !important; line-height: 1.25 !important; }
+  html:root:root body :where(.turnBanner, #turnBanner) { font-size: 20px !important; }
+  html:root:root body :where(.sp) { font-size: var(--tg-spieler, 20px) !important; line-height: 1.25 !important; }
 
-  /* Ueberschriften: 20-24 px. */
-  html:root:root body :where(h1) { font-size: 24px !important; line-height: 1.2 !important; }
-  html:root:root body :where(h2) { font-size: var(--tg-abschnitt, 22px) !important; line-height: 1.25 !important; }
-  html:root:root body :where(h3, h4) { font-size: 20px !important; line-height: 1.3 !important; }
+  /* Ueberschriften: 22-24 px, Haupttitel 28 px. */
+  html:root:root body :where(h1) { font-size: 28px !important; line-height: 1.2 !important; }
+  html:root:root body :where(h2) { font-size: var(--tg-abschnitt, 24px) !important; line-height: 1.25 !important; }
+  html:root:root body :where(h3, h4) { font-size: 22px !important; line-height: 1.3 !important; }
   html:root:root body #start .startKarte .startBlock h2 {
-    font-size: var(--tg-abschnitt, 22px) !important;
+    font-size: var(--tg-abschnitt, 24px) !important;
     line-height: 1.25 !important;
   }
   html:root:root body details.start-hilfe[open] .start-regeln {
-    font-size: var(--tg-text, 17px) !important;
+    font-size: var(--tg-text, 20px) !important;
     line-height: 1.45 !important;
   }
   html:root:root body :where(
@@ -137,68 +220,95 @@ html body .tg-einstieg .tg-stil-sichtbar:has(>button[data-stil]){display:flex!im
     .arcade-blatt__titel, .wg-titel, .titelleiste .titel, .topLeiste .titel,
     .kopf .titel, .spiel-kopf .titel, .hud .titel
   ) {
-    font-size: var(--tg-abschnitt, 22px) !important;
+    font-size: var(--tg-abschnitt, 24px) !important;
     line-height: 1.25 !important;
   }
 
-  /* Schaltflaechen: 16-18 px. Spielsteine (Karten, Felder, Wuerfel, Steine)
-     sind keine Bedienelemente und bleiben in ihrer eigenen Groesse. */
-  html:root:root body :where(button, .knopf, .btn, .button,
-    [role="button"][id*="knopf" i], [role="button"][id*="btn" i]):where(:not([class*="karte" i], [class*="card" i], [class*="feld" i],
+  /* Schaltflaechen: 19 px (18-20 px). Spielsteine (Karten, Felder, Wuerfel,
+     Steine, Buchstaben) sind keine Bedienelemente und bleiben in ihrer
+     eigenen Groesse. */
+  html:root:root body :where(button, .knopf, .btn, .button, summary,
+    a.knopf, a.btn, a.button, a.start-knopf, a.startKnopf, a.haupt, a.back,
+    a.start-zurueck, a.start-back-link,
+    [role="button"]):where(:not([class*="karte" i], [class*="card" i], [class*="feld" i],
       [class*="square" i], [class*="zelle" i], [class*="cell" i],
       [class*="pit" i], [class*="mulde" i], [class*="stein" i],
       [class*="tile" i], [class*="board" i], [class*="brett" i],
       [class*="punkt" i], [class*="wuerfel" i], [class*="dice" i], .die,
       [class*="grid" i], [class*="gitter" i], [class*="piece" i],
       [class*="figur" i], [class*="symbol" i], [class*="token" i],
-      [class*="marker" i], [class*="domino" i], [class*="pflaster" i])) {
-    font-size: var(--tg-knopf, 17px) !important;
+      [class*="marker" i], [class*="domino" i], [class*="pflaster" i],
+      [class*="buchstabe" i], [class*="letter" i])) {
+    font-size: var(--tg-knopf, 19px) !important;
     line-height: 1.25 !important;
   }
-  html:root:root body :where(.modus-karte, .wahl-karte, .karte-start, .artKarte, .stilKarte, .welt-karte, .waffe-karte) {
-    font-size: var(--tg-knopf, 17px) !important;
+  html:root:root body :where(.modus-karte, .wahl-karte, .karte-start, .artKarte, .stilKarte, .welt-karte, .waffe-karte, .stil-karte, .style-card) {
+    font-size: var(--tg-knopf, 19px) !important;
     line-height: 1.25 !important;
   }
-  html:root:root body :where(button, .knopf, .btn, .button):where(:not([class*="karte" i], [class*="card" i], [class*="feld" i],
+  html:root:root body :where(button, .knopf, .btn, .button, summary,
+    a.knopf, a.btn, a.button, a.start-knopf, a.startKnopf, a.haupt, a.back,
+    a.start-zurueck, a.start-back-link, [role="button"]):where(:not([class*="karte" i], [class*="card" i], [class*="feld" i],
       [class*="square" i], [class*="zelle" i], [class*="cell" i],
       [class*="pit" i], [class*="mulde" i], [class*="stein" i],
       [class*="tile" i], [class*="board" i], [class*="brett" i],
       [class*="punkt" i], [class*="wuerfel" i], [class*="dice" i], .die,
       [class*="grid" i], [class*="gitter" i], [class*="piece" i],
       [class*="figur" i], [class*="symbol" i], [class*="token" i],
-      [class*="marker" i], [class*="domino" i], [class*="pflaster" i]))
+      [class*="marker" i], [class*="domino" i], [class*="pflaster" i],
+      [class*="buchstabe" i], [class*="letter" i]))
     :where(small, span, b, strong, em) {
     font-size: inherit !important;
   }
-  html:root:root body :where(.modus-karte, .wahl-karte, .karte-start, .artKarte, .stilKarte, .welt-karte, .waffe-karte) :where(small, span, b, strong, em) {
+  html:root:root body :where(.modus-karte, .wahl-karte, .karte-start, .artKarte, .stilKarte, .welt-karte, .waffe-karte, .stil-karte, .style-card) :where(small, span, b, strong, em) {
     font-size: inherit !important;
   }
+  /* Dialoge und Regelknoepfe bleiben in Atkinson und lesbar. */
+  html:root:root body :where(button.tg-regelknopf, dialog.tg-spieldialog, dialog.tg-spieldialog button.tg-dialogaktion) {
+    font-family: var(--tg-schrift) !important;
+  }
+  html:root:root body :where(dialog.tg-spieldialog) {
+    font-size: var(--tg-text, 20px) !important;
+    width: min(540px, 92vw) !important;
+  }
+  html:root:root body :where(dialog.tg-spieldialog h2) { font-size: var(--tg-abschnitt, 24px) !important; }
   /* Zahlenfelder in Kalaha und aehnlichen Mulden bleiben lesbar. */
   html:root:root body :where(.pit, .mulde) :where(.zahl, span, b) {
-    font-size: 16px !important;
+    font-size: 18px !important;
   }
 
   /* Alte ID-Regeln mit wichtigen kleinen Werten. */
   html:root:root body #onlineLeiste #btnLos {
-    font-size: var(--tg-knopf, 17px) !important;
+    font-size: var(--tg-knopf, 19px) !important;
     line-height: 1.25 !important;
   }
 
-  /* Spielernamen: 18 px. */
+  /* Spielernamen und Spielnamen: 20 px (18-20 px). */
   html:root:root body :where(
     .spielerName, .spieler-name, .player-name, .playerName, .who, .gname,
     .gName, .spName, .nm, .sitzName, .wf-name, .stichName, .player,
     .gegner .name, .sitz .name, .spieler .name, .pk-sp .name, .rang .name,
     #nameRot, #nameBlau, #eigenName, #handName, #hostWer, #whitePlayer,
-    #blackPlayer, .spielerZeile .wer b, .gegner-name, .ende-name
+    #blackPlayer, .spielerZeile .wer b, .gegner-name, .ende-name,
+    .u-name, .karte-name, .hl-name, .open-game, .angebot-karte .spiel,
+    .team-name, #nameLinks, #nameRechts, #ichName, .ichName, .gegnerName,
+    #kopfName, .start-marke, .start-marke span, .marke .logo, .marke .logo span,
+    h1 span, .name, .wer, .fighter-name, .tafel__name, #bankWer,
+    .reborn-kopf__name, .gr-kopf-name, .kopf-name, .status-name,
+    #nameUnten, #nameOben
   ) {
-    font-size: var(--tg-spieler, 18px) !important;
-    line-height: 1.2 !important;
+    font-size: var(--tg-spieler, 20px) !important;
+    line-height: 1.25 !important;
   }
   html:root:root body :where(.gname, .gName, .gegner .name, .sitz .name, .who,
     .spielerName, .player, .nm, .spieler .name, .pk-sp .name, .rang .name,
     .sitzName, .stichName, .spielerZeile .wer b, #nameRot, #nameBlau,
-    #eigenName, #handName, .gegner-name, .ende-name) {
+    #eigenName, #handName, .gegner-name, .ende-name,
+    .u-name, .karte-name, .hl-name, .open-game, .angebot-karte .spiel,
+    .team-name, #nameLinks, #nameRechts, #ichName, .ichName, .gegnerName,
+    #kopfName, .start-marke, .start-marke span, .start-marke span *, h1 span,
+    .name, .wer, .fighter-name, .tafel__name, #bankWer, .reborn-kopf__name,
+    .gr-kopf-name, .kopf-name, .status-name, #nameUnten, #nameOben) {
     white-space: normal !important;
     overflow: visible !important;
     text-overflow: clip !important;
@@ -207,16 +317,54 @@ html body .tg-einstieg .tg-stil-sichtbar:has(>button[data-stil]){display:flex!im
     max-width: 100% !important;
   }
 
-  /* Punktestaende und Zahlenwerte: 20-24 px. */
+  /* Punktestaende und Zahlenwerte: 24 px. */
   html:root:root body :where(
     .punkte, .punkteWert, .punkteRot, .punkteBlau, .score, .score-total,
     .scoreTotal, .score-points, .standPunkte, .gpunkt, .gPunkte, .pkt,
     .eigenPunkte, .punkteAnzeige, .scoreValue, .teamPunkte, .fgPunkte,
     .spieler .zahl, #punkte, #punkteRot, #punkteBlau, #scoreTotal,
     #storeRed, #storeBlue, .status__zahlen, .sp b, .rang .punkte, #stPunkte,
-    .gegner-punkte
+    .gegner-punkte, #standText, #zielText, #ichPunkte, #hudPercent, #hudTarget,
+    #levelNum, #time, #goal, #hudLevel, #startFortschritt, .wert,
+    .start-punkte b, #counts .count b, .zahl, .match-number, .points,
+    #timerDisplay, #foundDisplay, #questionCount, #steine, .hp-value,
+    #levelGesamt, #ziel, #zeit, .hud-next b, #nextName, #hudPunkte,
+    #hudGold, #hudGlut, #hudKills, #hudLeben, #hudCombo, #hudZeit,
+    #hudMunition, #hudWaffe, #hudMulti, #hudZiel, #hudSpezial, #hudStufe,
+    #hudName, #hudZone, #hudGefaehrten, #hudRekord, #off0, #off1,
+    #hudKombo, #hudDruck, .fs-zahl-feld b
   ) {
-    font-size: var(--tg-punkte, 21px) !important;
-    line-height: 1.1 !important;
+    font-size: var(--tg-punkte, 24px) !important;
+    line-height: 1.15 !important;
   }
+  html:root:root body :where(.stat, .punkte, .score, .start-punkte) :where(b, strong),
+  html:root:root body :where(.hud) :where(b, strong),
+  html:root:root body :where(.werte) :where(b, strong) {
+    font-size: 24px !important;
+    line-height: 1.2 !important;
+  }
+  html:root:root body :where(.fighter-status) {
+    font-size: 18px !important;
+    line-height: 1.2 !important;
+  }
+  /* Lange Namen und Hinweise duerfen umbrechen statt abgeschnitten zu werden. */
+  html:root:root body :where(.rubMit, .rubMit *, .kopfInfo, .wg-notiz, #notiz.wg-notiz,
+    #turnHint, .turn-hint, .section-owner, .hud-block strong, #hudLevel,
+    #kontraktLeiste, .bietLabel, .fortschrittText) {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  html:root:root body strong#hudLevel { font-size: 18px !important; }
+  html:root:root body :where(.spieler-rolle, .rubMit, .bietLabel, .fortschrittText) {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  /* Letzte gezielte Werte aus dem Tablet-Audit (30.12.2026). */
+  html:root:root body :where(.anzahl-wert) { font-size: 24px !important; line-height: 1.15 !important; }
+  html:root:root body :where(.status-chip, .schl-marke) { font-size: 18px !important; line-height: 1.3 !important; }
+  html:root:root body :where(.c64-chip) { font-size: 16px !important; line-height: 1.35 !important; }
+  html:root:root body :where(.gegner .gfuss span, .gegner .gpunkt small) { font-size: 18px !important; line-height: 1.25 !important; }
+  html:root:root body :where(.wurf-summe) :where(b, strong) { font-size: 24px !important; line-height: 1.15 !important; }
 }

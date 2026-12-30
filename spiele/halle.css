@@ -1517,111 +1517,119 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 .kat-wechsel-text span{font-size:12px;color:var(--tg-leise)}
 
 /* ------------------------------------------------- Tablet-Feinschliff ---
-   Auf einem 10-Zoll-Tablet (etwa 800 x 1280 CSS-Pixel) waren Karten, Labels
-   und Beschreibungen teils noch in kleinen Desktop-Groessen (9,5 bis 15 px).
-   Hier wachsen Texte, Abstaende und Tippflaechen auf die gemeinsamen
-   Tablet-Groessen: Text 16-18 px, Schaltflaechen 16-18 px, Ueberschriften
-   20-24 px, kleine Nebeninformationen mindestens 14 px. Smartphone (bis
-   700 px) und Desktop mit Maus bleiben unveraendert. */
+   Tablet (Hochformat 701-1024 px und Querformat mit Touch): Schrift rund
+   20-25 Prozent groesser als am Desktop. Text 18-20 px, kleine
+   Nebeninformationen mindestens 16 px, Schaltflaechen 18-20 px,
+   Kategorie-Ueberschriften 22-24 px, Spielnamen 20 px. Abstaende und
+   Spielflaechen bleiben kompakt. Smartphone (bis 700 px) und Desktop mit
+   Maus bleiben unveraendert. */
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse){
   .halle{padding:0 clamp(18px,3vw,30px) 40px}
   .kopf{padding:18px 0 12px;gap:14px}
-  .kopf h1{font-size:24px}
-  .kopf .heim{min-width:64px;height:52px;font-size:16px}
-  .kopf .marke{font-size:14px}
-  .kopf .unter{font-size:16px;margin-top:6px}
-  .online-knopf{min-height:46px;padding:0 16px;font-size:16px}
-  .kopf .extras-link{padding:12px 15px;font-size:16px}
-  .suchfeld input{min-height:50px;font-size:18px;padding:11px 48px 11px 42px}
-  .suchfeld .loeschen{width:42px;height:42px;font-size:23px}
+  .kopf h1{font-size:30px}
+  .kopf .heim{min-width:64px;height:52px;font-size:19px}
+  .kopf .marke{font-size:16px}
+  .kopf .unter{font-size:18px;margin-top:6px}
+  .online-knopf{min-height:46px;padding:0 16px;font-size:19px}
+  .kopf .extras-link{padding:12px 15px;font-size:19px}
+  .suchfeld input{min-height:50px;font-size:20px;padding:11px 48px 11px 42px}
+  .suchfeld .loeschen{width:42px;height:42px;font-size:26px}
   .abschnitt{margin:26px 0 12px}
-  .abschnitt h2{font-size:20px;letter-spacing:.12em}
-  .abschnitt .mehr{font-size:16px}
+  .abschnitt h2{font-size:24px;letter-spacing:.12em}
+  .abschnitt .mehr{font-size:19px}
   .highlights{gap:14px}
   .hl-text{gap:5px;padding:13px 15px 15px}
-  .hl-badge{top:11px;left:11px;padding:5px 10px;font-size:14px}
-  .hl-badge .stern{font-size:14px}
+  .hl-badge{top:11px;left:11px;padding:5px 10px;font-size:16px}
+  .hl-badge .stern{font-size:16px}
   .hl-badge.online .punkt{width:8px;height:8px}
-  .hl-kat{font-size:14px}
+  .hl-kat{font-size:16px}
   .hl-name,.highlights.gross .hl-name{font-size:20px;line-height:1.2}
-  .hl-desc,.hl--gross .hl-desc{font-size:16px;line-height:1.42;display:block;overflow:visible;-webkit-line-clamp:unset}
-  .hl-start{min-height:44px;padding:8px 14px;font-size:16px}
-  .hl-modi-text{font-size:14px}
-  .modus{font-size:14px;padding:3px 8px}
+  .hl-desc,.hl--gross .hl-desc{font-size:19px;line-height:1.42;display:block;overflow:visible;-webkit-line-clamp:unset}
+  .hl-start{min-height:46px;padding:8px 14px;font-size:19px}
+  .hl-modi-text{font-size:16px}
+  .modus{font-size:16px;padding:3px 8px}
   .kat{min-height:152px;padding:16px 15px 14px;gap:7px}
   .kat-ikon{width:38px;height:38px}
   .kat-ikon svg{width:22px;height:22px}
-  .kat-name{font-size:20px}
-  .kat-text{font-size:16px;line-height:1.4}
-  .kat-zahl{font-size:14px}
-  .kat-pfeil{font-size:19px}
-  .mehr-zeile{font-size:16px;padding:9px 14px}
-  .ob-titel{font-size:20px}
-  .ob-code{font-size:14px}
-  .ob-code strong{font-size:16px}
-  .ob-text{font-size:16px;line-height:1.5}
-  .ob-avatar{width:36px;height:36px;font-size:14px}
-  .ob-mehr{font-size:16px}
-  .ob-hinweis{font-size:14px}
-  .ob-knopf{min-height:44px;padding:0 16px;font-size:16px}
-  .ansicht-kopf h2{font-size:22px}
-  .ansicht-kopf .zahl{font-size:14px;padding:6px 13px}
-  .ansicht-text{font-size:16px;line-height:1.5}
-  .modi-filter button{min-height:44px;padding:8px 16px;font-size:16px}
-  .ergebnis-zeile{font-size:16px}
+  .kat-name{font-size:24px}
+  .kat-text{font-size:19px;line-height:1.4}
+  .kat-zahl{font-size:16px}
+  .kat-pfeil{font-size:22px}
+  .mehr-zeile{font-size:19px;padding:9px 14px}
+  .ob-titel{font-size:24px}
+  .ob-code{font-size:16px}
+  .ob-code strong{font-size:20px}
+  .ob-text{font-size:19px;line-height:1.5}
+  .ob-avatar{width:36px;height:36px;font-size:16px}
+  .ob-mehr{font-size:19px}
+  .ob-hinweis{font-size:16px}
+  .ob-knopf{min-height:46px;padding:0 16px;font-size:19px}
+  .ansicht-kopf h2{font-size:24px}
+  .ansicht-kopf .zahl{font-size:16px;padding:6px 13px}
+  .ansicht-text{font-size:19px;line-height:1.5}
+  .modi-filter button{min-height:46px;padding:8px 16px;font-size:19px}
+  .ergebnis-zeile{font-size:19px}
   .karten{gap:12px}
   .karte{grid-template-columns:52px minmax(0,1fr) auto;gap:13px;padding:14px 15px}
-  .symbol{width:52px;height:52px;font-size:15px}
+  .symbol{width:52px;height:52px;font-size:16px}
   .symbol svg{width:28px;height:28px}
-  .karte-kat{font-size:14px}
+  .karte-kat{font-size:16px}
   .karte-name{font-size:20px;line-height:1.22}
-  .karte-desc{font-size:16px;line-height:1.42;display:block;overflow:visible;-webkit-line-clamp:unset}
-  .karte-start{font-size:16px;padding-top:3px}
-  .kasten-link{font-size:16px;padding:15px 17px}
-  .leer{font-size:16px}
+  .karte-desc{font-size:19px;line-height:1.42;display:block;overflow:visible;-webkit-line-clamp:unset}
+  .karte-start{font-size:19px;padding-top:3px}
+  .kasten-link{font-size:19px;padding:15px 17px}
+  .leer{font-size:19px}
   .kat-wechsel-link{min-height:62px;padding:10px 12px}
   .kat-wechsel-ikon{width:34px;height:34px}
-  .kat-wechsel-text strong{font-size:16px}
-  .kat-wechsel-text span{font-size:14px}
-  .panel-kopf h2,.blatt h2{font-size:22px}
-  .panel-stand,.blatt .unter{font-size:16px}
-  .feld label{font-size:16px}
-  .feld input{min-height:48px;font-size:17px}
-  .panel-block h3{font-size:20px}
-  .panel-code strong{font-size:20px}
-  .panel-code .mini{font-size:16px;min-height:40px;padding:8px 12px}
-  .panel-spieler .zeile{font-size:16px;padding:8px 10px}
-  .panel-spieler .zeile .status{font-size:14px}
-  .panel-aktionen button{min-height:44px;font-size:16px;padding:0 15px}
+  .kat-wechsel-text strong{font-size:20px}
+  .kat-wechsel-text span{font-size:16px}
+  .panel-kopf h2,.blatt h2{font-size:24px}
+  .panel-stand,.blatt .unter{font-size:19px}
+  .feld label{font-size:18px}
+  .feld input{min-height:48px;font-size:20px}
+  .panel-block h3{font-size:22px}
+  .panel-code strong{font-size:24px}
+  .panel-code .mini{font-size:19px;min-height:44px;padding:8px 12px}
+  .panel-spieler .zeile{font-size:19px;padding:8px 10px}
+  .panel-spieler .zeile .status{font-size:16px}
+  .panel-aktionen button{min-height:46px;font-size:19px;padding:0 15px}
   .blatt-option{padding:14px 15px}
-  .blatt-option .zeichen{width:44px;height:44px;font-size:20px}
-  .blatt-option strong{font-size:18px}
-  .blatt-option span{font-size:16px;line-height:1.4}
-  .chat-kopf strong{font-size:18px}
-  .chat-kopf .stand{font-size:14px}
-  .chat-kopf .zu{width:38px;height:38px;font-size:20px}
-  .chat-leer{font-size:16px}
-  .chat-zeile .wer{font-size:14px}
-  .chat-zeile .was{font-size:16px;line-height:1.42}
-  .chat-zeile .zeit{font-size:14px}
-  .chat-einladung button{min-height:44px;font-size:16px;padding:0 12px}
-  .chat-form input{min-height:44px;font-size:16px}
-  .chat-form button{min-height:44px;font-size:16px;padding:0 15px}
-  .toast{font-size:16px;padding:12px 17px}
-  .angebot-karte .wer{font-size:14px}
+  .blatt-option .zeichen{width:44px;height:44px;font-size:24px}
+  .blatt-option strong{font-size:20px}
+  .blatt-option span{font-size:19px;line-height:1.4}
+  .chat-kopf strong{font-size:20px}
+  .chat-kopf .stand{font-size:16px}
+  .chat-kopf .zu{width:40px;height:40px;font-size:20px}
+  .chat-leer{font-size:19px}
+  .chat-zeile .wer{font-size:16px}
+  .chat-zeile .was{font-size:19px;line-height:1.42}
+  .chat-zeile .zeit{font-size:16px}
+  .chat-einladung button{min-height:46px;font-size:19px;padding:0 12px}
+  .chat-form input{min-height:46px;font-size:20px}
+  .chat-form button{min-height:46px;font-size:19px;padding:0 15px}
+  .toast{font-size:19px;padding:12px 17px}
+  .angebot-karte .wer{font-size:16px}
   .angebot-karte .spiel{font-size:20px}
-  .angebot-karte .text{font-size:16px}
-  .angebot-karte button{min-height:44px;font-size:16px;padding:0 14px}
+  .angebot-karte .text{font-size:19px}
+  .angebot-karte button{min-height:46px;font-size:19px;padding:0 14px}
   .ov-kopf{padding:10px 14px;gap:10px}
-  .ov-kopf strong{font-size:18px}
-  .ov-kopf .stand{font-size:14px}
-  .ov-kopf button{min-height:44px;font-size:16px;padding:0 13px}
-  .ov-kopf .raum{font-size:14px}
-  .ov-kopf .tb-knopf{min-height:44px;font-size:16px;padding:0 13px}
-  .ov-hinweis{font-size:14px}
-  .chat-knopf{min-height:50px;font-size:16px}
+  .ov-kopf strong{font-size:20px}
+  .ov-kopf .stand{font-size:16px}
+  .ov-kopf button{min-height:46px;font-size:19px;padding:0 13px}
+  .ov-kopf .raum{font-size:16px}
+  .ov-kopf .tb-knopf{min-height:46px;font-size:19px;padding:0 13px}
+  .ov-hinweis{font-size:16px}
+  .chat-knopf{min-height:50px;font-size:19px}
 }
+
+/* Tablet-Querformat: vier Highlight-Karten nebeneinander. Auf Online-Karten
+   bleibt vom Highlight-Abzeichen nur der Stern, damit sich beide Marken
+   nicht ueberlagern. */
+@media (min-width:950px) and (orientation:landscape) and (hover:none) and (pointer:coarse){
+  .hl.hat-online .hl-badge:not(.online){font-size:0;padding:6px 8px;gap:0}
+}
+
 /* Im Querformat mit Touch ist Platz genug fuer drei Kartenspalten. */
 @media (min-width:1025px) and (hover:none) and (pointer:coarse){
   .karten{grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -79,28 +79,29 @@ button,input,select,optgroup,option{font-family:var(--tg-schrift)}
    eine Seite dort Auszeichnungen mit eigener Schrift setzt. */
 pre *,code *,kbd *,samp *,tt *,.ascii *{font-family:inherit}
 
-/* TABLET-REGELN-2026-12-24: Tablet (Hochformat 701-1024 px und Querformat mit Touch).
-   Die Zurueck-Pfeile und die Stilwahl werden von zurueck.js und stil.js
-   eingefuegt; hier wachsen sie fuer Tablet-Groesse. Smartphone und Desktop
+/* TABLET-REGELN-2026-12-30: Tablet (Hochformat 701-1024 px und Querformat mit
+   Touch). Die Werte liegen rund 20-25 Prozent ueber der Desktop-Skala:
+   Text 20 px, kleine Beschriftungen 16-18 px, Knoepfe 18-19 px,
+   Abschnitte 24 px, Spielernamen 20 px, Punkte 24 px. Smartphone und Desktop
    bleiben unveraendert. */
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse) {
   :root {
-    --tg-titel:clamp(36px,4.8vh,54px);
-    --tg-abschnitt:22px;
-    --tg-text:17px;
-    --tg-text-klein:16px;
-    --tg-regel:17px;
-    --tg-knopf:17px;
-    --tg-knopf-klein:16px;
-    --tg-hinweis:15px;
-    --tg-marke:14px;
-    --tg-spieler:18px;
-    --tg-punkte:21px;
+    --tg-titel:clamp(40px,5.2vh,56px);
+    --tg-abschnitt:24px;
+    --tg-text:20px;
+    --tg-text-klein:18px;
+    --tg-regel:19px;
+    --tg-knopf:19px;
+    --tg-knopf-klein:18px;
+    --tg-hinweis:17px;
+    --tg-marke:16px;
+    --tg-spieler:20px;
+    --tg-punkte:24px;
   }
-  a.tg-zurueck, button.tg-zurueck { font-size: var(--tg-knopf-klein) !important; line-height: 1.35; padding: 7px 12px !important; min-height: 40px; box-sizing: border-box; }
+  a.tg-zurueck, button.tg-zurueck { font-size: var(--tg-knopf-klein) !important; line-height: 1.35; padding: 9px 14px !important; min-height: 46px; box-sizing: border-box; }
   .tg-start-stil__titel { font-size: var(--tg-marke) !important; }
-  .tg-start-stil__knoepfe button { font-size: var(--tg-knopf) !important; min-height: 46px; }
+  .tg-start-stil__knoepfe button { font-size: var(--tg-knopf) !important; min-height: 50px; }
   .tg-stil { font-size: var(--tg-hinweis) !important; }
-  .tg-stil button { font-size: var(--tg-knopf-klein) !important; min-height: 38px; padding: 8px 14px !important; }
+  .tg-stil button { font-size: var(--tg-knopf-klein) !important; min-height: 46px; padding: 9px 15px !important; }
 }

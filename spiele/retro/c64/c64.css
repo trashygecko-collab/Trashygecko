@@ -1,6 +1,12 @@
 /* C64-Bereich: eigene Auswahlseite und schlanke Spielansicht. */
 
 body.c64-seite{--c64-akzent:#8fd0a8;--c64-gold:#e8cd8e;}
+/* Eigene Textfarbe: --tg-text ist in schrift.css die Schriftgroesse und darf
+   hier nicht als Farbe gelesen werden. */
+body.c64-seite{--c64-text:#efe6d2;}
+html[data-stil="maedchen"] body.c64-seite{--c64-text:#3a1030;}
+html[data-stil="buben"] body.c64-seite{--c64-text:#e6e9ec;}
+body.c64-seite .kopf .heim,body.c64-seite .kopf h1,body.c64-seite .kopf .extras-link,body.c64-seite .tg-regelknopf,body.c64-seite .halle{color:var(--c64-text, #efe6d2);}
 body.c64-spielt{overflow:hidden;overscroll-behavior:none;}
 body.c64-spielt .c64-halle{display:none;}
 
@@ -11,17 +17,17 @@ body.c64-spielt .c64-halle{display:none;}
   border:1px solid var(--tg-rahmen);
   border-radius:16px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--tg-flaeche-2) 95%,#fff 3%),var(--tg-flaeche-2));
-  color:var(--tg-text);
+  color:var(--c64-text, #efe6d2);
 }
 .c64-info{padding:16px 18px;border-left:3px solid var(--c64-akzent);}
-.c64-info h2,.c64-eigenes h2,.c64-hilfe h2{margin:0 0 6px;font-size:18px;line-height:1.2;color:var(--tg-text);}
+.c64-info h2,.c64-eigenes h2,.c64-hilfe h2{margin:0 0 6px;font-size:18px;line-height:1.2;color:var(--c64-text, #efe6d2);}
 .c64-info p,.c64-eigenes p,.c64-hilfe p{margin:0;color:var(--tg-sanft);font-size:13px;line-height:1.5;}
-.c64-info strong{color:var(--tg-text);}
+.c64-info strong{color:var(--c64-text, #efe6d2);}
 .c64-meldung{min-height:2px;margin:-4px 0 0;color:var(--tg-akzent);font-size:12.5px;line-height:1.4;}
 .c64-meldung.fehler{color:#ffb0a0;}
 
 .c64-abschnitt-kopf{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 9px;}
-.c64-abschnitt-kopf h2{margin:0;font-size:19px;color:var(--tg-text);}
+.c64-abschnitt-kopf h2{margin:0;font-size:19px;color:var(--c64-text, #efe6d2);}
 .c64-abschnitt-hinweis{font-size:11px;color:var(--tg-leise);}
 .c64-spiele{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;}
 .c64-karte{padding:16px;display:flex;flex-direction:column;gap:11px;}
@@ -37,7 +43,7 @@ body.c64-spielt .c64-halle{display:none;}
   background:radial-gradient(circle at 30% 20%,#e8cd8e33,transparent 65%),#0a211b;
   color:var(--c64-gold);font-weight:800;font-size:16px;letter-spacing:.02em;
 }
-.c64-karte h3{margin:0 0 5px;font-size:19px;line-height:1.15;color:var(--tg-text);}
+.c64-karte h3{margin:0 0 5px;font-size:19px;line-height:1.15;color:var(--c64-text, #efe6d2);}
 .c64-merkmale{display:flex;flex-wrap:wrap;gap:5px;}
 .c64-chip{
   display:inline-block;padding:3px 8px;border-radius:999px;border:1px solid var(--tg-rahmen);
@@ -46,13 +52,13 @@ body.c64-spielt .c64-halle{display:none;}
 .c64-chip.getestet{color:#0b241d;background:var(--c64-akzent);border-color:transparent;font-weight:700;}
 .c64-chip.ungtestet{color:#ffd9a8;border-color:#e8cd8e66;background:#e8cd8e12;}
 .c64-chip.vorhanden{color:#8fd0a8;border-color:#8fd0a866;background:#8fd0a812;}
-.c64-beschreibung{margin:0;color:var(--tg-text);font-size:13.5px;line-height:1.45;}
+.c64-beschreibung{margin:0;color:var(--c64-text, #efe6d2);font-size:13.5px;line-height:1.45;}
 .c64-hinweiszeile{margin:0;color:var(--tg-sanft);font-size:12px;line-height:1.45;}
 .c64-karte-aktionen{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;}
 
 .c64-knopf{
   min-height:40px;padding:8px 14px;border:1px solid var(--tg-rahmen);border-radius:11px;
-  background:var(--tg-flaeche-3);color:var(--tg-text);font:700 12.5px/1.2 var(--tg-schrift, system-ui, sans-serif);
+  background:var(--tg-flaeche-3);color:var(--c64-text, #efe6d2);font:700 12.5px/1.2 var(--tg-schrift, system-ui, sans-serif);
   cursor:pointer;touch-action:manipulation;transition:transform .12s,border-color .15s,background .15s;
 }
 .c64-knopf:hover,.c64-knopf:focus-visible{border-color:var(--tg-akzent);outline:none;}
@@ -65,7 +71,7 @@ body.c64-spielt .c64-halle{display:none;}
 .c64-eigenes > div{min-width:min(100%,260px);flex:1 1 320px;}
 .c64-eigenes code,.c64-hilfe code{
   padding:1px 5px;border-radius:5px;background:#00000033;border:1px solid var(--tg-linie);
-  font:12px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--tg-text);
+  font:12px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--c64-text, #efe6d2);
 }
 .c64-klein{margin-top:6px !important;font-size:11.5px !important;color:var(--tg-leise) !important;}
 
@@ -74,7 +80,7 @@ body.c64-spielt .c64-halle{display:none;}
 .c64-hilfe h3{margin:0 0 4px;font-size:13px;color:var(--tg-akzent);}
 .c64-hilfe kbd{
   display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--tg-rahmen);border-radius:5px;
-  background:#0a211b88;color:var(--tg-text);font:700 12px/1.4 ui-monospace,Consolas,monospace;text-align:center;
+  background:#0a211b88;color:var(--c64-text, #efe6d2);font:700 12px/1.4 ui-monospace,Consolas,monospace;text-align:center;
 }
 .c64-datei-input{display:none;}
 

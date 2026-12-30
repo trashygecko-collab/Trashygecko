@@ -376,3 +376,31 @@ body[data-stil="buben"] .canvas-wrap {
   .game-screen.controls-collapsed .stage-panel { flex: 0 0 auto; }
   .game-screen.controls-collapsed .canvas-wrap { height: auto; aspect-ratio: 16 / 9; }
 }
+
+/* Tablet 2026-12-30: Groessere Schrift braucht mehr Platz im Steuerdock.
+   Figuren, Waffen und Zielregler werden umbrechend und ohne Abschneiden gesetzt. */
+@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+       (min-width:950px) and (hover:none) and (pointer:coarse) {
+  .control-panel .fighter-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 7px !important; }
+  .control-panel .fighter-card { min-height: 84px !important; padding: 27px 6px 5px !important; overflow: visible !important; }
+  .control-panel .fighter-status { top: 3px !important; right: 6px !important; font-size: 18px !important; }
+  .control-panel .fighter-name { font-size: 20px !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.1 !important; }
+  .control-panel .fighter-role { font-size: 18px !important; }
+  .control-panel .weapon-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+  .control-panel .weapon-button { min-height: 56px !important; padding: 5px 6px !important; }
+  .control-panel .weapon-name, .control-panel .weapon-ammo { font-size: 18px !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.15 !important; }
+  .control-panel .aim-section { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 8px !important; }
+  .control-panel .aim-head { flex-wrap: wrap; gap: 4px 10px !important; }
+  .control-panel .aim-stat span { font-size: 16px !important; }
+  .control-panel .aim-stat output { font-size: 22px !important; }
+  .control-panel .aim-adjust-row { flex-wrap: wrap; justify-content: space-between; gap: 4px !important; }
+  .control-panel .aim-adjust-row .small-control { min-height: 36px !important; min-width: 44px !important; font-size: 18px !important; padding: 4px 8px !important; }
+  .control-panel .aim-scale { flex: 1 1 100% !important; order: 3; justify-content: space-between !important; gap: 3px 8px; font-size: 16px !important; }
+  .control-panel .fire-button { min-height: 46px !important; font-size: 19px !important; }
+  .control-panel .section-title, .control-panel .section-title span { font-size: 18px !important; }
+  .control-panel .section-owner { font-size: 16px !important; }
+  .control-panel .weapon-info { display: block; font-size: 18px !important; }
+  .game-bar .turn-banner { font-size: 20px !important; }
+  .game-bar .meta-pill { font-size: 16px !important; }
+  .stage-footer { font-size: 16px !important; }
+}

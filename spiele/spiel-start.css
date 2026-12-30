@@ -498,10 +498,10 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
 /* ==========================================================================
    Tablet: Hochformat 701-1024 px und Querformat mit Touch
    --------------------------------------------------------------------------
-   Die 768-900-Regeln oben gelten fuer schmale Fenster und liefern dieselbe
-   Lesbarkeit wie am Handy (16 px). Auf einem 10-Zoll-Tablet (etwa 800 x 1280
-   CSS-Pixel) bekommen Starttexte, Beschriftungen und Knoepfe etwas mehr
-   Groesse und Tippflaeche. Smartphone (bis 700 px) und Desktop mit Maus
+   Auf einem 10-Zoll-Tablet (etwa 800 x 1280 CSS-Pixel) bekommen Starttexte,
+   Beschriftungen und Knoepfe die gemeinsame Tablet-Groesse (Text 20 px,
+   Knoepfe 19-20 px, kleine Marken mindestens 16 px, Werte 24 px) und eine
+   groessere Tippflaeche. Smartphone (bis 700 px) und Desktop mit Maus
    bleiben unveraendert. */
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse) {
@@ -512,16 +512,16 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
   .arcade-start__inhalt{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}
   .arcade-start__steuerung li{font-size:var(--tg-text-klein);padding:4px 0}
   .arcade-start__steuerung .taste{min-width:32px;height:28px;font-size:var(--tg-knopf-klein)}
-  .arcade-start__infos .wert{font-size:18px}
+  .arcade-start__infos .wert{font-size:24px}
   .arcade-start__infos .was{font-size:var(--tg-marke)}
   .arcade-start__fussnote{font-size:var(--tg-hinweis)}
-  .arcade-knopf--haupt{min-height:52px;font-size:18px;padding:15px 28px}
+  .arcade-knopf--haupt{min-height:54px;font-size:20px;padding:15px 28px}
   .arcade-blatt__titel{font-size:var(--tg-abschnitt)}
   .arcade-blatt__text{font-size:var(--tg-regel)}
   .arcade-blatt__werte .was{font-size:var(--tg-marke)}
-  details.start-hilfe>summary{min-height:52px;font-size:17px}
+  details.start-hilfe>summary{min-height:54px;font-size:19px}
   details.start-hilfe[open] .start-regeln,
-  details.start-hilfe[open] .start-liste{font-size:17px!important;line-height:1.5!important}
+  details.start-hilfe[open] .start-liste{font-size:20px!important;line-height:1.5!important}
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
       .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
@@ -529,13 +529,13 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
       .start-text,.startText,.start-satz,.start-unter,.start-unterzeile,
       .startInfo,.start-info,.start-hinweis,.startHinweis,.so-gehts,
       .arcade-start__text,.arcade-start__unterzeile,
-      .back,.start-zurueck,.start-back-link){font-size:17px!important;line-height:1.5!important}
+      .back,.start-zurueck,.start-back-link){font-size:20px!important;line-height:1.5!important}
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
       .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
       .start-karte,.einrichten) :is(a[data-tg-zurueck],a[href$="spiele.html"],
       a[href*="/connector"],a.zurueck,a.start-zurueck,a.start-back-link){
-    min-height:52px!important;font-size:17px!important;padding:10px 14px!important}
+    min-height:54px!important;font-size:19px!important;padding:10px 14px!important}
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
       .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
@@ -548,7 +548,7 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
       .wahl,.choice,.modus-karte,.back,.start-zurueck,.start-back-link,
       .primary-button,.ghost-button,a.start-knopf,a.knopf,a.haupt,a.back,
       a.start-back-link,details>summary){
-    min-height:52px!important;font-size:17px!important;line-height:1.2!important;
+    min-height:54px!important;font-size:19px!important;line-height:1.2!important;
     white-space:normal!important;touch-action:manipulation!important}
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
@@ -558,5 +558,5 @@ html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) 
   :is(.start,.startbildschirm,.startbereich,.startseite,.start-rahmen,
       .arcade-start,#startbildschirm,#start,.menue,.screen.start-screen,
       .pk-start,.auswahl,.startkarte,.startKarte,.startBild,.karte-start,
-      .start-karte,.einrichten) :is(input,select,textarea){min-height:52px!important;font-size:17px!important;max-width:100%!important}
+      .start-karte,.einrichten) :is(input,select,textarea){min-height:54px!important;font-size:20px!important;max-width:100%!important}
 }

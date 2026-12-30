@@ -24,7 +24,7 @@ if (/\.github\.io$/.test(location.hostname)) {
 :root,html[data-stil="klassisch"]{
  --c-bg-1:#1d4b3e; --c-bg-2:#12332a; --c-bg-3:#0a211b;
  --c-flaeche:#12332af5; --c-flaeche-2:#0f3128; --c-flaeche-3:#16463a; --c-grund:#0b241d;
- --c-text:#efe6d2; --c-sanft:#a9c3b6; --c-leise:#8aa79a;
+ --c-text:#efe6d2; --c-sanft:#b9c9bf; --c-leise:#c9d8cf;
  --c-akzent:#e8cd8e; --c-akzent-2:#d9bc7c; --c-akzent-hell:#f0d9a2;
  /* Goldmetall statt rauchigem Gelb: helle Champagner-Reflexe oben, sattes
     Gold in der Mitte, dunkle Bronze am unteren Rand. Die Stufen bleiben in
@@ -51,7 +51,7 @@ html[data-stil="maedchen"]{
     nicht mehr. Das kräftige Rosa bleibt Grundfarbe und Akzent. */
  --c-flaeche:#f5e8ef; --c-flaeche-2:#f0dfe9; --c-flaeche-3:#ead4e0; --c-grund:#f3e3eb;
  --c-eingabe:#f8edf3; --c-nachricht:#faeff4;
- --c-text:#3a1030; --c-sanft:#6b3a5e; --c-leise:#7d4f6d;
+ --c-text:#3a1030; --c-sanft:#5a2949; --c-leise:#4f1f3e;
  /* Ein Grad dunkler als vorher (#a8326e): auf dem Rosé reicht das Pink
     sonst knapp nicht für 4,5 : 1 bei kleiner Schrift. */
  --c-akzent:#9e2a65; --c-akzent-2:#b23a78; --c-akzent-hell:#d15f9c;
@@ -83,7 +83,7 @@ html[data-stil="maedchen"] body.connector-seite{
 html[data-stil="buben"]{
  --c-bg-1:#1c1d1f; --c-bg-2:#141517; --c-bg-3:#0a0a0b;
  --c-flaeche:#141517f5; --c-flaeche-2:#0e0f10; --c-flaeche-3:#1c1d1f; --c-grund:#0e0f10;
- --c-text:#e4e5e6; --c-sanft:#b1b3b8; --c-leise:#8d9095;
+ --c-text:#e4e5e6; --c-sanft:#b7bbc2; --c-leise:#b6bdc6;
  --c-akzent:#e0242f; --c-akzent-2:#ff8a90; --c-akzent-hell:#ffb3b8;
  --c-knopf:linear-gradient(180deg,#d1242f,#8f1019); --c-knopf-hover:linear-gradient(180deg,#e8333d,#a5131d);
  --c-knopf-text:#ffffff;
@@ -1008,103 +1008,116 @@ html[data-stil="klassisch"] .game-player.gewaehlt{
 }
 html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:var(--c-knopf-hover)}
 /* --- Tablet: Hochformat 701-1024 px und Querformat mit Touch -------------
-   Gemeinsame Schriftgroessen fuer den Connector: Text 16-18 px, Knoepfe
-   16-18 px, Ueberschriften 20-24 px, kleine Nebeninformationen mindestens
-   14 px. Smartphone (bis 700 px) und PC mit Maus behalten ihre Werte. */
+   Gemeinsame Schriftgroessen fuer den Connector (rund 20-25 Prozent groesser
+   als am Desktop): Text 18-20 px, Knoepfe 18-20 px, Ueberschriften 22-24 px,
+   Spiel- und Spielernamen 20 px, kleine Nebeninformationen mindestens 16 px.
+   Abstaende bleiben kompakt, damit die Spielflaeche gross bleibt. Smartphone
+   (bis 700 px) und PC mit Maus behalten ihre Werte. */
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse) {
- body{font-size:17px}
- h1{font-size:24px;padding-right:0}
- h2{font-size:22px}
- input,select{font-size:17px}
- button{font-size:17px}
- .chat-send-row button{font-size:17px;min-height:44px}
- .sende-ausgang{font-size:14px}
- .sende-kopf button,.sende-fehler button{font-size:16px;padding:8px 12px;min-height:40px}
- .msg small{font-size:14px}
- .msg-system{font-size:16px}
- .room-code{font-size:24px}
- .room-meta{font-size:16px}
- #roomstatus{font-size:14px}
- #verbindung{font-size:14px;padding:7px 10px}
- #verbindungDetail{font-size:16px}
- #zurueckInsSpiel{font-size:16px;padding:8px 13px;min-height:40px}
- details summary{font-size:22px}
- details summary::after{font-size:16px}
- .smiley-kopf input{font-size:16px}
- .smiley-tab{font-size:16px}
- .smiley-zu{width:36px;min-width:36px;font-size:18px}
- .smiley-hinweis{font-size:14px}
- .smiley-anhang{font-size:14px}
- .smiley-anhang button{font-size:16px}
- button.mini{font-size:16px;padding:9px 13px;min-height:40px}
- #fullscreenBtn{font-size:16px;padding:11px 15px}
- .game-invite{font-size:16px}
- .game-invite-actions button{font-size:16px;padding:11px 12px}
- .open-game{font-size:16px;padding:12px 12px}
- .runde-knoepfe .los,.runde-knoepfe .sekundaer{font-size:16px;padding:12px 14px}
- .tone-head{font-size:17px}
- .tone-btn{font-size:16px}
- .tone-fehler{font-size:14px}
- .mute-popover{font-size:16px}
- .modus-btn{font-size:17px}
- .zr-einladungen p{font-size:16px}
- .zr-privat{font-size:16px;padding:12px 14px}
- .zr-spieler-liste{font-size:16px}
- .zr-knopf{font-size:16px;padding:10px 13px;min-height:42px}
- .zr-hinweis{font-size:14px}
- .zr-partie button{font-size:16px;padding:9px 12px;min-height:42px}
- .runde-info{font-size:16px}
- .runde-angebot small{font-size:14px}
- .angebot-ende{font-size:14px}
- .multi-titel{font-size:16px}
- .name-tipp{font-size:14px}
- .stil-zeile small{font-size:14px}
- .solo-gruppe h3{font-size:20px}
- .solo-link{font-size:17px;min-height:54px;padding:11px 10px}
- .solo-hinweis{font-size:16px}
- #addressbox summary{font-size:16px}
- #addressbox summary::after{font-size:16px}
- .solo-pch{font-size:16px}
+ body{font-size:20px}
+ h1{font-size:30px;padding-right:0}
+ h2{font-size:24px}
+ input,select{font-size:20px}
+ button{font-size:19px}
+ .chat-send-row button{font-size:19px;min-height:46px}
+ .sende-ausgang{font-size:16px}
+ .sende-kopf button,.sende-fehler button{font-size:18px;padding:8px 12px;min-height:42px}
+ .msg small{font-size:16px}
+ .msg-system{font-size:19px}
+ .room-code{font-size:28px}
+ .room-meta{font-size:18px}
+ #roomstatus{font-size:16px}
+ #verbindung{font-size:16px;padding:7px 10px}
+ #verbindungDetail{font-size:18px}
+ #zurueckInsSpiel{font-size:19px;padding:8px 13px;min-height:44px}
+ details summary{font-size:24px}
+ details summary::after{font-size:18px}
+ .smiley-kopf input{font-size:19px}
+ .smiley-tab{font-size:18px}
+ .smiley-zu{width:38px;min-width:38px;font-size:20px}
+ .smiley-hinweis{font-size:16px}
+ .smiley-anhang{font-size:16px}
+ .smiley-anhang button{font-size:19px}
+ button.mini{font-size:18px;padding:9px 13px;min-height:44px}
+ #fullscreenBtn{font-size:19px;padding:11px 15px}
+ .game-invite{font-size:18px}
+ .game-invite-actions button{font-size:19px;padding:11px 12px}
+ .open-game{font-size:20px;padding:12px 12px}
+ .runde-knoepfe .los,.runde-knoepfe .sekundaer{font-size:19px;padding:12px 14px}
+ .tone-head{font-size:20px}
+ .tone-btn{font-size:18px}
+ .tone-fehler{font-size:16px}
+ .mute-popover{font-size:18px}
+ .modus-btn{font-size:19px}
+ .zr-einladungen p{font-size:18px}
+ .zr-privat{font-size:18px;padding:12px 14px}
+ .zr-spieler-liste{font-size:18px}
+ .zr-knopf{font-size:19px;padding:10px 13px;min-height:46px}
+ .zr-hinweis{font-size:16px}
+ .zr-partie button{font-size:19px;padding:9px 12px;min-height:46px}
+ .runde-info{font-size:18px}
+ .runde-angebot small{font-size:16px}
+ .angebot-ende{font-size:16px}
+ .multi-titel{font-size:19px}
+ .name-tipp{font-size:16px}
+ .stil-zeile small{font-size:16px}
+ .solo-gruppe h3{font-size:24px}
+ .solo-link{font-size:20px;min-height:56px;padding:11px 10px}
+ .solo-hinweis{font-size:18px}
+ #addressbox summary{font-size:19px}
+ #addressbox summary::after{font-size:18px}
+ .solo-pch{font-size:18px}
  .ueber-hl-bild{height:64px}
- .ueber-hl-text b{font-size:16px}
- .ueber-kat{font-size:17px;padding:11px 13px}
- .ueber-kat h4{font-size:20px}
- .ueber-kat small{font-size:14px}
- .ueber-pfeil{font-size:16px}
- .ueber-vorschau{font-size:16px}
+ .ueber-hl-text b{font-size:20px}
+ .ueber-kat{font-size:19px;padding:11px 13px}
+ .ueber-kat h4{font-size:24px}
+ .ueber-kat small{font-size:16px}
+ .ueber-pfeil{font-size:20px}
+ .ueber-vorschau{font-size:18px}
  .ueber-gitter{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
- .ueber-leer{font-size:16px}
+ .ueber-leer{font-size:18px}
  .u-karte{padding:11px 12px;gap:6px}
- .u-name{font-size:18px;line-height:1.25}
- .u-text{font-size:16px;line-height:1.4}
- .u-knopf{font-size:16px;padding:9px 10px;min-height:40px}
- #einstellungen>summary{font-size:16px;padding:9px 13px}
- #rechtsTitel{font-size:22px}
- #zurueckUebersicht{font-size:16px;padding:9px 14px;min-height:40px}
- #spielTon,#spielVoll,#spielZu{width:42px;height:38px;font-size:18px}
- #losKnopf{font-size:16px;height:38px;padding:0 14px}
- .mp-hinweis{font-size:16px}
- .mp-hinweis[data-quelle="server"]{font-size:14px}
- .mp-hinweis-zeile button{font-size:16px;padding:8px 13px}
- .tone-rename label{font-size:16px}
- .mute-popover button{font-size:16px}
- .mute-list-tag{font-size:14px}
- .chat-name-btn.admin::after{font-size:14px}
- .tone-mute{font-size:16px}
- .tone-mute button{font-size:16px}
- .tone-close{font-size:16px}
- .players-head{font-size:20px}
- .games-side h3{font-size:20px}
- #addressbox details p{font-size:16px}
- #addressbox details button{font-size:16px}
- #soloListe .empty{font-size:16px}
- .solo-schalter{font-size:16px}
- body.spiel-offen .chat-kopf{font-size:16px}
- body.spiel-offen #rechtsTitel{font-size:22px}
- #linkeSpalte #zentrale .multi-titel{font-size:16px}
- #linkeSpalte #zentrale #zr-spielerTitel{font-size:20px}
+ .u-name{font-size:20px;line-height:1.25}
+ .u-text{font-size:18px;line-height:1.4}
+ .u-knopf{font-size:19px;padding:9px 10px;min-height:44px}
+ #einstellungen>summary{font-size:19px;padding:9px 13px}
+ #rechtsTitel{font-size:24px}
+ #zurueckUebersicht{font-size:19px;padding:9px 14px;min-height:44px}
+ #spielTon,#spielVoll,#spielZu{width:44px;height:40px;font-size:20px}
+ #losKnopf{font-size:19px;height:42px;padding:0 14px}
+ .mp-hinweis{font-size:18px}
+ .mp-hinweis[data-quelle="server"]{font-size:16px}
+ .mp-hinweis-zeile button{font-size:19px;padding:8px 13px}
+ .tone-rename label{font-size:18px}
+ .mute-popover button{font-size:19px}
+ .mute-list-tag{font-size:16px}
+ .chat-name-btn.admin::after{font-size:16px}
+ .tone-mute{font-size:18px}
+ .tone-mute button{font-size:19px}
+ .tone-close{font-size:19px}
+ .players-head{font-size:24px}
+ .games-side h3{font-size:24px}
+ #addressbox details p{font-size:18px}
+ #addressbox details button{font-size:19px}
+ #soloListe .empty{font-size:18px}
+ .solo-schalter{font-size:19px}
+ body.spiel-offen .chat-kopf{font-size:18px}
+ body.spiel-offen #rechtsTitel{font-size:24px}
+ #linkeSpalte #zentrale .multi-titel{font-size:19px}
+ #linkeSpalte #zentrale #zr-spielerTitel{font-size:24px}
+ .sv-panel h2{font-size:24px}
+ .sv-unter{font-size:18px}
+ .sv-block legend,.sv-label{font-size:18px}
+ .sv-wahl{font-size:19px;min-height:48px;padding:11px 14px}
+ .sv-panel select,.sv-panel input[type=number]{font-size:20px;min-height:48px}
+ .sv-spieler-zeile{font-size:18px;min-height:48px}
+ .sv-hinweis{font-size:16px}
+ .sv-fehler{font-size:18px}
+ .sv-senden{font-size:19px;min-height:52px}
+ .sv-abbruch{font-size:19px;min-height:48px}
 }
+
 /* Im Hochformat ist der Chat oben nicht so hoch: mehr Platz fuer die Spiele. */
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait) {
  #chatbox{height:34dvh;min-height:220px}
@@ -1134,19 +1147,6 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 .sv-senden:disabled{opacity:.45;cursor:not-allowed}
 .sv-abbruch{padding:11px;border-radius:10px;border:1px solid var(--c-rahmen,#2c5a49);background:transparent;color:var(--c-text,#f6edda);font:inherit;cursor:pointer}
 @media(max-width:480px){.sv-panel{padding:13px;border-radius:13px}.sv-wahl{flex:1 1 auto}}
-@media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
-       (min-width:950px) and (hover:none) and (pointer:coarse) {
- .sv-panel h2{font-size:22px}
- .sv-unter{font-size:16px}
- .sv-block legend,.sv-label{font-size:16px}
- .sv-wahl{font-size:var(--tg-knopf);min-height:46px;padding:11px 14px}
- .sv-panel select,.sv-panel input[type=number]{font-size:17px;min-height:46px}
- .sv-spieler-zeile{font-size:16px;min-height:46px}
- .sv-hinweis{font-size:14px}
- .sv-fehler{font-size:16px}
- .sv-senden{font-size:17px;min-height:50px}
- .sv-abbruch{font-size:16px;min-height:46px}
-}
 </style>
 </head>
 <body class="connector-seite">

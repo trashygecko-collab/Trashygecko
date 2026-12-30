@@ -36,7 +36,7 @@
 
   --tg-text: #efe6d2;
   --tg-sanft: #b9c9bf;
-  --tg-leise: #a9bfb2;
+  --tg-leise: #c9d8cf;
 
   --tg-akzent: #e8cd8e;
   --tg-akzent-2: #d9bc7c;
@@ -65,8 +65,8 @@ html[data-stil="maedchen"] {
   --tg-flaeche-3: #ffe0ef;
 
   --tg-text: #3a1030;
-  --tg-sanft: #6b3a5e;
-  --tg-leise: #8b5f7c;
+  --tg-sanft: #5a2949;
+  --tg-leise: #4f1f3e;
 
   --tg-akzent: #a8326e;
   --tg-akzent-2: #8a4fff;
@@ -98,7 +98,7 @@ html[data-stil="buben"] {
 
   --tg-text: #e6e9ec;
   --tg-sanft: #adb4bc;
-  --tg-leise: #868d96;
+  --tg-leise: #b6bdc6;
 
   --tg-akzent: #e0242f;
   --tg-akzent-2: #c9d1d9;

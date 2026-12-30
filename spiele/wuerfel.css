@@ -112,11 +112,11 @@ html:not([data-stil]) .wg-btn.haupt:active:not(:disabled) {
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
        (min-width:950px) and (hover:none) and (pointer:coarse) {
   .wg-titel { font-size: var(--tg-abschnitt); }
-  .wg-kopf small { font-size: 14px; }
+  .wg-kopf small { font-size: 16px; }
   .wg-btn { font-size: var(--tg-knopf); padding: 10px 14px; min-height: 42px; }
   .wg-btn.gross { font-size: var(--tg-knopf); padding: 13px 20px; min-height: 48px; }
-  .wg-sp { font-size: 16px; padding: 7px 10px; }
-  .wg-notiz, .wg-fehler { font-size: 15px; min-height: 20px; }
-  .wg-log { font-size: 14px; }
+  .wg-sp { font-size: 20px; padding: 7px 10px; }
+  .wg-notiz, .wg-fehler { font-size: 19px; min-height: 22px; }
+  .wg-log { font-size: 16px; }
   .wg-wurf .wuerfel { width: clamp(52px, 8vh, 66px); height: clamp(52px, 8vh, 66px); }
 }
