@@ -398,3 +398,9 @@ Die acht Figuren haben je 360 × 450 Pixel. Der Bezugspunkt der Sohlen liegt bei
 `lagerPlan` enthält die relativen Positionen, Höhen und Stellflächen der gemeinsamen Lagerobjekte. Die Zelte, Bank, Vorräte und der Kessel erhalten Kollisionen. Schlafdecken und Feuer bleiben zugänglich. Das grüne Zelt steht beim Lagerhalter. Die erloschene Feuerstelle bleibt als Reserve.
 
 `gegenstand` zeichnet Truhen und die vorhandenen Beutearten Gold, Glut, Heilung, Waffe und Rüstung. `lagerSymbol` ordnet den Talent- und Schmiedekarten passende Bilder zu. Für Schlüssel, Manatrank und Schriftrolle gibt es derzeit keine eigene Verwendung. Diese Motive werden nicht vorab geladen.
+
+## Begleiter im Koop
+
+Der Host spielt den Ritter, der Gast die Ritterin. `istGastfigur` ordnet die Rollen auf beiden Geräten zu. Der persönliche Stil bestimmt das Begleitermotiv unabhängig von der Fähigkeit. Alle zwölf WebPs messen 384 × 384 Pixel mit Fußpunkt (192, 376). Die Bilder zeigen unten, rechts, oben und links.
+
+Bei Sofortstart sendet die Brücke Stil und Begleiter mit der ersten bestätigten Gasteingabe. Der Connector behält die gültige Auswahl pro Runde. Der Host berechnet Fähigkeiten und liefert Stil und relative Begleiterpose mit dem Spielerstand. `seed` bleibt für die gesamte Runde konstant. `weltSeed` ist die Kennung der Gebietskarte.

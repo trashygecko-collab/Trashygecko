@@ -40,6 +40,7 @@
  let profilFuer = "";
  let hatteSpiel = false;
  let eingabeWartend = null;
+ let gastProfil = null;
  let letzteEingabe = null;
  let eingabeTimer = 0;
  let gesendet = 0;
@@ -174,6 +175,7 @@
    begleiter: e.begleiter || "",
    online: online
   };
+  gastProfil = rolle === "guest" ? {stil: e.begleiterStil || e.stil, begleiter: e.begleiter || ""} : null;
   startVersucht = true;
   try {
    const a = sp.api.start(konfig);
@@ -313,7 +315,9 @@
   letzteEingabe = d;
   gesendet = jetzt;
   const sp = spielJetzt();
-  ruf("input", d).then(function (antwort) {
+  const profil = gastProfil;
+  ruf("input", profil ? Object.assign({},d,profil) : d).then(function (antwort) {
+   if (gastProfil === profil) gastProfil = null;
    fehlerSerie = 0;
    if (antwort && sp) wendeAn(antwort, sp);
   }).catch(function (e) {

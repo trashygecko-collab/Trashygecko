@@ -11382,3 +11382,5 @@ Gecko Reborn verwendet 16 weitere transparente WebP-Motive für Wald, Vulkan, H�
 Gecko Reborn hat 16 Bauwerkmotive erhalten. Brücken folgen Wegsegmenten, Schilder nutzen Abschnittsnamen und Tore den vorhandenen Freigabestatus. Die Objektliste, Kollisionen und Übergangsregeln bleiben unverändert.
 
 Gecko Reborn hat neun Lagermotive und 16 Schatz- und Inventarmotive erhalten. Gemeinsamer Lageraufbau mit drei Zelten, Kochstelle, Vorräten, Feuer und weichem Erdboden. Der Kameraausschnitt berücksichtigt das Lager. Beute, Truhen, Währungen, Talente und Schmiede verwenden WebP-Grafiken. Keine zusätzlichen Gegenstandsfunktionen.
+
+Gecko Reborn hat zwölf Begleitergrafiken für alle Stile und vier Richtungen. Der Connector übernimmt das Gastprofil beim Sofortstart. Die Zuordnung von Ritter und Ritterin folgt der Rolle. Getrennte Runden- und Gebietskennungen beheben den Fehler 409 nach dem ersten Tor.

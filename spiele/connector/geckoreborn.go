@@ -31,6 +31,8 @@ type GeckoRebornSitz struct {
 }
 
 type GeckoRebornEingabe struct {
+	Stil       string  `json:"stil,omitempty"`
+	Begleiter  string  `json:"begleiter,omitempty"`
 	Seq        int64   `json:"seq"`
 	X          float64 `json:"x"`
 	Y          float64 `json:"y"`
@@ -400,8 +402,19 @@ func geckoRebornHandler(w http.ResponseWriter, r *http.Request) {
 		if math.IsNaN(winkel) || math.IsInf(winkel, 0) {
 			winkel = 0
 		}
+		// Bei Sofortstart kann die Profilphase entfallen. Die erste gültige
+		// Wahl pro Lauf bleibt auch bei zusammengefassten Eingaben erhalten.
+		profil := g.Input
+		if profil.Stil == "" && geckoRebornStil(input.Stil) {
+			profil.Stil = input.Stil
+			profil.Begleiter = g.GuestBegleiter
+			if profil.Begleiter == "" && geckoRebornBegleiter(input.Begleiter) {
+				profil.Begleiter = input.Begleiter
+			}
+		}
 		g.InputSeq++
 		g.Input = GeckoRebornEingabe{
+			Stil: profil.Stil, Begleiter: profil.Begleiter,
 			Seq: g.InputSeq, X: x, Y: y, Winkel: winkel,
 			Angriff: input.Angriff, Spezial: input.Spezial, Ausweichen: input.Ausweichen,
 		}

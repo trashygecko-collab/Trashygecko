@@ -547,6 +547,7 @@
     if (!STIL_NAMEN[wert]) return;
     AUSWAHL.stil = wert;
     S.stil = wert;
+    if(S.spieler && !S.online.aktiv) S.spieler.begleiterStil=wert;
     document.documentElement.dataset.rebornStil = wert;
     document.body.dataset.rebornStil = wert;
     if (startVorschau && GRAFIK) GRAFIK.zeichneVorschau(startVorschau, wert);
@@ -1267,9 +1268,20 @@
     const nah=t*t*(3-2*t);
     const versatzX=clamp(dx-18,-sicht.b*.29,sicht.b*.29)*nah;
     const versatzY=clamp(dy+43,-sicht.h*.26,sicht.h*.26)*nah;
+    function achse(pos,partner,versatz,breite,grenze) {
+      let mitte=pos-versatz;
+      if(S.online.aktiv && S.partner) {
+        const d=partner-pos;
+        const rand=Math.min(118,breite*.21);
+        const sichtbar=clamp((breite-rand-Math.abs(d))/rand,0,1);
+        const ziel=clamp(mitte,partner-breite/2+rand,partner+breite/2-rand);
+        mitte=lerp(mitte,ziel,sichtbar);
+      }
+      return clamp(mitte-breite/2,0,Math.max(0,grenze-breite));
+    }
     return {
-      x: clamp(p.x-versatzX-sicht.b/2,0,Math.max(0,w.breite-sicht.b)),
-      y: clamp(p.y-versatzY-sicht.h/2,0,Math.max(0,w.hoehe-sicht.h))
+      x:achse(p.x,S.partner?.x,versatzX,sicht.b,w.breite),
+      y:achse(p.y,S.partner?.y,versatzY,sicht.h,w.hoehe)
     };
   }
 
@@ -2745,13 +2757,23 @@
   }
 
   /* ------------------------------------------------------------ Begleiter */
-  function baueGefaehrten() {
+  function baueGefaehrten(fortsetzen) {
+    const bisher=fortsetzen ? S.gefaehrten : [];
     S.gefaehrten = [];
     [S.spieler, S.partner].forEach(function (p) {
       if (!p || !p.begleiter) return;
       var art = GEFAHRTEN.find(function (g) { return g.id === p.begleiter; });
       if (!art) return;
+      const alt=bisher.find(g=>g.id===art.id && g.gast===istGastfigur(p));
+      GRAFIK.ladeBegleiter(p.begleiterStil||S.stil);
+      if(alt) {
+        alt.besitzer=p;
+        if(p.begleiterPose) alt.zauber=p.begleiterPose[3]/100;
+        S.gefaehrten.push(alt);
+        return;
+      }
       S.gefaehrten.push({
+        gast:istGastfigur(p),lauf:0,blick:Math.PI/2,zauber:0,
         id: art.id, sprite: art.sprite, besitzer: p, name: art.name,
         x: p.x - 32, y: p.y - 42, cd: art.id === "buffer" ? 9 : art.id === "heiler" ? 7 : 8,
         bob: Math.random() * 6, taunt: 0
@@ -2766,18 +2788,22 @@
       g.bob += dt * 3;
       var zx = p.x - p.richtung * 37 + Math.sin(g.bob) * 5;
       var zy = p.y - 48 + Math.sin(g.bob * 0.8) * 3;
+      const vorherX=g.x,vorherY=g.y;
       g.x = lerp(g.x, zx, Math.min(1, dt * 7));
       g.y = lerp(g.y, zy, Math.min(1, dt * 7));
+      folgeAnimation(g,g.x-vorherX,g.y-vorherY,dt);
       if (p.down) return;
       g.cd -= dt;
       if (g.cd > 0) return;
       if (g.id === "buffer") {
         g.cd = 9;
+        g.zauber=.55;
         p.buff = 8;
         effekt(p.x, p.y - 18, "ring", 1, { farbe: "#ffe29a", radius: 18, ziel: 74 });
         texte(p.x, p.y - 70, "Buffer stärkt!", "#ffe29a");
       } else if (g.id === "heiler") {
         if (p.hp < p.maxHp * 0.94) {
+          g.zauber=.55;
           g.cd = 7;
           var heil = Math.round(p.maxHp * 0.13);
           p.hp = Math.min(p.maxHp, p.hp + heil);
@@ -2796,6 +2822,7 @@
           }
         });
         if (betroffen) {
+          g.zauber=.55;
           effekt(g.x, g.y - 10, "ring", 1, { farbe: "#b9dcff", radius: 10, ziel: 180 });
           texte(p.x, p.y - 66, "Beschützer zieht sie an", "#b9dcff");
         }
@@ -2982,6 +3009,7 @@
       startY = S.welt.lager.y + 110;
     }
     S.spieler = neuerSpieler(startX, startY, "Gecko", meta.begleiter && gefaehrteFrei(meta.begleiter) ? meta.begleiter : "", meta.skills);
+    S.spieler.begleiterStil=S.online.aktiv?begleiterStil():S.stil;
     S.spieler.schauWinkel = 0;
     S.partner = null;
     if (S.online.aktiv) {
@@ -3132,6 +3160,7 @@
 
   /* ------------------------------------------------------------ Online-Daten */
   function spielerStand(p) {
+    const g=S.gefaehrten.find(a=>a.besitzer===p);
     return {
       x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10,
       hp: Math.round(p.hp * 10) / 10, maxHp: p.maxHp,
@@ -3139,6 +3168,8 @@
       buff: Math.round(p.buff * 10) / 10, richtung: p.richtung,
       schauWinkel: Math.round(p.schauWinkel * 100) / 100,
       waffe: p.waffe, ruestung: p.ruestung, begleiter: p.begleiter,
+      begleiterStil:p.begleiterStil,
+      begleiterPose:g?[Math.round(g.x-p.x),Math.round(g.y-p.y),Math.round(g.blick*100),Math.round(g.zauber*100)]:undefined,
       angriffAnim: Math.round(p.angriffAnim * 100) / 100,
       angriffWinkel: Math.round(p.angriffWinkel * 100) / 100,
       ausweichCd: Math.round(p.ausweichCd * 100) / 100,
@@ -3153,7 +3184,9 @@
     if (!S.welt) return null;
     return {
       v: 2,
-      seed: S.welt.seed,
+      // Der Connector prüft die Runde. Die Karte hat pro Gebiet einen eigenen Seed.
+      seed: S.online.seed || S.welt.seed,
+      weltSeed: S.welt.seed,
       gebiet: S.gebiet,
       tick: S.tick,
       phase: S.phase,
@@ -3206,6 +3239,12 @@
     if (!isFinite(y)) y = 0;
     var l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
+    if(!S.online.gastProfil && Object.hasOwn(STIL_NAMEN,d.stil)) {
+      S.online.gastProfil=true;
+      S.partner.begleiterStil=d.stil;
+      if(!S.partner.begleiter && GEFAHRTEN.some(a=>a.id===d.begleiter)) S.partner.begleiter=d.begleiter;
+      baueGefaehrten(true);
+    }
     S.online.remote = { x: x, y: y };
     S.online.empfang = performance.now();
     S.partner.schauWinkel = Number(d.winkel);
@@ -3236,11 +3275,13 @@
       dom.wartenBlatt.hidden = true;
     }
     var neuesGebiet = clamp(Number(d.gebiet) || 0, 0, GEBIETE.length - 1);
-    if (!S.welt || S.welt.seed !== neuerSeed || S.gebiet !== neuesGebiet) {
+    const weltSeed=(Number(d.weltSeed)>>>0)||neuerSeed||1;
+    const wechsel=!S.welt || S.welt.seed!==weltSeed || S.gebiet!==neuesGebiet;
+    if (wechsel) {
       S.gebiet = neuesGebiet;
       S.schwelle = clamp(Number(d.schwelle) || GEBIETE[neuesGebiet].schwelle, 0, 999);
       if (GRAFIK.hintergrundLeeren) GRAFIK.hintergrundLeeren();
-      S.welt = baueWelt(neuerSeed || 1, neuesGebiet);
+      S.welt = baueWelt(weltSeed, neuesGebiet);
       S.boss = neuerBoss(neuesGebiet);
       S.abschnittIdx = -1;
     }
@@ -3251,7 +3292,7 @@
     S.stufe = STUFEN[d.stufe] ? d.stufe : AUSWAHL.stufe;
     S.kills = Math.max(0, Number(d.kills) || 0);
     S.siegTimer = Math.max(0, Number(d.siegTimer) || 0);
-    var alt = S.spieler;
+    var alt = wechsel ? null : S.spieler;
     if (d.spieler && d.spieler[1]) {
       var neuerStand = Object.assign({}, alt || neuerSpieler(475, 900, "Gecko", ""), d.spieler[1]);
       if (alt && !alt.down && !neuerStand.down) {
@@ -3287,7 +3328,7 @@
       S.spieler.schauWinkel = S.spieler.schauWinkel || 0;
     }
     if (d.spieler && d.spieler[0]) {
-      var pp = S.partner;
+      var pp = wechsel ? null : S.partner;
       var neuerPartner = Object.assign({}, pp || neuerSpieler(600, 900, "Mitspieler", ""), d.spieler[0]);
       if (pp) {
         var px = Number(d.spieler[0].x), py = Number(d.spieler[0].y);
@@ -3338,7 +3379,8 @@
       });
     }
     S.belohnung = d.belohnung && typeof d.belohnung === "object" ? d.belohnung : S.belohnung;
-    baueGefaehrten();
+    baueGefaehrten(!wechsel);
+    if(wechsel) S.kamera=neueKameraZiel(S.spieler);
     dom.hud.hidden = false;
     dom.start.hidden = true;
     dom.wartenBlatt.hidden = true;
@@ -3374,6 +3416,7 @@
       // Der Host bleibt Herr über Gegner und Treffer; sein Stand gleicht nur ab.
       gastEingabeSenden(false);
       spielerAktualisieren(S.spieler, dt, false);
+      gastGefaehrten(dt);
       pruefeAbschnitt();
       effekteAktualisieren(dt);
       if (S.spieler) {
@@ -3516,7 +3559,7 @@
 
     zeichneTor();
     zeichneTruhen(zeit);
-    zeichneGefaehrten(zeit);
+
 
     var zeichenListe = [];
     const halter={x:S.welt.lager.x+105,y:S.welt.lager.y-15,richtung:-1};
@@ -3525,14 +3568,16 @@
     if (S.boss && !S.boss.tot) zeichenListe.push({ y: S.boss.y + 8, art: "boss", e: S.boss });
     if (S.partner) zeichenListe.push({ y: S.partner.y, art: "spieler", e: S.partner });
     if (S.spieler) zeichenListe.push({ y: S.spieler.y, art: "spieler", e: S.spieler });
-    const ziele = zeichenListe.map(d=>d.e).concat(S.welt.chests||[],S.welt.tor,S.gefaehrten||[]);
+    for(const g of S.gefaehrten) zeichenListe.push({art:"gefaehrte",y:g.y,e:g});
+    const ziele = zeichenListe.map(d=>d.e).concat(S.welt.chests||[],S.welt.tor);
     GRAFIK.vegetation(S.welt,zeichenListe,kamX,kamY,sicht.b,sicht.h);
     zeichenListe.sort(function (a, b) { return a.y - b.y; });
     zeichenListe.forEach(function (d) {
       var e = d.e;
       if (d.art !== "spieler" && (e.x < kamX - 190 || e.x > kamX + sicht.b + 190 ||
         e.y < kamY - 180 || e.y > kamY + sicht.h + 240)) return;
-      if (d.art === "halter") zeichneLagerfigur(zeit,e);
+      if (d.art === "gefaehrte") zeichneBegleitfigur(e,zeit);
+      else if (d.art === "halter") zeichneLagerfigur(zeit,e);
       else if (d.art === "pflanze") GRAFIK.zeichnePflanze(ctx,e,ziele,zeit);
       else if (d.art === "gegner") zeichneGegner(e, zeit);
       else if (d.art === "boss") zeichneBoss(e, zeit);
@@ -3649,7 +3694,7 @@
     if (!p) return;
     // Die lokale Figur steht auf beiden Clients in S.spieler.
     const gast = S.online.aktiv && S.online.rolle === "guest";
-    const ritterin = S.online.aktiv && (gast ? p === S.spieler : p === S.partner);
+    const ritterin = istGastfigur(p);
     ctx.save();
     ctx.translate(p.x,p.y+1);
     ctx.scale(19,5);
@@ -3678,7 +3723,7 @@
       ctx.globalAlpha = 0.7;
       ctx.translate(p.x, p.y - 5);
       ctx.rotate(-Math.PI / 2);
-      GRAFIK.zeichneHeld(ctx, S.stil, 0, 0, 48, { ritterin, laufFrame: 0, zeit: zeit, bewegung: false, richtung: -1, waffe: "holzschwert" });
+      GRAFIK.zeichneHeld(ctx, S.stil, 0, 0, 48, { ritterin, winkel:p.schauWinkel, laufFrame: 0, zeit: zeit, bewegung: false, richtung: -1, waffe: "holzschwert" });
       ctx.restore();
       ctx.fillStyle = S.stil === "buben" ? "#ff5560" : "#ffe29a";
       ctx.font = "bold 12px Atkinson Hyperlegible, sans-serif";
@@ -3732,17 +3777,30 @@
       ctx.beginPath(); ctx.arc(p.x, p.y - 22, 30 + (0.45 - p.spezialAnim) * 180, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
-    if (p === S.partner) {
-      ctx.fillStyle = "#dfeaf0";
-      ctx.font = "bold 10px Atkinson Hyperlegible, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(p.name, p.x, p.y - 69);
-    }
     if (p.hp < p.maxHp || p === S.partner) {
+      // Der zweite Begleiter kann bei eng nebeneinander stehenden
+      // Figuren direkt hinter der Schulter des Mitspielers stehen.
+      let leiste=p.y-65;
+      for(const g of S.gefaehrten) {
+        if(Math.abs(g.x-p.x)<64 && g.y>p.y-84 && g.y<p.y-20)
+          leiste=Math.min(leiste,g.y-40);
+      }
+      if(p===S.partner) {
+        ctx.save();
+        ctx.fillStyle="#dfeaf0";
+        ctx.strokeStyle="#172226";
+        ctx.lineWidth=2;
+        ctx.font="bold 10px Atkinson Hyperlegible, sans-serif";
+        ctx.textAlign="center";
+        const name=S.online.partnerName||p.name;
+        ctx.strokeText(name,p.x,leiste-4,106);
+        ctx.fillText(name,p.x,leiste-4,106);
+        ctx.restore();
+      }
       var bw = 42;
-      ctx.fillStyle = "#00000088"; ctx.fillRect(p.x - bw / 2, p.y - 65, bw, 4);
+      ctx.fillStyle = "#00000088"; ctx.fillRect(p.x - bw / 2, leiste, bw, 4);
       ctx.fillStyle = p === S.partner ? "#8fd0a8" : S.stil === "maedchen" ? "#ff9dc3" : "#a9df8d";
-      ctx.fillRect(p.x - bw / 2, p.y - 65, bw * clamp(p.hp / p.maxHp, 0, 1), 4);
+      ctx.fillRect(p.x - bw / 2, leiste, bw * clamp(p.hp / p.maxHp, 0, 1), 4);
     }
   }
 
@@ -3858,26 +3916,50 @@
       ctx.fillRect(b.x - bw / 2, b.y - (b.groesse || 158) - 4, bw * clamp(b.hp / b.maxHp, 0, 1), 6);
   }
 
-  function zeichneGefaehrten(zeit) {
-    if (!S.spieler) return;
-    var besitzer = [S.spieler, S.partner];
-    besitzer.forEach(function (p, index) {
-      if (!p || !p.begleiter) return;
-      var g = S.gefaehrten.find(function (x) { return x.besitzer === p; });
-      var gx = g ? g.x : p.x - 34;
-      var gy = g ? g.y : p.y - 46 + Math.sin(zeit * 2 + index) * 4;
-      GRAFIK.zeichneSchatten(ctx, gx, p.y + 1, 10, 3, { alpha: 0.18 });
-      GRAFIK.zeichneFigur(ctx, p.begleiter === "buffer" ? "buffer" : p.begleiter === "heiler" ? "heiler" : "schuetzer", S.stil, gx, gy + Math.sin(zeit * 3 + index) * 2, 30, { frame: Math.floor(zeit * 3) % 2, zeit: zeit });
-      if (p.begleiter === "schuetzer") {
-        ctx.save();
-        ctx.globalAlpha = 0.32;
-        ctx.strokeStyle = "#b9dcff";
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(p.x, p.y - 20, 34, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-    });
+  function begleiterStil() {
+    return window.TGStil ? TGStil.lokal(SHARED_STIL) : AUSWAHL.stil;
   }
+  function istGastfigur(p) {
+    return S.online.aktiv && (S.online.rolle==="guest" ? p===S.spieler : p===S.partner);
+  }
+  function folgeAnimation(g,dx,dy,dt) {
+    g.zauber=Math.max(0,g.zauber-dt);
+    g.lauf=Math.max(0,g.lauf-dt);
+    if(Math.hypot(dx,dy)>dt*25) {
+      g.blick=Math.atan2(dy,dx);
+      g.lauf=.14;
+    }
+  }
+
+  // Auf dem Gast laufen nur die Darstellung und das Nachführen. Der Host
+  // entscheidet über Abklingzeiten und Wirkung der Fähigkeiten.
+  function gastGefaehrten(dt) {
+    for(const g of S.gefaehrten) {
+      const p=g.besitzer, pose=p.begleiterPose;
+      const x=p.x+(pose?pose[0]:-32),y=p.y+(pose?pose[1]:-42);
+      const k=Math.hypot(x-g.x,y-g.y)>145?1:Math.min(1,dt*16);
+      const dx=(x-g.x)*k,dy=(y-g.y)*k;
+      g.x+=dx;g.y+=dy;
+      folgeAnimation(g,dx,dy,dt);
+      if(pose) g.blick=pose[2]/100;
+    }
+  }
+
+  function zeichneBegleitfigur(g,zeit) {
+    const p=g.besitzer;
+    const stil=p.begleiterStil||S.stil;
+    const gleich=istGastfigur(p) && S.gefaehrten.some(a=>a!==g && (a.besitzer.begleiterStil||S.stil)===stil);
+    GRAFIK.zeichneBegleiter(ctx,g,stil,zeit,gleich);
+    if(g.id==="schuetzer") {
+      ctx.save();
+      ctx.globalAlpha=.32;
+      ctx.strokeStyle="#b9dcff";
+      ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(p.x,p.y-20,34,0,Math.PI*2);ctx.stroke();
+      ctx.restore();
+    }
+  }
+
 
   function zeichneLoot(zeit) {
     S.loot.forEach(function (l) {
@@ -4999,6 +5081,7 @@
       stile: ["normal", "maedchen", "buben"],
       stil: AUSWAHL.stil,
       begleiter: meta.begleiter || "",
+      begleiterStil: begleiterStil(),
       begleiterListe: GEFAHRTEN.map(function (g) {
         return { id: g.id, name: g.name, freigeschaltet: gefaehrteFrei(g.id), abStufe: g.stufe };
       }),
