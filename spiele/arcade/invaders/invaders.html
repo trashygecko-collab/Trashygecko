@@ -557,11 +557,11 @@ const Sound={
   if(!this.bereit())return;
   const c=this.ctx, t0=c.currentTime+(verzoegerung||0);
   const o=c.createOscillator(), g=c.createGain();
-  o.type=art||"square";
-  o.frequency.setValueAtTime(f1,t0);
+  o.type=art==="sine"?"sine":"triangle";
+  o.frequency.setValueAtTime(Math.min(f1,1050),t0);
   if(f2&&f2!==f1)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t0+dauer);
   g.gain.setValueAtTime(0.0001,t0);
-  g.gain.exponentialRampToValueAtTime(Math.max(0.001,vol*this.laut),t0+0.012);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.001,vol*this.laut*.77),t0+0.012);
   g.gain.exponentialRampToValueAtTime(0.0001,t0+dauer);
   o.connect(g); g.connect(c.destination);
   o.start(t0); o.stop(t0+dauer+0.02);

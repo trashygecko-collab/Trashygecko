@@ -782,7 +782,7 @@ function gaenseGansKlang() {
       const gain = ctx.createGain();
       const g1 = ctx.createGain();
       const g2 = ctx.createGain();
-      osc.type = "sawtooth";
+      osc.type = "triangle";
       osc2.type = "triangle";
       osc.frequency.setValueAtTime(r.f0, t0);
       osc.frequency.linearRampToValueAtTime(r.f1, t0 + 0.035);

@@ -437,7 +437,7 @@
     var c = audio.ctx; if (!c) return;
     var start = t + (verzoegerung || 0);
     var o = c.createOscillator(), g = c.createGain();
-    o.type = typ || "sine";
+    o.type = !typ || typ === "sine" ? "sine" : "triangle";
     o.frequency.setValueAtTime(Math.max(20, f1), start);
     if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), start + dauer);
     g.gain.setValueAtTime(0.0001, start);

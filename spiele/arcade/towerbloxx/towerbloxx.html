@@ -139,6 +139,7 @@ html[data-stil="buben"]{
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 <link rel="stylesheet" href="../../spiel-ui.css">
 <script defer src="../../spiel-ui.js" data-api="TowerBloxx"></script>
+<script src="../../sound.js?v=klang1" data-ohne-schalter></script>
 </head>
 <body>
 <main class="fenster">
@@ -213,7 +214,7 @@ let block=null;         // aktueller Block {x, y, vy}
 let zustand="wartet";let winkel=0,zeit=0,tempo=1.1,versatz=0,versatzZiel=0;
 let punkte=0,etage=0,rekord=0,besteSerie=0,serie=0;
 let stabil=100,turmNeigung=0,neigungsDrift=0,treffertyp="Bereit";
-let pausiert=false,tonAn=false,audio=null,knarrZeit=0,einsturzZeit=0;
+let pausiert=false,tonAn=false,knarrZeit=0,einsturzZeit=0;
 let teilchen=[],schwebetexte=[],truemmer=[];let letzteZeit=0,meldungTimer=0;
 
 /* Die Feld-Farben stehen als Tokens im Stylesheet. Einmal lesen, bei
@@ -440,7 +441,11 @@ function meldung(titel,text,knopf){
 function meldungZu(){ $("meldung").hidden=true; }
 
 // ------------------------------------------------------------------ Lokale Synthese-Töne, keine externen Dateien
-function ton(art){if(!tonAn)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!audio)audio=new AC();if(audio.state==="suspended")audio.resume();const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain(),p={bewegung:[420,.045,"sine"],aufprall:[155,.11,"triangle"],perfekt:[720,.2,"sine"],knarren:[92,.16,"sawtooth"],einsturz:[68,.42,"triangle"]}[art]||[220,.08,"sine"];o.type=p[2];o.frequency.setValueAtTime(p[0],t);if(art==="perfekt")o.frequency.exponentialRampToValueAtTime(1080,t+.16);else if(art==="einsturz")o.frequency.exponentialRampToValueAtTime(34,t+.38);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(art==="einsturz"?.11:.045,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+p[1]);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+p[1]+.02);}catch(e){}}
+function ton(art){
+ if (!tonAn || !window.TGSound) return;
+ const klang={bewegung:"arcade-bewegen",aufprall:"arcade-landen",perfekt:"denk-richtig",knarren:"denk-schieben",einsturz:"arcade-explosion"};
+ if (klang[art]) TGSound.spielen(klang[art], .75);
+}
 
 
 // ------------------------------------------------------------------ Schnittstelle 2.0

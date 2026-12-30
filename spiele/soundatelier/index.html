@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soundatelier · Trashy Gecko</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eaf1ed;background:#0d1919;font:16px/1.45 system-ui,sans-serif;--mint:#89e2bd;--muted:#aec4bf;--line:#304544}main{max-width:1080px;margin:auto;padding:28px 20px 70px}
+header,.bar,label,article,.clips,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,article,.row{justify-content:space-between}a{color:var(--mint)}h1{font-size:clamp(34px,6vw,57px);letter-spacing:-.05em;line-height:1.04;margin:10px 0}
+small,summary,p,.meta{color:var(--muted)}small{font-weight:700;letter-spacing:.13em;text-transform:uppercase;font-size:12px;color:var(--mint)}p{margin:9px 0 17px}
+input,select,button{color:inherit;background:#182a2a;border:1px solid #44605c;font:inherit;border-radius:12px;min-height:44px;padding:9px 14px;cursor:pointer;min-width:0}button:hover,select:hover{border-color:var(--mint)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #facc82}
+.bar{margin:18px 0 14px}input[type=search]{flex:1;min-width:140px;width:100%;cursor:text}input[type=range]{accent-color:var(--mint);padding:0;width:120px}
+.panel{background:linear-gradient(120deg,#1d3d37,#162829);padding:18px;border:1px solid #385851;border-radius:18px;position:sticky;z-index:2;top:4px;box-shadow:0 10px 20px #07141380}
+#status{font-weight:650;flex:1;min-width:100px}#stop{background:#20302e}
+article{border-bottom:1px solid var(--line);padding:18px 1px;scroll-margin-top:135px}h2{font-size:19px;margin:2px 0 4px}h3{font-size:24px;margin:30px 0 2px;color:var(--mint)}.meta{font-size:14px;font-variant-numeric:tabular-nums}
+.clips{gap:7px}.b{background:var(--mint);color:#082b24;font-weight:650}.ab{color:#f3cb93}.playing{outline:3px solid #ffcc80;outline-offset:2px}
+summary{cursor:pointer}details{margin-top:12px;font-size:14px;flex-basis:100%}details div{margin-top:7px;color:#c8dcd7}
+@media(max-width:680px){main{padding:18px 13px}.bar>*{flex:1}.bar input[type=search]{flex-basis:100%}.panel{padding:10px;gap:7px}.panel label{flex:1}.panel input[type=range]{width:90px;flex:1}#status{flex-basis:100%;font-size:14px}.clips button{padding:9px 10px;font-size:15px}article{gap:8px}details{margin-top:4px}}
+</style>
+<main>
+<header><small>Trashy Gecko &nbsp; / &nbsp; Audio</small><a href="../spiele.html">Zur Spielhalle</a></header>
+<h1>Soundatelier</h1>
+<p>Höre die Klänge einzeln oder vergleiche mit <b>A → B</b> erst das Original und dann die aktuelle Fassung. Die Lautstärkeunterschiede bleiben erhalten.</p>
+<div class="panel row"><span id="status" role="status">Bereit zur Hörprobe</span><label>Pegel <input type="range" min="0" max="100" value="55" id="vol"><output id="pct">55 %</output></label><button id="stop">■ Stopp</button></div>
+<div class="bar"><input id="q" type="search" placeholder="Klang suchen …" aria-label="Klang suchen"><select id="group" aria-label="Spielgruppe"><option value="">Alle Gruppen</option></select><select id="state" aria-label="Bearbeitung"><option value="">Alle Fassungen</option><option>Vergleich</option><option>Neu</option><option>Beibehalten</option></select></div>
+<div class="meta" id="count"></div>
+<details><summary>Was zeigen die Messwerte?</summary><p>Die Spitze ist der höchste Samplepegel. Das lauteste 50-ms-Fenster zeigt den Effektivwert eines kurzen Abschnitts. Beide Werte sind in dBFS angegeben. Der spektrale Schwerpunkt gewichtet Frequenzen nach Energie. Die Werte beziehen sich auf die Datei vor der Lautstärkeregelung. In der Spielszene können Abstand und andere Effekte den Pegel verändern.</p></details>
+<div id="list"></div></main>
+<script src="klangliste.js"></script>
+<script>
+const $=id=>document.getElementById(id),player=new Audio();
+let token=0,active,delay;
+player.volume=.55;
+function stop(){
+ token++;clearTimeout(delay);player.onended=player.onerror=null;player.pause();
+ if(active)active.classList.remove('playing');
+ $('status').textContent='Bereit zur Hörprobe';
+}
+function play(btn,title,queue){
+ stop();const n=token;active=btn;btn.classList.add('playing');
+ const fail=()=>{if(token===n){stop();$('status').textContent='Wiedergabe fehlgeschlagen · '+title}};
+ function next(){
+  if(token!==n)return;
+  if(!queue.length){stop();return}
+  const [label,clip]=queue.shift();$('status').textContent=title+' · '+label;
+  player.src=clip[0];player.onerror=fail;
+  player.onended=()=>{if(n===token)delay=setTimeout(next,queue.length?320:0)};
+  player.play().catch(fail);
+ }
+ next()
+}
+$('vol').oninput=e=>{player.volume=e.target.value/100;$('pct').value=e.target.value+' %'};
+$('stop').onclick=stop;addEventListener('pagehide',stop);addEventListener('keydown',e=>{if(e.key==='Escape')stop()});
+for(const g of new Set(klangliste.map(x=>x.g)))$('group').add(new Option(g,g))
+function render(){
+ stop();$('list').replaceChildren();let g='',n=0;
+ const term=$('q').value.trim().toLowerCase();
+ for(const x of klangliste){
+  if(($('group').value&&x.g!==$('group').value)||($('state').value&&x.s!==$('state').value)||!(x.name+' '+x.id+' '+x.g).toLowerCase().includes(term))continue;
+  if(g!==x.g){g=x.g;const h=document.createElement('h3');h.textContent=g;$('list').append(h)}
+  n++;const el=document.createElement('article');
+  el.innerHTML='<div><h2>'+x.name+'</h2><div class="meta">'+x.s+' · '+x.b[0][1]+' ms'+(x.b.length>1?' · '+x.b.length+' Varianten':'')+'</div></div><div class="clips"></div><details><summary>Messwerte</summary></details>';
+  function add(label,css,seq){
+   const b=document.createElement('button');b.textContent=label;b.className=css;b.setAttribute('aria-label',x.name+' '+label);b.onclick=()=>play(b,x.name,seq.slice());el.querySelector('.clips').append(b)
+  }
+  const clips=x.b.map((c,i)=>[x.s==='Beibehalten'?'Aktuell':'Neu'+(x.b.length>1?' '+(i+1):''),c]);
+  if(x.a)clips.unshift(['Original',x.a]);
+  for(const [label,c] of clips){
+   add('▶ '+label,label==='Original'?'a':'b',[[label,c]]);
+   const m=document.createElement('div');m.textContent=label+' · '+c[1]+' ms · Spitze '+c[2]+' dBFS · 50 ms '+c[3]+' dBFS · '+c[4]+' Hz · über 4 kHz '+c[5]+' %';el.querySelector('details').append(m)
+  }
+  if(x.a)add('A → B','ab',clips.slice(0,2));$('list').append(el);
+ }
+ $('count').textContent=n+' von '+klangliste.length+' Klängen'
+}
+for(const id of ['q','group','state'])$(id).oninput=render;render()
+</script></html>

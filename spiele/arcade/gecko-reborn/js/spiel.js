@@ -1586,7 +1586,7 @@
     var ladung = Boolean(aufgeladen);
     p.angriffCd = werte.takt * (ladung ? 1.4 : 1);
     p.angriffAnim = ladung ? 0.36 : 0.24;
-    Klang.spiele(ladung ? "power" : "wurf", 55);
+    Klang.spiele(ladung ? "reborn-magie" : "reborn-klinge", 55);
     p.angriffWinkel = w;
     p.schauWinkel = w;
     p.richtung = Math.cos(w) < -0.05 ? -1 : 1;
@@ -1642,7 +1642,7 @@
     p.spezialCd = Math.max(4.5, 9 - schmiedeWert("schock") * 0.7);
     p.spezialAnim = 0.45;
     p.invuln = Math.max(p.invuln, 0.3);
-    Klang.spiele("power", 90);
+    Klang.spiele("reborn-magie", 180);
     var radius = 158 * (1 + schmiedeWert("schock") * 0.14);
     S.effekte.push({ art: "ring", x: p.x, y: p.y - 22, radius: 20, zielRadius: radius, leben: 0.45, max: 0.45, farbe: S.stil === "buben" ? "#ff3946" : S.stil === "maedchen" ? "#ffadd0" : "#a7e8c8" });
     var schaden = spielerWerte(p).schaden * (1.75 + schmiedeWert("schock") * 0.35);
@@ -2302,7 +2302,7 @@
         Klang.spiele("explosion", 90);
         bossBesiegt();
       } else {
-        Klang.spiele("treffer", 55);
+        Klang.spiele("reborn-ruestung", 90);
       }
       return;
     }
@@ -2310,7 +2310,7 @@
       g.tot = true;
       aufloesen(g);
       g.hp = 0;
-      Klang.spiele("explosion", 70);
+      Klang.spiele("treffer", 105);
       S.kills++;
       S.belohnung.kills = S.kills;
       meta.besteKills = Math.max(meta.besteKills, S.kills);
@@ -2323,7 +2323,7 @@
         funken(S.welt.tor.x, S.welt.tor.y, "#ffe29a", 20, "feder");
       }
     } else {
-      Klang.spiele("treffer", 50);
+      Klang.spiele(g.sprite === "golem" || g.sprite === "kristallkriecher" ? "reborn-ruestung" : "treffer", 85);
     }
   }
 
@@ -3256,6 +3256,10 @@
     if (d.spieler && d.spieler[1]) {
       var neuerStand = Object.assign({}, alt || neuerSpieler(475, 900, "Gecko", ""), d.spieler[1]);
       if (alt && !alt.down && !neuerStand.down) {
+        // Gast hört nur die bestätigte Aktion. Identische Folgestände
+        // und die lokale Bewegungsvorhersage lösen keinen zweiten Ton aus.
+        if (neuerStand.spezialCd > (alt.spezialCd || 0) + .4) Klang.spiele("reborn-magie", 400);
+        if (neuerStand.hp < alt.hp) Klang.spiele("schaden", 100);
         var zx = Number(d.spieler[1].x), zy = Number(d.spieler[1].y);
         if (isFinite(zx) && isFinite(zy)) {
           var sdx = zx - alt.x, sdy = zy - alt.y;
@@ -3377,6 +3381,11 @@
     S.tick++;
     S.zeit += dt;
     schmiedeAtmosphaere(dt);
+    if (S.spieler && S.welt && S.zeit > (S.feuerAb || 2) && !document.hidden) {
+      const abstand = Math.hypot(S.spieler.x-S.welt.lager.x,S.spieler.y-S.welt.lager.y-36);
+      S.feuerAb = S.zeit + (abstand < 175 ? 9 + 2*Math.sin(S.zeit) : .6);
+      if (abstand < 175) Klang.spiele("reborn-feuer", 7000, .54*(1-abstand/175));
+    }
     if (S.online.aktiv && S.online.rolle === "guest") {
       // Lokale Vorhersage: Die eigene Figur bewegt sich sofort mit der Eingabe.
       // Der Host bleibt Herr über Gegner und Treffer; sein Stand gleicht nur ab.
@@ -3455,6 +3464,9 @@
       var lokal = S.lokalRichtung || { x: 0, y: 0 };
       if (Math.abs(lokal.x) + Math.abs(lokal.y) > 0.04) r = lokal;
     }
+    // Ein kompletter Schwung kann zwischen zwei Host-Nachrichten liegen.
+    // Pro lokal gesendetem Schlag nur eine Rückmeldung, auch beim Autokampf.
+    if (S.online.ausgang.angriff && !S.spieler.down) Klang.spiele("reborn-klinge", 260);
     var d = {
       x: Math.round(r.x * 100) / 100, y: Math.round(r.y * 100) / 100,
       winkel: Math.round(blickWinkel(S.spieler) * 100) / 100,

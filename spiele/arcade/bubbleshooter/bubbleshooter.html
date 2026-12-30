@@ -1019,8 +1019,8 @@ const Ton=(()=>{
   try{
    const t0=c.currentTime+(verzoegerung||0);
    const o=c.createOscillator(), v=c.createGain();
-   o.type=typ||"sine";
-   o.frequency.setValueAtTime(freq,t0);
+   o.type=typ==="sine"?"sine":"triangle";
+   o.frequency.setValueAtTime(Math.min(1100,freq*.89),t0);
    v.gain.setValueAtTime(0.0001,t0);
    v.gain.exponentialRampToValueAtTime(Math.max(0.0003,laut||0.05),t0+0.012);
    v.gain.exponentialRampToValueAtTime(0.0001,t0+Math.max(0.04,dauer||0.1));
@@ -1030,23 +1030,23 @@ const Ton=(()=>{
  }
  const STIMMEN={
   schuss:()=>ton(300,0.07,"triangle",0.03),
-  platz:(w)=>{ const n=Math.max(1,Math.min(9,w||3)); ton(430+n*35,0.12,"triangle",0.055); ton(650+n*40,0.1,"sine",0.032,null,0.035); },
-  kombo:(w)=>{ const n=Math.max(2,Math.min(8,w||2)); ton(420+n*55,0.12,"triangle",0.05); ton(640+n*65,0.14,"sine",0.04,null,0.06); },
-  bande:()=>{ ton(520,0.1,"sine",0.045); ton(700,0.12,"sine",0.035,null,0.06); },
+  platz:(w)=>{ const n=Math.max(1,Math.min(9,w||3)); ton(430+n*35,0.12,"triangle",0.055); ton(650+n*40,0.1,"sine",0.032,0.035); },
+  kombo:(w)=>{ const n=Math.max(2,Math.min(8,w||2)); ton(420+n*55,0.12,"triangle",0.05); ton(640+n*65,0.14,"sine",0.04,0.06); },
+  bande:()=>{ ton(520,0.1,"sine",0.045); ton(700,0.12,"sine",0.035,0.06); },
   spezial:()=>ton(740,0.12,"triangle",0.045),
   leer:()=>{ [520,660,880].forEach((f,i)=>ton(f,0.2,"triangle",0.055,i*0.09)); },
-  bombe:()=>{ ton(95,0.3,"sawtooth",0.09); ton(55,0.36,"triangle",0.1,null,0.03); },
-  blitz:()=>{ ton(1250,0.05,"square",0.035); ton(760,0.1,"sawtooth",0.04,null,0.035); ton(1550,0.05,"square",0.025,null,0.08); },
+  bombe:()=>{ ton(95,0.3,"sawtooth",0.09); ton(55,0.36,"triangle",0.1,0.03); },
+  blitz:()=>{ ton(1250,0.05,"square",0.035); ton(760,0.1,"sawtooth",0.04,0.035); ton(1550,0.05,"square",0.025,0.08); },
   regenbogen:()=>{ [660,880,1100].forEach((f,i)=>ton(f,0.16,"sine",0.04,i*0.05)); },
-  feuer:()=>{ ton(170,0.18,"sawtooth",0.05); ton(260,0.12,"triangle",0.035,null,0.06); },
-  farbwechsel:()=>{ ton(460,0.07,"triangle",0.04); ton(620,0.08,"triangle",0.04,null,0.06); },
-  angriff:()=>{ ton(170,0.22,"square",0.05); ton(130,0.26,"sawtooth",0.05,null,0.12); },
-  angriff_gesendet:()=>{ ton(500,0.1,"triangle",0.04); ton(380,0.12,"triangle",0.04,null,0.07); },
-  schutz:()=>{ ton(720,0.1,"sine",0.045); ton(920,0.12,"sine",0.035,null,0.08); },
-  stufe:()=>{ ton(330,0.13,"triangle",0.05); ton(470,0.16,"triangle",0.05,null,0.11); },
+  feuer:()=>{ ton(170,0.18,"sawtooth",0.05); ton(260,0.12,"triangle",0.035,0.06); },
+  farbwechsel:()=>{ ton(460,0.07,"triangle",0.04); ton(620,0.08,"triangle",0.04,0.06); },
+  angriff:()=>{ ton(170,0.22,"square",0.05); ton(130,0.26,"sawtooth",0.05,0.12); },
+  angriff_gesendet:()=>{ ton(500,0.1,"triangle",0.04); ton(380,0.12,"triangle",0.04,0.07); },
+  schutz:()=>{ ton(720,0.1,"sine",0.045); ton(920,0.12,"sine",0.035,0.08); },
+  stufe:()=>{ ton(330,0.13,"triangle",0.05); ton(470,0.16,"triangle",0.05,0.11); },
   reihe:()=>ton(230,0.12,"triangle",0.03),
   absturz:()=>ton(310,0.15,"sine",0.03),
-  kette:()=>{ ton(820,0.09,"triangle",0.045); ton(620,0.12,"triangle",0.035,null,0.05); },
+  kette:()=>{ ton(820,0.09,"triangle",0.045); ton(620,0.12,"triangle",0.035,0.05); },
   ende:()=>{ [400,330,260].forEach((f,i)=>ton(f,0.22,"triangle",0.05,i*0.14)); }
  };
  function spiele(art,wert){

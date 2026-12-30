@@ -109,8 +109,8 @@
     var a = audioHolen();
     if (!a) return;
     var o = a.createOscillator(), g = a.createGain();
-    o.type = form || "square";
-    o.frequency.setValueAtTime(freq, a.currentTime);
+    o.type = form === "sine" ? "sine" : "triangle";
+    o.frequency.setValueAtTime(freq * .86, a.currentTime);
     o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.55), a.currentTime + dauer);
     g.gain.setValueAtTime(0.0001, a.currentTime);
     g.gain.exponentialRampToValueAtTime(laut || 0.06, a.currentTime + 0.008);

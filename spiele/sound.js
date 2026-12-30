@@ -29,9 +29,46 @@
   var SCHLUESSEL_LAUT = "tg-ton-lautstaerke";
   var STANDARD_LAUT = 0.8;
   var DOPPEL_FRIST = 90;
-  var PLATZ_JE_DATEI = 3;
-  /* Neue Fassung einer Datei: erzwingt frisches Laden trotz altem Browser-Cache. */
-  var DATEI_FASSUNG = { "karte-umdrehen.wav": "20261228" };
+  var varianten = {
+  "arcade-ball": 3,
+  "arcade-bewegen": 2,
+  "arcade-landen": 2,
+  "arcade-muenze": 2,
+  "arcade-niederlage": 2,
+  "arcade-reborn-feuer": 2,
+  "arcade-reborn-klinge": 3,
+  "arcade-reborn-ruestung": 3,
+  "arcade-schaden": 2,
+  "arcade-schlaeger": 2,
+  "arcade-schuss": 3,
+  "arcade-sieg": 2,
+  "arcade-sprung": 2,
+  "arcade-treffer": 3,
+  "arcade-wand": 2,
+  "bejeweled-select": 2,
+  "denk-einrasten": 2,
+  "holz-klick": 3,
+  "karte-mischen": 2,
+  "karte-umdrehen": 3,
+  "karte-ziehen": 3,
+  "karte": 3,
+  "mahjong-tipp": 3,
+  "minensuche-aufdecken": 2,
+  "minensuche-zahl": 2,
+  "stein": 3,
+  "wuerfel-1": 2,
+  "wuerfel-2": 2,
+  "wuerfel-3": 2,
+  "wuerfel-4": 2,
+  "wuerfel-5": 2,
+  "wuerfel-6": 2
+};
+  // Maximale lineare Amplitude jeder Datei. Bei simultanen Impulsen
+  // wird nur für die tatsächlich belegten Stimmen Platz reserviert.
+  var spitzen = {"arcade-bewegen":0.275,"arcade-bombe":0.227,"arcade-ereignis":0.175,"arcade-explosion":0.358,"arcade-feder":0.254,"arcade-fressen":0.161,"arcade-geist":0.179,"arcade-kasse":0.171,"arcade-kauf":0.254,"arcade-kollision":0.302,"arcade-landen":0.282,"arcade-level":0.319,"arcade-muenze":0.163,"arcade-niederlage":0.214,"arcade-power":0.205,"arcade-punkt":0.158,"arcade-reborn-amboss":0.788,"arcade-reihe":0.285,"arcade-sammeln":0.161,"arcade-schaden":0.33,"arcade-schlaeger":0.269,"arcade-schuss":0.302,"arcade-sieg":0.21,"arcade-sprung":0.214,"arcade-tod":0.227,"arcade-tor":0.302,"arcade-treffer":0.346,"arcade-wand":0.308,"arcade-wurf":0.229,"bejeweled-combo-2":0.272,"bejeweled-combo-3":0.278,"bejeweled-combo-4":0.298,"bejeweled-combo-5":0.272,"bejeweled-combo-6":0.257,"bejeweled-fall":0.302,"bejeweled-gameover":0.203,"bejeweled-invalid":0.338,"bejeweled-levelup":0.26,"bejeweled-match":0.235,"bejeweled-select":0.358,"bejeweled-special-combo":0.275,"bejeweled-special-flamme":0.203,"bejeweled-special-hyper":0.246,"bejeweled-special-spawn":0.217,"bejeweled-special-stern":0.257,"bejeweled-swap":0.191,"bejeweled-vanish":0.232,"bejeweled-win":0.229,"denk-aufdecken":0.181,"denk-einrasten":0.288,"denk-falsch":0.158,"denk-kombi":0.16,"denk-richtig":0.146,"denk-schieben":0.171,"holz-klick":0.288,"karte-abraeumen":0.397,"karte-mischen":0.362,"karte-umdrehen":0.392,"karte-ziehen":0.401,"karte":0.278,"mahjong-tipp":0.327,"minensuche-aufdecken":0.263,"minensuche-flagge-entfernen":0.165,"minensuche-flagge-setzen":0.189,"minensuche-leer":0.207,"minensuche-mine":0.2,"minensuche-neustart":0.181,"minensuche-niederlage":0.222,"minensuche-sieg":0.207,"minensuche-zahl":0.342,"stein":0.305,"wuerfel-1":0.401,"wuerfel-2":0.338,"wuerfel-3":0.401,"wuerfel-4":0.401,"wuerfel-5":0.379,"wuerfel-6":0.35,"arcade-ball-v2":0.37,"arcade-ball-v3":0.379,"arcade-ball":0.401,"arcade-bewegen-v2":0.237,"arcade-landen-v2":0.278,"arcade-muenze-v2":0.187,"arcade-niederlage-v2":0.21,"arcade-reborn-feuer-v2":0.278,"arcade-reborn-feuer":0.248,"arcade-reborn-klinge-v2":0.237,"arcade-reborn-klinge-v3":0.298,"arcade-reborn-klinge":0.319,"arcade-reborn-magie":0.282,"arcade-reborn-ruestung-v2":0.362,"arcade-reborn-ruestung-v3":0.334,"arcade-reborn-ruestung":0.397,"arcade-schaden-v2":0.346,"arcade-schlaeger-v2":0.282,"arcade-schuss-v2":0.312,"arcade-schuss-v3":0.278,"arcade-sieg-v2":0.217,"arcade-sprung-v2":0.217,"arcade-treffer-v2":0.291,"arcade-treffer-v3":0.358,"arcade-wand-v2":0.275,"bejeweled-select-v2":0.33,"denk-einrasten-v2":0.302,"holz-klick-v2":0.288,"holz-klick-v3":0.275,"karte-mischen-v2":0.319,"karte-umdrehen-v2":0.323,"karte-umdrehen-v3":0.302,"karte-v2":0.316,"karte-v3":0.285,"karte-ziehen-v2":0.263,"karte-ziehen-v3":0.282,"mahjong-tipp-v2":0.342,"mahjong-tipp-v3":0.35,"minensuche-aufdecken-v2":0.269,"minensuche-zahl-v2":0.323,"stein-v2":0.354,"stein-v3":0.312,"wuerfel-1-v2":0.401,"wuerfel-2-v2":0.401,"wuerfel-3-v2":0.392,"wuerfel-4-v2":0.379,"wuerfel-5-v2":0.401,"wuerfel-6-v2":0.338};
+  var zuletzt = Object.create(null), folge = Object.create(null);
+  var aktiv = new Set();
+  var eigenerSchalter = !(document.currentScript && document.currentScript.hasAttribute("data-ohne-schalter"));
 
   var basis = "";
   try {
@@ -40,7 +77,7 @@
   } catch (e) { basis = ""; }
   if (!basis) basis = "spiele/";
 
-  var plätze = {};        // Datei -> { elemente: [Audio], naechster: 0, bereit: bool }
+  var plätze = Object.create(null);
   var letzterRuf = {};    // Anzahl -> Zeitpunkt des letzten Klangs
   var stumm = lesen(SCHLUESSEL_STUMM) === "1";
   var laut = zahl(lesen(SCHLUESSEL_LAUT), STANDARD_LAUT);
@@ -60,27 +97,27 @@
     return isFinite(n) && n >= 0 && n <= 1 ? n : ersatz;
   }
 
-  /* Ein Abspielplatz je Datei: mehrere Würfe kurz hintereinander starten nicht
-     denselben Klang von vorn, sondern greifen den nächsten Platz. */
-  function plaetzeFuer(datei) {
-    if (plätze[datei]) return plätze[datei];
-    var eintrag = { elemente: [], naechster: 0, bereit: false };
-    plätze[datei] = eintrag;
-    try {
-      if (typeof global.Audio !== "function") return eintrag;
-      for (var i = 0; i < PLATZ_JE_DATEI; i++) {
-        var a = new global.Audio();
-        a.preload = "auto";
-        var fassung = DATEI_FASSUNG[datei];
-        a.src = basis + "sounds/" + datei + (fassung ? "?v=" + fassung : "");
-        a.volume = laut;
-        eintrag.elemente.push(a);
-      }
-      eintrag.bereit = eintrag.elemente.length > 0;
-    } catch (e) {
-      eintrag.bereit = false;
-    }
-    return eintrag;
+  // Erst bei Bedarf laden. Laufende Klänge nie zurückspulen.
+  function platz(name) {
+    var pool = plätze[name] || (plätze[name] = []);
+    var frei = pool.find(function (a) { return !aktiv.has(a); });
+    if (frei) return frei;
+    if (pool.length >= 3 || typeof global.Audio !== "function") return null;
+    var a = new global.Audio();
+    a.src = basis + "sounds/" + name + ".wav?v=klang1";
+    a.preload = "auto";
+    a.addEventListener("ended", function () { aktiv.delete(a); });
+    a.addEventListener("error", function () { aktiv.delete(a); });
+    pool.push(a);
+    return a;
+  }
+
+  function mischen() {
+    var summe = 0;
+    aktiv.forEach(function (a) { summe += a.spitze * a.staerke; });
+    var faktor = stumm ? 0 : Math.min(laut, .94 / Math.max(.001, summe));
+    aktiv.forEach(function (a) { a.volume = faktor * a.staerke; a.muted = stumm; });
+    if (stumm) nachholListe = [];
   }
 
   var nachholListe = [];
@@ -113,20 +150,28 @@
   }
 
   function spielen(datei, staerke, ohneNachholen) {
-    if (stumm) return false;
+    if (stumm || !laut) return false;
     try {
-      var eintrag = plaetzeFuer(datei);
-      if (!eintrag.bereit) return false;
-      var a = eintrag.elemente[eintrag.naechster % eintrag.elemente.length];
-      eintrag.naechster++;
+      var id = datei.slice(0, -4), jetzt = Date.now();
+      if (!ohneNachholen && jetzt - zuletzt[id] < 38) return false;
+      if (aktiv.size >= 7) return false;
+      var index = folge[id] || 0;
+      var name = id + (index ? "-v" + (index + 1) : "");
+      var a = platz(name);
       if (!a) return false;
-      a.volume = Math.max(0, Math.min(1, laut * (staerke == null ? 1 : staerke)));
-      try { a.currentTime = 0; } catch (e) { /* noch nicht geladen: egal */ }
+      zuletzt[id] = jetzt;
+      folge[id] = (index + 1) % (Number(varianten[id]) || 1);
+      a.staerke = Math.max(0, Math.min(1, staerke == null ? 1 : Number(staerke) || 0));
+      a.spitze = Number(spitzen[name]) || 1;
+      aktiv.add(a);
+      mischen();
+      try { a.currentTime = 0; } catch (e) {}
       var ergebnis = a.play();
       if (ergebnis && typeof ergebnis.catch === "function") {
         /* Ohne erlaubte Benutzeraktion lehnt der Browser ab – das ist kein
            Fehler des Spiels; der nächste Tipp holt den Klang nach. */
         ergebnis.catch(function (fehler) {
+          aktiv.delete(a);
           if (ohneNachholen || stumm) return;
           var name = fehler && fehler.name ? String(fehler.name) : "";
           var text = fehler && fehler.message ? String(fehler.message) : "";
@@ -137,6 +182,7 @@
       }
       return true;
     } catch (e) {
+      if (a) aktiv.delete(a);
       return false;
     }
   }
@@ -165,6 +211,7 @@
   var SYMBOL_AUS = '<svg class="tg-ton-aus" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l16 16"/></svg>';
 
   function beschrifte() {
+    mischen();
     if (!schalterKnopf) return;
     var an = !stumm;
     schalterKnopf.setAttribute("aria-pressed", an ? "true" : "false");
@@ -207,7 +254,7 @@
     return schalterKnopf;
   }
 
-  if (!imRahmen()) {
+  if (eigenerSchalter && !imRahmen()) {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", schalterBauen, { once: true });
     } else {
@@ -218,6 +265,7 @@
   /* Ändert der Connector den Ton in seiner Leiste, kommt das hier an. */
   try {
     global.addEventListener("storage", function (e) {
+      if (e && e.key === SCHLUESSEL_LAUT) { laut = zahl(e.newValue, STANDARD_LAUT); mischen(); }
       if (e && e.key === SCHLUESSEL_STUMM) {
         stumm = e.newValue === "1";
         beschrifte();
@@ -236,6 +284,7 @@
       if (wert == null) return laut;
       laut = zahl(wert, laut);
       schreiben(SCHLUESSEL_LAUT, laut);
+      mischen();
       return laut;
     },
     stumm: function (an) {

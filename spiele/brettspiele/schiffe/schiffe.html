@@ -2123,17 +2123,17 @@ function klang(art){
   for(let i=0;i<n;i++){ const k=1-i/n; daten[i]=(Math.random()*2-1)*k*k; }
   const q=ctx.createBufferSource(); q.buffer=puffer;
   const f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=mitte; f.Q.value=.8;
-  const g=ctx.createGain(); g.gain.value=pegel;
+  const g=ctx.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(pegel*.83,t+.004);
   q.connect(f); f.connect(g); g.connect(ctx.destination);
   q.start(t); q.stop(t+dauer);
  }
  function ton(von,bis,dauer,pegel,form){
   /* von/bis in Hz, dauer in Sekunden, pegel 0..1 – alles endliche Zahlen. */
   const o=ctx.createOscillator(), g=ctx.createGain();
-  o.type=form||"sine";
+  o.type=form==="sine"?"sine":"triangle";
   o.frequency.setValueAtTime(Math.max(20,von),t);
   if(bis&&bis!==von&&bis>0)o.frequency.exponentialRampToValueAtTime(Math.max(20,bis),t+dauer);
-  g.gain.setValueAtTime(pegel,t);
+  g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(pegel*.78,t+.006);
   g.gain.exponentialRampToValueAtTime(.0008,t+dauer);
   o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dauer);
  }

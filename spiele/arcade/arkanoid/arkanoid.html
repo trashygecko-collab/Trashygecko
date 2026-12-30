@@ -310,6 +310,7 @@ body[data-stil="buben"] .meldung-knoepfe button{color:#fff}
 </style>
 <link rel="stylesheet" href="../../spiel-ui.css">
 <script defer src="../../spiel-ui.js" data-api="Arkanoid"></script>
+<script src="../../sound.js?v=klang1" data-ohne-schalter></script>
 </head>
 <body data-stil="normal" data-modus="solo">
 <main id="app">
@@ -1620,56 +1621,15 @@ function levelAuswahlSchliessen() {
 
 let tonAn = true;
 try { tonAn = localStorage.getItem("arkanoid-ton") !== "aus"; } catch (e) { }
-let audio = null;
-let tonSperre = 0;
-
-function tonBereit() {
- if (audio) return audio;
- try {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (AC) audio = new AC();
- } catch (e) { audio = null; }
- return audio;
-}
-
+let tonSperre = -1;
 function ton(art) {
- if (!tonAn) return;
- if (art !== "verlust" && ticker - tonSperre < 0.035) return;
+ if (!tonAn || !window.TGSound) return;
+ if (art !== "verlust" && ticker >= tonSperre && ticker - tonSperre < .04) return;
  tonSperre = ticker;
- const a = tonBereit();
- if (!a) return;
- try {
-  if (a.state === "suspended") a.resume();
-  const t0 = a.currentTime;
-  const tabelle = {
-   schlaeger: [300, 0.05, "square"],
-   stein: [540, 0.05, "square"],
-   kaputt: [760, 0.10, "triangle"],
-   power: [880, 0.14, "sine"],
-   extra: [660, 0.18, "sine"],
-   schild: [430, 0.08, "sine"],
-   schuss: [980, 0.045, "sawtooth"],
-   level: [620, 0.22, "sine"],
-   verlust: [150, 0.32, "sawtooth"]
-  };
-  const satz = tabelle[art] || tabelle.stein;
-  const f = satz[0], d = satz[1], form = satz[2];
-  const o = a.createOscillator(), g = a.createGain();
-  o.type = form;
-  o.frequency.setValueAtTime(f, t0);
-  if (art === "power" || art === "extra" || art === "level") {
-   o.frequency.exponentialRampToValueAtTime(f * 1.55, t0 + d);
-  }
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(0.045, t0 + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-  o.connect(g);
-  g.connect(a.destination);
-  o.start(t0);
-  o.stop(t0 + d + 0.03);
- } catch (e) { }
+ const klang = {schlaeger:"schlaeger",stein:"wand",kaputt:"treffer",power:"power",
+  extra:"sammeln",schild:"ball",schuss:"schuss",level:"level",verlust:"tod"};
+ TGSound.spielen("arcade-" + (klang[art] || "wand"), .73);
 }
-
 function tonKnopf() {
  const b = $("btnTon");
  if (!b) return;
@@ -3625,7 +3585,6 @@ function zeigerBelegen(e) {
 }
 
 canvas.addEventListener("pointerdown", e => {
- tonBereit();
  if (zustand === "start") return;
  if (zustand === "pause" || zustand === "meldung" || zustand === "level" ||
   zustand === "ende" || zustand === "gewonnen") {
@@ -3682,7 +3641,6 @@ canvas.addEventListener("contextmenu", e => e.preventDefault());
 const touchFeld = $("touchSteuerung");
 if (touchFeld) {
  touchFeld.addEventListener("pointerdown", e => {
-  tonBereit();
   if (modus === "online") {
    if (zustand === "warte" || zustand === "ende" || zustand === "gewonnen") { meldungBestaetigen(false); e.preventDefault(); return; }
    bedienZeiger = e.pointerId;
@@ -3726,7 +3684,6 @@ if (touchFeld) {
 }
 
 window.addEventListener("keydown", e => {
- tonBereit();
  const taste = e.key;
  const levelOffen = $("levelSchleier") && !$("levelSchleier").hidden;
  if (levelOffen) {

@@ -194,7 +194,7 @@
       var t = aktx.currentTime;
       var o = aktx.createOscillator();
       var g = aktx.createGain();
-      o.type = art || "square";
+      o.type = art === "sine" ? "sine" : "triangle";
       o.frequency.setValueAtTime(freq, t);
       if (ziel) o.frequency.exponentialRampToValueAtTime(Math.max(30, ziel), t + dauer);
       g.gain.setValueAtTime(0.0001, t);

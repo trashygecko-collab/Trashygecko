@@ -91,7 +91,7 @@
   let letzteZeit = 0;
   let accumulator = 0;
   let raf = 0;
-  let audio = null;
+
   let eigeneRichtung = 0;
   let touchDir = [0, 0];
   let blinkUhr = 0;
@@ -1294,23 +1294,10 @@
 
   /* ---------------------------------------------------------------- Audio */
   function ton(art, kraft) {
-    if (!tonAn) return;
-    try {
-      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === "suspended") audio.resume();
-      const o = audio.createOscillator(), g = audio.createGain();
-      const t = audio.currentTime;
-      const k = clamp(typeof kraft === "number" ? kraft : 0, 0, 1);
-      const freq = art === "hit" ? 280 + k * 90 : art === "jump" ? 190 : art === "point" ? 120 : 230;
-      o.type = art === "point" ? "triangle" : "sine";
-      o.frequency.setValueAtTime(freq, t);
-      if (art === "hit") o.frequency.exponentialRampToValueAtTime(520 + k * 60, t + 0.09);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(art === "point" ? 0.10 : (art === "hit" ? 0.055 + k * 0.02 : 0.055), t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + (art === "point" ? 0.25 : 0.13));
-      o.connect(g).connect(audio.destination);
-      o.start(t); o.stop(t + 0.3);
-    } catch (e) {}
+    if (!tonAn || !window.TGSound) return;
+    const klang = {hit:"ball",serve:"ball",jump:"sprung",point:"punkt"}[art];
+    const laut = art === "hit" ? .68 + .27 * clamp(Number(kraft)||0,0,1) : .74;
+    if (klang) TGSound.spielen("arcade-" + klang, laut);
   }
 
   /* ---------------------------------------------------------------- Zeichnen */
