@@ -261,6 +261,8 @@ var SPIELER_RADIUS = 0.22;
 var SPIELER_TEMPO = 4.2;
 var ABBIEGE_TOLERANZ = 0.60;
 var SPUR_TOLERANZ = 0.24;
+var SICHT_RADIUS = 1.5; /* Gangbreiten (Kacheln): Radius des Sichtkreises, auch fuer den Bot */
+var SICHT_KERN = 0.66;  /* innerer Anteil des Sichtkreises mit vollem Licht */
 var el = {};
 var canvas = document.getElementById("canvas");
 var ctx = canvas.getContext("2d");
@@ -1080,24 +1082,45 @@ function zeichneFigur(c, p, now) {
   th.figur(c, p, p.bewegt && !p.fertig, p.phase, now);
   c.restore();
 }
+function sichtkreisAktiv() { return !!(S.maze && STUFEN[S.stufe] && STUFEN[S.stufe].fog); }
+function sichtquellen() {
+  /* Online und Bot: nur der eigene Spieler leuchtet. Lokal teilen sich beide das Geraet. */
+  if (!S.onlineModus && S.modus === "lokal") return S.spieler.slice(0, 2);
+  return S.spieler[0] ? [S.spieler[0]] : [];
+}
+function figurAnzeigen(p) {
+  if (!sichtkreisAktiv()) return true;
+  if (!S.onlineModus && S.modus === "lokal") return true;
+  var q = S.spieler[0];
+  if (!q || p === q) return true;
+  return abstand(p.x, p.y, q.x, q.y) <= SICHT_RADIUS + 0.001;
+}
+function ausgangImLicht() {
+  if (!sichtkreisAktiv() || !S.maze) return true;
+  var quellen = sichtquellen(), a = S.maze.ausgang;
+  for (var i = 0; i < quellen.length; i++) {
+    if (abstand(quellen[i].x, quellen[i].y, a.gx, a.gy) <= SICHT_RADIUS + 0.001) return true;
+  }
+  return false;
+}
 function zeichneNebel() {
   var L = S.layout, dpr = L.dpr;
   if (!fogCan.width || !fogCan.height) return;
   fogCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   fogCtx.globalCompositeOperation = "source-over";
   fogCtx.clearRect(0, 0, L.w, L.h);
-  fogCtx.fillStyle = S.stil === "maedchen" ? "rgba(22,5,18,.965)" : S.stil === "buben" ? "rgba(2,3,5,.97)" : "rgba(4,10,7,.96)";
+  /* Ausserhalb des Sichtkreises bleibt alles vollstaendig schwarz. */
+  fogCtx.fillStyle = "#000";
   fogCtx.fillRect(0, 0, L.w, L.h);
-  var quellen = [];
-  if (!S.onlineModus && S.modus === "lokal") quellen = S.spieler.slice(0, 2);
-  else if (S.spieler[0]) quellen = [S.spieler[0]];
+  var quellen = sichtquellen();
   fogCtx.globalCompositeOperation = "destination-out";
+  var r = Math.max(6, L.tile * SICHT_RADIUS);
+  var innen = r * SICHT_KERN;
   for (var i = 0; i < quellen.length; i++) {
     var p = quellen[i];
     var cx = L.ox + p.x * L.tile, cy = L.oy + p.y * L.tile;
-    var r = Math.max(34, L.tile * 4.4);
-    var g = fogCtx.createRadialGradient(cx, cy, r * 0.46, cx, cy, r);
-    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.6, "rgba(0,0,0,.9)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    var g = fogCtx.createRadialGradient(cx, cy, innen, cx, cy, r);
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.42, "rgba(0,0,0,.9)"); g.addColorStop(0.78, "rgba(0,0,0,.42)"); g.addColorStop(1, "rgba(0,0,0,0)");
     fogCtx.fillStyle = g; fogCtx.beginPath(); fogCtx.arc(cx, cy, r, 0, Math.PI * 2); fogCtx.fill();
   }
   fogCtx.globalCompositeOperation = "source-over";
@@ -1112,18 +1135,20 @@ function zeichne(now) {
   ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
   ctx.save(); ctx.translate(L.ox, L.oy);
   var s = L.tile;
-  /* Pulsierender Lichtschein am Ausgang. */
-  var pulse = 0.5 + 0.5 * Math.sin(now / 320);
-  var ex = m.ausgang.gx * s, ey = m.ausgang.gy * s;
-  var farbe = S.stil === "maedchen" ? "255,220,150" : S.stil === "buben" ? "255,140,45" : "255,238,150";
-  var gr = ctx.createRadialGradient(ex, ey, 0, ex, ey, s * 1.9);
-  gr.addColorStop(0, "rgba(" + farbe + "," + (0.34 + 0.2 * pulse).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + farbe + ",0)");
-  ctx.fillStyle = gr; kreis(ctx, ex, ey, s * 1.9); ctx.fill();
-  for (var i = 0; i < S.spieler.length; i++) zeichneSpur(ctx, S.spieler[i], s);
+  /* Pulsierender Lichtschein am Ausgang nur, wenn er im Sichtkreis liegt. */
+  if (ausgangImLicht()) {
+    var pulse = 0.5 + 0.5 * Math.sin(now / 320);
+    var ex = m.ausgang.gx * s, ey = m.ausgang.gy * s;
+    var farbe = S.stil === "maedchen" ? "255,220,150" : S.stil === "buben" ? "255,140,45" : "255,238,150";
+    var gr = ctx.createRadialGradient(ex, ey, 0, ex, ey, s * 1.9);
+    gr.addColorStop(0, "rgba(" + farbe + "," + (0.34 + 0.2 * pulse).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + farbe + ",0)");
+    ctx.fillStyle = gr; kreis(ctx, ex, ey, s * 1.9); ctx.fill();
+  }
+  for (var i = 0; i < S.spieler.length; i++) if (figurAnzeigen(S.spieler[i])) zeichneSpur(ctx, S.spieler[i], s);
   var reihenfolge = S.spieler.slice().sort(function (a, b) { return a.y - b.y; });
-  for (var j = 0; j < reihenfolge.length; j++) zeichneFigur(ctx, reihenfolge[j], now);
+  for (var j = 0; j < reihenfolge.length; j++) if (figurAnzeigen(reihenfolge[j])) zeichneFigur(ctx, reihenfolge[j], now);
   ctx.restore();
-  if (STUFEN[S.stufe] && STUFEN[S.stufe].fog && S.phase === "aktiv" && S.spieler.length) zeichneNebel();
+  if (sichtkreisAktiv() && S.spieler.length) zeichneNebel();
 }
 function tick(now) {
   requestAnimationFrame(tick);
@@ -1557,7 +1582,223 @@ function botPlanBauen(p) {
   }
   return plan;
 }
+/* ---- Bot im Extremmodus: erkundet nur mit dem eigenen Sichtkreis ---- */
+function botExtremNeu() {
+  return {
+    gesehen: {}, besucht: {}, stapel: [], imStapel: {}, startId: "",
+    ausgangBekannt: false, ausgangAktiv: false, ausgang: null,
+    letzteZelle: "", pausenGeprueft: {}
+  };
+}
+function botExtremId(r, c) { return r + "," + c; }
+function botExtremOffen(ext, r, c) { return ext.gesehen[botExtremId(r, c)] === 1; }
+function botExtremIstGrenze(ext, r, c, m) {
+  if (!botExtremOffen(ext, r, c)) return false;
+  var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  for (var i = 0; i < 4; i++) {
+    var nr = r + dirs[i][0], nc = c + dirs[i][1];
+    if (nr < 0 || nr >= m.H || nc < 0 || nc >= m.G) continue;
+    if (ext.gesehen[botExtremId(nr, nc)] === undefined) return true;
+  }
+  return false;
+}
+function botExtremMischen(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+}
+function botExtremAktuelleZelle(p) {
+  var m = S.maze, ext = p.botExt;
+  if (!m || !ext) return null;
+  var c = Math.floor(p.x), r = Math.floor(p.y);
+  if (r < 0 || r >= m.H || c < 0 || c >= m.G) return null;
+  var id = botExtremId(r, c);
+  if (ext.gesehen[id] !== 1) return null;
+  return { r: r, c: c, id: id };
+}
+function botExtremSicht(p) {
+  /* Nur Zellen im selben Sichtkreis wie beim Menschen ins Gedaechtnis uebernehmen. */
+  var m = S.maze, ext = p.botExt;
+  if (!m || !ext) return;
+  var G = m.G, H = m.H, R = SICHT_RADIUS, eps = 0.0001;
+  var r0 = Math.max(0, Math.floor(p.y - R)), r1 = Math.min(H - 1, Math.ceil(p.y + R));
+  var c0 = Math.max(0, Math.floor(p.x - R)), c1 = Math.min(G - 1, Math.ceil(p.x + R));
+  var neu = [];
+  for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) {
+    var cx = c + 0.5, cy = r + 0.5, dx = cx - p.x, dy = cy - p.y;
+    if (dx * dx + dy * dy > (R + eps) * (R + eps)) continue;
+    var id = botExtremId(r, c);
+    if (ext.gesehen[id] !== undefined) continue;
+    var offen = m.wand[r * G + c] === 0 ? 1 : 0;
+    ext.gesehen[id] = offen;
+    if (offen) neu.push({ r: r, c: c, id: id });
+  }
+  var neueGrenzen = [];
+  for (var i = 0; i < neu.length; i++) {
+    var z = neu[i];
+    if (botExtremIstGrenze(ext, z.r, z.c, m) && !ext.imStapel[z.id]) {
+      ext.imStapel[z.id] = true; neueGrenzen.push(z.id);
+    }
+  }
+  botExtremMischen(neueGrenzen);
+  for (var j = 0; j < neueGrenzen.length; j++) ext.stapel.push(neueGrenzen[j]);
+  if (!ext.ausgangBekannt) {
+    var a = m.ausgang, ax = a.gx - p.x, ay = a.gy - p.y;
+    if (ax * ax + ay * ay <= (R + eps) * (R + eps)) {
+      ext.ausgangBekannt = true; ext.ausgangAktiv = true;
+      ext.ausgang = { r: Math.floor(a.gy), c: Math.floor(a.gx), id: botExtremId(Math.floor(a.gy), Math.floor(a.gx)) };
+    }
+  }
+}
+function botExtremBesuchMerken(p) {
+  var z = botExtremAktuelleZelle(p);
+  if (!z) return;
+  var ext = p.botExt;
+  if (ext.letzteZelle === z.id) return;
+  ext.letzteZelle = z.id;
+  ext.besucht[z.id] = (ext.besucht[z.id] || 0) + 1;
+  /* Beim ersten Betreten eines Raumes/Knotens gelegentlich kurz orientieren. */
+  if ((z.r % 2) === 1 && (z.c % 2) === 1 && !ext.pausenGeprueft[z.id]) {
+    ext.pausenGeprueft[z.id] = true;
+    if (Math.random() < 0.18) p.warten = Math.max(p.warten || 0, zufallZwischen(0.25, 0.55));
+  }
+}
+function botExtremNachbarn(ext, r, c) {
+  var out = [], ds = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  for (var i = 0; i < 4; i++) {
+    var nr = r + ds[i][0], nc = c + ds[i][1], id = botExtremId(nr, nc);
+    if (ext.gesehen[id] === 1) out.push({ r: nr, c: nc, id: id });
+  }
+  return out;
+}
+function botExtremWeg(ext, startId, zielId) {
+  if (!startId || !zielId) return null;
+  if (startId === zielId) return [];
+  var queue = [startId], prev = {}, qh = 0;
+  prev[startId] = "";
+  while (qh < queue.length) {
+    var cur = queue[qh++], t = cur.split(","), r = Number(t[0]), c = Number(t[1]);
+    var nb = botExtremNachbarn(ext, r, c);
+    for (var i = 0; i < nb.length; i++) {
+      var nid = nb[i].id;
+      if (Object.prototype.hasOwnProperty.call(prev, nid)) continue;
+      prev[nid] = cur;
+      if (nid === zielId) {
+        var weg = [], k = zielId;
+        while (k && k !== startId) {
+          var q = k.split(","), qr = Number(q[0]), qc = Number(q[1]);
+          weg.push({ r: qr, c: qc, id: k, x: qc + 0.5, y: qr + 0.5 });
+          k = prev[k];
+        }
+        weg.reverse();
+        return weg;
+      }
+      queue.push(nid);
+    }
+  }
+  return null;
+}
+function botExtremAbstaende(ext, startId) {
+  var dist = {}, queue = [startId], qh = 0;
+  dist[startId] = 0;
+  while (qh < queue.length) {
+    var cur = queue[qh++], t = cur.split(","), r = Number(t[0]), c = Number(t[1]);
+    var nb = botExtremNachbarn(ext, r, c);
+    for (var i = 0; i < nb.length; i++) {
+      if (Object.prototype.hasOwnProperty.call(dist, nb[i].id)) continue;
+      dist[nb[i].id] = dist[cur] + 1; queue.push(nb[i].id);
+    }
+  }
+  return dist;
+}
+function botExtremPlan(p) {
+  var m = S.maze, ext = p.botExt;
+  var akt = botExtremAktuelleZelle(p);
+  if (!m || !ext || !akt) return [];
+  if (!ext.startId) ext.startId = akt.id;
+  /* Ausgang erst verfolgen, nachdem er im Sichtkreis entdeckt wurde. */
+  if (ext.ausgangBekannt && ext.ausgang) {
+    var zumAusgang = botExtremWeg(ext, akt.id, ext.ausgang.id);
+    if (zumAusgang && zumAusgang.length) return zumAusgang;
+  }
+  /* Bekannte Grenzen nach Tiefe (Abstand vom Start im Gedaechtnis) ordnen:
+     tiefe unbekannte Zweige zuerst, flachere erst danach. */
+  var distStart = botExtremAbstaende(ext, ext.startId);
+  var gueltig = [];
+  for (var i = 0; i < ext.stapel.length; i++) {
+    var id = ext.stapel[i];
+    if (!ext.imStapel[id]) continue;
+    var t = id.split(","), rr = Number(t[0]), cc = Number(t[1]);
+    if (!botExtremIstGrenze(ext, rr, cc, m) || distStart[id] === undefined) {
+      ext.imStapel[id] = false; continue;
+    }
+    gueltig.push({ id: id, tiefe: distStart[id] });
+  }
+  ext.stapel = gueltig.map(function (g) { return g.id; });
+  gueltig.sort(function (a, b) { return b.tiefe - a.tiefe; });
+  var kandidaten = gueltig.slice();
+  /* Sicherheitsnetz: alle bekannten Grenzen einsammeln, falls der Stapel leer ist. */
+  if (!kandidaten.length) {
+    for (var id2 in ext.gesehen) {
+      if (ext.gesehen[id2] !== 1) continue;
+      var t2 = id2.split(","), r2 = Number(t2[0]), c2 = Number(t2[1]);
+      if (!botExtremIstGrenze(ext, r2, c2, m) || distStart[id2] === undefined) continue;
+      kandidaten.push({ id: id2, tiefe: distStart[id2] });
+    }
+    kandidaten.sort(function (a, b) { return b.tiefe - a.tiefe; });
+  }
+  /* In jeder Tiefenstufe zufaellig den Zweig waehlen; Sackgassen ueber
+     bekannte Wege zurueck zum naechsten offenen Zweig. */
+  var pos = 0;
+  while (pos < kandidaten.length) {
+    var tiefe = kandidaten[pos].tiefe, gruppe = [];
+    while (pos < kandidaten.length && kandidaten[pos].tiefe === tiefe) { gruppe.push(kandidaten[pos]); pos++; }
+    botExtremMischen(gruppe);
+    for (var g = 0; g < gruppe.length; g++) {
+      var zid = gruppe[g].id;
+      if (zid === akt.id) continue;
+      var weg = botExtremWeg(ext, akt.id, zid);
+      if (weg && weg.length) return weg;
+    }
+  }
+  return [];
+}
+function bewegeBotExtrem(p, dt) {
+  p.bewegt = false;
+  var m = S.maze;
+  if (!m || p.fertig) return false;
+  if (!p.botExt) { p.botExt = botExtremNeu(); p.botPlan = []; }
+  if (p.warten > 0) { p.warten -= dt; return false; }
+  botExtremSicht(p);
+  botExtremBesuchMerken(p);
+  if (p.botExt.ausgangAktiv) { p.botExt.ausgangAktiv = false; p.botPlan = []; }
+  if (!p.botPlan) p.botPlan = [];
+  if (!p.botPlan.length) {
+    p.botPlan = botExtremPlan(p);
+    if (!p.botPlan.length) return false;
+  }
+  var z = p.botPlan[0];
+  var dx = z.x - p.x, dy = z.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
+  var schritt = p.speed * dt;
+  if (d <= schritt + 0.0001) {
+    p.botPlan.shift();
+    if (!p.botPlan.length) {
+      botExtremSicht(p);
+      botExtremBesuchMerken(p);
+      p.botExt.ausgangAktiv = false;
+      p.botPlan = botExtremPlan(p);
+      if (!p.botPlan.length) { p.bewegt = false; return false; }
+    }
+    z = p.botPlan[0];
+    dx = z.x - p.x; dy = z.y - p.y;
+  }
+  var wunsch = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? "right" : "left") : (dy >= 0 ? "down" : "up");
+  return bewegeFigur(p, wunsch, dt, 0, { bot: true, onlineLauf: false });
+}
 function bewegeBot(p, dt) {
+  var stBot = STUFEN[S.stufe] || STUFEN.mittel;
+  if (stBot.fog) return bewegeBotExtrem(p, dt);
   p.bewegt = false;
   if (p.warten > 0) { p.warten -= dt; return false; }
   var m = S.maze;
@@ -1592,6 +1833,7 @@ function aktualisiereLokal(dt, now) {
     if (p.bot) bewegeBot(p, dt);
     else bewegeSpieler(p, dt, now, false, i);
     if (abstand(p.x, p.y, m.ausgang.gx, m.ausgang.gy) <= 0.46) {
+      if (p.bot && S.stufe === "extrem" && (!p.botExt || !p.botExt.ausgangBekannt)) continue;
       p.fertig = true; p.zeit = S.verstrichenMs; p.bewegt = false; spurAktualisieren(p, true);
       beendeLokal();
       return;
