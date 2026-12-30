@@ -257,8 +257,10 @@ var STUFE_IDS = ["leicht", "mittel", "schwer", "extrem"];
 var STILE = ["klassisch", "maedchen", "buben"];
 var MODI = ["zeit", "bot", "lokal"];
 var FARBEN = { p0: "#ffb703", p1: "#4dabf7", bot: "#ff6b6b", gegner: "#c77dff" };
-var SPIELER_RADIUS = 0.30;
+var SPIELER_RADIUS = 0.22;
 var SPIELER_TEMPO = 4.2;
+var ABBIEGE_TOLERANZ = 0.60;
+var SPUR_TOLERANZ = 0.24;
 var el = {};
 var canvas = document.getElementById("canvas");
 var ctx = canvas.getContext("2d");
@@ -1388,111 +1390,89 @@ function richtungMerken(idx, dir) {
   S.wunsch[idx] = dir || "";
   if (S.puffer) S.puffer[idx] = { dir: dir || "", bis: dir ? performance.now() + 450 : 0 };
 }
-function pfadFrei(p, zx, zy) {
-  var dx = zx - p.x, dy = zy - p.y, d = Math.sqrt(dx * dx + dy * dy);
-  if (d < 1e-6) return true;
-  var n = Math.max(1, Math.ceil(d / 0.12));
-  for (var i = 1; i <= n; i++) {
-    var t = i / n;
-    if (kollidiert(p.x + dx * t, p.y + dy * t, SPIELER_RADIUS)) return false;
-  }
-  return true;
+function mittellinie(wert) {
+  /* Naechste Gangmitte: offene Raeume und Gaenge liegen auf ungeraden Gitterlinien (+0.5). */
+  var j = Math.floor((wert - 1.5) / 2);
+  var a = 1.5 + j * 2, b = a + 2;
+  return Math.abs(wert - a) <= Math.abs(wert - b) ? a : b;
 }
-function naechstesRaumZentrum(p, dir) {
+function passageFrei(m, rx, ry, dir) {
+  if (!m || (rx % 2) !== 1 || (ry % 2) !== 1) return false;
+  if (rx < 1 || rx > m.G - 2 || ry < 1 || ry > m.H - 2) return false;
+  var d = RICHTUNGEN[dir]; if (!d) return false;
+  var pr = ry + d.y, pc = rx + d.x, nr = ry + d.y * 2, nc = rx + d.x * 2;
+  if (nr < 1 || nr > m.H - 2 || nc < 1 || nc > m.G - 2) return false;
+  return m.wand[ry * m.G + rx] === 0 && m.wand[pr * m.G + pc] === 0 && m.wand[nr * m.G + nc] === 0;
+}
+function nahesRaumZentrum(p, dir, maxAbstand) {
+  /* Naechstes erreichbares Raumzentrum in der gewuenschten Richtung innerhalb der Toleranz. */
   var m = S.maze; if (!m) return null;
-  var G = m.G, H = m.H;
-  if (dir === "left" || dir === "right") {
-    var ry = Math.round(p.y - 0.5);
-    if (ry < 1 || ry > H - 2 || (ry % 2) === 0) return null;
-    if (dir === "right") {
-      var rx = Math.ceil(p.x - 0.5 - 1e-6);
-      if ((rx % 2) === 0) rx += 1;
-      if (rx < 1 || rx > G - 2) return null;
-      return { x: rx + 0.5, y: ry + 0.5, rx: rx, ry: ry };
+  var lim = maxAbstand === undefined ? ABBIEGE_TOLERANZ : maxAbstand;
+  var rx0 = Math.floor(p.x), ry0 = Math.floor(p.y);
+  var best = null, bestD = lim + 1e-9;
+  for (var rx = rx0 - 2; rx <= rx0 + 2; rx++) {
+    if ((rx % 2) !== 1) continue;
+    for (var ry = ry0 - 2; ry <= ry0 + 2; ry++) {
+      if ((ry % 2) !== 1) continue;
+      var cx = rx + 0.5, cy = ry + 0.5;
+      var dx = p.x - cx, dy = p.y - cy, dd = Math.sqrt(dx * dx + dy * dy);
+      if (dd > bestD) continue;
+      if (!passageFrei(m, rx, ry, dir)) continue;
+      best = { x: cx, y: cy, rx: rx, ry: ry }; bestD = dd;
     }
-    var rx2 = Math.floor(p.x - 0.5 + 1e-6);
-    if ((rx2 % 2) === 0) rx2 -= 1;
-    if (rx2 < 1 || rx2 > G - 2) return null;
-    return { x: rx2 + 0.5, y: ry + 0.5, rx: rx2, ry: ry };
   }
-  if (dir === "up" || dir === "down") {
-    var rx3 = Math.round(p.x - 0.5);
-    if (rx3 < 1 || rx3 > G - 2 || (rx3 % 2) === 0) return null;
-    if (dir === "down") {
-      var ry2 = Math.ceil(p.y - 0.5 - 1e-6);
-      if ((ry2 % 2) === 0) ry2 += 1;
-      if (ry2 < 1 || ry2 > H - 2) return null;
-      return { x: rx3 + 0.5, y: ry2 + 0.5, rx: rx3, ry: ry2 };
-    }
-    var ry3 = Math.floor(p.y - 0.5 + 1e-6);
-    if ((ry3 % 2) === 0) ry3 -= 1;
-    if (ry3 < 1 || ry3 > H - 2) return null;
-    return { x: rx3 + 0.5, y: ry3 + 0.5, rx: rx3, ry: ry3 };
-  }
-  return null;
+  return best;
 }
-function abbiegenMoeglich(p, dir, wunsch) {
-  var m = S.maze; if (!m) return null;
-  var z = naechstesRaumZentrum(p, dir);
-  if (!z) return null;
-  var w = RICHTUNGEN[wunsch]; if (!w) return null;
-  var pr = z.ry + w.y, pc = z.rx + w.x;
-  if (pr < 0 || pr >= m.H || pc < 0 || pc >= m.G) return null;
-  if (m.wand[pr * m.G + pc] !== 0) return null;
-  if (!pfadFrei(p, z.x, z.y)) return null;
-  return z;
-}
-function bewegeSpieler(p, dt, now, onlineLauf, idx) {
+function bewegeFigur(p, wunsch, dt, now, opt) {
+  /* Gemeinsame Bewegung fuer Spieler und Bots: Mittellinien, Abbiegetoleranz, Wandgleiten. */
+  var o = opt || {};
   p.bewegt = false;
-  var wunsch = gewuenschteRichtung(idx);
   if (!wunsch) { p.dir = ""; return false; }
+  var m = S.maze; if (!m) return false;
+  var w = RICHTUNGEN[wunsch]; if (!w) { p.dir = ""; return false; }
+  if (p.dir && p.dir !== wunsch) {
+    if (GEGEN[p.dir] === wunsch) p.dir = wunsch;
+    else if (nahesRaumZentrum(p, wunsch, ABBIEGE_TOLERANZ)) p.dir = wunsch;
+  }
   if (!p.dir) {
-    var w0 = RICHTUNGEN[wunsch], m0 = S.maze;
-    var rx0 = Math.round(p.x - 0.5), ry0 = Math.round(p.y - 0.5);
-    var zx0 = rx0 + 0.5, zy0 = ry0 + 0.5;
-    var amRaum = (rx0 % 2) === 1 && (ry0 % 2) === 1 && Math.abs(p.x - zx0) < 0.06 && Math.abs(p.y - zy0) < 0.06;
-    if (amRaum) {
-      p.x = zx0; p.y = zy0;
-      var pr0 = ry0 + w0.y, pc0 = rx0 + w0.x;
-      if (!m0 || pr0 < 0 || pr0 >= m0.H || pc0 < 0 || pc0 >= m0.G || m0.wand[pr0 * m0.G + pc0] !== 0) {
-        p.bewegt = false; return false;
-      }
-      p.dir = wunsch;
-    } else if (w0.y === 0) {
-      var lr0 = Math.round(p.y - 0.5);
-      if ((lr0 % 2) !== 1 || Math.abs(p.y - (lr0 + 0.5)) > 0.08) { p.bewegt = false; return false; }
-      p.y = lr0 + 0.5;
-      p.dir = wunsch;
+    if (nahesRaumZentrum(p, wunsch, ABBIEGE_TOLERANZ)) p.dir = wunsch;
+    else if (w.y === 0) {
+      if (Math.abs(p.y - mittellinie(p.y)) <= SPUR_TOLERANZ) p.dir = wunsch;
+      else return false;
     } else {
-      var lc0 = Math.round(p.x - 0.5);
-      if ((lc0 % 2) !== 1 || Math.abs(p.x - (lc0 + 0.5)) > 0.08) { p.bewegt = false; return false; }
-      p.x = lc0 + 0.5;
-      p.dir = wunsch;
+      if (Math.abs(p.x - mittellinie(p.x)) <= SPUR_TOLERANZ) p.dir = wunsch;
+      else return false;
     }
-  } else if (p.dir !== wunsch && GEGEN[p.dir] === wunsch) {
-    p.dir = wunsch;
   }
-  var rest = p.speed * dt;
+  if (!p.dir) return false;
   var d = RICHTUNGEN[p.dir];
-  if (p.dir !== wunsch) {
-    var z = abbiegenMoeglich(p, p.dir, wunsch);
-    if (z) {
-      var dxZ = z.x - p.x, dyZ = z.y - p.y;
-      var dist = Math.abs(d.x ? dxZ : dyZ);
-      if (dist <= rest + 1e-6) {
-        p.x = z.x; p.y = z.y;
-        rest -= dist;
-        p.dir = wunsch;
-        d = RICHTUNGEN[p.dir];
+  var rest = p.speed * dt;
+  var sx = p.x, sy = p.y;
+  if (rest > 0) {
+    /* Erst sanft zur Mitte des gewuenschten Ganges ziehen (eigene Achse, Kollision geprueft). */
+    if (d.y === 0) {
+      var zy = mittellinie(p.y), dyL = zy - p.y;
+      if (Math.abs(dyL) > 1e-4) {
+        var syL = Math.min(Math.abs(dyL), rest * 1.8);
+        var nyL = p.y + (dyL > 0 ? syL : -syL);
+        if (!kollidiert(p.x, nyL, SPIELER_RADIUS)) p.y = nyL;
+      }
+    } else {
+      var zx = mittellinie(p.x), dxL = zx - p.x;
+      if (Math.abs(dxL) > 1e-4) {
+        var sxL = Math.min(Math.abs(dxL), rest * 1.8);
+        var nxL = p.x + (dxL > 0 ? sxL : -sxL);
+        if (!kollidiert(nxL, p.y, SPIELER_RADIUS)) p.x = nxL;
       }
     }
+    /* Dann entlang der Gangmitte laufen; achsenweise, damit die Figur an Kanten gleiten kann. */
+    var nx = p.x + d.x * rest, ny = p.y + d.y * rest;
+    if (!kollidiert(nx, ny, SPIELER_RADIUS)) { p.x = nx; p.y = ny; }
+    else {
+      if (d.x !== 0 && !kollidiert(nx, p.y, SPIELER_RADIUS)) p.x = nx;
+      if (d.y !== 0 && !kollidiert(p.x, ny, SPIELER_RADIUS)) p.y = ny;
+    }
   }
-  if (d.y === 0) p.y = Math.round(p.y - 0.5) + 0.5;
-  else p.x = Math.round(p.x - 0.5) + 0.5;
-  var sx = p.x, sy = p.y;
-  var nx = p.x + d.x * rest, ny = p.y + d.y * rest;
-  if (!kollidiert(nx, ny, SPIELER_RADIUS)) { p.x = nx; p.y = ny; }
-  else { p.dir = ""; }
   var dx = p.x - sx, dy = p.y - sy, moved = Math.sqrt(dx * dx + dy * dy);
   p.zielWinkel = Math.atan2(d.y, d.x);
   if (moved > 0.0006) {
@@ -1500,15 +1480,19 @@ function bewegeSpieler(p, dt, now, onlineLauf, idx) {
     p.winkel = dreheWinkel(p.winkel, p.zielWinkel, Math.min(1, dt * 14));
     p.phase += moved * 7.5;
     spurAktualisieren(p, false);
-    if (!onlineLauf && !p.bot && p.id === "p1" && S.modus !== "lokal" && now - S.letzterSchrittKlang > 250) {
+    if (!o.onlineLauf && !p.bot && p.id === "p1" && S.modus !== "lokal" && now - S.letzterSchrittKlang > 250) {
       S.letzterSchrittKlang = now; klang("arcade-bewegen", 0.14);
     }
   } else {
     p.winkel = dreheWinkel(p.winkel, p.zielWinkel, Math.min(1, dt * 8));
-    if (!onlineLauf && !p.bot && now - S.letzterWandKlang > 320) { S.letzterWandKlang = now; klang("arcade-wand", 0.26); }
+    if (!o.onlineLauf && !p.bot && now - S.letzterWandKlang > 320) { S.letzterWandKlang = now; klang("arcade-wand", 0.26); }
   }
   return p.bewegt;
 }
+function bewegeSpieler(p, dt, now, onlineLauf, idx) {
+  return bewegeFigur(p, gewuenschteRichtung(idx), dt, now, { onlineLauf: onlineLauf, idx: idx });
+}
+
 function raumNachbarn(m, rx, ry) {
   var out = [];
   if (!m) return out;
@@ -1533,7 +1517,7 @@ function botPlanBauen(p) {
   if ((rx % 2) === 0 || (ry % 2) === 0) return [];
   if (p.wegIdx < m.weg.length) {
     var aktZiel = m.weg[p.wegIdx];
-    if (Math.abs(aktZiel.gx - (rx + 0.5)) < 0.05 && Math.abs(aktZiel.gy - (ry + 0.5)) < 0.05) p.wegIdx++;
+    if (Math.abs(aktZiel.gx - (rx + 0.5)) < 0.5 && Math.abs(aktZiel.gy - (ry + 0.5)) < 0.5) p.wegIdx++;
   }
   if (p.wegIdx >= m.weg.length) return [];
   var sol = m.weg[p.wegIdx];
@@ -1574,37 +1558,31 @@ function botPlanBauen(p) {
   return plan;
 }
 function bewegeBot(p, dt) {
-  if (p.warten > 0) { p.warten -= dt; p.bewegt = false; return; }
+  p.bewegt = false;
+  if (p.warten > 0) { p.warten -= dt; return false; }
   var m = S.maze;
-  if (!m || !m.weg || p.fertig) { p.bewegt = false; return; }
+  if (!m || !m.weg || p.fertig) return false;
   if (!p.botPlan) p.botPlan = [];
   if (!p.botPlan.length) {
     p.botPlan = botPlanBauen(p);
-    if (!p.botPlan.length) { p.bewegt = false; return; }
-    if (p.warten > 0) { p.bewegt = false; return; }
+    if (!p.botPlan.length) return false;
+    if (p.warten > 0) return false;
   }
   var z = p.botPlan[0];
   var dx = z.x - p.x, dy = z.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
   var schritt = p.speed * dt;
   if (d <= schritt + 0.0001) {
-    p.x = z.x; p.y = z.y; p.botPlan.shift();
-    if (d > 0.0001) {
-      p.bewegt = true; p.zielWinkel = Math.atan2(dy, dx); p.winkel = dreheWinkel(p.winkel, p.zielWinkel, Math.min(1, dt * 14));
-      p.phase += d * 7.5; spurAktualisieren(p, false);
-    } else p.bewegt = false;
-    return;
+    p.botPlan.shift();
+    if (!p.botPlan.length) {
+      p.botPlan = botPlanBauen(p);
+      if (!p.botPlan.length) { p.bewegt = false; return false; }
+      if (p.warten > 0) { p.bewegt = false; return false; }
+    }
+    z = p.botPlan[0];
+    dx = z.x - p.x; dy = z.y - p.y;
   }
-  var ux = dx / d, uy = dy / d;
-  var sx = p.x, sy = p.y;
-  var nx = p.x + ux * schritt, ny = p.y + uy * schritt;
-  if (!kollidiert(nx, p.y, SPIELER_RADIUS)) p.x = nx;
-  if (!kollidiert(p.x, ny, SPIELER_RADIUS)) p.y = ny;
-  var moved = Math.sqrt((p.x - sx) * (p.x - sx) + (p.y - sy) * (p.y - sy));
-  p.bewegt = moved > 0.0005;
-  if (p.bewegt) {
-    p.zielWinkel = Math.atan2(uy, ux); p.winkel = dreheWinkel(p.winkel, p.zielWinkel, Math.min(1, dt * 14));
-    p.phase += moved * 7.5; spurAktualisieren(p, false);
-  }
+  var wunsch = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? "right" : "left") : (dy >= 0 ? "down" : "up");
+  return bewegeFigur(p, wunsch, dt, 0, { bot: true, onlineLauf: false });
 }
 function aktualisiereLokal(dt, now) {
   var m = S.maze;
