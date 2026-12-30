@@ -11426,3 +11426,5 @@ Gecko Reborn hat neun Lagermotive und 16 Schatz- und Inventarmotive erhalten. Ge
 Gecko Reborn hat zwölf Begleitergrafiken für alle Stile und vier Richtungen. Der Connector übernimmt das Gastprofil beim Sofortstart. Die Zuordnung von Ritter und Ritterin folgt der Rolle. Getrennte Runden- und Gebietskennungen beheben den Fehler 409 nach dem ersten Tor.
 
 30.12.2026 – Gecko Reborn verwendet zwölf Monster- und sechs Bossmotive mit Stilvarianten und zustandsabhängigen Animationen. Die Schmiedeecke südlich des Lagerfeuers ergänzt den bisherigen Lagerhalter. Verbesserungen bleiben im Schmiedereiter. Der Ambossklang nutzt TGSound.
+
+30.12.2026 – Gecko Reborn startet jeden Versuch im Flüsterwald mit 80 LP und Grundausrüstung. Der alte lokale Spielstand wird beim Laden entfernt. Im laufenden Solospiel gelten Käufe und Begleiter beim Schließen des Lagers aus der Pause. Alle sechs Lager zeigen den Magier als Lagerwart, die Schmiede behält den Schmied. Alte Pixelraster und Ersatzzeichnungen entfallen.

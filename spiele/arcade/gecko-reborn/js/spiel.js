@@ -283,57 +283,57 @@
 
   function leererZustand() {
     return {
-    phase: "start",
-    laeuft: false,
-    pausiert: false,
-    tick: 0,
-    zeit: 0,
-    welt: null,
-    spieler: null,
-    partner: null,
-    gegner: [],
-    gefaehrten: [],
-    loot: [],
-    projektile: [],
-    partikel: [],
-    effekte: [],
-    texte: [],
-    flaechen: [],
-    gebiet: 0,
-    schwelle: 8,
-    hitstop: 0,
-    lade: 0,
-    ladeAktiv: false,
-    geheim: 0,
-    torUebergang: 0,
-    abschnittIdx: -1,
-    boss: null,
-    bossAktiv: false,
-    kills: 0,
-    siegTimer: 0,
-    belohnung: { glut: 0, gold: 0 },
-    ergebnis: null,
-    endeGesendet: false,
-    kamera: { x: 0, y: 0 },
-    shake: 0,
-    rot: 0,
-    mausWelt: { x: 0, y: 0 },
-    mausAktiv: false,
-    tasten: {},
-    stick: { aktiv: false, x: 0, y: 0, id: null },
-    lokalRichtung: { x: 0, y: 0 },
-    weg: null,
-    wegSeite: 0,
-    wegStill: 0,
-    autoZiel: null,
-    autoHalten: false,
-    autoHaltenZeit: 0,
-    wegZeiger: null,
-    online: {
-      aktiv: false, rolle: "", partnerName: "", partnerBegleiter: "",
-      seed: 0, remote: { x: 0, y: 0 }, ausgang: { angriff: false, spezial: false, ausweichen: false },
-      ergebnisAngewendet: false, empfang: 0
-    }
+      phase: "start",
+      laeuft: false,
+      pausiert: false,
+      tick: 0,
+      zeit: 0,
+      welt: null,
+      spieler: null,
+      partner: null,
+      gegner: [],
+      gefaehrten: [],
+      loot: [],
+      projektile: [],
+      partikel: [],
+      effekte: [],
+      texte: [],
+      flaechen: [],
+      gebiet: 0,
+      schwelle: 8,
+      hitstop: 0,
+      lade: 0,
+      ladeAktiv: false,
+      geheim: 0,
+      torUebergang: 0,
+      abschnittIdx: -1,
+      boss: null,
+      bossAktiv: false,
+      kills: 0,
+      siegTimer: 0,
+      belohnung: { glut: 0, gold: 0 },
+      ergebnis: null,
+      endeGesendet: false,
+      kamera: { x: 0, y: 0 },
+      shake: 0,
+      rot: 0,
+      mausWelt: { x: 0, y: 0 },
+      mausAktiv: false,
+      tasten: {},
+      stick: { aktiv: false, x: 0, y: 0, id: null },
+      lokalRichtung: { x: 0, y: 0 },
+      weg: null,
+      wegSeite: 0,
+      wegStill: 0,
+      autoZiel: null,
+      autoHalten: false,
+      autoHaltenZeit: 0,
+      wegZeiger: null,
+      online: {
+        aktiv: false, rolle: "", partnerName: "", partnerBegleiter: "",
+        seed: 0, remote: { x: 0, y: 0 }, ausgang: { angriff: false, spezial: false, ausweichen: false },
+        ergebnisAngewendet: false, empfang: 0
+      }
     };
   }
   var S = leererZustand();
@@ -2981,33 +2981,23 @@
     // Jeder Lauf hat eine neue Welt; das alte, weltgroße Hintergrundbild würde
     // sonst im Cache bleiben (mehrere Megabyte je Lauf).
     if (GRAFIK.hintergrundLeeren) GRAFIK.hintergrundLeeren();
-    var weltSeed = seed;
-    S.welt = baueWelt(weltSeed, gebietStart);
+    S.welt = baueWelt(seed, gebietStart);
     // Im Koop muss die eigene Figur dort stehen, wo der Host die Gastfigur
     // sieht (600). Startete der Gast bei 475, lagen beide Stände von Anfang
     // an 125 px auseinander und liefen nie sauber zusammen.
     var startX = (S.online.aktiv && S.online.rolle === "guest") ? 600 : 475;
     var startY = 900;
-    S.spieler = neuerSpieler(startX, startY, "Gecko", meta.begleiter && gefaehrteFrei(meta.begleiter) ? meta.begleiter : "", meta.skills);
+    S.spieler = neuerSpieler(startX, startY, "Gecko", "", meta.skills);
     S.spieler.begleiterStil=S.online.aktiv?begleiterStil():S.stil;
     S.spieler.schauWinkel = 0;
     S.partner = null;
     if (S.online.aktiv) {
       // Beide Rollen starten mit der Grundausstattung.
       const partnerSkills = standardMeta().skills;
-      const partnerBegleiter = "";
       var partnerX = startX === 600 ? 475 : 600;
       var partnerY = 900;
-      S.partner = neuerSpieler(partnerX, partnerY, S.online.partnerName, partnerBegleiter, partnerSkills);
+      S.partner = neuerSpieler(partnerX, partnerY, S.online.partnerName, "", partnerSkills);
     }
-    S.gegner = [];
-    S.gefaehrten = [];
-    S.loot = [];
-    S.projektile = [];
-    S.partikel = [];
-    S.effekte = [];
-    S.texte = [];
-    S.flaechen = [];
     S.boss = neuerBoss(gebietStart);
     S.bossAktiv = false;
     S.kills = 0;
@@ -4438,6 +4428,10 @@
     renderSkillBaum();
     renderSchmiede();
     renderLagerGefaehrten();
+    if (lagerKontext === "ergebnis") {
+      dom.lagerText.textContent = "Dieser Durchlauf ist beendet.";
+      dom.lagerBlatt.querySelectorAll(".skill-kauf").forEach(button => { button.disabled = true; });
+    }
     if (dom.lagerStufenHinweis) dom.lagerStufenHinweis.textContent = STUFEN[AUSWAHL.stufe].name + ": " + STUFEN[AUSWAHL.stufe].kurz + ".";
     dom.lagerTalente.hidden = campTab !== "talente";
     dom.lagerSchmiede.hidden = campTab !== "schmiede";
@@ -4542,6 +4536,7 @@
   function oeffneLager(kontext) {
     if (S.phase === "lager") return;
     lagerKontext = kontext || "start";
+    dom.lagerStartKnopf.hidden = kontext === "pause";
     dom.lagerSchliessen.textContent = kontext === "pause" ? "Lager schließen" :
       kontext === "ergebnis" ? "Zum Ergebnis" : "Zum Startbildschirm";
     campTab = "talente";
@@ -4663,7 +4658,7 @@
     dom.pauseLagerKnopf.hidden = S.online.aktiv;
     dom.pauseBlatt.hidden = false;
     dom.touch.hidden = true;
-    dom.pauseKnopf.textContent = "Weiter";
+    dom.pauseKnopf.hidden = true;
     wahlGruppe(dom.pauseStufen, stufenEintraege(), AUSWAHL.stufe, function (w) { stufeSetzen(w, true); });
     dispatch("geckoreborn:pausiert", { tick: S.tick });
     return true;
@@ -4674,7 +4669,7 @@
     if (!S.pausiert) return true;
     S.pausiert = false;
     dom.pauseBlatt.hidden = true;
-    dom.pauseKnopf.textContent = "Pause";
+    dom.pauseKnopf.hidden = false;
     if ("ontouchstart" in window || navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches) dom.touch.hidden = false;
     aktualisiereTouchDarstellung();
     dispatch("geckoreborn:weiter", { tick: S.tick });
@@ -4979,7 +4974,6 @@
     }
     var neueStufe = AUSWAHL.stufe;
     var neuerStil = AUSWAHL.stil;
-    var neueBegleitung = meta.begleiter || "";
     var online = null;
     // Nur eine Stilvorgabe ist Ansicht, kein Start. Der Connector ruft
     // start({stil}) bei jeder Zustandsaktualisierung auf; ohne diese Sperre
@@ -5003,13 +4997,9 @@
     if (Object.prototype.hasOwnProperty.call(k, "begleiter")) {
       if (typeof k.begleiter !== "string") return fehler("begleiter-muss-text-sein");
       if (k.begleiter && !GEFAHRTEN.some(function (g) { return g.id === k.begleiter; })) return fehler("unbekannter-begleiter");
-      if (k.begleiter && !gefaehrteFrei(k.begleiter)) return fehler("begleiter-nicht-freigeschaltet");
-      neueBegleitung = k.begleiter;
+      if (k.begleiter) return fehler("begleiter-nicht-freigeschaltet");
     }
     if (Object.prototype.hasOwnProperty.call(k, "gebiet")) {
-      if (typeof k.gebiet !== "number" || !isFinite(k.gebiet) || Math.floor(k.gebiet) !== k.gebiet || k.gebiet < 0 || k.gebiet >= GEBIETE.length) {
-        return fehler("unbekanntes-gebiet");
-      }
       if (k.gebiet !== 0) return fehler("unbekanntes-gebiet");
     }
     if (Object.prototype.hasOwnProperty.call(k, "online")) {
@@ -5023,8 +5013,6 @@
     }
     AUSWAHL.stufe = neueStufe;
     AUSWAHL.stil = neuerStil;
-    meta.begleiter = neueBegleitung;
-    AUSWAHL.begleiter = neueBegleitung;
     if (online) AUSWAHL.modus = "online";
     stilUebernehmen(AUSWAHL.stil);
     if (nurStil) {
@@ -5397,10 +5385,6 @@
         var lokal = TGStil.lokal(SHARED_STIL);
         if (STIL_NAMEN[lokal]) AUSWAHL.stil = lokal;
       } catch (e) { /* shared ist optional */ }
-    }
-    if (AUSWAHL.begleiter && !gefaehrteFrei(AUSWAHL.begleiter)) {
-      AUSWAHL.begleiter = "";
-      meta.begleiter = "";
     }
     stilUebernehmen(AUSWAHL.stil);
     if (GRAFIK) GRAFIK.zeichneVorschau(startVorschau, AUSWAHL.stil);
