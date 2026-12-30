@@ -3499,12 +3499,15 @@
     if (S.boss && !S.boss.tot) zeichenListe.push({ y: S.boss.y + 8, art: "boss", e: S.boss });
     if (S.partner) zeichenListe.push({ y: S.partner.y, art: "spieler", e: S.partner });
     if (S.spieler) zeichenListe.push({ y: S.spieler.y, art: "spieler", e: S.spieler });
+    const ziele = zeichenListe.map(d=>d.e).concat(S.welt.chests||[],S.welt.tor,S.gefaehrten||[]);
+    GRAFIK.vegetation(S.welt,zeichenListe,kamX,kamY,sicht.b,sicht.h);
     zeichenListe.sort(function (a, b) { return a.y - b.y; });
     zeichenListe.forEach(function (d) {
       var e = d.e;
       if (d.art !== "spieler" && (e.x < kamX - 190 || e.x > kamX + sicht.b + 190 ||
         e.y < kamY - 180 || e.y > kamY + sicht.h + 240)) return;
-      if (d.art === "gegner") zeichneGegner(e, zeit);
+      if (d.art === "pflanze") GRAFIK.zeichnePflanze(ctx,e,ziele);
+      else if (d.art === "gegner") zeichneGegner(e, zeit);
       else if (d.art === "boss") zeichneBoss(e, zeit);
       else zeichneSpieler(e, zeit);
     });

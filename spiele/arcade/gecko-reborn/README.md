@@ -380,3 +380,7 @@ Die Gebietsnummern folgen der Reihenfolge in `js/spiel.js`. Die jeweilige Zeiche
 Die sechs Gebietstexturen messen jeweils 512 × 512 Pixel. `bodenArten` ordnet die Bilder und den Maßstab zu. Der Renderer speichert die statische Bodenfläche des aktuellen Gebiets zwischen. Optional für spätere Detailarbeiten wären Moorboden, Aschepfad, Runenstein, polierter Kristall, nasses Pflaster und Salzkies sinnvoll.
 
 Die acht Figuren haben je 360 × 450 Pixel. Der Bezugspunkt der Sohlen liegt bei (180, 440). Solo und Host verwenden den Ritter, der Gast die Ritterin. Die Darstellung ändert den Kollisionsradius nicht.
+
+## Vegetation
+
+`pflanzenPlan` verwendet pro Welt einen separaten Zufallsgenerator. Der Flüsterwald erhält Eichen, Birken, Tannen und Unterholz. Die Glutschlucht zeigt Brandbäume und trockene Wurzeln, der Wurzelthron magische Bäume, Bögen, Stümpfe, Farne und Leuchtpilze. In den Höhlen stehen vereinzelt Leuchtpilze, in den Ruinen Sträucher, Wurzeln und Kleinpflanzen, an der Küste windgeformte Büsche, Tannen und tote Bäume. `vegetation` übergibt sichtbare Objekte an die gemeinsame Zeichenliste. Die vorhandenen Stammkollisionen bleiben maßgeblich.

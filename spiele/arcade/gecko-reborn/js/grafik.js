@@ -1858,44 +1858,6 @@
   }
 
   /* ------------------------------------------------ Flüsterwald (Gebiet 1) */
-  function zeichneBusch(g, x, y, rr, f, r) {
-    g.fillStyle = "rgba(8,20,12,.24)";
-    g.beginPath(); g.ellipse(x + rr * 0.2, y + rr * 0.12, rr, rr * 0.34, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = f.baum[0];
-    g.beginPath(); g.ellipse(x, y - rr * 0.12, rr, rr * 0.5, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = f.baum[1];
-    g.beginPath(); g.ellipse(x - rr * 0.25, y - rr * 0.38, rr * 0.7, rr * 0.42, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = f.baum[2];
-    g.beginPath(); g.ellipse(x + rr * 0.3, y - rr * 0.3, rr * 0.55, rr * 0.34, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = f.baumL;
-    g.globalAlpha = 0.5;
-    g.fillRect(Math.round(x - rr * 0.55), Math.round(y - rr * 0.66), Math.max(4, Math.round(rr * 0.4)), 3);
-    g.fillRect(Math.round(x + rr * 0.05), Math.round(y - rr * 0.82), Math.max(3, Math.round(rr * 0.28)), 3);
-    g.globalAlpha = 1;
-    if (r() < 0.4) {
-      g.fillStyle = f.blume[Math.floor(r() * f.blume.length)];
-      g.fillRect(Math.round(x - rr * 0.3), Math.round(y - rr * 0.7), 3, 3);
-      g.fillRect(Math.round(x + rr * 0.35), Math.round(y - rr * 0.5), 3, 3);
-    }
-  }
-
-  function zeichneFarn(g, x, y, rr, f) {
-    g.fillStyle = f.baum[0];
-    for (var i = -2; i <= 2; i++) {
-      g.save();
-      g.translate(x, y);
-      g.rotate(i * 0.42);
-      g.fillRect(-1, -rr, 3, rr);
-      g.fillRect(-1, -rr * 0.7, 6, 3);
-      g.fillRect(-1, -rr * 0.45, 5, 3);
-      g.restore();
-    }
-    g.fillStyle = f.baumL;
-    g.globalAlpha = 0.45;
-    g.fillRect(Math.round(x - 1), Math.round(y - rr), 2, Math.max(4, Math.round(rr * 0.7)));
-    g.globalAlpha = 1;
-  }
-
   function zeichneWaldPosten(g, x, y, art, stil, f) {
     var h = art === "hain" ? 76 : art === "moor" ? 64 : art === "eng" ? 58 : 66;
     g.fillStyle = "rgba(8,20,12,.3)";
@@ -2049,9 +2011,6 @@
     g.imageSmoothingEnabled = true;
     landschaft(g,welt,f.grund[0]);
 
-    // 2. Große Bäume zuerst, damit der Weg später klar darüber liegt
-    var baeume = (welt.objekte || []).filter(function (o) { return o.art === "baum"; }).slice();
-    baeume.sort(function (a, b) { return a.y - b.y; });
     // 3. Teiche (nur Gestaltung) mit Schilf und Seerosen
     (welt.teiche || []).forEach(function (t, ti) {
       g.fillStyle = maedchen ? "#8fbcab" : buben ? "#22352f" : "#3a6b4a";
@@ -2077,25 +2036,7 @@
         g.fillStyle = f.baumL; g.fillRect(Math.round(ax - 4), Math.round(ay - 2), 4, 2);
         if (lp % 2 === 0) { g.fillStyle = f.blume[1]; g.fillRect(Math.round(ax + 1), Math.round(ay - 4), 4, 4); }
       }
-      // Schilf am Ufer
-      for (var rd = 0; rd < 14; rd++) {
-        var ra = rd / 14 * Math.PI * 2 + ti * 0.4;
-        var rx2 = t.x + Math.cos(ra) * (t.rx + 6), ry2 = t.y + Math.sin(ra) * (t.ry + 5);
-        g.fillStyle = f.baum[0]; g.fillRect(Math.round(rx2), Math.round(ry2 - 16 - (rd % 3) * 4), 2, 18 + (rd % 3) * 4);
-        if (rd % 3 === 0) { g.fillStyle = f.stamm; g.fillRect(Math.round(rx2 - 1), Math.round(ry2 - 24), 4, 8); }
-      }
     });
-
-    // 4. Großes Grün: Bäume und Büsche im Hintergrund
-    baeume.forEach(function (o) { zeichneBaum(g, o.x, o.y, o.r, stil, f, r); });
-    for (var bu = 0; bu < 240; bu++) {
-      var bx = 50 + r() * (w - 100), by = 80 + r() * (h - 130);
-      if (abstandLinie(punkte, bx, by) < 100) continue;
-      if (Math.hypot((bx - lager.x) / 330, (by - lager.y) / 250) < 1) continue;
-      if (Math.hypot((bx - arena.x) / 280, (by - arena.y) / 360) < 1) continue;
-      if ((welt.teiche || []).some(function (t) { return Math.hypot((bx - t.x) / (t.rx + 20), (by - t.y) / (t.ry + 16)) < 1; })) continue;
-      zeichneBusch(g, bx, by, 16 + r() * 20, f, r);
-    }
 
     if (boden.bereit) naturPfad(g,punkte,boden,welt.seed);
     else wegZeichnen(g,punkte,54,f.weg[0]);
@@ -2114,40 +2055,6 @@
       g.fillRect(Math.round(o.x + o.r * 0.1), Math.round(o.y - o.r * 0.25), Math.round(o.r * 0.26), 5);
       g.globalAlpha = 1;
     });
-
-    // 7. Unterholz, Farne, Blumen, Pilze und liegende Stämme
-    for (var u = 0; u < 420; u++) {
-      var ux = 40 + r() * (w - 80), uy = 60 + r() * (h - 100);
-      var abw = abstandLinie(punkte, ux, uy);
-      if (abw < 62) continue;
-      if (Math.hypot((ux - lager.x) / 300, (uy - lager.y) / 220) < 1) continue;
-      if (Math.hypot((ux - arena.x) / 240, (uy - arena.y) / 320) < 1) continue;
-      var art = r();
-      if (art < 0.26) {
-        g.fillStyle = f.grund[2 + Math.floor(r() * 2) % 2];
-        g.fillRect(Math.round(ux), Math.round(uy), 3, 3);
-        g.fillRect(Math.round(ux + 4), Math.round(uy - 4), 2, 6);
-      } else if (art < 0.48) {
-        g.fillStyle = f.baumL; g.fillRect(Math.round(ux), Math.round(uy + 4), 1, 4);
-        g.fillStyle = f.blume[Math.floor(r() * f.blume.length)]; g.fillRect(Math.round(ux - 1), Math.round(uy), 3, 3);
-      } else if (art < 0.64) {
-        zeichneFarn(g, ux, uy, 12 + r() * 10, f);
-      } else if (art < 0.78) {
-        // Pilzgruppe
-        var cap = maedchen ? (r() > 0.5 ? "#ef9fbe" : "#f7c3d4") : buben ? "#a63a3f" : (r() > 0.5 ? "#d4675c" : "#e3b06a");
-        g.fillStyle = "#f2e3c8"; g.fillRect(Math.round(ux), Math.round(uy - 5), 3, 8); g.fillRect(Math.round(ux + 8), Math.round(uy - 2), 2, 6);
-        g.fillStyle = cap; g.fillRect(Math.round(ux - 4), Math.round(uy - 9), 11, 5); g.fillRect(Math.round(ux + 6), Math.round(uy - 6), 7, 4);
-        g.fillStyle = "#fff4e2"; g.fillRect(Math.round(ux - 1), Math.round(uy - 8), 2, 2); g.fillRect(Math.round(ux + 9), Math.round(uy - 5), 2, 2);
-      } else if (art < 0.9) {
-        zeichneBusch(g, ux, uy, 10 + r() * 11, f, r);
-      } else if (abw > 130) {
-        // liegender Stamm
-        g.fillStyle = f.stamm; g.fillRect(Math.round(ux - 22), Math.round(uy - 6), 44, 9);
-        g.fillStyle = stil === "buben" ? "#221814" : "#4a3220"; g.fillRect(Math.round(ux - 18), Math.round(uy - 2), 36, 4);
-        g.fillStyle = f.baum[1]; g.fillRect(Math.round(ux - 12), Math.round(uy - 9), 16, 4); g.fillRect(Math.round(ux + 8), Math.round(uy - 9), 7, 4);
-        g.fillStyle = f.baumL; g.globalAlpha = 0.45; g.fillRect(Math.round(ux - 10), Math.round(uy - 9), 8, 2); g.globalAlpha = 1;
-      }
-    }
 
     // 8. Abschnittsmarken und Nebel im Moor
     (welt.abschnitte || []).forEach(function (a, ai) {
@@ -2567,7 +2474,9 @@
     var hohe = (welt.objekte || []).filter(function (o) { return o.art === "baum" || o.art === "saeule"; }).slice();
     hohe.sort(function (a, b) { return a.y - b.y; });
     hohe.forEach(function (o) {
-      if (o.art === "baum") zeichneObsidian(g, o, stil, stein, kluft);
+      if (o.art === "baum") {
+        if (basaltAnteil(o)>.24) zeichneObsidian(g, o, stil, stein, kluft);
+      }
       else zeichneBasaltsaeule(g, o, stil, stein, kluft);
     });
 
@@ -2758,37 +2667,6 @@
   }
 
   /* -------------------------------------------------- Wurzelthron (Gebiet 3) */
-  function zeichneWurzelSaeule(g, o, stil, wurzel, wurzelHell, glut) {
-    var hh = o.r * 2.5;
-    g.fillStyle = "rgba(0,0,0,.34)";
-    g.beginPath(); g.ellipse(o.x + 6, o.y + 4, o.r * 1.02, o.r * 0.34, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = wurzel; g.lineCap = "round"; g.lineWidth = Math.max(5, o.r * 0.24);
-    for (var k = -2; k <= 2; k++) {
-      g.beginPath();
-      g.moveTo(o.x, o.y - 2);
-      g.quadraticCurveTo(o.x + k * o.r * 0.5, o.y + o.r * 0.1, o.x + k * o.r * 0.92, o.y + o.r * 0.3);
-      g.stroke();
-    }
-    g.fillStyle = wurzel;
-    g.fillRect(Math.round(o.x - o.r * 0.42), Math.round(o.y - hh), Math.round(o.r * 0.84), Math.round(hh));
-    g.fillStyle = wurzelHell;
-    g.fillRect(Math.round(o.x - o.r * 0.42), Math.round(o.y - hh), Math.round(o.r * 0.27), Math.round(hh));
-    g.fillStyle = "rgba(0,0,0,.26)";
-    g.fillRect(Math.round(o.x + o.r * 0.14), Math.round(o.y - hh), Math.round(o.r * 0.28), Math.round(hh));
-    g.strokeStyle = wurzelHell; g.globalAlpha = 0.5; g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(o.x - o.r * 0.18, o.y - hh * 0.9);
-    g.quadraticCurveTo(o.x + o.r * 0.32, o.y - hh * 0.55, o.x - o.r * 0.1, o.y - hh * 0.14);
-    g.stroke();
-    g.globalAlpha = 1;
-    g.fillStyle = glut; g.globalAlpha = 0.85;
-    g.fillRect(Math.round(o.x - o.r * 0.42), Math.round(o.y - hh * 0.62), 6, 6);
-    g.fillRect(Math.round(o.x + o.r * 0.18), Math.round(o.y - hh * 0.38), 5, 5);
-    g.fillStyle = "#fff3cf"; g.globalAlpha = 0.8;
-    g.fillRect(Math.round(o.x - o.r * 0.4), Math.round(o.y - hh * 0.62), 2, 2);
-    g.globalAlpha = 1;
-  }
-
   function zeichneThronSaeule(g, o, stil, stein, wurzel, glut) {
     var hh = o.r * 3.8;
     g.fillStyle = "rgba(0,0,0,.32)";
@@ -2928,8 +2806,7 @@
     var hohe = (welt.objekte || []).filter(function (o) { return o.art === "baum" || o.art === "saeule"; }).slice();
     hohe.sort(function (a, b) { return a.y - b.y; });
     hohe.forEach(function (o) {
-      if (o.art === "baum") zeichneWurzelSaeule(g, o, stil, wurzel, wurzelHell, glut);
-      else zeichneThronSaeule(g, o, stil, stein, wurzel, glut);
+      if (o.art === "saeule") zeichneThronSaeule(g, o, stil, stein, wurzel, glut);
     });
 
     // 4. Weg: Wurzelkanten, helle Fläche, Steinplatten, glühende Runen
@@ -2980,42 +2857,6 @@
     (welt.objekte || []).filter(function (o) { return o.art === "stein"; }).sort(function (a, b) { return a.y - b.y; }).forEach(function (o) {
       zeichneThronStein(g, o, stil, stein, wurzel);
     });
-
-    // 6. Leuchtpilze, Farne, Wurzelknoten und Sporenpflanzen
-    for (var u = 0; u < 380; u++) {
-      var ux = 44 + r() * (w - 88), uy = 60 + r() * (h - 110);
-      var abw = abstandLinie(punkte, ux, uy);
-      if (abw < 62) continue;
-      if (Math.hypot((ux - lager.x) / 290, (uy - lager.y) / 210) < 1) continue;
-      if (Math.hypot((ux - arena.x) / 250, (uy - arena.y) / 330) < 1) continue;
-      var art = r();
-      if (art < 0.34) {
-        // Leuchtpilzgruppe
-        var mx = ux + (r() - 0.5) * 18, my = uy + (r() - 0.5) * 12;
-        var gg2 = g.createRadialGradient(mx, my - 8, 1, mx, my - 8, 28);
-        gg2.addColorStop(0, mitAlphaG(pilz, 0.36)); gg2.addColorStop(1, "rgba(0,0,0,0)");
-        g.fillStyle = gg2; g.beginPath(); g.arc(mx, my - 8, 28, 0, Math.PI * 2); g.fill();
-        g.fillStyle = "#f0e3ca"; g.fillRect(Math.round(mx - 1), Math.round(my - 9), 3, 11);
-        g.fillStyle = r() > 0.4 ? pilz : glut; g.fillRect(Math.round(mx - 6), Math.round(my - 14), 13, 6);
-        g.fillStyle = pilzHell; g.fillRect(Math.round(mx - 3), Math.round(my - 13), 4, 2);
-        g.fillStyle = "#f0e3ca"; g.fillRect(Math.round(mx + 8), Math.round(my - 4), 2, 6);
-        g.fillStyle = pilz; g.fillRect(Math.round(mx + 5), Math.round(my - 7), 8, 4);
-      } else if (art < 0.5) {
-        zeichneFarn(g, ux, uy, 11 + r() * 10, weltFarben(stil));
-      } else if (art < 0.66) {
-        g.strokeStyle = r() > 0.5 ? wurzel : wurzelHell; g.globalAlpha = 0.5; g.lineWidth = 2 + r() * 2;
-        g.beginPath(); g.moveTo(ux - 16, uy); g.quadraticCurveTo(ux, uy - 8 - r() * 8, ux + 16, uy + 2); g.stroke();
-        g.globalAlpha = 1;
-      } else if (art < 0.82) {
-        g.fillStyle = stein[r() > 0.5 ? 0 : 2];
-        g.beginPath(); g.ellipse(ux, uy, 6 + r() * 6, 4 + r() * 4, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = pilz; g.globalAlpha = 0.5; g.fillRect(Math.round(ux - 3), Math.round(uy - 3), 5, 2); g.globalAlpha = 1;
-      } else {
-        g.fillStyle = glut; g.globalAlpha = 0.26 + r() * 0.2;
-        g.fillRect(Math.round(ux), Math.round(uy), 2, 2); g.fillRect(Math.round(ux + 11), Math.round(uy - 7), 2, 2);
-        g.globalAlpha = 1;
-      }
-    }
 
     // 7. Abschnittsmarken
     (welt.abschnitte || []).forEach(function (a, ai) {
@@ -3460,18 +3301,8 @@
 
     // Hindernisse: Bäume, Säulen, Steinblöcke.
     (welt.objekte || []).forEach(function (o) {
-      if (o.art === "baum") {
-        g.fillStyle = "#00000055";
-        g.beginPath(); g.ellipse(o.x + 6, o.y + 4, o.r * 0.95, o.r * 0.3, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = maedchen ? "#6d5c4a" : buben ? "#2a2118" : "#4a3b2a";
-        g.fillRect(o.x - o.r * 0.22, o.y - o.r * 1.9, o.r * 0.44, o.r * 1.9);
-        g.fillStyle = maedchen ? "#8a7461" : buben ? "#3a2f22" : "#65513a";
-        g.fillRect(o.x - o.r * 0.22, o.y - o.r * 1.9, o.r * 0.14, o.r * 1.9);
-        g.fillStyle = moos;
-        g.beginPath(); g.arc(o.x, o.y - o.r * 2.0, o.r * 0.62, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(o.x - o.r * 0.5, o.y - o.r * 2.2, o.r * 0.4, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.arc(o.x + o.r * 0.52, o.y - o.r * 2.15, o.r * 0.36, 0, Math.PI * 2); g.fill();
-      } else if (o.art === "saeule") {
+      if (o.art === "baum") return;
+      if (o.art === "saeule") {
         var sh2 = o.r * 3.2;
         g.fillStyle = "#00000055";
         g.beginPath(); g.ellipse(o.x + 5, o.y + 3, o.r * 0.9, o.r * 0.3, 0, 0, Math.PI * 2); g.fill();
@@ -3711,22 +3542,8 @@
 
     // Hindernisse: windgebeugte Bäume, Findlinge, Salzkristalle.
     (welt.objekte || []).forEach(function (o) {
-      if (o.art === "baum") {
-        g.fillStyle = "#00000066";
-        g.beginPath(); g.ellipse(o.x + 6, o.y + 4, o.r * 0.95, o.r * 0.28, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = maedchen ? "#6d5c66" : buben ? "#2a2218" : "#4a3b2a";
-        g.fillRect(o.x - o.r * 0.2, o.y - o.r * 1.8, o.r * 0.4, o.r * 1.8);
-        g.fillStyle = maedchen ? "#8a7480" : buben ? "#3a2f22" : "#65513a";
-        g.fillRect(o.x - o.r * 0.2, o.y - o.r * 1.8, o.r * 0.14, o.r * 1.8);
-        for (var cb = 0; cb < 4; cb++) {
-          g.fillStyle = gras;
-          g.beginPath();
-          g.ellipse(o.x + o.r * (0.5 + cb * 0.32), o.y - o.r * (1.9 + cb * 0.12), o.r * (0.52 - cb * 0.07), o.r * 0.3, 0.2, 0, Math.PI * 2);
-          g.fill();
-        }
-        g.fillStyle = maedchen ? "#d6b8cc" : buben ? "#4a5a3a" : "#8fb86a";
-        g.fillRect(o.x + o.r * 0.3, o.y - o.r * 2.1, o.r * 0.9, 3);
-      } else if (o.art === "kristall") {
+      if (o.art === "baum") return;
+      if (o.art === "kristall") {
         g.fillStyle = fels[2];
         g.beginPath(); g.ellipse(o.x, o.y, o.r * 0.9, o.r * 0.5, 0, 0, Math.PI * 2); g.fill();
         for (var cs = 0; cs < 3; cs++) {
@@ -3871,82 +3688,115 @@
     return baeueWald(welt, stil);
   }
 
-  function zeichneBaum(g, x, y, r, stil, f, rnd) {
-    var rr = rnd || Math.random;
-    // Schatten und Wurzelwerk
-    g.fillStyle = f.schatten;
-    g.beginPath(); g.ellipse(x + 8, y + 4, r * 0.98, r * 0.3, 0, 0, Math.PI * 2); g.fill();
-    // Stamm: dunkle Kontur, Holzfläche, Schattenseite und Lichtkante. Er ist
-    // 0,48 * r breit gezeichnet – genau so breit wie die Kollisionsfläche
-    // (halbe Breite 0,24 * r). Sichtbarer Stamm und Hindernis sind damit eins.
-    g.fillStyle = stil === "buben" ? "#1c1512" : "#3d2a1a";
-    g.fillRect(Math.round(x - r * 0.26), Math.round(y - r * 0.99), Math.round(r * 0.52), Math.round(r * 1.05));
-    g.fillStyle = f.stamm;
-    g.fillRect(Math.round(x - r * 0.24), Math.round(y - r * 0.95), Math.round(r * 0.48), Math.round(r * 1.0));
-    // Wurzelansatz in Daumenbreite des Stamms
-    g.fillRect(Math.round(x - r * 0.3), Math.round(y - 3), Math.round(r * 0.6), 4);
-    g.fillStyle = stil === "buben" ? "#2b201b" : "#553923";
-    g.fillRect(Math.round(x - r * 0.24), Math.round(y - r * 0.95), Math.round(r * 0.14), Math.round(r * 1.0));
-    g.fillStyle = f.baumL;
-    g.globalAlpha = 0.3;
-    g.fillRect(Math.round(x + r * 0.12), Math.round(y - r * 0.92), Math.max(1, Math.round(r * 0.07)), Math.round(r * 0.84));
-    g.globalAlpha = 1;
-    if (stil === "buben") {
-      for (var b = 0; b < 3; b++) {
-        g.fillStyle = f.stamm;
-        g.fillRect(Math.round(x - r * 0.86 + b * r * 0.56), Math.round(y - r * (1.3 + b * 0.13)), Math.round(r * 0.16), Math.round(r * 0.62));
+  function basaltAnteil(o) {
+    return rngVon((o.x*3971 ^ o.y*13291) >>> 0)();
+  }
+  // Der Cache gehört zur konkreten Welt. Die Spiellogik und ihr Zufallsgenerator bleiben unabhängig.
+  const pflanzenCache = new WeakMap();
+  const staemme = [
+    ["eiche","birke","tanne"], ["brandbaum","wurzelbogen"],
+    ["wurzelbaum","wurzelbogen","baumstumpf"], [],
+    ["wurzelbogen","baumstumpf"], ["kuestenstrauch","tanne","brandbaum"]
+  ];
+  const unterholz = [
+    ["busch","bluetenstrauch","farn","fliegenpilze","pfifferlinge","wildblumen"],
+    [], ["leuchtpilze","farn"], ["leuchtpilze"],
+    ["busch","bluetenstrauch","farn","wildblumen"], ["kuestenstrauch"]
+  ];
+  const hoehen = {busch:38,bluetenstrauch:42,farn:28,schilf:42,fliegenpilze:20,
+    pfifferlinge:18,leuchtpilze:26,wildblumen:22,kuestenstrauch:38};
+  let trockeneWurzel;
+  function pflanzenBild(id,name) {
+    const bild=ladeBild(name);
+    if (id!==1 || name!=="wurzelbogen") return bild;
+    if (!trockeneWurzel) {
+      trockeneWurzel=document.createElement("canvas");
+      trockeneWurzel.width=trockeneWurzel.height=0;
+      const vorbereiten=()=>{
+        trockeneWurzel.width=bild.naturalWidth;
+        trockeneWurzel.height=bild.naturalHeight;
+        const g=trockeneWurzel.getContext("2d");
+        g.filter="grayscale(90%) sepia(36%) brightness(75%)";
+        g.drawImage(bild,0,0);
+      };
+      if (bild.naturalWidth) vorbereiten();
+      else bild.addEventListener("load",vorbereiten,{once:true});
+    }
+    return trockeneWurzel;
+  }
+  function pflanzenPlan(welt) {
+    const id = welt.gebiet, r = rngVon(welt.seed ^ 0x3287cd), liste = [];
+    const objekte = welt.objekte || [];
+    function setze(name,x,y,h) {
+      const e = {x,y,h:h*(.92+r()*.16),bild:pflanzenBild(id,name),spiegel:r()<.5?-1:1,
+        fuss:name==="brandbaum" ? .40:name==="wurzelbogen" ? .32:name==="kuestenstrauch" ? .42:.5};
+      liste.push({art:"pflanze",y,e});
+    }
+    for (const o of objekte) {
+      if (o.art !== "baum" || !staemme[id].length) continue;
+      const wahl = id===1 ? basaltAnteil(o) : r();
+      // Ein Teil der Basaltsäulen bleibt als vulkanisches Gestein stehen.
+      if (id===1 && wahl>.24) continue;
+      const index = id===1 ? (wahl<.18?0:1) :
+        id===2 || id===5 ? (wahl<.68?0:wahl<.84?1:2) : Math.floor(wahl*staemme[id].length);
+      const name = staemme[id][index];
+      const faktor = name==="baumstumpf"?1.26:name==="wurzelbogen" || name==="kuestenstrauch"?1.7:3.35;
+      setze(name,o.x,o.y,Math.min(162,o.r*faktor));
+    }
+    function frei(x,y) {
+      return abstandLinie(welt.wegPunkte,x,y)>74 &&
+        Math.hypot(x-welt.lager.x,y-welt.lager.y)>290 &&
+        Math.hypot(x-welt.arena.x,y-welt.arena.y)>345 &&
+        Math.hypot(x-welt.tor.x,y-welt.tor.y)>95 &&
+        !objekte.some(o=>Math.abs(o.x-x)<46 && Math.abs(o.y-y)<34) &&
+        !(welt.chests||[]).some(o=>Math.hypot(o.x-x,o.y-y)<62);
+    }
+    const seen = (welt.teiche||[]).concat(welt.water||[]);
+    for (const t of welt.teiche||[]) {
+      for (let i=0;i<9;i++) {
+        const a = i*Math.PI*2/9+r()*.35;
+        const x=t.x+Math.cos(a)*t.rx,y=t.y+Math.sin(a)*t.ry;
+        if (frei(x,y)) setze("schilf",x,y,42);
       }
     }
-    // Krone aus versetzten Pixelklötzen statt breiter Balken
-    var kronen = [
-      [-0.78, -1.34, 0.92, 0.58, 0], [-0.05, -1.42, 1.02, 0.66, 1], [0.68, -1.28, 0.84, 0.52, 2],
-      [-0.58, -1.82, 0.82, 0.56, 1], [0.18, -1.88, 0.86, 0.58, 0],
-      [-0.3, -2.28, 0.78, 0.5, 2], [0.34, -2.2, 0.62, 0.46, 1],
-      [-0.02, -2.58, 0.58, 0.38, 0]
-    ];
-    for (var s2 = 0; s2 < kronen.length; s2++) {
-      var k = kronen[s2];
-      var bx = Math.round(x + k[0] * r);
-      var by = Math.round(y + k[1] * r);
-      var bw = Math.round(k[2] * r), bh = Math.round(k[3] * r);
-      g.fillStyle = f.baum[2];
-      g.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-      g.fillStyle = f.baum[k[4]];
-      g.fillRect(bx, by, bw, bh);
-      g.fillStyle = f.baumL;
-      g.globalAlpha = 0.5;
-      g.fillRect(bx + 3, by + 3, Math.max(4, bw * 0.42), 4);
-      g.fillRect(bx + 3, by + 3, 4, Math.max(4, bh * 0.45));
-      g.globalAlpha = 1;
-      // einzelne dunkle Blattkanten
-      g.fillStyle = f.baum[0];
-      g.fillRect(bx + bw - 4, by + bh - 4, 4, 4);
+    const anzahl = [640,0,395,55,360,120][id];
+    for (let i=0;i<anzahl;i++) {
+      const x=45+r()*(welt.breite-90),y=60+r()*(welt.hoehe-110);
+      if (!frei(x,y) || seen.some(t=>Math.hypot((x-t.x)/(t.rx+12),(y-t.y)/(t.ry+12))<1)) continue;
+      const arten=unterholz[id], name=arten[Math.floor(r()*arten.length)];
+      setze(name,x,y,hoehen[name]);
     }
-    // kleine Lichtpunkte / Blüten / dürre Zweige
-    if (stil === "maedchen") {
-      for (var hh2 = 0; hh2 < 7; hh2++) {
-        g.fillStyle = hh2 % 2 ? "#ffd4e5" : "#fff0f6";
-        var hx = x - r * 0.9 + rr() * r * 1.8;
-        var hy = y - r * 1.1 - rr() * r * 1.5;
-        g.fillRect(Math.round(hx - 3), Math.round(hy - 2), 3, 3);
-        g.fillRect(Math.round(hx + 1), Math.round(hy - 2), 3, 3);
-        g.fillRect(Math.round(hx - 2), Math.round(hy + 1), 5, 3);
-        g.fillRect(Math.round(hx), Math.round(hy + 4), 2, 2);
-      }
-    } else if (stil === "buben") {
-      for (var sp = 0; sp < 5; sp++) {
-        g.fillStyle = "#3a2a27";
-        var sx = x - r * 0.75 + rr() * r * 1.4;
-        var sy = y - r * 1.2 - rr() * r * 1.05;
-        g.fillRect(Math.round(sx), Math.round(sy), 3, 9 + Math.round(rr() * 9));
-      }
-    } else {
-      for (var gl = 0; gl < 3; gl++) {
-        g.fillStyle = gl % 2 ? "#a8cf75" : "#d9c477";
-        g.fillRect(Math.round(x - r * 0.9 + rr() * r * 1.8), Math.round(y - r * 1.2 - rr() * r * 1.3), 3, 3);
-      }
+    pflanzenCache.set(welt,liste);
+    return liste;
+  }
+
+  function vegetation(welt,liste,x,y,b,h) {
+    for (const d of pflanzenCache.get(welt)||pflanzenPlan(welt)) {
+      const p=d.e;
+      if (!p.bild.width || p.y<y-16 || p.y-p.h>y+h) continue;
+      p.b=p.h*p.bild.width/p.bild.height;
+      if (p.x+p.b<x || p.x-p.b>x+b) continue;
+      liste.push(d);
     }
   }
+
+  function zeichnePflanze(g,p,ziele) {
+    const links=p.x-p.b*(p.spiegel===1?p.fuss:1-p.fuss);
+    const verdeckt=ziele.some(z=>z && z.y<=p.y+3 && z.y>p.y-p.h-12 &&
+      z.x>links-12 && z.x<links+p.b+12);
+    g.save();
+    g.translate(p.x,p.y);
+    g.scale(p.spiegel,1);
+    g.fillStyle="rgba(23,16,6,.22)";
+    g.beginPath();
+    g.ellipse(0,0,p.b*.31,p.h*.062,0,0,Math.PI*2);
+    g.fill();
+    if (verdeckt) g.globalAlpha*=.28;
+    g.drawImage(p.bild,-p.b*p.fuss,-p.h*.94,p.b,p.h);
+    g.restore();
+  }
+
+
 
   function zeichneHintergrund(ctx, welt, stil, kamera) {
     var bild = baeueHintergrund(welt, stil);
@@ -4003,10 +3853,13 @@
     // Pfad
     g.fillStyle = f.weg[1];
     g.beginPath(); g.moveTo(0, h * 0.9); g.quadraticCurveTo(w * 0.5, h * 0.68, w, h * 0.78); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-    // Bäume
-    zeichneBaum(g, 35, h * 0.78, 35, stil, f, r);
-    zeichneBaum(g, w - 46, h * 0.84, 42, stil, f, r);
-    zeichneBaum(g, w * 0.18, h * 0.75, 24, stil, f, r);
+    g.imageSmoothingEnabled = true;
+    for (const [name,x,y,hoehe] of [["birke",w*.18,h*.75,83],["eiche",35,h*.78,117],["tanne",w-46,h*.84,132]]) {
+      const bild=ladeBild(name);
+      if (!bild.complete) bild.onload=()=>zeichneVorschau(canvas,canvas.dataset.vorschauStil);
+      if (!bild.naturalWidth) continue;
+      zeichnePflanze(g,{bild,x,y,h:hoehe,b:hoehe*bild.naturalWidth/bild.naturalHeight,spiegel:1,fuss:.5},[]);
+    }
     // Lagerfeuer
     var fx = w * 0.46, fy = h * 0.83;
     g.fillStyle = "#3b2b20"; g.beginPath(); g.ellipse(fx, fy + 5, 18, 6, 0, 0, Math.PI * 2); g.fill();
@@ -4052,6 +3905,7 @@
     zeichneHeld: zeichneHeld,
     zeichneWaffe: zeichneWaffe,
     zeichneSchatten: zeichneSchatten,
+    vegetation, zeichnePflanze,
     zeichneHintergrund: zeichneHintergrund,
     zeichneVorschau: zeichneVorschau,
     partikelfarbe: partikelfarbe,

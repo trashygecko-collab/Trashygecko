@@ -11374,3 +11374,5 @@ Sechs Würfel und bis zu drei Wahlen pro Zug. Niedrigere Werte und zuletzt alle 
 ## Gecko Reborn · 30.12.2026
 
 Acht Ritter-WebPs mit gemeinsamem Fußpunkt, Rollenzuordnung nach Host und Gast, Lauf- und Angriffseffekte auf der Zeichenebene. Flüsterwald mit Blumenwiese und maskiertem Erdpfad. Sechs neue Gebietstexturen mit weich maskierten Übergängen, Waldmoos unter Bäumen und zwischengespeichertem Boden. Die README nennt die Materialien und Sonderflächen je Gebiet.
+
+16 freigestellte Pflanzen-WebPs in allen sechs Gebieten. Sichtbare Pflanzen werden nach Fußpunkt einsortiert und bei Verdeckung transparent. Massive Gewächse nutzen die bisherigen Hindernisse. Kleine Pflanzen sind begehbar.

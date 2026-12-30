@@ -895,3 +895,5 @@ Chrome mit zwei unabhängigen Profilen am lokalen Connector. Einladung und autom
 Gecko Reborn in Chrome lokal gestartet, vier Blickrichtungen und Angriff geprüft. Im lokalen Connector zwei getrennte Chrome-Profile (390 × 844 und 1366 × 870), gezielte Einladung, gleicher Seed, gleichzeitiges Laufen und Angreifen. Canvas-Zeichnungen auf beiden Clients für alle vier Richtungen je Figur geprüft. Host blau und Gast rot. Keine JS-Fehler im Koop-Test. Kein physisches Android-Gerät geprüft.
 
 Alle sechs Gebiete in Chrome bei 960 × 680 gestartet und die Startbereiche anhand von Bildschirmaufnahmen visuell geprüft. Die zugehörigen Texturen wurden geladen. Keine JavaScript-Fehler. Keine Leistungsmessung auf älteren Geräten.
+
+Vegetation in sechs Chrome-Ausschnitten mit versetzter Testkamera kontrolliert, 16 Motivtypen erfasst und Deckkraft vor und hinter einem Objekt je Gebiet verglichen. Lokales Koop mit zwei Browserprofilen erneut geprüft. Keine JS-Fehler. Keine Messung auf Android-Hardware.
