@@ -8,8 +8,8 @@ let g,cfg,seat=0,selected=null,paused=false,timer,ended=false,online=false
 const ok={ok:true},fail=(fehler='aktion-nicht-erlaubt')=>({ok:false,fehler})
 const emit=(name,detail={})=>window.dispatchEvent(new CustomEvent('geckoclever:'+name,{detail:copy(detail)}))
 const record=()=>{try{return +localStorage.geckocleverBruecken||0}catch{return 0}}
-const yellow=[1,4,2,6,5,3,6,1,2,5,3,4],blue=[2,7,12,3,8,11,4,6,10,5,9],green=[1,3,2,4,3,5,4,5,6],factor=[1,2,1,1,3,1,2,1,1]
-const gift=[1,2,4,-1,-2,-3,-1,2,3,0,-2,3,-1,4,0,-3]
+const yellow=[3,6,5,2,1,5,1,2,4,3,4,6],yellowGrid=[3,6,5,0,2,1,0,5,1,0,2,4,0,3,4,6],yRow=[0,0,0,1,1,1,2,2,2,3,3,3],yCol=[0,1,2,0,1,3,0,2,3,1,2,3],rowGift=[0,1,2,16],blue=[2,7,12,3,8,11,4,6,10,5,9],green=[1,3,2,4,3,5,4,5,6],factor=[1,2,1,1,3,1,2,1,1]
+const gift=[1,2,4,-1,-2,-3,-1,2,3,0,-2,3,-1,4,0,-3,-3]
 const size=[12,11,9,9,9],fresh=()=>Array(5).fill(0)
 const token=(p,k)=>gift.findIndex((v,i)=>v===k&&p.gifts[i]===1)
 function entry(p,c,j,v){
@@ -18,9 +18,9 @@ function entry(p,c,j,v){
  function award(k){if(p.gifts[k])return;p.gifts[k]=1;if(gift[k]===-3){p.gifts[k]=2;p.special+=6}}
  if(c===0){
  pts=3
- const empty=a.map((x,i)=>!x&&i!==j)
- if(!empty.some((x,i)=>x&&(i>>2)===(j>>2))){pts+=9;award(j>>2)}
- if(!empty.some((x,i)=>x&&i%4===j%4)){pts+=6;award(3+j%4)}
+ const r=yRow[j],col=yCol[j]
+ if(!a.some((x,i)=>i!==j&&!x&&yRow[i]===r)){pts+=9;award(rowGift[r])}
+ if(!a.some((x,i)=>i!==j&&!x&&yCol[i]===col)){pts+=6;award(3+col)}
  }else if(c===1){
  pts=5
  if(!blue.some((_,i)=>i!==j&&!a[i]&&Math.floor(i/3)===Math.floor(j/3))){pts+=7;award(7+Math.floor(j/3))}
@@ -39,7 +39,7 @@ const botTurn=()=>cfg.modus==='bot'&&actor()>0
 function actor(){return online?seat:g.status==='ende'?0:g.passiv?g.spieler.findIndex((p,i)=>i!==g.zug&&!p.fertig):g.zug}
 function ready(){const i=actor();return !paused&&g.status==='spiel'&&i>=0&&!g.spieler[i].fertig&&g.passiv!==(i===g.zug)}
 function options(){
- if(!ready())return []
+ if(!ready()||g.throws<0)return []
  const p=g.spieler[actor()],list=[]
  function offer(d,c,v){
  const a=p.werte[c]
@@ -63,22 +63,29 @@ function options(){
 function roll(){
  g.dice=g.dice.map((v,i)=>g.used[i]||g.silver[i]?v:1+Math.floor(Math.random()*6))
 }
-function next(){
- g.used=Array(6).fill(false);g.silver=g.used.slice();g.throws=0;g.passiv=false
- for(const p of g.spieler){p.taken=g.used.slice();p.picked=p.fertig=false}
+function beginRoll(){
  roll()
  if(cfg.modus==='lernen')g.dice=[4,2,1,5,6,3]
+ g.throws=0
+}
+function next(){
+ g.used=Array(6).fill(false);g.silver=g.used.slice();g.throws=-1;g.passiv=false;g.dice=Array(6).fill(0)
+ for(const p of g.spieler){p.taken=g.used.slice();p.picked=p.fertig=false}
 }
 function closeRoll(){g.throws=3;g.silver=g.used.map(x=>!x)}
 function move(d,k,robot=false){
  if(!g||!ready()||botTurn()&&!robot)return fail()
- const i=actor(),p=g.spieler[i],a=options().find(x=>x.d===d&&x.k===k)
- if(!a&&!(d===-3&&k===-1)&&!(d===-1&&k===-1&&!g.passiv&&g.throws<3&&(p.extra||token(p,-1)>=0)))return fail()
- if(cfg.modus==='lernen'&&g.throws===0&&(!a||d!==0||k!==5))return fail()
+ const i=actor(),p=g.spieler[i],unrolled=g.throws<0,rollOnly=unrolled&&d===-4&&k===-1&&!g.passiv
+ if(unrolled&&!rollOnly||!unrolled&&d===-4)return fail()
+ const a=options().find(x=>x.d===d&&x.k===k)
+ if(!rollOnly&&!a&&!(d===-3&&k===-1)&&!(d===-1&&k===-1&&!g.passiv&&g.throws<3&&(p.extra||token(p,-1)>=0)))return fail()
+ if(cfg.modus==='lernen'&&g.throws===0&&(!a||d!==0||k!==40))return fail()
  selected=null
  if(online){emit('zug',{wahl:d,karte:k,revision:p.revision});return ok}
  const before=copy(g)
- if(d===-3){
+ if(rollOnly){
+ beginRoll()
+ }else if(d===-3){
  if(g.passiv)p.fertig=true
  else{closeRoll();g.passiv=true}
  if(g.spieler.every((q,j)=>j===g.zug||q.fertig)){
@@ -111,20 +118,21 @@ function merit(a,level){
  return gain+chain+Math.min(...q.score)*1.5+(a.c===0?3-open:0)-lost(a.d)*(3-g.throws)*1.5-(a.d>=6?3:0)
 }
 function robot(){
+ if(g.throws<0)return move(-4,-1,true)
  const p=g.spieler[actor()]
  const list=options().map(a=>[a,merit(a,cfg.stufe)]).sort((a,b)=>b[1]-a[1])
  if(cfg.stufe!=='Leicht'&&!g.passiv&&g.throws<3&&(p.extra||token(p,-1)>=0)&&(!list.length||list[0][0].points<4))return move(-1,-1,true)
  const a=list[0]?.[0];return a?move(a.d,a.k,true):move(-3,-1,true)
 }
 const rules=[
- 'Je Treffer 3 Punkte. Eine volle Zeile gibt 9 weitere Punkte, eine volle Spalte 6. Die Zeichen rechts und unten zeigen die jeweiligen Boni.',
+ 'Je Treffer 3 Punkte. Eine volle Zeile gibt 9 weitere Punkte, eine volle Spalte 6. Die vier vorgedruckten Felder zählen als angekreuzt. Die Zeichen rechts und unten zeigen die jeweiligen Boni.',
  'Blau plus Weiß, auch wenn einer schon abgelegt ist. Jede Summe zählt einmal 5 Punkte. Jede volle Gruppe bringt weitere 7 und den Bonus rechts.',
  'Von links nach rechts. Erreiche das angezeigte Minimum. Die neun Schritte zählen 3 bis 11 Punkte.',
  'Freie Platzwahl. Der aufgedruckte Faktor multipliziert deinen Wert. Der dritte Eintrag schenkt eine lila Fünf.',
  'Je Zahl 3 Punkte. Zwei Nachbarn mit Summe 7 geben 5 extra. Drei Zahlen mit gleichem Abstand auf- oder abwärts geben 9 extra, auch überlappend. Der erste Siebener und die erste Treppe lösen Boni aus.'
 ]
-const gifts=['Blau frei','Grün frei','Lila 5','Neuwurf','Zusatz','+6','Neuwurf','Grün frei','Orange 5','Gelb frei','Zusatz','Orange 5','Neuwurf','Lila 5','Gelb frei','+6']
-const source=['Reihe 1','Reihe 2','Reihe 3','Spalte 1','Spalte 2','Spalte 3','Spalte 4','Gruppe 1','Gruppe 2','Gruppe 3','Gruppe 4','Schritt 3','Schritt 6','3 Einträge','Summe 7','Treppe']
+const gifts=['Blau frei','Grün frei','Lila 5','Neuwurf','Zusatz','+6','Neuwurf','Grün frei','Orange 5','Gelb frei','Zusatz','Orange 5','Neuwurf','Lila 5','Gelb frei','+6','+6']
+const source=['Reihe 1','Reihe 2','Reihe 3','Spalte 1','Spalte 2','Spalte 3','Spalte 4','Gruppe 1','Gruppe 2','Gruppe 3','Gruppe 4','Schritt 3','Schritt 6','3 Einträge','Summe 7','Treppe','Reihe 4']
 const desc=k=>k===-1?'Alle freien Würfel im eigenen Zug erneut werfen.':k===-2?'Einen anderen Würfel vom Silbertablett zusätzlich werten.':k===-3?'Sofort sechs Sonderpunkte.':'Ein freies Feld in '+names[k]+' ohne Würfel belegen.'+(k===2?' Du erhältst eine Sechs.':k>2?' Du erhältst eine Fünf.':'')
 function show(html){$('content').innerHTML=html;$('modal').showModal()}
 $('close').onclick=()=>$('modal').close()
@@ -166,8 +174,27 @@ function board(p,list,can){
  box.append(title)
  const row=(n)=>{const div=document.createElement('div');div.className='line';div.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';box.append(div);return div}
  let r
+ if(c===0){
+ let j=0
+ for(let pos=0;pos<16;pos++){
+ if(pos%4===0)r=row(5)
+ const fixed=!yellowGrid[pos]
+ if(fixed){
+ const el=button('',()=>{},'cell filled vorgedruckt')
+ el.disabled=true;el.textContent='✕';el.setAttribute('aria-label','Vorgedrucktes Feld')
+ r.append(el)
+ }else{
+ const x=p.werte[c][j],a=list.find(o=>o.c===c&&o.j===j&&o.d===selected)
+ const el=button('',()=>move(a.d,a.k),'cell'+(a?' hot':x?' filled':''))
+ el.disabled=!a
+ el.innerHTML=x?'✓ '+x:a?a.x+'<small>+'+a.points+' P.'+(a.gains.length?' ★':'')+'</small>':yellow[j]
+ r.append(el);j++
+ }
+ if(pos%4===3)r.append(bonus(p,rowGift[pos>>2],list,can))
+ }
+ r=row(5);for(let i=3;i<7;i++)r.append(bonus(p,i,list,can))
+ }else{
  for(let j=0;j<size[c];j++){
- if(c===0&&j%4===0)r=row(5)
  if(c===1&&j%3===0)r=row(4)
  if(c>=2&&j%3===0)r=row(3)
  const x=p.werte[c][j],a=list.find(o=>o.c===c&&o.j===j&&o.d===selected)
@@ -177,13 +204,12 @@ function board(p,list,can){
  el.innerHTML=x?'✓ '+x+(c===3?'×'+factor[j]:''):a?a.x+'<small>+'+a.points+' P.'+(a.gains.length?' ★':'')+'</small>':label
  if(!x&&c===2&&!a)el.innerHTML+='<small>+'+(j+3)+' P.</small>'
  r.append(el)
- if(c===0&&j%4===3)r.append(bonus(p,j>>2,list,can))
  if(c===1&&(j%3===2||j===10)){if(j===10)r.append(document.createElement('span'));r.append(bonus(p,7+Math.floor(j/3),list,can))}
  if(c===2&&(j===2||j===5)){
  const b=bonus(p,j===2?11:12,list,can);b.style.gridColumn='3';r.append(b)
  }
  }
- if(!c){r=row(5);for(let i=3;i<7;i++)r.append(bonus(p,i,list,can))}
+ }
  if(c>=3){
  r=row(c===3?1:2)
  for(const i of c===3?[13]:[14,15]){
@@ -197,14 +223,14 @@ function render(before){
  clearTimeout(timer)
  if(!g||g.status==='invited')return
  const i=actor(),p=g.spieler[i];if(!p)return
- const done=g.status==='ende',can=ready()&&!botTurn(),list=options()
+ const done=g.status==='ende',unrolled=g.throws<0,can=ready()&&!botTurn(),list=options()
  const learning=cfg.modus==='lernen',first=learning&&!done&&g.throws===0
- if(first)for(const a of list.slice())if(a.d!==0||a.k!==5)list.splice(list.indexOf(a),1)
+ if(first)for(const a of list.slice())if(a.d!==0||a.k!==40)list.splice(list.indexOf(a),1)
  $('board').hidden=false;$('home').hidden=true
  $('trainerToggle').textContent=$('help').checked?'Hilfe an':'Hilfe aus'
  $('trainerToggle').setAttribute('aria-pressed',String($('help').checked))
  $('cards').classList.toggle('choosing',selected!==null)
- const phase=g.passiv?'Silber':g.throws===3?'Bonusphase':'Wurf '+(g.throws+1)+'/3'
+ const phase=g.passiv?'Silber':unrolled?'Würfeln':g.throws===3?'Bonusphase':'Wurf '+(g.throws+1)+'/3'
  $('turn').textContent=paused?'Pause':done?'Endstand':(g.passiv?p:g.spieler[g.zug]).name+' · '+phase
  $('round').textContent=g.runde+'/'+g.limit+' · '+p.punkte+' P.'
  const prev=before?.spieler[i]
@@ -212,10 +238,10 @@ function render(before){
  for(const id of ['dice','used','tray','free'])$(id).replaceChildren()
  g.dice.forEach((v,j)=>{
  const choice=list.find(o=>o.d===j||o.d===j+6)
- const b=button('',()=>pick(choice.d),'die')
- b.dataset.i=j;b.disabled=!can||!choice;b.setAttribute('aria-label',names[j]+' '+v)
+ const b=button('',()=>choice&&pick(choice.d),'die')
+ b.dataset.i=j;b.disabled=!can||!choice;b.setAttribute('aria-label',unrolled?names[j]+' ungewürfelt':names[j]+' '+v)
  b.setAttribute('aria-pressed',!!choice&&choice.d===selected)
- const a=document.createElement('canvas');TGWuerfel.aktualisieren(a,v,paint[j],j);b.append(a)
+ const a=document.createElement('canvas');TGWuerfel.aktualisieren(a,unrolled?0:v,paint[j],j);b.append(a)
  $(g.used[j]?'used':g.silver[j]?'tray':'dice').append(b)
  if(before&&g.silver[j]&&!before.silver[j]){
  const rect=old.find(t=>+t[0]===j)?.[1]
@@ -223,9 +249,11 @@ function render(before){
  }
  })
  const count=k=>gift.filter((x,j)=>x===k&&p.gifts[j]===1).length
- $('extra').textContent='↻ '+(p.extra+count(-1));$('extra').disabled=!can||first||g.passiv||g.throws===3||!(p.extra+count(-1))
+ $('extra').textContent=unrolled?'Würfeln':'↻ '+(p.extra+count(-1))
+ $('extra').setAttribute('aria-label',unrolled?'Würfeln':'Neuwurf')
+ $('extra').disabled=unrolled?(!can||g.passiv):(!can||first||g.passiv||g.throws===3||!(p.extra+count(-1)))
  $('plus').textContent='＋1 · '+count(-2)
- $('weiter').disabled=!can||first
+ $('weiter').disabled=!can||unrolled||first
  for(const a of list.filter((a,j)=>a.d<=-10&&list.findIndex(x=>x.d===a.d)===j)){
  const b=button(gifts[-10-a.d],()=>pick(a.d),'primary');b.disabled=!can;$('free').append(b)
  }
@@ -242,7 +270,8 @@ function render(before){
  hint+=' '+names[a.c]+' bringt +'+a.points+' P.'+(a.gains.length?' Bonus: '+gifts[a.gains[0]]:'')
  }
  if(!learning&&can&&selected===null&&g.throws===3&&!list.length)hint='Tippe Weiter, um die Phase abzuschließen.'
- if(learning)hint=first?(selected===0?'Tippe die 4 in Reihe 1 an.':'Tippe Gelb 4 an. Drei kleinere Würfel gehen auf Silber.'):g.throws===3?'Alle übrigen liegen auf Silber. Tippe Weiter.':'Noch freie Würfel wurden neu geworfen. Wähle einen und tippe ein helles Feld an.'
+ if(learning)hint=first?(selected===0?'Tippe die 4 in Reihe 3 an.':'Tippe Gelb 4 an. Drei kleinere Würfel gehen auf Silber.'):g.throws===3?'Alle übrigen liegen auf Silber. Tippe Weiter.':'Noch freie Würfel wurden neu geworfen. Wähle einen und tippe ein helles Feld an.'
+ if(unrolled)hint=can?'Tippe Würfeln an, um zu beginnen.':learning?'Warte …':'Warte auf die anderen …'
  $('hint').textContent=done?'':hint
  board(p,list,can)
  if(before){
@@ -290,7 +319,7 @@ function start(opt={}){
  $('home').hidden=true
  if(online){cfg.modus='online';return ok}
  const bots=TGBotNamen.ziehen(n-1,[])
- g={status:'spiel',zug:0,runde:1,limit:o.modus==='lernen'?1:[0,10,8,6,5][n],dice:Array(6).fill(1),spieler:Array.from({length:n},(_,i)=>({name:o.namen?.[i]||(o.modus==='bot'&&i?bots[i-1]:n===1?'Du':'Spieler '+(i+1)),anzahl:fresh(),score:fresh(),punkte:0,werte:fresh().map(()=>Array(12).fill(0)),extra:1,gifts:Array(16).fill(0),special:0,gecko:0}))}
+ g={status:'spiel',zug:0,runde:1,limit:o.modus==='lernen'?1:[0,10,8,6,5][n],dice:Array(6).fill(0),spieler:Array.from({length:n},(_,i)=>({name:o.namen?.[i]||(o.modus==='bot'&&i?bots[i-1]:n===1?'Du':'Spieler '+(i+1)),anzahl:fresh(),score:fresh(),punkte:0,werte:fresh().map(()=>Array(12).fill(0)),extra:1,gifts:Array(17).fill(0),special:0,gecko:0}))}
  next();render();return ok
 }
 function aktion(name,d={}){
@@ -321,7 +350,7 @@ function pause(flag){
 $('start').onclick=()=>start({modus:$('mode').value,bots:+$('bots').value,stufe:$('bot').value,stil:$('style').value})
 $('mode').onchange=()=>$('level').hidden=$('mode').value!=='bot'
 $('style').onchange=()=>document.body.className=$('style').value
-$('extra').onclick=()=>move(-1,-1)
+$('extra').onclick=()=>move(g?.throws<0?-4:-1,-1)
 $('again').onclick=()=>aktion('neu')
 $('back').onclick=stop
 $('weiter').onclick=()=>move(-3,-1)

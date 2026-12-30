@@ -21,6 +21,9 @@ func pokerTestSaat(t *testing.T) {
 	t.Cleanup(func() {
 		botSaat.Store(0)
 		botZaehler.Store(0)
+		// Den globalen Zufall wieder frei stellen; sonst laufen alle späteren
+		// Tests mit Saat 1 weiter.
+		rand.Seed(time.Now().UnixNano())
 	})
 }
 

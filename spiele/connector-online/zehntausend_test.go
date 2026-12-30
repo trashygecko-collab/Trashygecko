@@ -634,18 +634,30 @@ func TestZehnTausendWeiterBrauchtWertung(t *testing.T) {
 		t.Fatalf("weiter mit zwei Zweien: %d, erwartet 409", c)
 	}
 
-	// Eins markiert: Weiterwürfeln mit den übrigen fünf Würfeln.
-	bauen([]int{1, 2, 3, 4, 6, 2})
-	if c, _ := ztRuf(t, code, "weiter", "a", []bool{true, false, false, false, false, false}); c != 200 {
-		t.Fatalf("weiter mit markierter Eins: %d, erwartet 200", c)
+	// Eins markiert: Weiterwürfeln mit den übrigen fünf Würfeln. Der neue Wurf
+	// kann ein Fehlwurf sein und dann den Spieler wechseln; dann neu versuchen.
+	weiterGeworfen := false
+	for versuch := 0; versuch < 40 && !weiterGeworfen; versuch++ {
+		bauen([]int{1, 2, 3, 4, 6, 2})
+		if c, _ := ztRuf(t, code, "weiter", "a", []bool{true, false, false, false, false, false}); c != 200 {
+			t.Fatalf("weiter mit markierter Eins: %d, erwartet 200", c)
+		}
+		mu.Lock()
+		spiel = rooms[code].ZehnTausend
+		if spiel.Current == 0 {
+			weiterGeworfen = true
+			if spiel.Wuerfe != 2 || spiel.ZugPunkte != 100 || spiel.WurfPunkte != 0 {
+				werfe, zug, wurf := spiel.Wuerfe, spiel.ZugPunkte, spiel.WurfPunkte
+				mu.Unlock()
+				t.Fatalf("nach weiter: Wuerfe %d, Zug %d, Wurf %d, erwartet 2 / 100 / 0",
+					werfe, zug, wurf)
+			}
+		}
+		mu.Unlock()
 	}
-	mu.Lock()
-	spiel = rooms[code].ZehnTausend
-	if spiel.Wuerfe != 2 || spiel.ZugPunkte != 100 || spiel.WurfPunkte != 0 {
-		t.Fatalf("nach weiter: Wuerfe %d, Zug %d, Wurf %d, erwartet 2 / 100 / 0",
-			spiel.Wuerfe, spiel.ZugPunkte, spiel.WurfPunkte)
+	if !weiterGeworfen {
+		t.Fatal("in 40 Versuchen kein Wurf ohne Fehlwurf nach markierter Eins")
 	}
-	mu.Unlock()
 
 	// Alle sechs gewertet: sie kommen zurück, die Zugpunkte bleiben. Der neue
 	// Wurf mit sechs Würfeln kann eine Niete sein – dann ist Ben dran.

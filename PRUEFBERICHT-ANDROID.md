@@ -890,6 +890,11 @@ Chrome/Playwright, Solo gegen `127.0.0.1:8902` (Homepage-Ablage): 261/261 Prüfu
 Chrome mit zwei unabhängigen Profilen am lokalen Connector. Einladung und automatischer Start, acht Runden, 233 zu 237 mit identischer Anzeige und nachgerechneter Wertung. Einzelpartie gegen schweren Bot 227 zu 268, Solo mit gespeichertem Rekord. Geführter Einstieg per Touch, drei abgelegte Würfel nach Gelb 4. Breiten 320, 800 und 1366 ohne horizontalen Überlauf. Go-Tests für Gelb → Blau → Grün, einmalige Einlösung, Restwahl zu viert und doppelte Eingaben bestanden. Keine physischen Geräte.
 
 
+## Gecko Clever · Vorgedruckte Felder und erster Wurf · 30.12.2026
+
+Chrome/Playwright, Solo, Lernrunde, Bot und Online-Simulation gegen lokalen Server: 35 Prüfungen bestanden, 0 JavaScript-Fehler. Gelb 4×4 wie im Original mit vier bei jedem Start markierten X-Feldern an Positionen 3, 6, 9 und 12; Blau ohne vorgedruckte Kreuze. Vor dem ersten Wurf keine Augenzahlen, keine Würfelwahl, kein Feld und kein „Weiter“; Klick auf „Würfeln“ zeigt Zahlen und gibt Würfel frei. Drei Stile, Solo 10 Runden (143), Bot (204 zu 275), Lernrunde Gelb 4 in Reihe 3, Breiten 320/390/800/1280 ohne Querscrollen. Echte Online-Partie am lokalen Connector mit zwei unabhängigen Chrome-Profilen (1280 × 900, 390 × 844): 8 Runden, 152 zu 270, identischer Endstand, 16 Erststartwürfe, 0 Fehler. Go-Tests für Vorgedruckt, ersten Wurf, Kette und Restwahl in beiden Fassungen grün. Keine physischen Android-Geräte und keine anderen Browser geprüft.
+
+
 ## Gecko Reborn · 30.12.2026
 
 Gecko Reborn in Chrome lokal gestartet, vier Blickrichtungen und Angriff geprüft. Im lokalen Connector zwei getrennte Chrome-Profile (390 × 844 und 1366 × 870), gezielte Einladung, gleicher Seed, gleichzeitiges Laufen und Angreifen. Canvas-Zeichnungen auf beiden Clients für alle vier Richtungen je Figur geprüft. Host blau und Gast rot. Keine JS-Fehler im Koop-Test. Kein physisches Android-Gerät geprüft.
