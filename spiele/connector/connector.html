@@ -418,6 +418,7 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
 .zr-privat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:10px 12px;border:1px solid var(--c-rahmen);border-radius:10px;background:var(--c-flaeche-3);font-size:13px}
 .zr-privat[hidden]{display:none}
 .zr-spieler{margin:8px 0 12px}
+.zr-spieler[hidden]{display:none}
 /* Schlichte Namensanzeige: alle Namen in einer Zeile, durch Kommas getrennt.
    Kein Knopf, kein Menue, kein Kaestchen. */
 .zr-spieler-liste{margin:0;font-size:14px;font-weight:bold;line-height:1.4;overflow-wrap:anywhere}
@@ -486,8 +487,7 @@ html[data-stil="maedchen"] body.connector-seite #chat .chat-name-btn.admin::afte
  font:inherit;font-size:13px;color:var(--c-akzent-2);background:var(--c-flaeche-2);text-align:left;
  border:1px solid var(--c-rahmen-20);border-radius:6px;cursor:pointer}
 .solo-schalter:hover{border-color:var(--c-rahmen-55);background:var(--c-flaeche-3);color:var(--c-akzent)}
-/* Adresse und QR-Code: ein Knopf, der aufklappt. Die Überschrift sieht aus
-   wie "Anwesende Spieler". */
+/* Adresse und QR-Code: ein Knopf, der aufklappt. */
 #addressbox{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
 #addressbox summary{font-size:12px;font-weight:normal;letter-spacing:1px;
  text-transform:uppercase;color:var(--c-leise);line-height:1.4;padding:2px 0}
@@ -795,6 +795,7 @@ body.griff-aktiv iframe{pointer-events:none}
    würde die Standardregel des Browsers für <details> sonst aushebeln. */
 #einstellungen:not([open])>.einstellungen-inhalt{display:none}
 #zr-partienBlock:has(#zr-partien .empty){display:none}
+#zentrale:not(:has(#zr-einladungen:not([hidden]), #zr-privat:not([hidden]), #zr-spieler:not([hidden]), #zr-partien .zr-partie)){display:none}
 #rechteSpalte{padding:0;margin:0;background:none;border:none;border-radius:0}
 /* Auf dem satteren Rosa reicht das blasse Graurosa für Beschriftungen nicht:
    Überschriften und der Einstellungskopf stehen direkt auf dem Grund. */
@@ -883,8 +884,6 @@ body.spiel-offen #uebersicht{display:none}
   padding:8px 12px;border-bottom:1px solid var(--c-rahmen);border-radius:0;background:none}
  #linkeSpalte #zr-titel,#linkeSpalte #zr-hinweis{display:none}
  #linkeSpalte #zentrale .multi-titel{margin:2px 0 4px;font-size:10px;letter-spacing:.08em}
- /* "Anwesende Spieler" bleibt so groß wie "Adresse". */
- #linkeSpalte #zentrale #zr-spielerTitel{font-size:12px;letter-spacing:1px}
  #linkeSpalte .zr-spieler{max-height:none;margin:0 0 4px}
  #linkeSpalte .zr-partien{max-height:none;margin:0}
  #linkeSpalte #einstellungen{flex:0 0 auto}
@@ -1105,7 +1104,6 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
  body.spiel-offen .chat-kopf{font-size:18px}
  body.spiel-offen #rechtsTitel{font-size:24px}
  #linkeSpalte #zentrale .multi-titel{font-size:19px}
- #linkeSpalte #zentrale #zr-spielerTitel{font-size:24px}
  .sv-panel h2{font-size:24px}
  .sv-unter{font-size:18px}
  .sv-block legend,.sv-label{font-size:18px}
@@ -1188,8 +1186,7 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 <div class="zr-privat" id="zr-privat" hidden>
 <button type="button" class="zr-knopf" id="zr-zurueck">Zurück zum Spielraum</button>
 </div>
-<h3 class="multi-titel" id="zr-spielerTitel">Anwesende Spieler</h3>
-<div class="zr-spieler" id="zr-spieler"></div>
+<div class="zr-spieler" id="zr-spieler" hidden></div>
 <div class="zr-partien-block" id="zr-partienBlock">
 <h3 class="multi-titel">Laufende Partien</h3>
 <div class="zr-partien" id="zr-partien"><p class="empty">Keine Partie läuft.</p></div>
@@ -2007,8 +2004,9 @@ function zentraleSpielerZeichnen(){
  if(box.dataset.signatur===signatur)return;
  box.dataset.signatur=signatur;
  box.textContent="";
- // Ohne weitere Spieler bleibt der Bereich leer – kein Platzhaltertext.
- if(!da.length)return;
+ // Ohne weitere Spieler den gesamten Spielerbereich ausblenden.
+ if(!da.length){ box.hidden=true; return; }
+ box.hidden=false;
  const liste=document.createElement("p");
  liste.className="zr-spieler-liste";
  liste.textContent=da.map(p=>p.name||"Spieler").join(", ");
