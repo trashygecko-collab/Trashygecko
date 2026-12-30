@@ -261,8 +261,8 @@ var SPIELER_RADIUS = 0.22;
 var SPIELER_TEMPO = 4.2;
 var ABBIEGE_TOLERANZ = 0.60;
 var SPUR_TOLERANZ = 0.24;
-var SICHT_RADIUS = 1.5; /* Gangbreiten (Kacheln): Radius des Sichtkreises, auch fuer den Bot */
-var SICHT_KERN = 0.66;  /* innerer Anteil des Sichtkreises mit vollem Licht */
+var SICHT_RADIUS = 4.4; /* Gangbreiten (Kacheln): Radius des Sichtkreises, auch fuer den Bot */
+var SICHT_KERN = 0.46;  /* innerer Anteil des Sichtkreises mit vollem Licht */
 var el = {};
 var canvas = document.getElementById("canvas");
 var ctx = canvas.getContext("2d");
@@ -1120,7 +1120,7 @@ function zeichneNebel() {
     var p = quellen[i];
     var cx = L.ox + p.x * L.tile, cy = L.oy + p.y * L.tile;
     var g = fogCtx.createRadialGradient(cx, cy, innen, cx, cy, r);
-    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.42, "rgba(0,0,0,.9)"); g.addColorStop(0.78, "rgba(0,0,0,.42)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(0.6, "rgba(0,0,0,.9)"); g.addColorStop(1, "rgba(0,0,0,0)");
     fogCtx.fillStyle = g; fogCtx.beginPath(); fogCtx.arc(cx, cy, r, 0, Math.PI * 2); fogCtx.fill();
   }
   fogCtx.globalCompositeOperation = "source-over";
