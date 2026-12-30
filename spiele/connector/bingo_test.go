@@ -160,12 +160,12 @@ func TestBingoRegeln(t *testing.T) {
 		}
 	}
 
-	// Vor Ablauf der fünf Sekunden wird nicht gezogen.
+	// Vor Ablauf der 7,5 Sekunden wird nicht gezogen.
 	*jetzt = jetzt.Add(bingoTakt - time.Millisecond)
 	if g = bingoSicht(t, room, "a"); len(g.Gezogen) != 0 {
 		t.Fatalf("zu früh gezogen: %v", g.Gezogen)
 	}
-	// Bei genau fünf Sekunden: eine Zahl, bei allen gleich.
+	// Bei genau 7,5 Sekunden: eine Zahl, bei allen gleich.
 	*jetzt = jetzt.Add(time.Millisecond)
 	ga := bingoSicht(t, room, "a")
 	gb := bingoSicht(t, room, "b")
@@ -177,7 +177,7 @@ func TestBingoRegeln(t *testing.T) {
 	}
 	erste := append([]int{}, ga.Gezogen...)
 
-	// 4999 ms später keine neue Zahl, nach 5000 ms die zweite.
+	// 7499 ms später keine neue Zahl, nach 7500 ms die zweite.
 	*jetzt = jetzt.Add(bingoTakt - time.Millisecond)
 	if g = bingoSicht(t, room, "b"); len(g.Gezogen) != 1 {
 		t.Fatalf("verfrühte zweite Ziehung: %v", g.Gezogen)
@@ -287,7 +287,7 @@ func TestBingoRegeln(t *testing.T) {
 	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": markeWaehrendPause}); r.Code != http.StatusOK {
 		t.Fatalf("Markieren während Pause: %d %s", r.Code, r.Body.String())
 	}
-	// Fortsetzen: die Restzeit läuft weiter, nicht wieder volle fünf Sekunden.
+	// Fortsetzen: die Restzeit läuft weiter, nicht wieder volle 7,5 Sekunden.
 	if r := bingoRuf(t, room, "a", "weiter", nil); r.Code != http.StatusOK {
 		t.Fatalf("weiter: %d %s", r.Code, r.Body.String())
 	}

@@ -153,13 +153,29 @@ select {
   display:block;
   margin-bottom:5px;
   font-size:14px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
 }
 .player.active {
-  border:2px solid var(--green);
+  border-color:var(--green);
   color:var(--green);
-  box-shadow:0 0 12px #62ff9b55;
+  box-shadow:0 0 0 1px var(--green),0 0 12px #62ff9b55;
 }
+.player-meta {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  height:26px;
+  margin-top:4px;
+  overflow:hidden;
+  white-space:nowrap;
+}
+.player-meta .bot-stufe { margin-top:0; }
+.player.active .player-meta .bot-stufe { display:none; }
 .player .points { color:var(--yellow); font-size:17px; font-weight:bold; }
+#diceTitle { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .layout {
   display:grid;
   grid-template-columns:minmax(300px,.9fr) minmax(440px,1.1fr);
@@ -318,11 +334,12 @@ select {
 }
 .player .amZug {
   display:inline-block;
-  margin-top:4px;
+  margin-top:0;
   padding:1px 6px;
   border-radius:999px;
   border:1px solid currentColor;
   font-size:12px;
+  line-height:1.35;
   letter-spacing:.08em;
   font-weight:bold;
 }
@@ -1036,8 +1053,10 @@ function renderPlayers(){
     const done=13-remaining(p);
     div.innerHTML=
       `<strong>${p.name}</strong>`+
-      (p.bot?`<div class="bot-stufe">${p.stufe}</div>`:"")+
-      (i===currentPlayer&&!finished?`<div class="amZug">AM ZUG</div>`:"")+
+      `<div class="player-meta">`+
+      (p.bot?`<span class="bot-stufe">${p.stufe}</span>`:"")+
+      (i===currentPlayer&&!finished?`<span class="amZug">AM ZUG</span>`:"")+
+      `</div>`+
       `<div class="points">${playerTotal(p)} P.</div>`+
       `<div>${done}/13 Felder</div>`;
     area.appendChild(div);

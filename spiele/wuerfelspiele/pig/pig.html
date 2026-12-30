@@ -208,6 +208,37 @@ html[data-stil="buben"] .pk-karte h2{color:#ff9a86}
   .pk-schwein-feld{width:min(46vh,150px)}
   .pk-start .pk-knopf{padding:11px;font-size:16px}
 }
+@media (max-width:820px) and (max-height:560px) and (orientation:landscape){
+  .pk{padding:4px 8px 6px;gap:4px}
+  .pk-kopf{gap:6px}
+  .pk-kopf a{padding:3px 8px;font-size:12px}
+  .pk-kl{padding:4px 9px;font-size:12px}
+  .pk-titel{font-size:16px}
+  .pk-spiel{
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
+    gap:4px 8px;
+    overflow:hidden;
+  }
+  .pk-spielerleiste{display:flex;grid-column:1/-1;padding:3px 5px;gap:5px}
+  .pk-spielerleiste .pk-sp{padding:2px 5px;column-gap:4px;row-gap:0}
+  .pk-spielerleiste .pk-sp svg{width:22px;height:22px}
+  .pk-spielerleiste .pk-sp .name{font-size:12px}
+  .pk-spielerleiste .pk-sp .name small{font-size:10px}
+  .pk-spielerleiste .pk-sp .pkt{font-size:12px}
+  .pk-spielerleiste .pk-sp .pk-amzug{font-size:10px}
+  .pk-buehne{grid-column:1;grid-row:2;padding:5px 8px 5px 38px;gap:4px;min-height:0}
+  .pk-buehne #feldSchwein{width:min(36vh,145px);max-width:100%}
+  .pk-buehne .pk-schwein{display:block;width:100%;max-width:none;height:auto}
+  .pk-panel{grid-column:2;grid-row:2;padding:6px 9px;gap:4px;min-height:0}
+  .pk-panel .pk-log{min-height:0}
+  .pk-wurf{gap:8px;flex-wrap:nowrap}
+  .pk-wuerfel{width:48px;height:48px}
+  .pk-summe small{font-size:10px;letter-spacing:.08em}
+  .pk-knoepfe{gap:6px}
+  .pk-knoepfe .pk-knopf{min-height:42px;padding:7px 10px;font-size:15px}
+  .pk-blase{top:4px;right:4px;max-width:55%;padding:4px 7px;font-size:11px}
+}
 @media (prefers-reduced-motion:reduce){
   .pk-schwein-feld.wackeln,.pk-schwein-feld.huepfen,.pk-wuerfel.rollt{animation:none}
 }

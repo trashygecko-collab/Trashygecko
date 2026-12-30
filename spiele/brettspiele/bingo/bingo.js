@@ -1,6 +1,6 @@
 /* Bingo – Schnittstelle 2.0, grundlegend erneuert
    Regeln: 5×5-Karte mit 25 verschiedenen Zahlen aus 1–75, keine Buchstaben,
-   keine Freifelder. Alle 5 Sekunden zieht die Runde automatisch eine neue Zahl.
+   keine Freifelder. Alle 7,5 Sekunden zieht die Runde automatisch eine neue Zahl.
    Einzelspieler (Ziele: eine Reihe, zwei Reihen, volle Karte), Zweispieler
    lokal (zwei getrennte Karten auf einem Gerät) und Online über den Connector.
 
@@ -24,13 +24,13 @@ var Klang = (function () {
     });
   }
   return {
-    spiele: function (name, abstand) {
+    spiele: function (name, abstand, laut = 0.45) {
       if (!bereit) return false;
       if (!window.TGSound || typeof TGSound.an !== "function" || !TGSound.an()) return false;
       var jetzt = Date.now(), ms = abstand || 60;
       if (letzte[name] && jetzt - letzte[name] < ms) return false;
       letzte[name] = jetzt;
-      try { TGSound.spielen(name); return true; } catch (e) { return false; }
+      try { TGSound.spielen(name, laut); return true; } catch (e) { return false; }
     }
   };
 })();
@@ -101,8 +101,8 @@ var Klang = (function () {
   }
   function lokaleNotiz(modus) {
     return modus === "zwei"
-      ? "Beide Karten sind bereit – die erste Zahl kommt in 5 Sekunden."
-      : "Deine Karte ist bereit – die erste Zahl kommt in 5 Sekunden.";
+      ? "Beide Karten sind bereit – die erste Zahl kommt in 7,5 Sekunden."
+      : "Deine Karte ist bereit – die erste Zahl kommt in 7,5 Sekunden.";
   }
   function lokaleSpielerBauen(modus, karten) {
     return lokaleNamen(modus).map((name, i) => ({
@@ -143,7 +143,7 @@ var Klang = (function () {
     lokal.pausiert = false; lokal.restMs = 0;
     lokal.naechsteZeit = Date.now() + ZIEHEN_MS;
     lokal.sieger = ""; lokal.siegerName = "";
-    lokal.note = "Neue Karten – die nächste Zahl kommt in 5 Sekunden.";
+    lokal.note = "Neue Karten – die nächste Zahl kommt in 7,5 Sekunden.";
     endGemeldet = ""; letzteKugelZahl = 0; zahlenSignatur = null; kartenSignatur = ""; kartenDom = [];
     Klang.spiele("minensuche-neustart", 200);
     render();
@@ -153,8 +153,22 @@ var Klang = (function () {
   function meldeEnde(schluessel, grund, punkte, sieger, name) {
     if (endGemeldet === schluessel) return;
     endGemeldet = schluessel;
+    if (sieger && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const konfetti = document.createElement("div");
+      konfetti.className = "bingoKonfetti";
+      konfetti.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 36; i++) {
+        const teil = document.createElement("i");
+        teil.style.setProperty("--links", Math.random()*100 + "%");
+        teil.style.setProperty("--dauer", Math.random()*.55 + "s");
+        teil.style.setProperty("--farbe", ["#e8c86b", "#e94d6c", "#59b8ed", "#6cd17b"][i%4]);
+        konfetti.appendChild(teil);
+      }
+      document.body.appendChild(konfetti);
+      window.setTimeout(() => konfetti.remove(), 2800);
+    }
     if (!sieger) Klang.spiele(lokal && lokal.modus === "solo" && !online ? "arcade-niederlage" : "arcade-ereignis", 250);
-    else Klang.spiele(grund === "gewonnen" || grund === "sieger" ? "arcade-sieg" : "arcade-niederlage", 250);
+    else Klang.spiele("arcade-sieg", 250, 0.42);
     emit("ende", {
       grund: grund, punkte: punkte, level: 1, levelAnzahl: 1, tick: tick,
       sieger: sieger || "", name: name || ""
@@ -188,11 +202,11 @@ var Klang = (function () {
     tick++;
     lokal.note = "Zahl " + zahl + " gezogen.";
     if (lokal.gezogen.length >= MAXZAHL) {
-      // Letzte Chance: Nach der 75. Zahl bleiben fünf Sekunden zum Fertigmarkieren.
+      // Letzte Chance: Nach der 75. Zahl bleiben 7,5 Sekunden zum Fertigmarkieren.
       lokal.naechsteZeit = Date.now() + ZIEHEN_MS;
       lokal.note = "Alle 75 Zahlen sind gezogen – letzte Chance zum Markieren.";
     }
-    Klang.spiele("arcade-punkt", 120);
+
     return true;
   }
   function lokalMarkieren(spielerIndex, zahl) {
@@ -219,7 +233,7 @@ var Klang = (function () {
         }
       }
     }
-    if (!beendet) Klang.spiele(r.marke ? "denk-einrasten" : "bejeweled-swap", 70);
+    if (!beendet) Klang.spiele(r.marke ? "holz-klick" : "bejeweled-swap", 70);
     render();
     return true;
   }
@@ -504,6 +518,12 @@ var Klang = (function () {
     const sig = gezogen.join(",");
     if (sig === zahlenSignatur) return;
     zahlenSignatur = sig;
+    const letzte = gezogen.slice(-10);
+    el.bingoHistorie.replaceChildren(...Array.from({length:10}, (_, i) => {
+      const feld = document.createElement("span");
+      feld.textContent = letzte[i] === undefined ? "" : String(letzte[i]);
+      return feld;
+    }));
     el.zahlenListe.innerHTML = "";
     if (!gezogen.length) {
       const s = document.createElement("span");
@@ -557,6 +577,10 @@ var Klang = (function () {
     el.kugel.classList.toggle("leer", !aktuell);
     setText(el.kugelZahl, aktuell ? String(aktuell) : "–");
     if (aktuell && aktuell !== letzteKugelZahl) {
+      Klang.spiele("holz-klick", 120, 0.36);
+      el.bingoZiehBild.classList.remove("wirbelt");
+      void el.bingoZiehBild.offsetWidth;
+      el.bingoZiehBild.classList.add("wirbelt");
       el.kugel.classList.remove("plopp");
       void el.kugel.offsetWidth;
       el.kugel.classList.add("plopp");
@@ -727,7 +751,7 @@ var Klang = (function () {
     el.zielFeld.hidden = modusWunsch !== "solo";
     setText(el.startHinweis, modusWunsch === "zwei"
       ? "Zwei Karten auf einem Gerät: Beide sehen dieselbe Zahl und markieren nur ihre eigene Karte. Wer zuerst eine Reihe hat, gewinnt."
-      : "Eine Karte, ein Ziel. Die Ziehung läuft alle fünf Sekunden automatisch.");
+      : "Eine Karte, ein Ziel. Die Ziehung läuft alle 7,5 Sekunden automatisch.");
     setText(el.zielHinweis, zielWunsch === "voll" ? "Markiere alle 25 Zahlen deiner Karte."
       : zielWunsch === "zwei" ? "Zwei volle Reihen – waagerecht, senkrecht oder diagonal."
       : "Waagerecht, senkrecht oder diagonal – eine volle Reihe genügt.");
@@ -771,6 +795,7 @@ var Klang = (function () {
       text = "Runde beendet";
     }
     setText(el.taktText, text);
+    el.ziehZeit.style.width = status === "spiel" && !pausiert && warte ? Math.max(0, Math.min(100, (warte - Date.now()) / ZIEHEN_MS * 100)) + "%" : "0%";
     el.kugel.classList.toggle("pausiert", pausiert && status === "spiel");
   }
   function render() {
@@ -886,7 +911,7 @@ var Klang = (function () {
         const warMarkiert = b.classList.contains("markiert");
         const istGezogen = onlineGame && Array.isArray(onlineGame.gezogen) && onlineGame.gezogen.indexOf(zahl) >= 0;
         aktion("markieren", { zahl: zahl });
-        Klang.spiele(!istGezogen ? "denk-falsch" : warMarkiert ? "bejeweled-swap" : "denk-einrasten", 70);
+        Klang.spiele(!istGezogen ? "denk-falsch" : warMarkiert ? "bejeweled-swap" : "holz-klick", 70);
         return;
       }
       lokalMarkieren(Number(b.dataset.index), zahl);
@@ -958,7 +983,7 @@ var Klang = (function () {
       onlineLeer: "onlineLeer", onlineWarte: "onlineWarte", onlineWarteText: "onlineWarteText",
       spielLayout: "spielLayout", kartenZone: "kartenZone",
       gezogenAnzahl: "gezogenAnzahl", restAnzahl: "restAnzahl", balken: "balken",
-      kugel: "kugel", kugelZahl: "kugelZahl", taktText: "taktText",
+      kugel: "kugel", kugelZahl: "kugelZahl", taktText: "taktText", bingoHistorie: "bingoHistorie", bingoZiehBild: "bingoZiehBild", ziehZeit: "ziehZeit",
       zielBadge: "zielBadge", rundeText: "rundeText", notiz: "notiz",
       pausenBanner: "pausenBanner", gezogenKurz: "gezogenKurz",
       zahlenListe: "zahlenListe", spielerListe: "spielerListe",

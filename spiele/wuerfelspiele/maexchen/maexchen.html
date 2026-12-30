@@ -9,14 +9,14 @@
 <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6">
 <link rel="stylesheet" href="../../regeln.css">
 <link rel="stylesheet" href="../../wuerfel/wuerfel.css">
-<link rel="stylesheet" href="maexchen.css?v=2.0.6">
+<link rel="stylesheet" href="maexchen.css?v=2.0.7">
 <script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../stil.js"></script>
 <script src="../../sound.js"></script>
 <script src="../../spiel-start.js" defer></script>
 <script src="../../regeln.js"></script>
 <script src="maexchen-regeln.js" defer></script>
-<script src="maexchen.js" defer></script>
+<script src="maexchen.js?v=2.0.7" defer></script>
 <link rel="stylesheet" href="../../spiel-ui.css">
 <script defer src="../../spiel-ui.js" data-api="Maexchen"></script>
 </head>
@@ -123,20 +123,22 @@
       <section class="bereich tisch" aria-label="Tisch">
         <div class="becher" aria-hidden="true"></div>
 
-        <div class="wuerfel" id="wuerfelFeld" aria-label="Würfel"></div>
+        <div class="wurfzone">
+          <div class="wuerfel" id="wuerfelFeld" aria-label="Würfel"></div>
 
-        <div class="ansagewahl" id="ansageWahl" hidden>
-          <div>
-            <label for="aHoch">Würfel 1</label>
-            <select id="aHoch"></select>
-          </div>
-          <div>
-            <label for="aTief">Würfel 2</label>
-            <select id="aTief"></select>
-          </div>
-          <div class="vorschau">
-            <span class="marke">Deine Ansage</span>
-            <strong id="ansageVorschau">—</strong>
+          <div class="ansagewahl" id="ansageWahl" hidden>
+            <div>
+              <label for="aHoch">Würfel 1</label>
+              <select id="aHoch"></select>
+            </div>
+            <div>
+              <label for="aTief">Würfel 2</label>
+              <select id="aTief"></select>
+            </div>
+            <div class="vorschau">
+              <span class="marke">Deine Ansage</span>
+              <strong id="ansageVorschau">—</strong>
+            </div>
           </div>
         </div>
 

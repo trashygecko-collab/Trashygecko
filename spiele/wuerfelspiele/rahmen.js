@@ -836,11 +836,12 @@
       band.id = "tg-ergebnis";
       band.setAttribute("role", "status");
       band.setAttribute("aria-live", "polite");
-      band.style.cssText = "margin:10px auto 0;max-width:520px;padding:12px 16px;" +
+      band.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;margin:0 auto;max-width:520px;" +
+        "padding:6px 14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:auto;" +
         "border-radius:12px;background:#2b1d08;color:#ffe6b8;border:1px solid #c9a24a;" +
         "font:600 16px/1.35 system-ui,-apple-system,sans-serif;text-align:center;" +
         "box-shadow:0 6px 18px rgba(0,0,0,.35)";
-      el.tafel.insertBefore(band, el.tasten);
+      el.hinweisZone.appendChild(band);
     }
     band.textContent = text;
     band.hidden = false;
@@ -1325,8 +1326,11 @@
     el.spieler.className = "spieler-liste";
     el.wuerfel = document.createElement("div");
     el.wuerfel.className = "wurf-flaeche";
+    el.hinweisZone = document.createElement("div");
+    el.hinweisZone.className = "hinweis-zone";
     el.hinweis = document.createElement("div");
     el.hinweis.className = "hinweis";
+    el.hinweisZone.appendChild(el.hinweis);
     el.tasten = document.createElement("div");
     el.tasten.className = "tasten";
     el.leisten = document.createElement("div");
@@ -1355,7 +1359,7 @@
 
     el.verlauf = document.createElement("ul");
     el.verlauf.className = "verlauf";
-    el.tafel.append(el.spieler, el.wuerfel, el.hinweis, el.tasten, el.hilfe, el.leisten, el.tabelle, el.sieg);
+    el.tafel.append(el.spieler, el.wuerfel, el.hinweisZone, el.tasten, el.hilfe, el.leisten, el.tabelle, el.sieg);
     var verlaufKasten = document.createElement("details");
     verlaufKasten.className = "regeln";
     var verlaufTitel = document.createElement("summary");

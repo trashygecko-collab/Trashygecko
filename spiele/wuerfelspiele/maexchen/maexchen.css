@@ -97,10 +97,13 @@ body.online .zurueckKnopf{display:none}
 .ansageReihe .ansageVon{font-size:clamp(13px,1.5vw,15px);font-weight:600;line-height:1.2;color:var(--text);min-width:0;overflow-wrap:anywhere}
 .ansageReihe.leer .ansageVon{color:var(--muted);font-weight:400}
 .ansageReihe .ansageWert{font-size:clamp(23px,3.2vw,31px);font-weight:800;line-height:1.05;letter-spacing:.04em;color:var(--titel);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.ansageReihe.leer .ansageWert{color:var(--muted);font-weight:400;font-size:clamp(16px,2vw,19px);letter-spacing:.02em}
+.ansageReihe.leer .ansageWert{color:var(--muted);font-weight:400;letter-spacing:.02em}
 .bereich{min-width:0;padding:clamp(10px,1.5vw,18px);background:var(--panel);border:var(--panel-rand);border-radius:var(--panel-radius,14px);box-shadow:var(--panel-schatten,none)}
 .becher{height:clamp(22px,3.6vw,36px);width:min(58%,230px);margin:0 auto 5px;border-radius:60% 60% 14px 14px / 100% 100% 14px 14px;background:var(--becher);box-shadow:var(--becher-schatten,none);position:relative}
 .becher::after{content:"";position:absolute;left:50%;top:-5px;transform:translateX(-50%);width:70%;height:9px;border-radius:50%;background:var(--becher-rand)}
+.wurfzone{position:relative;margin:0 auto clamp(8px,1.3vw,13px)}
+.wurfzone .wuerfel{margin:0 auto}
+.tisch.ansage-offen .wuerfel{visibility:hidden}
 .wuerfel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,20px);width:min(100%,300px);margin:0 auto clamp(8px,1.3vw,13px)}
 .w{position:relative;aspect-ratio:1;width:100%;border-radius:var(--w-radius,16%);background:transparent;box-shadow:none;border:0;display:grid;place-items:center;transition:box-shadow .15s,transform .15s}
 .w canvas.tg-w6{display:block;width:100%;height:100%}
@@ -109,7 +112,7 @@ body.online .zurueckKnopf{display:none}
 .w.mein{outline:var(--w-rand-mein);outline-offset:2px;box-shadow:var(--w-schatten-mein,none)}
 .wuerfel.rollt .w{animation:mischer .5s ease-in-out}
 @keyframes mischer{0%{transform:translateY(0) rotate(0)}30%{transform:translateY(-8px) rotate(-7deg)}60%{transform:translateY(3px) rotate(6deg)}100%{transform:translateY(0) rotate(0)}}
-.ansagewahl{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:clamp(7px,1.2vw,13px);align-items:end;padding:8px 10px;border-radius:var(--wert-radius,10px);background:var(--wert-bg);border:var(--wert-rand);margin-bottom:clamp(7px,1.2vw,11px)}
+.ansagewahl{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:2;display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:clamp(7px,1.2vw,13px);align-items:end;padding:8px 10px;border-radius:var(--wert-radius,10px);background:var(--wert-bg);border:var(--wert-rand);margin:0}
 .ansagewahl label{display:block;font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
 .ansagewahl select{min-height:40px;min-width:64px;padding:6px 8px;font-size:17px;font-weight:700;border-radius:var(--knopf-radius,8px);border:var(--knopf-rand);background:var(--feld-bg);color:var(--text)}
 .ansagewahl .vorschau{min-width:0}
@@ -259,8 +262,8 @@ html[data-stil="buben"] .karte h2{font-weight:600;letter-spacing:.2em}
   .namenFeld input{min-height:36px}
   .startKnopf{min-height:46px;font-size:16px}
   .tisch{padding:9px}
-  .ansagewahl{grid-template-columns:1fr 1fr}
-  .ansagewahl .vorschau{grid-column:1 / -1}
+  .ansagewahl{grid-template-columns:minmax(0,auto) minmax(0,auto) minmax(0,1fr);gap:5px;padding:6px 7px}
+  .ansagewahl .vorschau{grid-column:auto}
   .knoepfe{grid-template-columns:1fr 1fr}
   .knoepfe button.haupt{grid-column:1 / -1}
   .wuerfel{width:min(100%,240px)}

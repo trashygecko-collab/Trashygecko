@@ -750,6 +750,8 @@
 
     const offen = g.status === "active" && g.phase === "ansage" && ichDran;
     $("ansageWahl").hidden = !offen;
+    const tisch = document.querySelector(".tisch");
+    if (tisch) tisch.classList.toggle("ansage-offen", offen);
     if (offen) {
       const wahlCombo = ansageAuswahl();
       const passt = MaexchenRegeln.hoeher(wahlCombo, g.ansage);

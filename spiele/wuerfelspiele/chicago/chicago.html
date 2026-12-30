@@ -132,7 +132,7 @@ button,select{font-family:inherit}
 button{cursor:pointer;touch-action:manipulation}
 h1,h2{margin:0}
 
-.seite{max-width:1080px;margin:0 auto;padding:clamp(6px,1.2vw,14px);display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1vw,10px);min-height:100%}
+.seite{max-width:1080px;margin:0 auto;padding:clamp(6px,1.2vw,14px);display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(6px,1vw,10px);min-height:100%}
 
 /* ---- Kleine Knöpfe (Pause) ---- */
 .mini{
@@ -272,12 +272,13 @@ html[data-stil="buben"] .start-titel{letter-spacing:.3em;text-shadow:0 0 18px #d
   font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .stand-zeile{
-  display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;
-  margin:0 0 8px;font-size:clamp(12px,1.3vw,13.5px);line-height:1.35;
+  display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:nowrap;
+  margin:0 0 8px;height:1.35em;font-size:clamp(12px,1.3vw,13.5px);line-height:1.35;
+  white-space:nowrap;overflow:hidden;
 }
-.stand-zeile .dran{margin:0;font-weight:700;color:var(--akzent);letter-spacing:.02em}
+.stand-zeile .dran{margin:0;flex:0 0 auto;font-weight:700;color:var(--akzent);letter-spacing:.02em}
 .stand-zeile .dran.ich{color:var(--gut)}
-.stand-zeile .wertformel{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.stand-zeile .wertformel{min-width:0;flex:1 1 auto;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 .stand-zeile .wertformel:empty{display:none}
 
 .wuerfelreihe{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2vw,16px);width:min(100%,380px);margin:0 auto clamp(8px,1.4vw,12px)}
@@ -318,8 +319,9 @@ html[data-stil="buben"] .haken{font-size:14px;border-radius:6px}
 .knopf:not(:disabled):active{transform:translateY(1px)}
 .knopf:focus-visible,.w.frisch:focus-visible,.mini:focus-visible,.los:focus-visible,.seg:focus-visible,.rund:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
 .hinweis{
-  margin:8px 0 0;min-height:1.35em;
+  margin:8px 0 0;min-height:0;height:2.8em;
   font-size:clamp(12px,1.25vw,13.5px);line-height:1.4;color:var(--muted);
+  overflow-x:hidden;overflow-y:auto;
 }
 .hinweis.gut{color:var(--gut)}
 .hinweis.schlecht{color:var(--schlecht)}

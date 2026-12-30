@@ -204,7 +204,7 @@ window.TGSpieldaten = (function () {
     "wuerfelspiele/wuerfelpoker.html": "Fünf Würfel, zwei Nachwürfe, volle Pokerwertung.",
 
     "brettspiele/backgammon/backgammon.html": "24 Punkte, Würfel und der eigene Heimbereich.",
-    "brettspiele/bingo/bingo.html": "Zahlen im Fünf-Sekunden-Takt, Reihen auf der eigenen Karte markieren.",
+    "brettspiele/bingo/bingo.html": "Zahlen im 7,5-Sekunden-Takt, Reihen auf der eigenen Karte markieren.",
     "brettspiele/dame/dame.html": "Mit Schlagzwang – wer keine Figur mehr hat, verliert.",
     "brettspiele/verruecktes-labyrinth/verruecktes-labyrinth.html": "Gänge verschieben und Gegenstände einsammeln.",
     "brettspiele/domino/domino.html": "Passende Steine anlegen, sonst nachziehen.",

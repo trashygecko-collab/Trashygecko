@@ -280,9 +280,10 @@ html[data-stil="maedchen"] .fs-brett-marke{color:rgba(124,17,71,.5)}
 .fs-spieler-karte.fs-ich{box-shadow:inset 3px 0 0 var(--ich-rand)}
 .fs-spieler-karte.fs-ich.fs-dran{box-shadow:inset 3px 0 0 var(--ich-rand),0 0 0 1px var(--dran-rand)}
 .fs-spieler-karte.fs-gewonnen{border-color:var(--erfolg);background:var(--dran)}
-.fs-sp-kopf{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.fs-sp-name{font-weight:700;font-size:14px;overflow-wrap:anywhere}
-.fs-sp-badge{font-size:11px;letter-spacing:.04em;padding:1px 6px;border-radius:999px;border:1px solid var(--feld-rand);
+.fs-sp-kopf{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;overflow:hidden}
+.fs-sp-kopf .fs-pig-mini{flex:0 0 auto}
+.fs-sp-name{font-weight:700;font-size:14px;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-sp-badge{flex:0 0 auto;font-size:11px;letter-spacing:.04em;padding:1px 6px;border-radius:999px;border:1px solid var(--feld-rand);
   background:rgba(0,0,0,.12);color:var(--muted)}
 html[data-stil="maedchen"] .fs-sp-badge{background:rgba(255,255,255,.55)}
 .fs-sp-badge.fs-b-dran{background:var(--knopf-2);color:var(--knopf-text);border-color:transparent;font-weight:700}
