@@ -132,6 +132,9 @@ function spielZeigen() {
 
 function start(konfiguration) {
     if (!mahjongBereit) return abweisung("spiel-nicht-bereit");
+    if (typeof mahjongBilderBereit !== "undefined" && !mahjongBilderBereit) {
+        return abweisung("bilder-werden-geladen");
+    }
 
     let k = konfiguration;
 
@@ -281,6 +284,7 @@ function zustand() {
         farbe: farbenName(rundeVon(currentLevel)),
         beendet: !!spielEnde,
         ende: spielEnde ? Object.assign({}, spielEnde) : null,
+        bilderBereit: typeof mahjongBilderBereit === "boolean" ? mahjongBilderBereit : true,
         brett: brett
     };
 }
@@ -473,16 +477,31 @@ if (mahjongStartKnopf) {
 }
 
 function meldeBereit() {
-    if (mahjongBereit) return;
+    if (mahjongBereit || meldeBereit.laeuft) return;
 
-    mahjongBereit = true;
+    meldeBereit.laeuft = true;
 
-    emit("bereit", { version: MAHJONG_VERSION });
+    // Erst bereit melden, wenn alle Grafiken geladen und dekodiert sind.
+    // So startet auch ein Aufruf ueber window.Mahjong.start() nie vor der
+    // vollstaendigen Bildvorbereitung.
+    const warten = typeof warteAufMahjongBilder === "function"
+        ? warteAufMahjongBilder()
+        : Promise.resolve(true);
 
-    if (bereitLoeser) {
-        bereitLoeser({ ok: true, version: MAHJONG_VERSION });
-        bereitLoeser = null;
-    }
+    warten.then(function (ok) {
+        meldeBereit.laeuft = false;
+
+        if (!ok || mahjongBereit) return;
+
+        mahjongBereit = true;
+
+        emit("bereit", { version: MAHJONG_VERSION });
+
+        if (bereitLoeser) {
+            bereitLoeser({ ok: true, version: MAHJONG_VERSION });
+            bereitLoeser = null;
+        }
+    });
 }
 
 if (document.readyState === "loading") {

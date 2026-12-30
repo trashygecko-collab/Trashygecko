@@ -869,6 +869,23 @@ function zeigeSiegWerte() {
 
 function initializeGame() {
 
+    // Alle Steinmotive und Alterungstexturen sofort beim Oeffnen der
+    // Startseite im Hintergrund laden und vollstaendig dekodieren. Das
+    // Spielfeld erscheint erst, wenn alles darstellungsbereit ist.
+    if (typeof mahjongBilderVorladen === "function") {
+        mahjongBilderVorladen(
+            typeof TGStil !== "undefined" ? TGStil.hole() : "klassisch"
+        );
+    }
+
+    if (window.TGStil && typeof TGStil.beiWechsel === "function") {
+        TGStil.beiWechsel(function (neuerStil) {
+            if (typeof mahjongBilderVorladen === "function") {
+                mahjongBilderVorladen(neuerStil);
+            }
+        });
+    }
+
     try {
         gameData = loadStorage();
         // Die Schwierigkeit zuerst: Fortschritt und Bestzeiten liegen getrennt

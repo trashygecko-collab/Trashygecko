@@ -102,6 +102,27 @@ html[data-stil="buben"] .knopf{border-radius:7px;letter-spacing:.03em}
 }
 #canvas:active{cursor:grabbing}
 
+/* Dezente Ladeanzeige, solange die Motive noch vorbereitet werden. */
+.bild-lade{
+  position:absolute;z-index:7;left:50%;
+  bottom:calc(clamp(12px,2.4vw,20px) + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);
+  padding:7px 13px;border:1px solid var(--linie);border-radius:999px;
+  background:var(--flaeche);color:var(--ink);
+  font-size:12px;line-height:1.2;opacity:.86;
+  box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;
+}
+html[data-stil="buben"] .bild-lade{border-radius:7px}
+.bild-lade[hidden]{display:none}
+.bild-lade-ring{
+  width:13px;height:13px;flex:none;border:2px solid currentColor;
+  border-right-color:transparent;border-radius:50%;
+  animation:bildLadeDrehen .85s linear infinite;
+}
+@keyframes bildLadeDrehen{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.bild-lade-ring{animation:none}}
+
 /* ------------------------------------------------------------ Anzeige */
 .anzeige{
   position:absolute;z-index:3;top:clamp(9px,2.2vw,16px);left:clamp(9px,2.2vw,18px);

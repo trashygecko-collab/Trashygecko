@@ -10,6 +10,221 @@ const STEP_X = 52;
 const STEP_Y = 62;
 const LAYER_OFFSET = 8;
 
+// Bilder, die das Spiel fuer Steine und Alterung braucht. Alle drei
+// Grafikstile (klassisch, maedchen, buben) nutzen dieselben Motivdateien;
+// die Stile aendern nur Farben und Formen per CSS.
+const MAHJONG_MOTIV_ANZAHL = 72;
+const MAHJONG_ALT_TEXTUREN = [
+    "stein-alt-dunkel.png",
+    "stein-alt-hell.png",
+    "stein-alt-kanten-hell.png",
+    "stein-alt-kanten-kuehl.png",
+    "stein-alt-kanten.png",
+    "stein-alt-korn.png"
+];
+
+const MAHJONG_POOL_KOPIEN = 4;          // hoechstens vier Steine je Motiv (Schwer)
+const mahjongBildCache = new Map();     // URL -> Promise auf das dekodierte Bild
+const mahjongBildVorrat = new Map();    // URL -> fertig dekodiertes Bild
+const mahjongBildPool = new Map();      // Motiv-URL -> fertig dekodierte DOM-Bilder
+let mahjongBilderBereit = false;
+let mahjongBilderFehler = null;
+let mahjongBildVersprechen = null;
+let mahjongBildStil = "klassisch";
+let mahjongLadeTimer = null;
+let mahjongLadeSichtbar = false;
+
+function mahjongMotivQuelle(nummer) {
+    return `assets/stein (${nummer}).webp`;
+}
+
+function mahjongBildQuellen(stil) {
+    // stil wird mitgefuehrt, damit spaetere stileigene Dateien hier ohne
+    // Aenderung an der Startseite ergaenzt werden koennen.
+    mahjongBildStil = stil || mahjongBildStil;
+
+    const quellen = [];
+
+    for (let nummer = 1; nummer <= MAHJONG_MOTIV_ANZAHL; nummer++) {
+        quellen.push(mahjongMotivQuelle(nummer));
+    }
+
+    for (const datei of MAHJONG_ALT_TEXTUREN) {
+        quellen.push(`assets/${datei}`);
+    }
+
+    return quellen;
+}
+
+function mahjongBildDekodieren(url) {
+    if (mahjongBildCache.has(url)) return mahjongBildCache.get(url);
+
+    const versprechen = new Promise((resolve, reject) => {
+        const img = new Image();
+        let gestartet = false;
+        let fertig = false;
+
+        function fehlschlag() {
+            if (fertig) return;
+            fertig = true;
+            reject(new Error("Bild nicht geladen: " + url));
+        }
+
+        function geladen() {
+            if (gestartet) return;
+            gestartet = true;
+
+            function abschluss() {
+                if (fertig) return;
+
+                if (!img.complete || img.naturalWidth <= 0) {
+                    fehlschlag();
+                    return;
+                }
+
+                fertig = true;
+                mahjongBildVorrat.set(url, img);
+                resolve(img);
+            }
+
+            if (typeof img.decode === "function") {
+                img.decode().then(abschluss, fehlschlag);
+            } else {
+                abschluss();
+            }
+        }
+
+        img.decoding = "async";
+        img.onload = geladen;
+        img.onerror = fehlschlag;
+        img.src = url;
+
+        if (img.complete && img.naturalWidth > 0) geladen();
+    });
+
+    mahjongBildCache.set(url, versprechen);
+    versprechen.catch(() => mahjongBildCache.delete(url));
+
+    return versprechen;
+}
+
+function mahjongBildKopieDekodieren(url) {
+    const img = new Image();
+    img.decoding = "async";
+    img.src = url;
+
+    const pruefen = () => {
+        if (!img.complete || img.naturalWidth <= 0) {
+            throw new Error("Bild nicht geladen: " + url);
+        }
+        return img;
+    };
+
+    if (typeof img.decode === "function") {
+        return img.decode().then(pruefen);
+    }
+
+    return new Promise((resolve, reject) => {
+        img.onload = () => resolve(pruefen());
+        img.onerror = () => reject(new Error("Bild nicht geladen: " + url));
+    });
+}
+
+function mahjongLadeAnzeigeAktualisieren() {
+    const knopf = document.getElementById("btnStart");
+
+    if (knopf) knopf.disabled = !mahjongBilderBereit;
+
+    const lade = document.getElementById("bildLade");
+
+    if (!lade) return;
+
+    if (mahjongBilderBereit || mahjongBilderFehler) {
+        clearTimeout(mahjongLadeTimer);
+        mahjongLadeTimer = null;
+        mahjongLadeSichtbar = false;
+        lade.hidden = true;
+        return;
+    }
+
+    // Erst nach kurzer Zeit zeigen: bei warmem Cache blitzt nichts auf.
+    if (!mahjongLadeSichtbar && !mahjongLadeTimer) {
+        mahjongLadeTimer = setTimeout(() => {
+            mahjongLadeTimer = null;
+
+            if (mahjongBilderBereit || mahjongBilderFehler) return;
+
+            lade.hidden = false;
+            mahjongLadeSichtbar = true;
+        }, 140);
+    }
+}
+
+function mahjongBilderVorladen(stil) {
+    const quellen = mahjongBildQuellen(stil);
+
+    if (mahjongBilderBereit) {
+        mahjongLadeAnzeigeAktualisieren();
+        return Promise.resolve(true);
+    }
+
+    if (mahjongBildVersprechen) {
+        mahjongLadeAnzeigeAktualisieren();
+        return mahjongBildVersprechen;
+    }
+
+    mahjongLadeAnzeigeAktualisieren();
+
+    mahjongBildVersprechen = Promise.all(quellen.map(url => {
+        return mahjongBildDekodieren(url).then(basis => {
+            const istMotiv = /^assets\/stein \(\d+\)\.webp$/.test(url);
+
+            if (!istMotiv) return basis;
+
+            // Fuer jeden Stein ein eigenes, bereits vollstaendig dekodiertes
+            // Bildelement bereithalten: So muss beim Aufbau des Bretts kein
+            // neues Bild mehr geladen oder dekodiert werden.
+            const weitere = [];
+
+            for (let k = 1; k < MAHJONG_POOL_KOPIEN; k++) {
+                weitere.push(mahjongBildKopieDekodieren(url));
+            }
+
+            return Promise.all(weitere).then(kopien => {
+                mahjongBildPool.set(url, [basis].concat(kopien));
+                return basis;
+            });
+        });
+    })).then(
+        () => {
+            mahjongBilderBereit = true;
+            mahjongLadeAnzeigeAktualisieren();
+            return true;
+        },
+        fehler => {
+            mahjongBilderFehler = fehler || new Error("Grafiken fehlen");
+            mahjongLadeAnzeigeAktualisieren();
+
+            const feld = document.getElementById("startFehler");
+
+            if (feld) feld.textContent = "Die Grafiken konnten nicht geladen werden.";
+
+            console.error("Mahjong-Grafiken konnten nicht geladen werden:", fehler);
+            return false;
+        }
+    );
+
+    return mahjongBildVersprechen;
+}
+
+function warteAufMahjongBilder() {
+    if (!mahjongBildVersprechen && !mahjongBilderBereit) {
+        return mahjongBilderVorladen(typeof TGStil !== "undefined" ? TGStil.hole() : "klassisch");
+    }
+
+    return mahjongBildVersprechen || Promise.resolve(mahjongBilderBereit);
+}
+
 let boardZoom = 1;
 let boardOffsetX = 0;
 let boardOffsetY = 0;
@@ -439,6 +654,8 @@ function renderBoard(board, selectedId = null, onTileClick = null, hinweisIds = 
     stage.style.width = boardWidth + "px";
     stage.style.height = boardHeight + "px";
 
+    const poolStand = new Map();
+
     board.forEach(tile => {
         if (tile.removed) return;
 
@@ -482,18 +699,29 @@ function renderBoard(board, selectedId = null, onTileClick = null, hinweisIds = 
             button.dataset.farbe = String(farbe);
         }
 
-        const image = document.createElement("img");
+        const motivNummer =
+            parseInt(String(tile.symbolId).replace(/\D/g, ""), 10);
+        const motivQuelle = mahjongMotivQuelle(motivNummer);
+        const pool = mahjongBildPool.get(motivQuelle);
+        let image = null;
+
+        if (pool && pool.length) {
+            const stelle = poolStand.get(motivQuelle) || 0;
+            image = pool[stelle % pool.length];
+            poolStand.set(motivQuelle, stelle + 1);
+        } else {
+            image = document.createElement("img");
+            image.decoding = "sync";
+            image.loading = "eager";
+            image.src = motivQuelle;
+            image.onerror = () => {
+                image.replaceWith(document.createTextNode("?"));
+            };
+        }
 
         image.className = "tile-symbol";
-        image.src =
-            `assets/stein (${parseInt(String(tile.symbolId).replace(/\D/g, ""), 10)}).webp`;
-
         image.alt = `Mahjong-Stein ${tile.symbolId}`;
         image.draggable = false;
-
-        image.onerror = () => {
-            image.replaceWith(document.createTextNode("?"));
-        };
 
         button.appendChild(image);
 

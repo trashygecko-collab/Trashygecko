@@ -41,7 +41,7 @@
   /* ------------------------------------------------------------ DOM */
   var canvas, buehne, startEl, gewonnenEl, btnStart, btnNeu, btnWinNeu, btnWinStufe;
   var paareEl, steineEl, stufeChipEl, levelChipEl, anzeigeEl, drehPadEl, zoomPadEl, ladefehlerEl, fehlerBannerEl;
-  var gewonnenTextEl, gewonnenLevelEl, stilWahlEl, feedbackEl;
+  var gewonnenTextEl, gewonnenLevelEl, stilWahlEl, feedbackEl, bildLadeEl;
   var levelRasterEl, levelStandEl, levelNameEl, levelKnoepfe = [];
 
   /* ------------------------------------------------------------ Zustand */
@@ -63,6 +63,8 @@
   var stil = "klassisch", geladenerStil = null, stufeKey = "leicht";
   var levelAktuell = 1, fortschritt = null;
   var atlas = null, bilderAktiv = null, ladeAktiv = false, ladeToken = 0;
+  var motivCache = {}, motivVersprechen = {};
+  var ladeAnzeigeTimer = null, ladeAnzeigeSoll = false;
 
   /* ------------------------------------------------------------ Klang */
   var Klang = (function () {
@@ -521,11 +523,28 @@
   }
 
   /* ------------------------------------------------------------ Motive laden */
+  function ladeAnzeigeAktualisieren() {
+    ladeAnzeigeSoll = !!(gl && ladeAktiv);
+    if (!bildLadeEl) return;
+    if (!ladeAnzeigeSoll) {
+      clearTimeout(ladeAnzeigeTimer);
+      ladeAnzeigeTimer = null;
+      bildLadeEl.hidden = true;
+      return;
+    }
+    // Erst nach kurzer Zeit zeigen: bei warmem Cache blitzt nichts auf.
+    if (ladeAnzeigeTimer || !bildLadeEl.hidden) return;
+    ladeAnzeigeTimer = setTimeout(function () {
+      ladeAnzeigeTimer = null;
+      if (ladeAnzeigeSoll && bildLadeEl) bildLadeEl.hidden = false;
+    }, 140);
+  }
   function setzeStartKnopf() {
     if (!btnStart) return;
     if (!gl) {
       btnStart.disabled = true;
       btnStart.textContent = "3D nicht verfügbar";
+      ladeAnzeigeAktualisieren();
       return;
     }
     if (ladeAktiv || !atlas || atlas.stil !== stil) {
@@ -538,6 +557,7 @@
       btnStart.disabled = false;
       btnStart.textContent = "Level " + levelAktuell + " starten";
     }
+    ladeAnzeigeAktualisieren();
   }
   function zeigeFehler(text) {
     if (ladefehlerEl) { ladefehlerEl.textContent = text; ladefehlerEl.hidden = false; }
@@ -547,61 +567,95 @@
     if (ladefehlerEl) { ladefehlerEl.hidden = true; ladefehlerEl.textContent = ""; }
     if (fehlerBannerEl) { fehlerBannerEl.hidden = true; fehlerBannerEl.textContent = ""; }
   }
-  function ladeStil(name) {
-    return new Promise(function (resolve) {
-      if (!gl) { resolve(false); return; }
-      var token = ++ladeToken;
-      ladeAktiv = true;
-      versteckeFehler();
-      setzeStartKnopf();
-      var bilder = [];
-      var offen = MOTIVE;
-      var fertig = false;
+  function ladeEinMotiv(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var gestartet = false, fertig = false;
       function fehlschlag() {
-        if (token !== ladeToken || fertig) return;
+        if (fertig) return;
         fertig = true;
-        ladeAktiv = false;
-        zeigeFehler("Die Bildvorlage „" + name + "“ konnte nicht geladen werden.");
-        setzeStartKnopf();
-        resolve(false);
+        reject(new Error("Bild nicht geladen: " + url));
       }
-      function einsFertig() {
-        if (token !== ladeToken || fertig) return;
-        offen--;
-        if (offen === 0) {
+      function geladen() {
+        if (gestartet) return;
+        gestartet = true;
+        function abschluss() {
+          if (fertig) return;
+          if (!img.complete || img.naturalWidth <= 0) { fehlschlag(); return; }
           fertig = true;
-          try {
-            baueAtlas(bilder, name);
-          } catch (err) {
-            ladeAktiv = false;
-            zeigeFehler("Die Bildvorlage konnte nicht aufbereitet werden.");
-            setzeStartKnopf();
-            resolve(false);
-            return;
-          }
-          bilderAktiv = bilder;
-          geladenerStil = name;
-          ladeAktiv = false;
-          versteckeFehler();
-          setzeStartKnopf();
-          if (phase === "spielt" || phase === "gewonnen") {
-            bauePuffer();
-            zeichne();
-          }
-          resolve(true);
+          resolve(img);
+        }
+        // Erst nach vollstaendiger Dekodierung gilt das Bild als bereit.
+        if (typeof img.decode === "function") {
+          img.decode().then(abschluss, fehlschlag);
+        } else {
+          abschluss();
         }
       }
-      var ordner = MOTIVORDNER[name] || name;
-      for (var i = 1; i <= MOTIVE; i++) {
-        (function (nr) {
-          var img = new Image();
-          img.decoding = "async";
-          img.onload = einsFertig;
-          img.onerror = fehlschlag;
-          img.src = "motive/" + encodeURIComponent(ordner) + "/" + (nr < 10 ? "0" + nr : String(nr)) + ".png";
-          bilder.push(img);
-        }(i));
+      img.decoding = "async";
+      img.onload = geladen;
+      img.onerror = fehlschlag;
+      img.src = url;
+      if (img.complete && img.naturalWidth > 0) geladen();
+    });
+  }
+  function holeMotivbilder(name) {
+    if (motivCache[name] && motivCache[name].length === MOTIVE) {
+      return Promise.resolve(motivCache[name]);
+    }
+    if (motivVersprechen[name]) return motivVersprechen[name];
+    var ordner = MOTIVORDNER[name] || name;
+    var liste = [];
+    for (var nr = 1; nr <= MOTIVE; nr++) {
+      var datei = (nr < 10 ? "0" + nr : String(nr)) + ".png";
+      liste.push(ladeEinMotiv("motive/" + encodeURIComponent(ordner) + "/" + datei));
+    }
+    var versprechen = Promise.all(liste).then(function (bilder) {
+      motivCache[name] = bilder;
+      delete motivVersprechen[name];
+      return bilder;
+    }, function (fehler) {
+      delete motivVersprechen[name];
+      throw fehler;
+    });
+    motivVersprechen[name] = versprechen;
+    return versprechen;
+  }
+  function ladeStil(name) {
+    if (!gl) return Promise.resolve(false);
+    var token = ++ladeToken;
+    ladeAktiv = true;
+    versteckeFehler();
+    setzeStartKnopf();
+    function uebernehmen(bilder) {
+      if (token !== ladeToken) return false;
+      try {
+        baueAtlas(bilder, name);
+      } catch (err) {
+        ladeAktiv = false;
+        zeigeFehler("Die Bildvorlage konnte nicht aufbereitet werden.");
+        setzeStartKnopf();
+        return false;
       }
+      bilderAktiv = bilder;
+      geladenerStil = name;
+      ladeAktiv = false;
+      versteckeFehler();
+      setzeStartKnopf();
+      if (phase === "spielt" || phase === "gewonnen") {
+        bauePuffer();
+        zeichne();
+      }
+      return true;
+    }
+    return holeMotivbilder(name).then(function (bilder) {
+      return uebernehmen(bilder);
+    }, function () {
+      if (token !== ladeToken) return false;
+      ladeAktiv = false;
+      zeigeFehler("Die Bildvorlage „" + name + "“ konnte nicht geladen werden.");
+      setzeStartKnopf();
+      return false;
     });
   }
 
@@ -1402,6 +1456,7 @@
       sichtbareSeiten: sichtbareSeiten(),
       bildQuelle: (bilderAktiv && bilderAktiv[0]) ? (bilderAktiv[0].currentSrc || bilderAktiv[0].src) : "",
       bilderGeladen: !!(bilderAktiv && bilderAktiv.length === MOTIVE),
+      motiveImCache: Object.keys(motivCache),
       steine: steine.map(function (c) {
         return {
           id: c.id, ix: c.ix, iy: c.iy, iz: c.iz, cx: c.cx, cy: c.cy, cz: c.cz,
@@ -1440,6 +1495,7 @@
     ladefehlerEl = document.getElementById("ladefehler");
     fehlerBannerEl = document.getElementById("fehlerBanner");
     feedbackEl = document.getElementById("feedback");
+    bildLadeEl = document.getElementById("bildLade");
     gewonnenTextEl = document.getElementById("gewonnenText");
     gewonnenLevelEl = document.getElementById("gewonnenLevel");
     stilWahlEl = document.getElementById("stilWahl");
