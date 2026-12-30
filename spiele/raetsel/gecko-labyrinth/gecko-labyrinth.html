@@ -1144,11 +1144,23 @@ function zeichne(now) {
     gr.addColorStop(0, "rgba(" + farbe + "," + (0.34 + 0.2 * pulse).toFixed(3) + ")"); gr.addColorStop(1, "rgba(" + farbe + ",0)");
     ctx.fillStyle = gr; kreis(ctx, ex, ey, s * 1.9); ctx.fill();
   }
-  for (var i = 0; i < S.spieler.length; i++) if (figurAnzeigen(S.spieler[i])) zeichneSpur(ctx, S.spieler[i], s);
+  /* Eigene Laufspur (und ohne Sichtnebel alle Spuren) liegen unter den Figuren.
+     Gegnerische Spuren werden im Nebelmodus erst ueber dem Nebel gezeichnet:
+     unabhaengig von der Sichtbarkeit der gegnerischen Figur und damit auch
+     ausserhalb des eigenen Sichtkreises und in verdunkelten Bereichen. */
+  var nebelAktiv = sichtkreisAktiv() && S.spieler.length > 0;
+  for (var i = 0; i < S.spieler.length; i++) {
+    if (!nebelAktiv || i === 0) zeichneSpur(ctx, S.spieler[i], s);
+  }
   var reihenfolge = S.spieler.slice().sort(function (a, b) { return a.y - b.y; });
   for (var j = 0; j < reihenfolge.length; j++) if (figurAnzeigen(reihenfolge[j])) zeichneFigur(ctx, reihenfolge[j], now);
   ctx.restore();
-  if (sichtkreisAktiv() && S.spieler.length) zeichneNebel();
+  if (nebelAktiv) {
+    zeichneNebel();
+    ctx.save(); ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0); ctx.translate(L.ox, L.oy);
+    for (var k = 1; k < S.spieler.length; k++) zeichneSpur(ctx, S.spieler[k], s);
+    ctx.restore();
+  }
 }
 function tick(now) {
   requestAnimationFrame(tick);
@@ -1903,13 +1915,48 @@ function starteOnline(o) {
     id: o.id, name: o.name || "Spieler", spiel: null, gegnerName: "", offset: 0, uhrGesetzt: false,
     seed: 0, startAt: 0, stufe: "mittel", runde: "", gestartet: false, letzteZahl: 0, losBis: 0,
     fertigGesendet: false, fertigGesendetAt: 0, warteAufErgebnis: false,
-    fortschrittGesendet: -1, letzterFortschrittMs: 0, fortschrittLokal: 0, endeGemeldet: ""
+    fortschrittGesendet: -1, letzterFortschrittMs: 0, fortschrittLokal: 0, endeGemeldet: "",
+    letzteSpurLaenge: 0, letzterSpurMs: 0
   };
   el.leiste.innerHTML = "";
   leereTasten(); versteckeZaehler();
   zeigeOverlay("Warte auf Mitspieler", "Die Partie startet, sobald beide im Raum sind.", { knoepfe: [] });
   zeigeAnsicht();
   return { ok: true, stil: S.stil, modus: "online", online: true, gestartet: false };
+}
+function spurFuerSenden(p) {
+  var out = [];
+  if (!p || !Array.isArray(p.spur)) return out;
+  var von = Math.max(0, p.spur.length - 1500);
+  for (var i = von; i < p.spur.length; i++) out.push({ x: Math.round(p.spur[i].x * 100) / 100, y: Math.round(p.spur[i].y * 100) / 100 });
+  return out;
+}
+function onlineGegnerUebernehmen(liste, o) {
+  /* Gegner im Online-Spiel: Figur nur im eigenen Sichtkreis, Spur immer. */
+  var geg = null;
+  for (var i = 0; i < liste.length; i++) if (liste[i] && liste[i].id !== o.id) geg = liste[i];
+  if (!geg) return;
+  var roh = Array.isArray(geg.spur) ? geg.spur : [];
+  if (!roh.length) return;
+  var spur = [], von = Math.max(0, roh.length - 1500);
+  for (var j = von; j < roh.length; j++) {
+    var pt = roh[j];
+    if (pt && typeof pt.x === "number" && typeof pt.y === "number" && isFinite(pt.x) && isFinite(pt.y)) spur.push({ x: pt.x, y: pt.y });
+  }
+  if (!spur.length) return;
+  var ghost = null;
+  for (var k = 1; k < S.spieler.length; k++) if (S.spieler[k] && S.spieler[k].onlineGegner) ghost = S.spieler[k];
+  if (!ghost) {
+    ghost = neuerSpieler(1, geg.name || o.gegnerName || "Gegner", FARBEN.gegner, false);
+    ghost.id = "online-gegner"; ghost.onlineGegner = true;
+    S.spieler.push(ghost);
+  }
+  ghost.name = geg.name || ghost.name || "Gegner";
+  ghost.spur = spur;
+  var letzter = spur[spur.length - 1], vorletzter = spur[spur.length - 2];
+  ghost.x = letzter.x; ghost.y = letzter.y;
+  if (vorletzter && (letzter.x !== vorletzter.x || letzter.y !== vorletzter.y)) ghost.winkel = Math.atan2(letzter.y - vorletzter.y, letzter.x - vorletzter.x);
+  ghost.fertig = !!geg.fertig; ghost.bewegt = false;
 }
 function standUebernehmen(game) {
   if (!S.onlineModus || !S.online) return { ok: false, fehler: "online-nicht-gestartet" };
@@ -1944,6 +1991,7 @@ function standUebernehmen(game) {
       o.gestartet = false; o.letzteZahl = 0; o.losBis = 0;
       o.fertigGesendet = false; o.fertigGesendetAt = 0; o.warteAufErgebnis = false;
       o.fortschrittGesendet = -1; o.letzterFortschrittMs = 0; o.fortschrittLokal = 0;
+      o.letzteSpurLaenge = 0; o.letzterSpurMs = 0;
       S.seed = seed; S.stufe = stufe; S.modus = "online"; S.maze = erzeugeLabyrinth(stufe, seed);
       S.spieler = [neuerSpieler(0, "Du", FARBEN.p0, false)];
       S.tick = 0; S.verstrichenMs = 0; S.pausiert = false; S.siegerId = ""; S.ergebnistext = "";
@@ -1961,6 +2009,7 @@ function standUebernehmen(game) {
   }
   if (game.status === "active") {
     S.phase = "aktiv"; S.siegerId = "";
+    onlineGegnerUebernehmen(liste, o);
     if (!o.warteAufErgebnis) versteckeOverlay();
     zeigeAnsicht();
     if (S.layerDirty || !layerCan.width) baueLayer();
@@ -1982,6 +2031,7 @@ function standUebernehmen(game) {
     var ztext = game.text || (gewonnen ? "Du erreichst den Ausgang zuerst." : (o.gegnerName ? o.gegnerName + " erreicht den Ausgang zuerst." : "Die Partie ist entschieden."));
     var titel = gewonnen ? "Du gewinnst!" : (o.gegnerName ? o.gegnerName + " gewinnt!" : "Verloren");
     S.siegerId = siegerId; S.ergebnistext = ztext;
+    if (S.maze) onlineGegnerUebernehmen(liste, o);
     zeigeOverlay(titel, ztext, { knoepfe: ["nochmal"] });
     zeigeAnsicht();
     if (S.layerDirty || !layerCan.width) baueLayer();
@@ -2006,7 +2056,7 @@ function onlineFertig() {
   S.verstrichenMs = Math.max(0, onlineJetzt() - o.startAt);
   klang("arcade-level", 0.55);
   zeigeOverlay("Ziel erreicht!", "Gleich steht fest, wer zuerst am Ausgang war …", { knoepfe: [] });
-  ereignis("geckolabyrinth:fertig", { zeit: Math.round(S.verstrichenMs) });
+  ereignis("geckolabyrinth:fertig", { zeit: Math.round(S.verstrichenMs), spur: spurFuerSenden(S.spieler[0]) });
 }
 function aktualisiereOnline(now, dt) {
   var o = S.online;
@@ -2033,16 +2083,20 @@ function aktualisiereOnline(now, dt) {
     p.bewegt = false;
     if (o.warteAufErgebnis && o.fertigGesendet && now - o.fertigGesendetAt > 1500) {
       o.fertigGesendetAt = now;
-      ereignis("geckolabyrinth:fertig", { zeit: Math.round(S.verstrichenMs) });
+      ereignis("geckolabyrinth:fertig", { zeit: Math.round(S.verstrichenMs), spur: spurFuerSenden(p) });
     }
     return;
   }
   bewegeSpieler(p, dt, now, true, 0);
   var f = fortschrittBerechnen(p);
   o.fortschrittLokal = f;
-  if (f > o.fortschrittGesendet + 2 && f < 100 && now - o.letzterFortschrittMs > 650) {
-    o.fortschrittGesendet = f; o.letzterFortschrittMs = now;
-    ereignis("geckolabyrinth:fortschritt", { fortschritt: f });
+  var spurLaenge = p.spur ? p.spur.length : 0;
+  var fortschrittFaellig = f > o.fortschrittGesendet + 2 && f < 100 && now - o.letzterFortschrittMs > 650;
+  var spurFaellig = spurLaenge !== o.letzteSpurLaenge && now - o.letzterSpurMs > 500;
+  if (fortschrittFaellig || spurFaellig) {
+    if (fortschrittFaellig) { o.fortschrittGesendet = f; o.letzterFortschrittMs = now; }
+    o.letzterSpurMs = now; o.letzteSpurLaenge = spurLaenge;
+    ereignis("geckolabyrinth:fortschritt", { fortschritt: f, spur: spurFuerSenden(p) });
   }
   if (abstand(p.x, p.y, S.maze.ausgang.gx, S.maze.ausgang.gy) <= 0.46) {
     p.fertig = true; p.bewegt = false; p.zeit = S.verstrichenMs; spurAktualisieren(p, true);

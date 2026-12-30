@@ -7598,8 +7598,8 @@ const BRUECKE_GECKOLABYRINTH = TGBruecke.anmelden({
  spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
  aktionen: {
   create: "create", beitreten: "join", start: "start",
-  fortschritt: { aktion: "fortschritt", daten: d => ({ fortschritt: Number(d && d.fortschritt) || 0 }) },
-  fertig: { aktion: "fertig", daten: d => ({ zeit: Number(d && d.zeit) || 0 }) },
+  fortschritt: { aktion: "fortschritt", daten: d => { const o = { fortschritt: Number(d && d.fortschritt) || 0 }; if (d && Array.isArray(d.spur)) o.spur = d.spur; return o; } },
+  fertig: { aktion: "fertig", daten: d => { const o = { zeit: Number(d && d.zeit) || 0 }; if (d && Array.isArray(d.spur)) o.spur = d.spur; return o; } },
   neu: "rematch"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),

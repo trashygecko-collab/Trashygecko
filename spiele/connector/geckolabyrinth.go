@@ -29,7 +29,7 @@ import (
 
 const (
 	geckoLabyrinthVorlaufMs       = 2400
-	geckoLabyrinthMaxBodyBytes    = 16 << 10
+	geckoLabyrinthMaxBodyBytes    = 64 << 10
 	geckoLabyrinthStatusInvited   = "invited"
 	geckoLabyrinthStatusActive    = "active"
 	geckoLabyrinthStatusFinished  = "finished"
@@ -40,13 +40,19 @@ const (
 
 var geckoLabyrinthStufen = map[string]bool{"leicht": true, "mittel": true, "schwer": true, "extrem": true}
 
+type GeckoLabyrinthPunkt struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
 type GeckoLabyrinthSpieler struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Rolle       string `json:"rolle"`
-	Fortschritt int    `json:"fortschritt"`
-	Fertig      bool   `json:"fertig"`
-	Zeit        int    `json:"zeit"`
+	ID          string                `json:"id"`
+	Name        string                `json:"name"`
+	Rolle       string                `json:"rolle"`
+	Fortschritt int                   `json:"fortschritt"`
+	Fertig      bool                  `json:"fertig"`
+	Zeit        int                   `json:"zeit"`
+	Spur        []GeckoLabyrinthPunkt `json:"spur,omitempty"`
 }
 
 type GeckoLabyrinthGame struct {
@@ -89,11 +95,12 @@ type GeckoLabyrinthAnsicht struct {
 }
 
 type geckoLabyrinthEingabe struct {
-	ID          string `json:"id"`
-	Token       string `json:"token"`
-	Stufe       string `json:"stufe"`
-	Fortschritt int    `json:"fortschritt"`
-	Zeit        int    `json:"zeit"`
+	ID          string                `json:"id"`
+	Token       string                `json:"token"`
+	Stufe       string                `json:"stufe"`
+	Fortschritt int                   `json:"fortschritt"`
+	Zeit        int                   `json:"zeit"`
+	Spur        []GeckoLabyrinthPunkt `json:"spur"`
 }
 
 func geckoLabyrinthNeuerSeed(alt uint32) uint32 {
@@ -119,6 +126,26 @@ func geckoLabyrinthNeuerSeed(alt uint32) uint32 {
 
 func geckoLabyrinthLeer(id, name, rolle string) GeckoLabyrinthSpieler {
 	return GeckoLabyrinthSpieler{ID: id, Name: name, Rolle: rolle}
+}
+
+func geckoLabyrinthSpurSetzen(s *GeckoLabyrinthSpieler, roh []GeckoLabyrinthPunkt) bool {
+	if s == nil || roh == nil {
+		return false
+	}
+	// Laufspur fuer die Anzeige beim Mitspieler: hoechstens 1500 Punkte,
+	// nur Werte im Labyrinthbereich.
+	if len(roh) > 1500 {
+		roh = roh[len(roh)-1500:]
+	}
+	spur := make([]GeckoLabyrinthPunkt, 0, len(roh))
+	for _, pt := range roh {
+		if pt.X < 0 || pt.X > 100 || pt.Y < 0 || pt.Y > 100 {
+			continue
+		}
+		spur = append(spur, GeckoLabyrinthPunkt{X: pt.X, Y: pt.Y})
+	}
+	s.Spur = spur
+	return true
 }
 
 func geckoLabyrinthName(name, ersatz string) string {
@@ -414,6 +441,9 @@ func geckoLabyrinthHandler(w http.ResponseWriter, r *http.Request) {
 		if f > geckoLabyrinthMaxFortschritt {
 			f = geckoLabyrinthMaxFortschritt
 		}
+		if geckoLabyrinthSpurSetzen(s, input.Spur) {
+			g.Zuletzt = time.Now()
+		}
 		if f > s.Fortschritt {
 			s.Fortschritt = f
 			g.Zuletzt = time.Now()
@@ -445,6 +475,9 @@ func geckoLabyrinthHandler(w http.ResponseWriter, r *http.Request) {
 		zeit := int(jetztMs - g.StartAt)
 		if zeit < 0 {
 			zeit = 0
+		}
+		if geckoLabyrinthSpurSetzen(s, input.Spur) {
+			g.Zuletzt = time.Now()
 		}
 		s.Fertig = true
 		s.Fortschritt = 100
