@@ -950,6 +950,23 @@
     return w;
   }
 
+  // Lokale Offsets sind für beide Koop-Rollen identisch. Nur die kompakte
+  // Standfläche blockiert, damit Laufwege und Zelteingänge frei bleiben.
+  const lagerPlan=[
+    ["zelt-blau",-148,-75,118,39],["zelt-rot",-5,-112,115,38],
+    ["zelt-gruen",136,-72,132,39],["schlafdecken",-101,-24,39,0],
+    ["vorraete",-190,25,58,18],["bank-fass",-104,132,64,22],
+    ["kochkessel",-95,56,75,15],["lagerfeuer",0,36,77,0]
+  ];
+  function richteLagerEin(w) {
+    w.lagerDeko=lagerPlan.map(([name,dx,dy,h,r])=>{
+      const x=w.lager.x+dx,y=w.lager.y+dy;
+      if(r) w.objekte.push({art:"lager",x,y:y-h*.14,r,kollision:r,fest:true});
+      return {name,dx,dy,x,y,h};
+    });
+  }
+
+
   function baueWelt(seed, gebiet) {
     var g = clamp(gebiet || 0, 0, GEBIETE.length - 1);
     var w;
@@ -963,6 +980,7 @@
     w.name = GEBIETE[g].name;
     if (!w.tor) w.tor = { x: GEBIETE[g].tor.x, y: GEBIETE[g].tor.y, offen: false };
     if (GEBIETE[g].abschnitte) setzeAbschnitte(w, GEBIETE[g]);
+    richteLagerEin(w);
     // Sichtblocker einmal vorberechnen: nur feste Objekte, mit ihrem
     // wirksamen Blockierradius. Danach ändert sich die Objektliste nicht mehr.
     w.sichtBlocker = [];
@@ -1243,9 +1261,15 @@
 
   function neueKameraZiel(p) {
     var w = S.welt;
+    // Beim Verlassen des Lagers weich zur normalen Verfolgung übergehen.
+    const dx=p.x-w.lager.x,dy=p.y-w.lager.y;
+    const t=clamp((490-Math.hypot(dx,dy))/295,0,1);
+    const nah=t*t*(3-2*t);
+    const versatzX=clamp(dx-18,-sicht.b*.29,sicht.b*.29)*nah;
+    const versatzY=clamp(dy+43,-sicht.h*.26,sicht.h*.26)*nah;
     return {
-      x: clamp(p.x - sicht.b / 2, 0, Math.max(0, w.breite - sicht.b)),
-      y: clamp(p.y - sicht.h / 2, 0, Math.max(0, w.hoehe - sicht.h))
+      x: clamp(p.x-versatzX-sicht.b/2,0,Math.max(0,w.breite-sicht.b)),
+      y: clamp(p.y-versatzY-sicht.h/2,0,Math.max(0,w.hoehe-sicht.h))
     };
   }
 
@@ -3489,12 +3513,14 @@
     ctx.translate(-kamX + sx, -kamY + sy);
     GRAFIK.zeichneHintergrund(ctx, S.welt, S.stil, { x: kamX, y: kamY, b: sicht.b, h: sicht.h });
     zeichneLava(zeit);
-    zeichneLagerfeuer(zeit);
+
     zeichneTor();
     zeichneTruhen(zeit);
     zeichneGefaehrten(zeit);
 
     var zeichenListe = [];
+    const halter={x:S.welt.lager.x+105,y:S.welt.lager.y-15,richtung:-1};
+    zeichenListe.push({art:"halter",y:halter.y,e:halter});
     S.gegner.forEach(function (g) { if (!g.tot) zeichenListe.push({ y: g.y, art: "gegner", e: g }); });
     if (S.boss && !S.boss.tot) zeichenListe.push({ y: S.boss.y + 8, art: "boss", e: S.boss });
     if (S.partner) zeichenListe.push({ y: S.partner.y, art: "spieler", e: S.partner });
@@ -3506,7 +3532,8 @@
       var e = d.e;
       if (d.art !== "spieler" && (e.x < kamX - 190 || e.x > kamX + sicht.b + 190 ||
         e.y < kamY - 180 || e.y > kamY + sicht.h + 240)) return;
-      if (d.art === "pflanze") GRAFIK.zeichnePflanze(ctx,e,ziele);
+      if (d.art === "halter") zeichneLagerfigur(zeit,e);
+      else if (d.art === "pflanze") GRAFIK.zeichnePflanze(ctx,e,ziele,zeit);
       else if (d.art === "gegner") zeichneGegner(e, zeit);
       else if (d.art === "boss") zeichneBoss(e, zeit);
       else zeichneSpieler(e, zeit);
@@ -3559,37 +3586,7 @@
     });
   }
 
-  function zeichneLagerfeuer(zeit) {
-    var x = S.welt.lager.x, y = S.welt.lager.y + 20;
-    var fl = Math.sin(zeit * 9) * 3;
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    var gl = ctx.createRadialGradient(x, y - 20, 8, x, y - 20, 105);
-    gl.addColorStop(0, "rgba(255,180,80,.24)");
-    gl.addColorStop(1, "rgba(255,180,80,0)");
-    ctx.fillStyle = gl;
-    ctx.fillRect(x - 110, y - 120, 220, 180);
-    ctx.restore();
-    ctx.save();
-    ctx.fillStyle = "#5a3824";
-    ctx.fillRect(x - 24, y - 6, 48, 8);
-    ctx.fillStyle = S.stil === "maedchen" ? "#ff8fb7" : S.stil === "buben" ? "#ff3946" : "#f0a04b";
-    ctx.beginPath();
-    ctx.moveTo(x - 14, y - 4);
-    ctx.quadraticCurveTo(x - 6 + fl, y - 52, x + 2, y - 10);
-    ctx.quadraticCurveTo(x + 12 - fl, y - 40, x + 16, y - 4);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = S.stil === "maedchen" ? "#ffe6a8" : "#ffe29a";
-    ctx.beginPath();
-    ctx.moveTo(x - 6, y - 4);
-    ctx.quadraticCurveTo(x + fl, y - 28, x + 7, y - 4);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-    if (Math.random() < 0.12) {
-      S.partikel.push({ x: x + zufall(-9, 9), y: y - 26, vx: zufall(-8, 8), vy: zufall(-30, -14), leben: 0.8, max: 0.8, farbe: "#ffca75", groesse: 2, art: "feder" });
-    }
-    // Lagergecko
-    var lagerP = { x: S.welt.lager.x + 105, y: S.welt.lager.y - 15, richtung: -1 };
+  function zeichneLagerfigur(zeit,lagerP) {
     GRAFIK.zeichneSchatten(ctx, lagerP.x, lagerP.y + 1, 18, 5, { alpha: 0.25 });
     GRAFIK.zeichneFigur(ctx, "halter", S.stil, lagerP.x, lagerP.y + Math.sin(zeit * 2) * 1.2, 52, { frame: 0, zeit: zeit, richtung: -1 });
     GRAFIK.zeichneWaffe(ctx, "knueppel", lagerP.x - 26, lagerP.y - 30, 2.5, 22, S.stil);
@@ -3635,23 +3632,14 @@
         var pp = S.spieler;
         if (!pp || Math.hypot(pp.x - c.x, pp.y - c.y) > 250) return;
       }
-      if (c.offen) {
+      GRAFIK.zeichneSchatten(ctx,c.x,c.y+2,24,6,{alpha:.28});
+      if(!GRAFIK.gegenstand(ctx,c.offen?"truhe-offen":"truhe-zu",c.x,c.y+4,c.offen?55:46))
+        GRAFIK.zeichneFigur(ctx,"truhe",S.stil,c.x,c.y,38,{frame:0,zeit});
+      if(!c.offen) {
         ctx.save();
-        ctx.globalAlpha = 0.7;
-        ctx.fillStyle = S.stil === "buben" ? "#42302b" : "#6b4a2f";
-        ctx.fillRect(c.x - 17, c.y - 12, 34, 20);
-        ctx.fillStyle = S.stil === "buben" ? "#d3a24d" : "#e8c77b";
-        ctx.fillRect(c.x - 13, c.y - 8, 26, 4);
-        ctx.restore();
-      } else {
-        GRAFIK.zeichneSchatten(ctx, c.x, c.y + 1, 20, 5, { alpha: 0.25 });
-        GRAFIK.zeichneFigur(ctx, "truhe", S.stil, c.x, c.y, 38, { frame: 0, zeit: zeit });
-        var gl = 0.3 + Math.sin(zeit * 3 + c.x) * 0.25;
-        ctx.save();
-        ctx.globalAlpha = gl;
-        ctx.fillStyle = "#ffe29a";
-        ctx.fillRect(c.x + 16, c.y - 31, 3, 3);
-        ctx.fillRect(c.x + 21, c.y - 23, 2, 2);
+        ctx.globalAlpha=.5+.3*Math.sin(zeit*3+c.x);
+        ctx.fillStyle="#fff6bb";
+        ctx.fillRect(c.x+12,c.y-37,3,3);
         ctx.restore();
       }
     });
@@ -3894,6 +3882,9 @@
   function zeichneLoot(zeit) {
     S.loot.forEach(function (l) {
       var y = l.y - 10 - Math.sin(l.bob) * 3;
+      const h=l.art==="gold"?23:l.art==="waffe"?35:29;
+      GRAFIK.zeichneSchatten(ctx,l.x,l.y+4,13,4,{alpha:.26});
+      if(GRAFIK.gegenstand(ctx,l.art,l.x,y+h/2,h)) return;
       if (l.art === "glut") {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
@@ -4218,8 +4209,8 @@
     setzeText(dom.hudStufe, "Stufe " + level);
     setzeBreite(dom.hudLebenBalken, clamp(p.hp / Math.max(1, p.maxHp) * 100, 0, 100));
     setzeText(dom.hudLeben, Math.ceil(p.hp) + " / " + Math.ceil(p.maxHp));
-    setzeText(dom.hudGold, "◈ " + anzeigeGold());
-    setzeText(dom.hudGlut, "✦ " + anzeigeGlut());
+    setzeText(dom.hudGold, String(anzeigeGold()));
+    setzeText(dom.hudGlut, String(anzeigeGlut()));
     setzeText(dom.hudZone, S.welt ? zoneVon(p.x, p.y) : "Lager");
     if (dom.bossName && S.boss) setzeText(dom.bossName, S.boss.name);
     setzeText(dom.hudKills, S.kills + " besiegt");
@@ -4417,6 +4408,16 @@
     });
   }
 
+  const lagerSymbole={
+    leben:"heiltrank",angriff:"schwert",verteidigung:"schild",bewegung:"stiefel",beute:"gold",
+    klinge:"schwert",haut:"ruestung",wind:"stiefel",herz:"heiltrank",krit:"ring",
+    aufladung:"runenstein",schock:"zauberbuch",raub:"elixier"
+  };
+  function lagerSymbol(s) {
+    const bild=lagerSymbole[s.id];
+    return bild ? '<img src="'+bild+'.webp" width="30" height="30" style="object-fit:contain" alt="">' : s.symbol;
+  }
+
   function renderSkillBaum() {
     if (!dom.skillBaum) return;
     dom.skillBaum.innerHTML = "";
@@ -4430,7 +4431,7 @@
       var punkte = "";
       for (var i = 0; i < 4; i++) punkte += '<i class="' + (i < n ? "an" : "") + '"></i>';
       karte.innerHTML =
-        '<div class="skill-kopf"><span class="symbol">' + s.symbol + '</span><div><strong>' + s.name + '</strong><span>' + n + ' / 4</span></div></div>' +
+        '<div class="skill-kopf"><span class="symbol">' + lagerSymbol(s) + '</span><div><strong>' + s.name + '</strong><span>' + n + ' / 4</span></div></div>' +
         '<p class="skill-text">' + (n ? s.wert(n) : s.text) + '</p>' +
         '<div class="skill-punkte">' + punkte + '</div>' +
         '<button type="button" class="skill-kauf' + (max ? " max" : "") + '" data-skill="' + s.id + '"' + (max || meta.gold < kosten ? " disabled" : "") + '>' +
@@ -4451,7 +4452,7 @@
       var punkte = "";
       for (var i = 0; i < s.max; i++) punkte += '<i class="' + (i < n ? "an" : "") + '"></i>';
       karte.innerHTML =
-        '<div class="skill-kopf"><span class="symbol">' + s.symbol + '</span><div><strong>' + s.name + '</strong><span>' + n + " / " + s.max + '</span></div></div>' +
+        '<div class="skill-kopf"><span class="symbol">' + lagerSymbol(s) + '</span><div><strong>' + s.name + '</strong><span>' + n + " / " + s.max + '</span></div></div>' +
         '<p class="skill-text">' + (n ? s.wert(n) : s.text) + '</p>' +
         '<div class="skill-punkte">' + punkte + '</div>' +
         '<button type="button" class="skill-kauf' + (max ? " max" : "") + '" data-schmiede="' + s.id + '"' + (max || meta.glut < kosten ? " disabled" : "") + '>' +

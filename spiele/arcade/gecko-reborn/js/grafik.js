@@ -2030,69 +2030,7 @@
       g.fillRect(Math.round(bxx + 2), Math.round(byy + 2), 9, 2);
     }
 
-    // 10. Lager: Zelt, Feuerstelle, Vorräte, Beet, Wimpelkette, Zaun und Schild
-    g.fillStyle = "#3a2c20";
-    g.beginPath(); g.ellipse(lager.x, lager.y + 24, 58, 22, 0, 0, Math.PI * 2); g.fill();
-    for (var fq = 0; fq < 14; fq++) {
-      var fa = fq / 14 * Math.PI * 2;
-      g.fillStyle = f.stein[fq % 3];
-      g.fillRect(Math.round(lager.x + Math.cos(fa) * 50 - 5), Math.round(lager.y + 23 + Math.sin(fa) * 18 - 5), 10, 9);
-      g.fillStyle = f.stein[1];
-      g.fillRect(Math.round(lager.x + Math.cos(fa) * 50 - 3), Math.round(lager.y + 21 + Math.sin(fa) * 18 - 4), 5, 3);
-    }
-    // Hauptzelt links
-    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#4b2529" : "#bd7a4b";
-    g.beginPath(); g.moveTo(lager.x - 160, lager.y - 20); g.lineTo(lager.x - 45, lager.y - 170); g.lineTo(lager.x + 75, lager.y - 20); g.closePath(); g.fill();
-    g.fillStyle = maedchen ? "#ffe4ef" : buben ? "#682d33" : "#db9a5f";
-    g.beginPath(); g.moveTo(lager.x - 45, lager.y - 170); g.lineTo(lager.x + 75, lager.y - 20); g.lineTo(lager.x - 45, lager.y - 20); g.closePath(); g.fill();
-    g.fillStyle = "#33251d";
-    g.beginPath(); g.moveTo(lager.x - 75, lager.y - 20); g.lineTo(lager.x - 45, lager.y - 100); g.lineTo(lager.x - 15, lager.y - 20); g.closePath(); g.fill();
-    g.fillStyle = f.stamm; g.fillRect(lager.x - 50, lager.y - 190, 7, 28);
-    g.fillStyle = f.akzent; g.fillRect(lager.x - 43, lager.y - 186, 36, 18);
-    g.fillStyle = buben ? "#1a1113" : "#6c4b32"; g.fillRect(lager.x - 34, lager.y - 181, 8, 8);
-    // kleines Zelt rechts
-    g.fillStyle = maedchen ? "#ffe0c7" : buben ? "#2f3337" : "#b3a06e";
-    g.beginPath(); g.moveTo(lager.x + 95, lager.y + 110); g.lineTo(lager.x + 175, lager.y); g.lineTo(lager.x + 255, lager.y + 110); g.closePath(); g.fill();
-    g.fillStyle = maedchen ? "#fff1e2" : buben ? "#3b4045" : "#cbb887";
-    g.beginPath(); g.moveTo(lager.x + 175, lager.y); g.lineTo(lager.x + 255, lager.y + 110); g.lineTo(lager.x + 175, lager.y + 110); g.closePath(); g.fill();
-    g.fillStyle = "#2d2119"; g.fillRect(lager.x + 158, lager.y + 56, 36, 54);
-    // Vorräte
-    g.fillStyle = buben ? "#2b2b29" : "#7d5a35";
-    g.fillRect(lager.x - 190, lager.y + 68, 26, 22); g.fillRect(lager.x - 157, lager.y + 80, 22, 18);
-    g.fillStyle = buben ? "#3d3d39" : "#a47745";
-    g.fillRect(lager.x - 188, lager.y + 70, 22, 4); g.fillRect(lager.x - 155, lager.y + 82, 18, 3);
-    g.fillStyle = "#d9b56e"; g.fillRect(lager.x - 188, lager.y + 92, 21, 3); g.fillRect(lager.x - 155, lager.y + 95, 17, 3);
-    // Holzstapel
-    for (var holz = 0; holz < 3; holz++) {
-      g.fillStyle = f.stamm; g.fillRect(lager.x + 58 + holz * 3, lager.y + 56 + holz * 6, 44 - holz * 4, 6);
-      g.fillStyle = buben ? "#2b201b" : "#4f3523"; g.fillRect(lager.x + 62 + holz * 3, lager.y + 57 + holz * 6, 5, 4);
-    }
-    // Trainingspuppe und Beet
-    g.fillStyle = f.stamm; g.fillRect(lager.x + 306, lager.y + 84, 7, 56); g.fillRect(lager.x + 282, lager.y + 97, 54, 6);
-    g.fillStyle = maedchen ? "#f6cf9b" : buben ? "#5d4a3b" : "#d4af73"; g.fillRect(lager.x + 301, lager.y + 90, 18, 18);
-    g.fillStyle = "#9b3038"; g.fillRect(lager.x + 304, lager.y + 94, 12, 3); g.fillRect(lager.x + 308, lager.y + 90, 3, 12);
-    g.fillStyle = buben ? "#6f1f24" : "#d7a447"; g.fillRect(lager.x + 286, lager.y + 89, 5, 12); g.fillRect(lager.x + 331, lager.y + 89, 5, 12);
-    g.fillStyle = buben ? "#35352d" : "#6f5234"; g.fillRect(lager.x - 226, lager.y + 42, 90, 24);
-    for (var m = 0; m < 6; m++) {
-      g.fillStyle = "#7fae5c"; g.fillRect(lager.x - 218 + m * 13, lager.y + 36, 4, 10);
-      g.fillStyle = "#e09a4a"; g.fillRect(lager.x - 216 + m * 13, lager.y + 46, 4, 8);
-      g.fillStyle = "#f2c16c"; g.fillRect(lager.x - 216 + m * 13, lager.y + 46, 2, 2);
-    }
-    // Wimpelkette
-    g.strokeStyle = buben ? "#6d5250" : "#5e4229"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(lager.x - 42, lager.y - 170); g.quadraticCurveTo(lager.x + 108, lager.y - 150, lager.x + 256, lager.y - 144); g.stroke();
-    var wimpel = [f.akzent, maedchen ? "#e98bb0" : "#c9594d", f.baumL];
-    for (var wi = 0; wi < 7; wi++) {
-      var wx = lager.x - 14 + wi * 39, wy = lager.y - 164 + Math.sin(wi * 0.8) * 6;
-      g.fillStyle = wimpel[wi % wimpel.length];
-      g.beginPath(); g.moveTo(wx, wy); g.lineTo(wx + 18, wy); g.lineTo(wx + 9, wy + 17); g.closePath(); g.fill();
-    }
-    // Zaun
-    for (var zx = lager.x - 230; zx < lager.x + 260; zx += 45) {
-      if (zx > lager.x + 10 && zx < lager.x + 130) continue;
-      g.fillStyle = f.stamm; g.fillRect(Math.round(zx), Math.round(lager.y + 130), 7, 40);
-      g.fillStyle = buben ? "#3b2925" : "#8c613a"; g.fillRect(Math.round(zx), Math.round(lager.y + 140), 40, 5);
-    }
+    lagerBoden(g,welt);
     // 11. Sonnenflecken und Weltgrenze
     for (var sd = 0; sd < 46; sd++) {
       g.fillStyle = maedchen ? "rgba(255,248,252,.09)" : buben ? "rgba(210,230,200,.035)" : "rgba(255,244,176,.08)";
@@ -2335,46 +2273,7 @@
       }
     }
 
-    // 10. Lager: Steinplatte, Zelt, Feuerstelle, Vorräte und Banner
-    g.fillStyle = stein[2];
-    g.beginPath(); g.ellipse(lager.x, lager.y + 14, 224, 166, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = boden[1];
-    g.beginPath(); g.ellipse(lager.x, lager.y + 14, 198, 140, 0, 0, Math.PI * 2); g.fill();
-    for (var lr = 0; lr < 18; lr++) {
-      var la = lr / 18 * Math.PI * 2;
-      g.fillStyle = stein[lr % 3];
-      g.fillRect(Math.round(lager.x + Math.cos(la) * 208 - 7), Math.round(lager.y + 14 + Math.sin(la) * 152 - 6), 14, 11);
-    }
-    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#4b2529" : "#a5663c";
-    g.beginPath(); g.moveTo(lager.x - 122, lager.y + 60); g.lineTo(lager.x - 42, lager.y - 96); g.lineTo(lager.x + 48, lager.y + 60); g.closePath(); g.fill();
-    g.fillStyle = maedchen ? "#ffe0ee" : buben ? "#6b3036" : "#c98252";
-    g.beginPath(); g.moveTo(lager.x - 42, lager.y - 96); g.lineTo(lager.x + 48, lager.y + 60); g.lineTo(lager.x - 42, lager.y + 60); g.closePath(); g.fill();
-    g.fillStyle = "#2b1c18";
-    g.beginPath(); g.moveTo(lager.x - 54, lager.y + 60); g.lineTo(lager.x - 42, lager.y - 24); g.lineTo(lager.x - 8, lager.y + 60); g.closePath(); g.fill();
-    g.fillStyle = stein[0]; g.fillRect(lager.x - 46, lager.y - 116, 6, 24);
-    g.fillStyle = maedchen ? "#e88fb4" : buben ? "#b62a32" : "#e08a3f";
-    g.beginPath(); g.moveTo(lager.x - 40, lager.y - 114); g.lineTo(lager.x - 4, lager.y - 106); g.lineTo(lager.x - 40, lager.y - 90); g.closePath(); g.fill();
-    // Feuerstelle
-    g.fillStyle = "rgba(0,0,0,.25)";
-    g.beginPath(); g.ellipse(lager.x, lager.y + 24, 58, 22, 0, 0, Math.PI * 2); g.fill();
-    for (var fq = 0; fq < 14; fq++) {
-      var fa = fq / 14 * Math.PI * 2;
-      g.fillStyle = stein[fq % 3];
-      g.fillRect(Math.round(lager.x + Math.cos(fa) * 50 - 5), Math.round(lager.y + 23 + Math.sin(fa) * 18 - 5), 10, 9);
-      g.fillStyle = kluft; g.globalAlpha = 0.4;
-      g.fillRect(Math.round(lager.x + Math.cos(fa) * 50 - 2), Math.round(lager.y + 24 + Math.sin(fa) * 18), 4, 2);
-      g.globalAlpha = 1;
-    }
-    // Kisten, Amboss, Waffenständer
-    g.fillStyle = buben ? "#252321" : "#6b4a2e"; g.fillRect(lager.x + 84, lager.y + 54, 34, 28); g.fillRect(lager.x + 126, lager.y + 66, 26, 20);
-    g.fillStyle = buben ? "#3a3632" : "#a47745"; g.fillRect(lager.x + 86, lager.y + 57, 30, 5); g.fillRect(lager.x + 128, lager.y + 68, 22, 4);
-    g.fillStyle = "#c9b27a"; g.fillRect(lager.x + 86, lager.y + 76, 30, 3);
-    g.fillStyle = buben ? "#3f4348" : "#7d868d"; g.fillRect(lager.x + 176, lager.y + 44, 34, 10); g.fillRect(lager.x + 188, lager.y + 54, 10, 16); g.fillRect(lager.x + 180, lager.y + 70, 26, 8);
-    g.fillStyle = kluft; g.globalAlpha = 0.5; g.fillRect(lager.x + 194, lager.y + 48, 10, 3); g.globalAlpha = 1;
-    g.fillStyle = stein[2]; g.fillRect(lager.x + 232, lager.y - 50, 7, 112);
-    g.fillStyle = maedchen ? "#f7d5e2" : buben ? "#5b252b" : "#c98a4a";
-    g.beginPath(); g.moveTo(lager.x + 239, lager.y - 46); g.lineTo(lager.x + 286, lager.y - 34); g.lineTo(lager.x + 239, lager.y - 10); g.closePath(); g.fill();
-    g.fillStyle = kluft; g.fillRect(lager.x + 248, lager.y - 34, 12, 12);
+    lagerBoden(g,welt);
     // 11. Arenen-Plattform aus Obsidian mit Glutkreis
     var arx = 228, ary = 318;
     g.fillStyle = "rgba(0,0,0,.35)";
@@ -2568,40 +2467,7 @@
     g.fillStyle = pilz; g.fillRect(Math.round(tx - 52), Math.round(ty - 82), 10, 6); g.fillRect(Math.round(tx + 44), Math.round(ty - 70), 10, 6);
     g.fillStyle = pilzHell; g.fillRect(Math.round(tx - 49), Math.round(ty - 81), 4, 2); g.fillRect(Math.round(tx + 47), Math.round(ty - 69), 4, 2);
 
-    // 9. Lagerlichtung
-    g.fillStyle = maedchen ? "#f3d5e3" : buben ? "#121013" : "#332a1e";
-    g.beginPath(); g.ellipse(lager.x, lager.y, 214, 164, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = maedchen ? "#fbe9f1" : buben ? "#191619" : "#413526";
-    g.beginPath(); g.ellipse(lager.x, lager.y, 168, 122, 0, 0, Math.PI * 2); g.fill();
-    // Zelt
-    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#452329" : "#a5663c";
-    g.beginPath(); g.moveTo(lager.x - 122, lager.y + 52); g.lineTo(lager.x - 48, lager.y - 90); g.lineTo(lager.x + 30, lager.y + 52); g.closePath(); g.fill();
-    g.fillStyle = maedchen ? "#ffe0ee" : buben ? "#632d34" : "#c98252";
-    g.beginPath(); g.moveTo(lager.x - 48, lager.y - 90); g.lineTo(lager.x + 30, lager.y + 52); g.lineTo(lager.x - 48, lager.y + 52); g.closePath(); g.fill();
-    g.fillStyle = "#241812";
-    g.beginPath(); g.moveTo(lager.x - 62, lager.y + 52); g.lineTo(lager.x - 48, lager.y - 24); g.lineTo(lager.x - 16, lager.y + 52); g.closePath(); g.fill();
-    g.fillStyle = wurzel; g.fillRect(lager.x - 52, lager.y - 112, 6, 28);
-    g.fillStyle = glut; g.beginPath(); g.moveTo(lager.x - 46, lager.y - 110); g.lineTo(lager.x - 12, lager.y - 102); g.lineTo(lager.x - 46, lager.y - 86); g.closePath(); g.fill();
-    // Feuerstelle
-    g.fillStyle = "rgba(0,0,0,.25)";
-    g.beginPath(); g.ellipse(lager.x, lager.y + 26, 56, 21, 0, 0, Math.PI * 2); g.fill();
-    for (var f2 = 0; f2 < 14; f2++) {
-      var fa2 = f2 / 14 * Math.PI * 2;
-      g.fillStyle = maedchen ? "#b795a6" : buben ? "#2f2a2c" : "#5d4c3b";
-      g.fillRect(Math.round(lager.x + Math.cos(fa2) * 48 - 5), Math.round(lager.y + 25 + Math.sin(fa2) * 17 - 5), 10, 9);
-      g.fillStyle = wurzelHell; g.globalAlpha = 0.35;
-      g.fillRect(Math.round(lager.x + Math.cos(fa2) * 48 - 3), Math.round(lager.y + 25 + Math.sin(fa2) * 17 - 4), 5, 3);
-      g.globalAlpha = 1;
-    }
-    // Kisten, Pilzvorrat und Laternenpfosten
-    g.fillStyle = buben ? "#252321" : "#6b4a2e"; g.fillRect(lager.x + 78, lager.y + 50, 32, 26); g.fillRect(lager.x + 118, lager.y + 62, 24, 18);
-    g.fillStyle = buben ? "#3a3632" : "#a47745"; g.fillRect(lager.x + 80, lager.y + 53, 28, 4); g.fillRect(lager.x + 120, lager.y + 64, 20, 3);
-    g.fillStyle = pilz; g.fillRect(lager.x + 80, lager.y + 69, 8, 5); g.fillRect(lager.x + 92, lager.y + 69, 7, 5);
-    g.fillStyle = wurzel; g.fillRect(lager.x + 186, lager.y - 56, 7, 110);
-    g.fillStyle = stein[2]; g.fillRect(lager.x + 180, lager.y - 66, 19, 12);
-    g.fillStyle = glut; g.fillRect(lager.x + 183, lager.y - 70, 13, 8);
-    g.fillStyle = pilzHell; g.fillRect(lager.x + 186, lager.y - 69, 5, 3);
-
+    lagerBoden(g,welt);
     // 10. Schwebende Glut, Sporen und Rahmen
     for (var sp = 0; sp < 240; sp++) {
       g.fillStyle = sp % 3 === 0 ? pilz : glut;
@@ -2677,24 +2543,7 @@
       g.globalAlpha = 1;
     }
 
-    // Lager: Felssockel mit Feuerstelle.
-    var lager = welt.lager;
-    g.fillStyle = stein[2];
-    g.beginPath(); g.ellipse(lager.x, lager.y + 14, 225, 165, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = grund[1];
-    g.beginPath(); g.ellipse(lager.x, lager.y + 14, 198, 140, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#3b2b33" : "#a5663c";
-    g.beginPath(); g.moveTo(lager.x - 118, lager.y + 62); g.lineTo(lager.x - 38, lager.y - 92); g.lineTo(lager.x + 42, lager.y + 62); g.closePath(); g.fill();
-    g.fillStyle = "#241a22";
-    g.beginPath(); g.moveTo(lager.x - 46, lager.y + 62); g.lineTo(lager.x - 38, lager.y - 24); g.lineTo(lager.x - 4, lager.y + 62); g.closePath(); g.fill();
-    g.fillStyle = stein[0];
-    g.beginPath(); g.ellipse(lager.x + 12, lager.y + 48, 54, 18, 0, 0, Math.PI * 2); g.fill();
-    for (var fs = 0; fs < 12; fs++) {
-      var fa = fs / 12 * Math.PI * 2;
-      g.fillStyle = stein[fs % 3];
-      g.fillRect(lager.x + 12 + Math.cos(fa) * 48 - 5, lager.y + 46 + Math.sin(fa) * 16 - 5, 10, 9);
-    }
-
+    lagerBoden(g,welt);
     // Arena: große Halle mit Kristallkreis.
     var arena = welt.arena;
     var ar = { b: 360, h: 240 };
@@ -2830,24 +2679,7 @@
       }
     });
 
-    // Lager: Tempelvorplatz
-    var lager = welt.lager;
-    g.fillStyle = stein[2];
-    g.fillRect(lager.x - 210, lager.y - 150, 420, 300);
-    g.fillStyle = stein[0];
-    g.fillRect(lager.x - 190, lager.y - 132, 380, 268);
-    g.strokeStyle = stein[2]; g.globalAlpha = 0.6; g.lineWidth = 3;
-    for (var lx = lager.x - 190; lx < lager.x + 190; lx += 76) {
-      g.beginPath(); g.moveTo(lx, lager.y - 132); g.lineTo(lx, lager.y + 136); g.stroke();
-    }
-    g.globalAlpha = 1;
-    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#3b2b33" : "#a5663c";
-    g.beginPath(); g.moveTo(lager.x - 110, lager.y + 66); g.lineTo(lager.x - 34, lager.y - 84); g.lineTo(lager.x + 44, lager.y + 66); g.closePath(); g.fill();
-    g.fillStyle = "#241a22";
-    g.beginPath(); g.moveTo(lager.x - 42, lager.y + 66); g.lineTo(lager.x - 34, lager.y - 20); g.lineTo(lager.x - 2, lager.y + 66); g.closePath(); g.fill();
-    g.fillStyle = stein[2];
-    g.beginPath(); g.ellipse(lager.x + 16, lager.y + 52, 52, 18, 0, 0, Math.PI * 2); g.fill();
-
+    lagerBoden(g,welt);
     // Arena: Tempelplattform mit Stufen und Säulenring.
     var arena = welt.arena;
     var ar = { b: 360, h: 240 };
@@ -2995,19 +2827,7 @@
     }
     g.globalAlpha = 1;
 
-    // Lager: windgeschützte Mulde
-    var lager = welt.lager;
-    g.fillStyle = fels[2];
-    g.beginPath(); g.ellipse(lager.x, lager.y + 12, 230, 168, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = grund[1];
-    g.beginPath(); g.ellipse(lager.x, lager.y + 12, 204, 144, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = maedchen ? "#f6c3d8" : buben ? "#3b2b33" : "#a5663c";
-    g.beginPath(); g.moveTo(lager.x - 116, lager.y + 62); g.lineTo(lager.x - 36, lager.y - 92); g.lineTo(lager.x + 42, lager.y + 62); g.closePath(); g.fill();
-    g.fillStyle = "#241a22";
-    g.beginPath(); g.moveTo(lager.x - 44, lager.y + 62); g.lineTo(lager.x - 36, lager.y - 24); g.lineTo(lager.x - 2, lager.y + 62); g.closePath(); g.fill();
-    g.fillStyle = fels[0];
-    g.beginPath(); g.ellipse(lager.x + 14, lager.y + 48, 52, 18, 0, 0, Math.PI * 2); g.fill();
-
+    lagerBoden(g,welt);
     // Arena: Felsplateau mit Steinkreis.
     var arena = welt.arena;
     var ar = { b: 360, h: 240 };
@@ -3151,6 +2971,70 @@
   const torBild=["waldtor","runentor","runentor","runentor","runentor","waldtor"];
   const licht={waldaltar:"#bcff86",lavaaltar:"#ff6926",kristallschrein:"#d294ff",
     runentor:"#69faff",runenkreis:"#9fe8ff"};
+  // Die Bodenmaske wird nur beim Aufbau des Gebietshintergrunds erzeugt.
+  function lagerBoden(g,welt) {
+    const m=document.createElement("canvas");
+    m.width=600;m.height=440;
+    const c=m.getContext("2d");
+    c.translate(300,220);
+    function fleck(x,y,b,h) {
+      c.save();c.translate(x,y);c.scale(b,h);
+      const grad=c.createRadialGradient(0,0,.24,0,0,1);
+      grad.addColorStop(0,"#fff");grad.addColorStop(.64,"#ffffffb0");grad.addColorStop(1,"#ffffff00");
+      c.fillStyle=grad;c.fillRect(-1,-1,2,2);c.restore();
+    }
+    fleck(0,0,275,177);
+    for(const o of welt.lagerDeko) fleck(o.dx,o.dy,o.h*.65+35,o.h*.42+27);
+    const erde=vorlagen.erdpfad;
+    c.globalCompositeOperation="source-in";
+    c.fillStyle=erde && erde.naturalWidth ? musterFuer(c,"erdpfad",.52) : "#996840";
+    c.fillRect(-300,-220,600,440);
+    g.save();
+    g.globalAlpha=welt.gebiet===0 ? .95 : .53;
+    g.drawImage(m,welt.lager.x-300,welt.lager.y-220);
+    g.restore();
+    m.width=m.height=1;
+  }
+
+  const beuteBilder={gold:"gold",glut:"edelstein",heilung:"heiltrank",waffe:"schwert",ruestung:"ruestung"};
+  for(const name of [...Object.values(beuteBilder),"truhe-zu","truhe-offen","lagerfeuer"]) ladeBild(name);
+  function gegenstand(g,name,x,y,h) {
+    const bild=ladeBild(beuteBilder[name]||name);
+    if(!bild.naturalWidth) return false;
+    const b=h*bild.naturalWidth/bild.naturalHeight;
+    g.save();
+    g.imageSmoothingEnabled=true;
+    g.drawImage(bild,x-b/2,y-h,b,h);
+    g.restore();
+    return true;
+  }
+
+  function feuer(g,p,t) {
+    const flackern=.55*Math.sin(t*7)+.3*Math.sin(t*11.7)+.15*Math.sin(t*4);
+    const gl=g.createRadialGradient(0,-14,7,0,-14,106+flackern*5);
+    gl.addColorStop(0,"#ffb03d80");gl.addColorStop(.55,"#ff962130");gl.addColorStop(1,"#ff801000");
+    g.fillStyle=gl;g.fillRect(-115,-130,230,230);
+    g.drawImage(p.bild,-p.b/2,-p.h,p.b,p.h);
+    // Nur die Flammenspitzen bewegen sich. Die Steine bleiben am Boden.
+    g.save();
+    g.beginPath();g.rect(-p.b*.28,-p.h-5,p.b*.56,p.h*.44+5);g.clip();
+    g.globalAlpha*=.46;
+    g.drawImage(p.bild,-p.b/2+flackern,-p.h-flackern*3,p.b,p.h+flackern*3);
+    g.restore();
+    for(let i=0;i<4;i++) {
+      const u=(t*.24+i*.25)%1;
+      const x=8*Math.sin(5*u+i)+13*u,y=-53-74*u;
+      const rauch=g.createRadialGradient(x,y,0,x,y,7+14*u);
+      rauch.addColorStop(0,"rgba(227,219,206,"+(.15*Math.sin(Math.PI*u))+")");
+      rauch.addColorStop(1,"rgba(227,219,206,0)");
+      g.fillStyle=rauch;g.fillRect(x-22,y-22,44,44);
+      const v=(t*.59+i*.25)%1;
+      g.fillStyle="rgba(255,208,92,"+(.86*(1-v))+")";
+      g.fillRect(Math.sin(i*9+v*5)*11,-29-62*v,1.8,2.4);
+    }
+  }
+
+
   function bauwerke(welt,liste) {
     const id=welt.gebiet, weg=welt.wegPunkte, r=rngVon(welt.seed^0x615748);
     function bau(name,x,y,h,extra={}) {
@@ -3165,6 +3049,9 @@
       const name=holz?"holzbruecke":"steinbruecke";
       const e=bau(name,x,y,97,{boden:true,winkel,bruecke:true});
       liste.push({art:"pflanze",y:y+17,e:{...e,boden:false,vorn:true}});
+    }
+    for (const o of welt.lagerDeko) {
+      bau(o.name,o.x,o.y,o.h,{boden:o.name==="schlafdecken"});
     }
     const t=welt.tor;
     bau(torBild[id],t.x,t.y+12,146,{tor:true});
@@ -3186,7 +3073,7 @@
         bau(i%3?"saeule":"saeulenrest",a.x+333*Math.cos(w),a.y+224*Math.sin(w),70+r()*26);
       }
     }
-    if (id===3) bau("kristallschrein",lager.x+168,lager.y-92,93);
+    if (id===3) bau("kristallschrein",lager.x+238,lager.y-88,93);
     if (id===5) bau("kuestenmonument",lager.x+170,lager.y+115,118);
     for(const a of (welt.abschnitte||[]).slice(1)) {
       const q=wegPunktG(weg,a.t0*wegLaengeG(weg));
@@ -3353,7 +3240,7 @@
     }
   }
 
-  function zeichnePflanze(g,p,ziele) {
+  function zeichnePflanze(g,p,ziele,zeit) {
     const links=p.x-p.b*(p.spiegel===1?p.fuss:1-p.fuss);
     const verdeckt=!p.boden && ziele.some(z=>z && (!p.tor || z.x!==p.x || z.y!==p.y-12) && z.y<=p.y+3 && z.y>p.y-p.h-12 &&
       z.x>links-12 && z.x<links+p.b+12);
@@ -3378,7 +3265,8 @@
     g.ellipse(0,0,p.b*.31,p.h*.062,0,0,Math.PI*2);
     g.fill();
     if (verdeckt) g.globalAlpha*=p.tor ? .70 : p.name ? .48 : .28;
-    g.drawImage(p.bild,-p.b*p.fuss,-p.h*.94,p.b,p.h);
+    if(p.name==="lagerfeuer") feuer(g,p,zeit||0);
+    else g.drawImage(p.bild,-p.b*p.fuss,-p.h*.94,p.b,p.h);
     if(p.hin) beschrifte(g,p);
     g.restore();
   }
@@ -3447,11 +3335,8 @@
       if (!bild.naturalWidth) continue;
       zeichnePflanze(g,{bild,x,y,h:hoehe,b:hoehe*bild.naturalWidth/bild.naturalHeight,spiegel:1,fuss:.5},[]);
     }
-    // Lagerfeuer
-    var fx = w * 0.46, fy = h * 0.83;
-    g.fillStyle = "#3b2b20"; g.beginPath(); g.ellipse(fx, fy + 5, 18, 6, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = "#f0a04b"; g.beginPath(); g.moveTo(fx - 8, fy); g.quadraticCurveTo(fx - 2, fy - 25, fx + 2, fy - 6); g.quadraticCurveTo(fx + 8, fy - 21, fx + 10, fy); g.closePath(); g.fill();
-    g.fillStyle = "#ffe29a"; g.beginPath(); g.moveTo(fx - 3, fy); g.quadraticCurveTo(fx + 1, fy - 14, fx + 5, fy); g.closePath(); g.fill();
+    if(!gegenstand(g,"lagerfeuer",w*.46,h*.87,39))
+      vorlagen.lagerfeuer.onload=()=>zeichneVorschau(canvas,canvas.dataset.vorschauStil);
     // Gecko
     zeichneSchatten(g, w * 0.62, h * 0.9, 18, 5);
     zeichneHeld(g,stil,w*.62,h*.89,50,{winkel:Math.PI/2});
@@ -3492,7 +3377,7 @@
     zeichneHeld: zeichneHeld,
     zeichneWaffe: zeichneWaffe,
     zeichneSchatten: zeichneSchatten,
-    vegetation, zeichnePflanze,
+    vegetation, zeichnePflanze, gegenstand,
     zeichneHintergrund: zeichneHintergrund,
     zeichneVorschau: zeichneVorschau,
     partikelfarbe: partikelfarbe,

@@ -392,3 +392,9 @@ Die acht Figuren haben je 360 × 450 Pixel. Der Bezugspunkt der Sohlen liegt bei
 ## Bauwerke
 
 `bauwerke` ergänzt den gemeinsamen Zeichenplan. Die Brücken orientieren sich an Segmenten von `wegPunkte`. Die Lauffläche liegt unter der Figur, die Vorderkante wird nach Höhe einsortiert. Steintreppe und Runenkreis liegen auf Bodenhöhe. Mauern und massive Säulen nutzen vorhandene Hindernisse. Der dekorative Säulenring am Arenarand bleibt durchlässig. Die Toranzeige verwendet `torOffen`, die bisherigen Bedingungen für den Wechsel prüft weiterhin `naechstesGebiet`.
+
+## Lager und Beute
+
+`lagerPlan` enthält die relativen Positionen, Höhen und Stellflächen der gemeinsamen Lagerobjekte. Die Zelte, Bank, Vorräte und der Kessel erhalten Kollisionen. Schlafdecken und Feuer bleiben zugänglich. Das grüne Zelt steht beim Lagerhalter. Die erloschene Feuerstelle bleibt als Reserve.
+
+`gegenstand` zeichnet Truhen und die vorhandenen Beutearten Gold, Glut, Heilung, Waffe und Rüstung. `lagerSymbol` ordnet den Talent- und Schmiedekarten passende Bilder zu. Für Schlüssel, Manatrank und Schriftrolle gibt es derzeit keine eigene Verwendung. Diese Motive werden nicht vorab geladen.

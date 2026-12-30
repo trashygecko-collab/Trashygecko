@@ -421,3 +421,10 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
 }
 .ist-vollbild .reborn-seite{width:100%;height:100dvh;padding:2px}
 .ist-vollbild .reborn-kopf{min-height:28px}
+
+#hudGold::before,#hudGlut::before,#lagerGold::before,#lagerGlut::before{
+  content:"";display:inline-block;width:1.55em;height:1.45em;vertical-align:middle;
+  margin-right:.25em;background:center/contain no-repeat url("gold.webp");
+}
+#hudGlut::before,#lagerGlut::before{background-image:url("edelstein.webp")}
+.skill-kopf .symbol img{display:block}
