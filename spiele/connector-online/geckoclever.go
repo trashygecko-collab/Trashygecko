@@ -201,10 +201,15 @@ func geckocleverRemoveSeat(g *GeckoCleverGame, id, name string) (bool, bool, int
 }
 
 type GeckoCleverSpieler struct {
+	Gifts    [16]int    `json:"gifts"`
+	Special  int        `json:"special"`
+	Gecko    int        `json:"gecko"`
+	Taken    [6]bool    `json:"taken"`
+	Picked   bool       `json:"picked"`
 	ID       string     `json:"id"`
 	Name     string     `json:"name"`
 	Punkte   int        `json:"punkte"`
-	Werte    [5][60]int `json:"werte"`
+	Werte    [5][12]int `json:"werte"`
 	Anzahl   [5]int     `json:"anzahl"`
 	Score    [5]int     `json:"score"`
 	Extra    int        `json:"extra"`
@@ -221,7 +226,8 @@ type GeckoCleverGame struct {
 	Limit   int                  `json:"limit"`
 	Dice    [6]int               `json:"dice"`
 	Used    [6]bool              `json:"used"`
-	First   int                  `json:"first"`
+	Throws  int                  `json:"throws"`
+	Silver  [6]bool              `json:"silver"`
 	Passiv  bool                 `json:"passiv"`
 	Note    string               `json:"note"`
 }
@@ -246,13 +252,16 @@ func (g *GeckoCleverGame) begin() {
 }
 func (g *GeckoCleverGame) roll() {
 	g.Passiv = false
-	g.First = -1
+	g.Throws = 0
+	g.Silver = [6]bool{}
 	g.Used = [6]bool{}
 	for i := range g.Dice {
 		g.Dice[i] = rand.Intn(6) + 1
 	}
 	for i := range g.Spieler {
 		g.Spieler[i].Fertig = false
+		g.Spieler[i].Picked = false
+		g.Spieler[i].Taken = [6]bool{}
 		g.Spieler[i].Revision++
 	}
 }
@@ -275,102 +284,256 @@ func (g *GeckoCleverGame) advance() {
 	g.roll()
 }
 
-// Jede dritte Zahl reicht ihren Spiegelwert an die nächste Farbe weiter.
-func (p *GeckoCleverSpieler) entry(c, v int) {
-	n := p.Anzahl[c]
-	prev := 0
-	if n > 0 {
-		prev = p.Werte[c][n-1]
+const geckocleverMaxSpieler = 4
+
+var cleverYellow = [12]int{1, 4, 2, 6, 5, 3, 6, 1, 2, 5, 3, 4}
+var cleverBlue = [11]int{2, 7, 12, 3, 8, 11, 4, 6, 10, 5, 9}
+var cleverGreen = [9]int{1, 3, 2, 4, 3, 5, 4, 5, 6}
+var cleverFactor = [9]int{1, 2, 1, 1, 3, 1, 2, 1, 1}
+
+// Bonusquelle in Reihenfolge der Karten. -1 Neuwurf, -2 Zusatzauswahl, -3 Punkte.
+var cleverGift = [16]int{1, 2, 4, -1, -2, -3, -1, 2, 3, 0, -2, 3, -1, 4, 0, -3}
+
+func (p *GeckoCleverSpieler) award(k int) {
+	if p.Gifts[k] != 0 {
+		return
 	}
-	pts := 0
+	p.Gifts[k] = 1
+	if cleverGift[k] == -3 {
+		p.Gifts[k] = 2
+		p.Special += 6
+	}
+}
+func (p *GeckoCleverSpieler) use(kind int) bool {
+	for i, k := range cleverGift {
+		if k == kind && p.Gifts[i] == 1 {
+			p.Gifts[i] = 2
+			return true
+		}
+	}
+	return false
+}
+func (p *GeckoCleverSpieler) entry(c, j, v int) bool {
+	if c < 0 || c >= 5 || j < 0 || j >= 12 || v < 1 || v > 12 || p.Werte[c][j] != 0 {
+		return false
+	}
+	a := &p.Werte[c]
+	n := p.Anzahl[c]
+	points := 0
 	switch c {
 	case 0:
-		pts = 2
-		if n%2 == 1 && (prev+v == 7 || prev == v) {
-			pts += 10
+		if cleverYellow[j] != v {
+			return false
 		}
-	case 1:
-		pts = 2
-		if n%2 == 1 {
-			sum := prev + v
-			if sum == 6 || sum == 9 {
-				pts += 10
-			} else if sum == 7 || sum == 8 {
-				pts += 4
+		points = 3
+		row, col := true, true
+		for i, x := range a {
+			if i != j && x == 0 {
+				if i/4 == j/4 {
+					row = false
+				}
+				if i%4 == j%4 {
+					col = false
+				}
 			}
 		}
+		if row {
+			points += 9
+			p.award(j / 4)
+		}
+		if col {
+			points += 6
+			p.award(3 + j%4)
+		}
+	case 1:
+		if j >= 11 || cleverBlue[j] != v {
+			return false
+		}
+		points = 5
+		complete := true
+		for i := j / 3 * 3; i < 11 && i/3 == j/3; i++ {
+			if i != j && a[i] == 0 {
+				complete = false
+			}
+		}
+		if complete {
+			points += 7
+			p.award(7 + j/3)
+		}
 	case 2:
-		if v >= 2+n%5 {
-			pts = 4 + n%5
+		if j >= 9 || n != j || v < cleverGreen[j] || v > 6 {
+			return false
+		}
+		points = 3 + j
+		if j == 2 {
+			p.award(11)
+		}
+		if j == 5 {
+			p.award(12)
 		}
 	case 3:
-		pts = v * []int{1, 1, 2}[n%3]
+		if j >= 9 || v > 6 {
+			return false
+		}
+		points = v * cleverFactor[j]
+		if n == 2 {
+			p.award(13)
+		}
 	case 4:
-		if n == 0 || prev%2 != v%2 {
-			pts = 6
+		if j >= 9 || j != n || v > 6 {
+			return false
+		}
+		points = 3
+		if j > 0 && a[j-1]+v == 7 {
+			points += 5
+			p.award(14)
+		}
+		if j >= 2 && v-a[j-1] == a[j-1]-a[j-2] && v != a[j-1] {
+			points += 9
+			p.award(15)
 		}
 	}
-	p.Werte[c][n] = v
+	a[j] = v
 	p.Anzahl[c]++
-	p.Score[c] += pts
-	if n%3 == 2 {
-		p.Extra++
-		p.entry((c+1)%5, 7-v)
-	}
-	p.Punkte = 0
+	p.Score[c] += points
 	low := p.Score[0]
+	p.Punkte = p.Special
 	for _, x := range p.Score {
-		p.Punkte += x
 		if x < low {
 			low = x
 		}
+		p.Punkte += x
 	}
-	p.Punkte += 2 * low
+	p.Gecko = 2 * low
+	p.Punkte += p.Gecko
+	return true
 }
-func (g *GeckoCleverGame) play(i, d, c, rev int) bool {
-	p := &g.Spieler[i]
+func (g *GeckoCleverGame) reroll() {
+	for i := range g.Dice {
+		if !g.Used[i] && !g.Silver[i] {
+			g.Dice[i] = rand.Intn(6) + 1
+		}
+	}
+}
+func (g *GeckoCleverGame) closeRoll() {
+	g.Throws = 3
+	for i, u := range g.Used {
+		if !u {
+			g.Silver[i] = true
+		}
+	}
+}
+func (g *GeckoCleverGame) play(i, d, k, rev int) bool {
+	if i < 0 || i >= len(g.Spieler) {
+		return false
+	}
+	p := g.Spieler[i]
 	if g.Status != "spiel" || p.Revision != rev || p.Fertig || g.Passiv == (i == g.Zug) {
 		return false
 	}
-	if d == -1 {
-		if p.Extra == 0 || g.Passiv || c != -1 {
+	// Karte = Feld * 5 + Farbe. Negative Wahlcodes bleiben im selben Brückenvertrag.
+	switch {
+	case d == -3:
+		if k != -1 {
 			return false
 		}
-		p.Extra--
-		for k := range g.Dice {
-			if !g.Used[k] {
-				g.Dice[k] = rand.Intn(6) + 1
-			}
+		if g.Passiv {
+			p.Fertig = true
+		} else {
+			g.closeRoll()
+			g.Passiv = true
 		}
-		p.Revision++
-		return true
-	}
-	if d < 0 || d > 5 || g.Used[d] || c < 0 || c > 4 || (d != 5 && c != d) {
-		return false
-	}
-	v := g.Dice[d]
-	if !g.Passiv && g.First >= 0 && v%2 == g.First%2 {
-		for j, x := range g.Dice {
-			if !g.Used[j] && x%2 != g.First%2 {
+	case d == -1:
+		if k != -1 || g.Passiv || g.Throws >= 3 {
+			return false
+		}
+		if !p.use(-1) {
+			if p.Extra == 0 {
 				return false
 			}
+			p.Extra--
+		}
+		g.reroll()
+	default:
+		if k < 0 || k >= 60 {
+			return false
+		}
+		c, j := k%5, k/5
+		free := d <= -10 && d >= -25
+		extra := d >= 6 && d < 12
+		v := 0
+		if free {
+			idx := -10 - d
+			if cleverGift[idx] != c || p.Gifts[idx] != 1 {
+				return false
+			}
+			p.Gifts[idx] = 2
+			v = 5
+			if c == 0 {
+				v = cleverYellow[j]
+			} else if c == 1 && j < 11 {
+				v = cleverBlue[j]
+			} else if c == 2 {
+				v = 6
+			}
+		} else {
+			if d < 0 || d >= 12 {
+				return false
+			}
+			d %= 6
+			if d != 5 && c != d {
+				return false
+			}
+			if extra {
+				if !g.Silver[d] || p.Taken[d] || !p.use(-2) {
+					return false
+				}
+			} else if g.Passiv {
+				if !g.Silver[d] || p.Taken[d] || p.Picked {
+					return false
+				}
+			} else if g.Used[d] || g.Silver[d] || g.Throws >= 3 {
+				return false
+			}
+			v = g.Dice[d]
+			if c == 1 {
+				v = g.Dice[1] + g.Dice[5]
+			}
+		}
+		if !p.entry(c, j, v) {
+			return false
+		}
+		if !free {
+			if extra || g.Passiv {
+				p.Taken[d] = true
+				if !extra {
+					p.Picked = true
+				}
+			} else {
+				g.Used[d] = true
+				g.Throws++
+				left := 0
+				for a, x := range g.Dice {
+					if !g.Used[a] && !g.Silver[a] {
+						if x < g.Dice[d] {
+							g.Silver[a] = true
+						} else {
+							left++
+						}
+					}
+				}
+				if g.Throws >= 3 || left == 0 {
+					g.closeRoll()
+				} else {
+					g.reroll()
+				}
+			}
 		}
 	}
-	p.entry(c, v)
 	p.Revision++
+	g.Spieler[i] = p
 	if g.Passiv {
-		p.Fertig = true
 		g.advance()
-	} else {
-		g.Used[d] = true
-		if g.First < 0 {
-			g.First = v
-		} else {
-			g.Passiv = true
-			g.advance()
-		}
 	}
 	return true
 }
-
-const geckocleverMaxSpieler = 4

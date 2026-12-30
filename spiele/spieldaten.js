@@ -191,7 +191,7 @@ window.TGSpieldaten = (function () {
     "wuerfelspiele/kniffel/kniffel.html": "Fünf Würfel, drei Würfe, 13 Kategorien.",
     "wuerfelspiele/maexchen/maexchen.html": "Zwei verdeckte Würfel, Ansage und Zweifel.",
     "wuerfelspiele/ferkelspiel/ferkelspiel.html": "Schweinchen in die Mulden setzen, volle Mulden einsammeln, die 6 durchs Loch.",
-    "wuerfelspiele/geckoclever/geckoclever.html": "Würfel verbinden und Farbketten auslösen.",
+    "wuerfelspiele/geckoclever/geckoclever.html": "Würfel wählen, Silber nutzen und Farbbrücken bauen.",
     "wuerfelspiele/pig/pig.html": "Würfeln und sammeln – aber vor der Eins aufhören.",
     "wuerfelspiele/shipcrew/shipcrew.html": "Schiff, Kapitän, Crew – dann 500 Punkte sammeln.",
     "wuerfelspiele/der-turm.html": "Eigene Stichzahl treffen und Steine aus dem Turm holen.",

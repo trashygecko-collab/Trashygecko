@@ -3,44 +3,37 @@ package main
 import "testing"
 
 func TestGeckoCleverKette(t *testing.T) {
-	var p GeckoCleverSpieler
-	for c := 0; c < 5; c++ {
-		p.entry(c, 2)
-		p.entry(c, 5)
+	g := GeckoCleverGame{Spieler: make([]GeckoCleverSpieler, 2)}
+	g.begin()
+	p := &g.Spieler[0]
+	for j := 0; j < 4; j++ {
+		p.entry(0, j, cleverYellow[j])
 	}
-	if p.Score != [5]int{14, 8, 9, 7, 12} || p.Punkte != 64 {
-		t.Fatal(p.Score, p.Punkte)
+	p.entry(1, 0, 2)
+	p.entry(1, 1, 7)
+	if !g.play(0, -10, 11, p.Revision) || p.Gifts[7] != 1 || g.play(0, -10, 11, p.Revision) || !g.play(0, -17, 2, p.Revision) {
+		t.Fatal(p.Gifts)
 	}
-	p.entry(0, 4)
-	if p.Extra != 5 || p.Anzahl != [5]int{4, 3, 3, 3, 3} || p.Werte[1][2] != 3 || p.Werte[0][3] != 3 {
-		t.Fatal(p.Extra, p.Anzahl)
+	if p.Score[0] != 21 || p.Score[1] != 22 || p.Score[2] != 3 {
+		t.Fatal(p.Score)
 	}
 }
 func TestGeckoCleverRestwahl(t *testing.T) {
-	for n := 2; n <= 4; n++ {
-		g := GeckoCleverGame{Spieler: make([]GeckoCleverSpieler, n)}
-		g.begin()
-		for turn := 0; turn < n*g.Limit; turn++ {
-			i := g.Zug
-			g.Dice = [6]int{2, 4, 1, 6, 2, 2}
-			r := g.Spieler[i].Revision
-			if !g.play(i, 0, 0, r) || g.play(i, 2, 2, r) || g.play(i, 1, 1, r+1) || !g.play(i, 2, 2, r+1) {
-				t.Fatal("Reihenfolge")
-			}
-			for k := 1; k < n; k++ {
-				j := (i + k) % n
-				rev := g.Spieler[j].Revision
-				if g.play(j, 0, 0, rev) || !g.play(j, 5, 4, rev) || g.play(j, 5, 4, rev) {
-					t.Fatal("Restwahl", j)
-				}
-			}
+	g := GeckoCleverGame{Spieler: make([]GeckoCleverSpieler, 4)}
+	g.begin()
+	g.Dice = [6]int{4, 1, 2, 5, 6, 3}
+	if !g.play(0, 0, 5, 1) || !g.Silver[1] || !g.Silver[5] || g.Silver[4] || g.play(0, 1, 1, 2) {
+		t.Fatal(g.Silver)
+	}
+	if !g.play(0, -3, -1, 2) {
+		t.Fatal("Ende")
+	}
+	for _, i := range []int{2, 3, 1} {
+		if !g.play(i, 1, 31, 1) || g.play(i, 1, 31, 1) || !g.play(i, -3, -1, 2) {
+			t.Fatal(i)
 		}
-		if g.Status != "ende" {
-			t.Fatal(g.Status)
-		}
-		g.begin()
-		if g.Runde != 1 || g.Spieler[0].Punkte != 0 {
-			t.Fatal("Revanche")
-		}
+	}
+	if g.Zug != 1 {
+		t.Fatal(g.Zug)
 	}
 }

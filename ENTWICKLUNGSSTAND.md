@@ -11356,3 +11356,8 @@ Eigenständiges Würfelspiel in spiele/wuerfelspiele/geckoclever. Zwei Wahlen mi
 ## Gecko Volley · Schleimfiguren · 29.12.2026
 
 Die lokal abgenommene Canvas-Darstellung der sechs Schleimfiguren ist in spiele/arcade/gecko-volley/gecko-volley.js integriert. Eigene Animationszustände je Canvas und Sitz, vorgezeichnete Gel- und Lichtschichten, Blick zum Ball, elastische Landungen und Treffer sowie Punktreaktionen. Der WebSocket liefert den gemeinsamen Rallyezähler. Beim Anstieg bekommt die ballnächste Figur den sichtbaren Treffereffekt. Physik, Eingaben, Hintergründe und Protokoll bleiben unverändert.
+
+
+## Gecko Clever · Farbbrücken · 30.12.2026
+
+Sechs Würfel und bis zu drei Wahlen pro Zug. Niedrigere Werte und zuletzt alle übrigen Würfel gehen auf Silber. Jeder passive Spieler wählt unabhängig. Aktionen werden mit der Revision des Sitzes geprüft. Farbgeschenke werden einzeln verbraucht und können neue Quellen freischalten. Solo-Rekorde haben einen eigenen Schlüssel für die neue Wertung. Regeln und Bonusquellen sind auf dem Blatt und über Regeln abrufbar.
