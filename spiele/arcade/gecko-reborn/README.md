@@ -1,9 +1,6 @@
 # Gecko Reborn
 
-Kleines Pixel-Roguelite für die TrashyGecko-Spielhalle: ein Lauf führt vom Lager
-durch sechs Gebiete – Flüsterwald, Glutschlucht, Wurzelthron, Kristallhöhlen,
-versunkene Ruinen und Sturmklippen. Tod und Sieg bringen Glut und Gold; im Lager
-verbessert man sich dauerhaft und startet sofort den nächsten Versuch.
+Ein Durchlauf führt vom Flüsterwald bis zu den Sturmklippen. Jeder Versuch beginnt mit 80 Lebenspunkten und der Grundausrüstung.
 
 - Einzelspieler läuft vollständig offline, ohne Connector und ohne CDN.
 - Online-Koop für genau zwei Geräte über den Connector (Schnittstelle 2.0).
@@ -28,27 +25,7 @@ Steuerung:
 
 ## Fortschritt
 
-Gespeichert wird unter `localStorage["gecko-reborn-spielstand"]`:
-
-```json
-{
-  "v": 1,
-  "glut": 0,
-  "gold": 0,
-  "siege": 0,
-  "laeufe": 0,
-  "besteKills": 0,
-  "skills": { "leben": 0, "angriff": 0, "verteidigung": 0, "bewegung": 0, "beute": 0 },
-  "stufe": "normal",
-  "stil": "normal",
-  "begleiter": ""
-}
-```
-
-Glut ist die dauerhafte Erfahrung und zugleich die Währung des Skilltrees.
-Gold wird im Lauf für Truhen, Heilung und Ausrüstung ausgegeben. Beim Tod
-bleiben beide Werte erhalten; der Lauf beginnt im Lager. Der Stil wird zusätzlich
-über `tg-stil` mit der Spielhalle geteilt, sofern `TGStil` vorhanden ist.
+Gold, Glut, Erfahrung, Talente, Begleiter und Ausrüstung gelten nur für den laufenden Versuch. Beim Öffnen wird der alte Spielstand gelöscht. Stil, Klang, Qualität und Touchsteuerung sind davon unabhängig. Im Solospiel werden Käufe beim Schließen des Lagers aus der Pause übernommen.
 
 Skilltree (jeweils vier Stufen):
 
@@ -64,15 +41,7 @@ keine eigene Steuerung.
 
 ## Grafik austauschen
 
-Alle Darstellung liegt in `js/grafik.js`; die Mechanik in `js/spiel.js` fragt
-nur Namen wie `gecko`, `schleim` oder `baum` ab.
-
-- `PALETTEN[stil]`: Farben je Figur und Welt (drei Stile).
-- `FIGUREN`: Zeichenraster, ein Zeichen = ein Pixel.
-- `zeichneFigur()`, `zeichneWaffe()`, `zeichneHintergrund()`: Zeichenwege.
-  Für echte Bilddateien genügt hier der Wechsel auf `drawImage`; die Aufrufer
-  im Spiel bleiben unverändert.
-- `platzhalter: true` im Export kennzeichnet den aktuellen Platzhalterstand.
+Die Darstellung verwendet WebP-Grafiken. Der Magier steht in allen sechs Lagern als Lagerwart neben dem Zelt. Die Schmiedeecke im Flüsterwald hat einen eigenen Schmied.
 - `hintergrundLeeren()` verwirft die gecachten Hintergründe nach einem Austausch.
 
 Figuren, Gegner, Hintergründe, Gegenstände, Waffen und Effekte sind getrennt

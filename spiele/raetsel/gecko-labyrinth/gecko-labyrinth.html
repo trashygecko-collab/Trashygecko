@@ -2316,9 +2316,25 @@ function dpadBinden(padEl, padKey) {
 }
 function feldBinden() {
   if (!canvas || !el.buehneWrap) return;
-  function richtungAusPunkt(x, y) {
+  var wrap = el.buehneWrap;
+  function figurPosition() {
+    /* Mittelpunkt der eigenen Figur in Bildschirmkoordinaten (CSS-Pixel). */
     var r = canvas.getBoundingClientRect();
-    var dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+    var L = S.layout, p = S.spieler[0];
+    if (!p || !L || !L.tile || !L.w || !L.h) return null;
+    var sx = r.width > 0 ? r.width / L.w : 1;
+    var sy = r.height > 0 ? r.height / L.h : 1;
+    return { x: r.left + (L.ox + p.x * L.tile) * sx, y: r.top + (L.oy + p.y * L.tile) * sy };
+  }
+  function richtungAusPunkt(x, y) {
+    var f = figurPosition(), dx, dy;
+    if (f) { dx = x - f.x; dy = y - f.y; }
+    else {
+      var r = canvas.getBoundingClientRect();
+      dx = x - (r.left + r.width / 2); dy = y - (r.top + r.height / 2);
+    }
+    /* Vier grosszuegige Sektoren rund um die eigene Figur: die laengere Achse
+       bestimmt die Laufrichtung, auch bei schraegen und weit entfernten Klicks. */
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return "";
     if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? "left" : "right";
     return dy < 0 ? "up" : "down";
@@ -2329,16 +2345,21 @@ function feldBinden() {
       var soll = (dir !== "" && d === dir);
       if (S.feld[d] !== soll) { S.feld[d] = soll; geaendert = true; }
     }
-    if (!dir) { S.wunsch[0] = ""; S.puffer[0] = { dir: "", bis: 0 }; }
+    if (!dir) richtungMerken(0, "");
     else if (geaendert) richtungMerken(0, dir);
+  }
+  function zielImFeld(t) {
+    if (!t || !t.closest) return true;
+    return !t.closest(".dpad, .overlay, .zaehler");
   }
   function runter(ev) {
     if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (!zielImFeld(ev.target)) return;
     if (S.startbildschirm || S.phase !== "aktiv" || S.pausiert) return;
     if (S.feldAktiv !== null) { ev.preventDefault(); return; }
     ev.preventDefault();
     S.feldAktiv = ev.pointerId;
-    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    try { wrap.setPointerCapture(ev.pointerId); } catch (e) {}
     setzeFeld(richtungAusPunkt(ev.clientX, ev.clientY));
   }
   function bewegen(ev) {
@@ -2352,15 +2373,15 @@ function feldBinden() {
     S.feldAktiv = null;
     setzeFeld("");
   }
-  canvas.addEventListener("pointerdown", runter);
-  canvas.addEventListener("pointermove", bewegen);
-  canvas.addEventListener("pointerup", los);
-  canvas.addEventListener("pointercancel", los);
-  canvas.addEventListener("lostpointercapture", los);
-  el.buehneWrap.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
-  el.buehneWrap.addEventListener("selectstart", function (ev) { ev.preventDefault(); });
-  el.buehneWrap.addEventListener("dragstart", function (ev) { ev.preventDefault(); });
-  el.buehneWrap.addEventListener("touchmove", function (ev) { ev.preventDefault(); }, { passive: false });
+  wrap.addEventListener("pointerdown", runter);
+  wrap.addEventListener("pointermove", bewegen);
+  wrap.addEventListener("pointerup", los);
+  wrap.addEventListener("pointercancel", los);
+  wrap.addEventListener("lostpointercapture", los);
+  wrap.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+  wrap.addEventListener("selectstart", function (ev) { ev.preventDefault(); });
+  wrap.addEventListener("dragstart", function (ev) { ev.preventDefault(); });
+  wrap.addEventListener("touchmove", function (ev) { ev.preventDefault(); }, { passive: false });
 }
 function cacheEls() {
   el.start = $("start"); el.spielBereich = $("spielBereich"); el.buehneWrap = $("buehneWrap");

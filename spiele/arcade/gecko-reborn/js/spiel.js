@@ -1,15 +1,13 @@
 /* ===========================================================================
    GECKO REBORN – Mechanik und Schnittstelle 2.0
    ---------------------------------------------------------------------------
-   Ein kleiner, in sich geschlossener Roguelite-Lauf:
-   Lager → Flüsterwald → Wurzelarena. Tod und Sieg führen ins Lager zurück,
-   Glut und Gold bleiben. Der Skilltree wirkt dauerhaft.
+   Ein Durchlauf führt vom Flüsterwald bis zu den Sturmklippen.
 
    Öffentlich ist ausschließlich window.GeckoReborn (eingefroren).
    Aktionen: angriff, spezial, ausweichen, richtung, pause, weiter,
              onlineEingabe, onlineStand, onlinePartnerWeg, lager, begleiter,
              tick, umgebung (die letzten beiden nur für Prüfungen).
-   Speicher: gecko-reborn-spielstand; tg-stil wird geteilt gelesen/gesetzt.
+   Nur persönliche Einstellungen überleben das Schließen des Spiels.
    ========================================================================= */
 (function () {
   "use strict";
@@ -20,7 +18,6 @@
   try { delete window.TGGeckoRebornGrafik; } catch (e) { /* nur aufräumen */ }
 
   var VERSION = "2.4.0";
-  var SPEICHER = "gecko-reborn-spielstand";
   var BAU = 2;
 
   var STUFEN_XP = [0, 40, 110, 220, 380, 600, 900, 1300, 1800, 2400, 3100, 3900, 4800];
@@ -71,7 +68,7 @@
     { name: "Drachenschuppe", schutz: 0.23 }
   ];
 
-  /* Glut ist die zweite Währung: dauerhafte Schmiedearbeit statt Talenten.
+  /* Glut ist die zweite Währung: Schmiedearbeit statt Talenten.
      Jede Stufe wirkt sofort und bleibt über alle Läufe erhalten. */
   var SCHMIEDE = [
     { id: "klinge", symbol: "⚔", name: "Klinge", max: 5, kosten: [35, 75, 130, 200, 290],
@@ -263,7 +260,6 @@
   var loeseBereit;
   var bereitVersprechen = new Promise(function (auf) { loeseBereit = auf; });
   var timer = new Set();
-  var sparenTimer = 0;
   var letzteZeit = 0;
   var letzteHudZeit = 0;
   var meta = standardMeta();
@@ -285,7 +281,8 @@
   var feldRect = null, stickRect = null, stickLetzt = "";
   var sharedStilAktiv = false;
 
-  var S = {
+  function leererZustand() {
+    return {
     phase: "start",
     laeuft: false,
     pausiert: false,
@@ -337,7 +334,20 @@
       seed: 0, remote: { x: 0, y: 0 }, ausgang: { angriff: false, spezial: false, ausweichen: false },
       ergebnisAngewendet: false, empfang: 0
     }
-  };
+    };
+  }
+  var S = leererZustand();
+
+  function zuruecksetzen() {
+    timerLeeren();
+    meta = standardMeta();
+    AUSWAHL.begleiter = "";
+    S = leererZustand();
+    S.stil = AUSWAHL.stil;
+    S.stufe = AUSWAHL.stufe;
+    lagerKontext = "start";
+    campTab = "talente";
+  }
 
   /* ------------------------------------------------------------- Kleinkram */
   /* Klänge über die gemeinsame Soundsteuerung (sound.js). Ohne TGSound,
@@ -414,7 +424,6 @@
     var schmiede = {};
     SCHMIEDE.forEach(function (s) { schmiede[s.id] = 0; });
     return {
-      v: 2,
       glut: 0,
       erfahrung: 0,
       gold: 0,
@@ -425,63 +434,8 @@
       geheimnisse: 0,
       skills: { leben: 0, angriff: 0, verteidigung: 0, bewegung: 0, beute: 0 },
       schmiede: schmiede,
-      stufe: "normal",
-      stil: "normal",
       begleiter: ""
     };
-  }
-
-  function metaLaden() {
-    var m = standardMeta();
-    try {
-      var roh = localStorage.getItem(SPEICHER);
-      if (roh) {
-        var d = JSON.parse(roh);
-        if (d && typeof d === "object") {
-          m.glut = Math.max(0, Math.floor(Number(d.glut) || 0));
-          m.gold = Math.max(0, Math.floor(Number(d.gold) || 0));
-          m.siege = Math.max(0, Math.floor(Number(d.siege) || 0));
-          m.laeufe = Math.max(0, Math.floor(Number(d.laeufe) || 0));
-          m.besteKills = Math.max(0, Math.floor(Number(d.besteKills) || 0));
-          m.bestesGebiet = Math.max(0, Math.floor(Number(d.bestesGebiet) || 0));
-          m.geheimnisse = Math.max(0, Math.floor(Number(d.geheimnisse) || 0));
-          // Fassung 1 hatte Glut nur als Erfahrung. Sie bleibt als Erfahrung
-          // erhalten und wird zusätzlich als Startguthaben ausgegeben, damit
-          // alte Spielstände weder Stufen noch gesammelte Glut verlieren.
-          m.erfahrung = d.v >= 2
-            ? Math.max(0, Math.floor(Number(d.erfahrung) || 0))
-            : m.glut;
-          if (d.skills && typeof d.skills === "object") {
-            SKILLS.forEach(function (s) {
-              m.skills[s.id] = clamp(Math.floor(Number(d.skills[s.id]) || 0), 0, 4);
-            });
-          }
-          if (d.schmiede && typeof d.schmiede === "object") {
-            SCHMIEDE.forEach(function (s) {
-              m.schmiede[s.id] = clamp(Math.floor(Number(d.schmiede[s.id]) || 0), 0, s.max);
-            });
-          }
-          if (STUFEN[d.stufe]) m.stufe = d.stufe;
-          if (STIL_NAMEN[d.stil]) m.stil = d.stil;
-          if (typeof d.begleiter === "string") m.begleiter = d.begleiter;
-        }
-      }
-    } catch (e) { /* beschädigter Speicher: leer starten */ }
-    return m;
-  }
-
-  function metaSpeichern() {
-    try {
-      meta.v = 2;
-      meta.stufe = AUSWAHL.stufe;
-      meta.stil = AUSWAHL.stil;
-      localStorage.setItem(SPEICHER, JSON.stringify(meta));
-    } catch (e) { /* ohne Speicher bleibt der Lauf spielbar */ }
-  }
-
-  function sparenVerzoegert() {
-    clearTimeout(sparenTimer);
-    sparenTimer = setTimeout(metaSpeichern, 900);
   }
 
   function stufeVonGlut(glut) {
@@ -518,9 +472,7 @@
     return Boolean(g && stufeVonGlut(meta.erfahrung) >= g.stufe);
   }
 
-  // Jeder Spieler bringt seine eigenen dauerhaften Verbesserungen mit. Im
-  // Solo-Spiel ist das immer der lokale Spielstand; im Koop bekommt der Gast
-  // seine Werte über den Host, damit Angriff, Leben und Tempo getrennt bleiben.
+  // Talente gelten innerhalb des aktuellen Durchlaufs.
   function spielerSkills(p) {
     return p && p.skills ? p.skills : meta.skills;
   }
@@ -554,7 +506,6 @@
     document.documentElement.dataset.rebornStil = wert;
     document.body.dataset.rebornStil = wert;
     if (startVorschau && GRAFIK) GRAFIK.zeichneVorschau(startVorschau, wert);
-    meta.stil = wert;
   }
 
   function stilSetzen(wert, vonAussen) {
@@ -564,7 +515,6 @@
     if (!vonAussen && window.TGStil) {
       try { TGStil.setze(STIL_SHARED[wert]); } catch (e) { /* optional */ }
     }
-    metaSpeichern();
     alleWahlenBauen();
   }
 
@@ -2574,7 +2524,6 @@
       S.effekte.push({ art: "ring", x: t.x, y: t.y, radius: 24, zielRadius: 220, leben: 1.1, max: 1.1, farbe: "#ffe29a" });
       funken(t.x, t.y - 40, "#ffe29a", 26, "feder");
     }
-    sparenVerzoegert();
     pruefeStufe(null);
   }
 
@@ -2617,7 +2566,6 @@
     S.abschnittIdx = -1;
     S.torUebergang = 1.6;
     meta.bestesGebiet = Math.max(meta.bestesGebiet, S.gebiet);
-    metaSpeichern();
     toast("Neues Gebiet: " + S.welt.name + ". " + GEBIETE[S.gebiet].ziel + ".", 3600);
     return true;
   }
@@ -2733,14 +2681,12 @@
       texte(p.x, p.y - 66, "+" + menge + " Glut", "#ffe29a");
       funken(p.x, p.y - 24, "#ffe29a", 4, "feder");
       pruefeStufe(alt);
-      sparenVerzoegert();
     } else if (l.art === "gold") {
       Klang.spiele("muenze", 90);
       meta.gold += l.wert;
       S.belohnung.gold += l.wert;
       texte(p.x, p.y - 58, "+" + l.wert + " Gold", "#f4d478");
       funken(p.x, p.y - 22, "#f4d478", 4, "span");
-      sparenVerzoegert();
     } else if (l.art === "heilung") {
       Klang.spiele("power", 120);
       var heil = Math.round(p.maxHp * 0.3 * stufeWerte().heilung);
@@ -2798,8 +2744,8 @@
   }
 
   /* ------------------------------------------------------------ Begleiter */
-  function baueGefaehrten(fortsetzen) {
-    const bisher=fortsetzen ? S.gefaehrten : [];
+  function baueGefaehrten(behalten) {
+    const bisher=behalten ? S.gefaehrten : [];
     S.gefaehrten = [];
     [S.spieler, S.partner].forEach(function (p) {
       if (!p || !p.begleiter) return;
@@ -3014,15 +2960,13 @@
     return neu;
   }
 
-  function beginneLauf(online, startGebiet) {
-    timerLeeren();
+  function beginneLauf(online) {
+    zuruecksetzen();
     var onlineDaten = online && typeof online === "object" ? online : null;
     S.online = {
       aktiv: Boolean(onlineDaten && (onlineDaten.rolle === "host" || onlineDaten.rolle === "guest")),
       rolle: onlineDaten ? String(onlineDaten.rolle || "") : "",
       partnerName: onlineDaten ? String(onlineDaten.partnerName || "") : "",
-      partnerBegleiter: onlineDaten ? String(onlineDaten.partnerBegleiter || "") : "",
-      partnerSkills: onlineDaten && onlineDaten.partnerSkills && typeof onlineDaten.partnerSkills === "object" ? onlineDaten.partnerSkills : null,
       seed: onlineDaten && Number(onlineDaten.seed) ? Number(onlineDaten.seed) >>> 0 : (Date.now() >>> 0),
       remote: { x: 0, y: 0 },
       ausgang: { angriff: false, spezial: false, ausweichen: false },
@@ -3030,42 +2974,30 @@
       empfang: 0
     };
     if (S.online.aktiv && !S.online.partnerName) S.online.partnerName = "Mitspieler";
-    // Testoption: Start in einem anderen Gebiet (0 = Flüsterwald).
-    var gebietStart = clamp(Math.floor(Number(startGebiet) || 0), 0, GEBIETE.length - 1);
+    const gebietStart = 0;
     S.gebiet = gebietStart;
     S.schwelle = GEBIETE[gebietStart].schwelle;
     var seed = S.online.seed || (Date.now() >>> 0);
     // Jeder Lauf hat eine neue Welt; das alte, weltgroße Hintergrundbild würde
     // sonst im Cache bleiben (mehrere Megabyte je Lauf).
     if (GRAFIK.hintergrundLeeren) GRAFIK.hintergrundLeeren();
-    var weltSeed = gebietStart === 0 ? seed : ((seed ^ (0x51ed * (gebietStart + 1))) >>> 0);
+    var weltSeed = seed;
     S.welt = baueWelt(weltSeed, gebietStart);
     // Im Koop muss die eigene Figur dort stehen, wo der Host die Gastfigur
     // sieht (600). Startete der Gast bei 475, lagen beide Stände von Anfang
     // an 125 px auseinander und liefen nie sauber zusammen.
     var startX = (S.online.aktiv && S.online.rolle === "guest") ? 600 : 475;
     var startY = 900;
-    if (gebietStart > 0) {
-      startX = S.welt.lager.x + 70;
-      startY = S.welt.lager.y + 110;
-    }
     S.spieler = neuerSpieler(startX, startY, "Gecko", meta.begleiter && gefaehrteFrei(meta.begleiter) ? meta.begleiter : "", meta.skills);
     S.spieler.begleiterStil=S.online.aktiv?begleiterStil():S.stil;
     S.spieler.schauWinkel = 0;
     S.partner = null;
     if (S.online.aktiv) {
-      // Der Host führt beide Figuren. Der Gast bringt seine Werte und seinen
-      // Begleiter mit; umgekehrt bekommt er die Werte des Hosts für die
-      // Anzeige, sobald der erste Stand ankommt.
-      var partnerSkills = onlineDaten && onlineDaten.partnerSkills && typeof onlineDaten.partnerSkills === "object" ? onlineDaten.partnerSkills : meta.skills;
-      var partnerBegleiter = S.online.partnerBegleiter;
-      if (!GEFAHRTEN.some(function (g) { return g.id === partnerBegleiter; })) partnerBegleiter = "";
+      // Beide Rollen starten mit der Grundausstattung.
+      const partnerSkills = standardMeta().skills;
+      const partnerBegleiter = "";
       var partnerX = startX === 600 ? 475 : 600;
       var partnerY = 900;
-      if (gebietStart > 0) {
-        partnerX = S.welt.lager.x + 150;
-        partnerY = S.welt.lager.y + 70;
-      }
       S.partner = neuerSpieler(partnerX, partnerY, S.online.partnerName, partnerBegleiter, partnerSkills);
     }
     S.gegner = [];
@@ -3128,7 +3060,6 @@
       dom.wartenText.textContent = "Verbinde mit " + S.online.partnerName + " …";
     }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    metaSpeichern();
     return true;
   }
 
@@ -3142,7 +3073,6 @@
     meta.laeufe++;
     meta.besteKills = Math.max(meta.besteKills, S.kills);
     if (grund === "gewonnen") meta.siege++;
-    metaSpeichern();
     S.ergebnis = {
       grund: grund,
       punkte: meta.glut + meta.gold,
@@ -3175,7 +3105,6 @@
     meta.laeufe++;
     meta.besteKills = Math.max(meta.besteKills, S.kills);
     if (d.grund === "gewonnen") meta.siege++;
-    metaSpeichern();
     var ergebnis = {
       grund: d.grund === "gewonnen" ? "gewonnen" : "verloren",
       punkte: meta.glut + meta.gold,
@@ -3224,7 +3153,6 @@
   function baueStand() {
     if (!S.welt) return null;
     return {
-      v: 2,
       // Der Connector prüft die Runde. Die Karte hat pro Gebiet einen eigenen Seed.
       seed: S.online.seed || S.welt.seed,
       weltSeed: S.welt.seed,
@@ -3285,7 +3213,6 @@
     if(!S.online.gastProfil && Object.hasOwn(STIL_NAMEN,d.stil)) {
       S.online.gastProfil=true;
       S.partner.begleiterStil=d.stil;
-      if(!S.partner.begleiter && GEFAHRTEN.some(a=>a.id===d.begleiter)) S.partner.begleiter=d.begleiter;
       baueGefaehrten(true);
     }
     S.online.remote = { x: x, y: y };
@@ -3611,8 +3538,8 @@
 
 
     var zeichenListe = [];
-    const halter={x:S.welt.lager.x+105,y:S.welt.lager.y-15,richtung:-1};
-    zeichenListe.push({art:"halter",y:halter.y,e:halter});
+    const lagerwart={x:S.welt.lager.x+105,y:S.welt.lager.y-15};
+    zeichenListe.push({art:"lagerwart",y:lagerwart.y,e:lagerwart});
     S.gegner.forEach(function (g) { if (!g.tot) zeichenListe.push({ y: g.y, art: "gegner", e: g }); });
     if (S.boss && !S.boss.tot) zeichenListe.push({ y: S.boss.y + 8, art: "boss", e: S.boss });
     if (S.partner) zeichenListe.push({ y: S.partner.y, art: "spieler", e: S.partner });
@@ -3626,7 +3553,7 @@
       if (d.art !== "spieler" && (e.x < kamX - 190 || e.x > kamX + sicht.b + 190 ||
         e.y < kamY - 180 || e.y > kamY + sicht.h + 240)) return;
       if (d.art === "gefaehrte") zeichneBegleitfigur(e,zeit);
-      else if (d.art === "halter") zeichneLagerfigur(zeit,e);
+      else if (d.art === "lagerwart") zeichneLagerfigur(e);
       else if (d.art === "pflanze") GRAFIK.zeichnePflanze(ctx,e,ziele,zeit);
       else if (d.art === "gegner") zeichneGegner(e, zeit);
       else if (d.art === "boss") zeichneBoss(e, zeit);
@@ -3681,10 +3608,11 @@
     });
   }
 
-  function zeichneLagerfigur(zeit,lagerP) {
-    GRAFIK.zeichneSchatten(ctx, lagerP.x, lagerP.y + 1, 18, 5, { alpha: 0.25 });
-    GRAFIK.zeichneFigur(ctx, "halter", S.stil, lagerP.x, lagerP.y + Math.sin(zeit * 2) * 1.2, 52, { frame: 0, zeit: zeit, richtung: -1 });
-    GRAFIK.zeichneWaffe(ctx, "knueppel", lagerP.x - 26, lagerP.y - 30, 2.5, 22, S.stil);
+  function zeichneLagerfigur(p) {
+    const bild = S.spieler.x < p.x - 45 ? "magier-links" :
+      S.spieler.x > p.x + 45 ? "magier-rechts" : "magier-unten";
+    GRAFIK.zeichneSchatten(ctx,p.x,p.y+1,17,4,{alpha:.25});
+    GRAFIK.gegenstand(ctx,bild,p.x,p.y,51);
   }
 
   function zeichneTor() {
@@ -3728,8 +3656,7 @@
         if (!pp || Math.hypot(pp.x - c.x, pp.y - c.y) > 250) return;
       }
       GRAFIK.zeichneSchatten(ctx,c.x,c.y+2,24,6,{alpha:.28});
-      if(!GRAFIK.gegenstand(ctx,c.offen?"truhe-offen":"truhe-zu",c.x,c.y+4,c.offen?55:46))
-        GRAFIK.zeichneFigur(ctx,"truhe",S.stil,c.x,c.y,38,{frame:0,zeit});
+      GRAFIK.gegenstand(ctx,c.offen?"truhe-offen":"truhe-zu",c.x,c.y+4,c.offen?55:46);
       if(!c.offen) {
         ctx.save();
         ctx.globalAlpha=.5+.3*Math.sin(zeit*3+c.x);
@@ -4023,39 +3950,7 @@
       var y = l.y - 10 - Math.sin(l.bob) * 3;
       const h=l.art==="gold"?23:l.art==="waffe"?35:29;
       GRAFIK.zeichneSchatten(ctx,l.x,l.y+4,13,4,{alpha:.26});
-      if(GRAFIK.gegenstand(ctx,l.art,l.x,y+h/2,h)) return;
-      if (l.art === "glut") {
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        var gl = ctx.createRadialGradient(l.x, y, 1, l.x, y, 22);
-        gl.addColorStop(0, "rgba(255,226,154,.55)"); gl.addColorStop(1, "rgba(255,226,154,0)");
-        ctx.fillStyle = gl; ctx.fillRect(l.x - 24, y - 24, 48, 48);
-        ctx.restore();
-        ctx.fillStyle = S.stil === "buben" ? "#ff6470" : "#ffe9a8";
-        ctx.beginPath(); ctx.moveTo(l.x, y - 7); ctx.lineTo(l.x + 6, y); ctx.lineTo(l.x, y + 7); ctx.lineTo(l.x - 6, y); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#fff7db"; ctx.fillRect(l.x - 2, y - 2, 4, 4);
-      } else if (l.art === "gold") {
-        ctx.fillStyle = S.stil === "buben" ? "#d9b35d" : "#f4d478";
-        ctx.beginPath(); ctx.arc(l.x, y, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#fff1b5"; ctx.fillRect(l.x - 3, y - 4, 3, 3);
-        ctx.strokeStyle = "#8b672b"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(l.x, y, 7, 0, Math.PI * 2); ctx.stroke();
-      } else if (l.art === "heilung") {
-        ctx.fillStyle = S.stil === "maedchen" ? "#ff8db4" : "#e46e76";
-        ctx.fillRect(l.x - 7, y - 5, 6, 6); ctx.fillRect(l.x + 1, y - 5, 6, 6);
-        ctx.fillRect(l.x - 4, y, 8, 5); ctx.fillRect(l.x - 1, y + 5, 2, 2);
-        ctx.fillStyle = "#ffd8dc"; ctx.fillRect(l.x - 4, y - 3, 2, 2);
-      } else if (l.art === "waffe") {
-        var farbe = l.stufe >= 2 ? (S.stil === "buben" ? "#b9c7d7" : "#bdf2ff") : S.stil === "maedchen" ? "#e3b1ff" : "#9fe08e";
-        ctx.save(); ctx.translate(l.x, y); ctx.rotate(-0.7);
-        ctx.fillStyle = "#6f4b2f"; ctx.fillRect(-8, -2, 11, 4);
-        ctx.fillStyle = farbe; ctx.fillRect(-1, -4, 14, 8);
-        ctx.fillStyle = "#ffffff"; ctx.fillRect(3, -3, 6, 2);
-        ctx.restore();
-      } else if (l.art === "ruestung") {
-        ctx.fillStyle = S.stil === "buben" ? "#7a8794" : S.stil === "maedchen" ? "#ce9ee6" : "#72a7c9";
-        ctx.beginPath(); ctx.moveTo(l.x - 7, y - 7); ctx.lineTo(l.x + 7, y - 7); ctx.lineTo(l.x + 6, y + 3); ctx.lineTo(l.x, y + 8); ctx.lineTo(l.x - 6, y + 3); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#e9f7ff"; ctx.fillRect(l.x - 3, y - 4, 6, 3);
-      }
+      GRAFIK.gegenstand(ctx,l.art,l.x,y+h/2,h);
     });
   }
 
@@ -4447,7 +4342,6 @@
     }
     meta.begleiter = id || "";
     AUSWAHL.begleiter = meta.begleiter;
-    metaSpeichern();
     alleWahlenBauen();
     renderLager();
     toast(id ? GEFAHRTEN.find(function (g) { return g.id === id; }).name + " begleitet dich." : "Du gehst allein.");
@@ -4501,9 +4395,7 @@
   function stufeSetzen(wert, imLauf) {
     if (!STUFEN[wert]) return;
     AUSWAHL.stufe = wert;
-    meta.stufe = wert;
     S.stufe = wert;
-    metaSpeichern();
     alleWahlenBauen();
     if (dom.lagerStufenHinweis) dom.lagerStufenHinweis.textContent = STUFEN[wert].name + ": " + STUFEN[wert].kurz + ". Gilt ab dem nächsten Gegnerkontakt.";
     if (imLauf) toast("Schwierigkeit: " + STUFEN[wert].name + ". Neue Treffer richten sich danach.");
@@ -4542,7 +4434,7 @@
     if (dom.lagerStufe) dom.lagerStufe.textContent = "Stufe " + level;
     if (dom.lagerGlut) dom.lagerGlut.textContent = String(meta.glut);
     if (dom.lagerGold) dom.lagerGold.textContent = String(meta.gold);
-    if (dom.lagerText) dom.lagerText.textContent = "Talente kosten Gold, die Schmiede nimmt Glut. Beides bleibt für immer – auch nach einem Tod.";
+    if (dom.lagerText) dom.lagerText.textContent = "Talente kosten Gold, die Schmiede nimmt Glut. Verbesserungen gelten für diesen Durchlauf.";
     renderSkillBaum();
     renderSchmiede();
     renderLagerGefaehrten();
@@ -4620,7 +4512,6 @@
     if (meta.glut < kosten) { toast("Dafür fehlt Glut. Kämpfe dich weiter durch die Gebiete."); return; }
     meta.glut -= kosten;
     meta.schmiede[id] = n + 1;
-    metaSpeichern();
     renderLager();
     alleWahlenBauen();
     toast(s.name + " verbessert: " + s.wert(n + 1) + ".");
@@ -4649,7 +4540,10 @@
   }
 
   function oeffneLager(kontext) {
+    if (S.phase === "lager") return;
     lagerKontext = kontext || "start";
+    dom.lagerSchliessen.textContent = kontext === "pause" ? "Lager schließen" :
+      kontext === "ergebnis" ? "Zum Ergebnis" : "Zum Startbildschirm";
     campTab = "talente";
     stoppeDirekt();
     if (S.laeuft) {
@@ -4676,7 +4570,22 @@
 
   function lagerSchliessen() {
     dom.lagerBlatt.hidden = true;
-    if (lagerKontext === "ergebnis") {
+    if (lagerKontext === "pause" && S.spieler) {
+      const p = S.spieler;
+      p.skills = { ...meta.skills };
+      const maximum = maxLeben();
+      p.hp = Math.min(maximum, p.hp + maximum - p.maxHp);
+      p.maxHp = maximum;
+      p.begleiter = meta.begleiter;
+      baueGefaehrten(true);
+      S.phase = "spiel";
+      S.laeuft = S.pausiert = true;
+      dom.hud.hidden = false;
+      dom.lagerKnopfOben.hidden = true;
+      dom.pauseKnopf.hidden = false;
+      pauseBeenden();
+      aktualisiereHud(true);
+    } else if (lagerKontext === "ergebnis") {
       dom.ergebnisBlatt.hidden = false;
       S.phase = "ergebnis";
     } else {
@@ -4697,8 +4606,7 @@
   }
 
   function zeigeStart() {
-    timerLeeren();
-    metaSpeichern();
+    zuruecksetzen();
     S.phase = "start";
     S.laeuft = false;
     S.pausiert = false;
@@ -4736,15 +4644,14 @@
     dom.ergebnisMarke.textContent = gewonnen ? "SECHS GEBIETE FREI" : "DER STURM HAT GEWONNEN";
     dom.ergebnisTitel.textContent = gewonnen ? "Der letzte Wächter fällt" : "Zurück ins Lager";
     dom.ergebnisText.textContent = gewonnen
-      ? GEBIETE.map(function (g) { return g.name; }).join(", ") + " sind bezwungen. Deine Glut und dein Gold bleiben – die Schmiede wartet auf den nächsten Lauf."
-      : "Deine Glut bleibt. Die Schmiede macht daraus dauerhafte Stärke – beim nächsten Mal wird es leichter.";
+      ? "Alle sechs Gebiete sind befreit."
+      : "Ein neuer Versuch beginnt im Flüsterwald.";
     dom.ergebnisWerte.innerHTML =
       '<div><b>' + e.kills + '</b><span>Gegner</span></div>' +
       '<div><b>' + e.glut + '</b><span>Glut</span></div>' +
       '<div><b>' + e.gold + '</b><span>Gold</span></div>';
     var level = stufeVonGlut(meta.erfahrung);
-    var naechste = naechsteGlut(meta.erfahrung);
-    dom.ergebnisLevel.textContent = "Gecko-Stufe " + level + " · " + ((e.gebiet || 0) + 1) + " / " + GEBIETE.length + " Gebiete · " + (e.geheim || 0) + " Geheimnisse · noch " + Math.max(0, naechste - meta.erfahrung) + " Glut bis zur nächsten Stufe";
+    dom.ergebnisLevel.textContent = "Gecko-Stufe " + level + " · " + ((e.gebiet || 0) + 1) + " / " + GEBIETE.length + " Gebiete · " + (e.geheim || 0) + " Geheimnisse";
   }
 
   /* --------------------------------------------------------------- Pause */
@@ -4753,6 +4660,7 @@
     if (S.pausiert) return true;
     S.pausiert = true;
     stoppeDirekt();
+    dom.pauseLagerKnopf.hidden = S.online.aktiv;
     dom.pauseBlatt.hidden = false;
     dom.touch.hidden = true;
     dom.pauseKnopf.textContent = "Weiter";
@@ -4761,7 +4669,7 @@
     return true;
   }
 
-  function fortsetzen() {
+  function pauseBeenden() {
     if (S.phase !== "spiel" || !S.laeuft) return false;
     if (!S.pausiert) return true;
     S.pausiert = false;
@@ -4814,7 +4722,7 @@
         }
         if (S.phase === "spiel" && S.laeuft) {
           e.preventDefault();
-          if (S.pausiert) fortsetzen(); else pausieren();
+          if (S.pausiert) pauseBeenden(); else pausieren();
         }
         return;
       }
@@ -4895,9 +4803,9 @@
     if (dom.vollbild) TGSpiel.vollbild.knopf(dom.vollbild, { textAn: "Vollbild beenden", textAus: "Vollbild" });
 
     dom.pauseKnopf.addEventListener("click", function () {
-      if (S.pausiert) fortsetzen(); else pausieren();
+      if (S.pausiert) pauseBeenden(); else pausieren();
     });
-    dom.weiterKnopf.addEventListener("click", fortsetzen);
+    dom.pauseSchliessen.addEventListener("click", pauseBeenden);
     dom.pauseLagerKnopf.addEventListener("click", function () { oeffneLager("pause"); });
     dom.pauseStopKnopf.addEventListener("click", zeigeStart);
 
@@ -4930,7 +4838,9 @@
     });
 
     bindeTouch();
-    window.addEventListener("pagehide", metaSpeichern);
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) zeigeStart();
+    });
     if (window.TGStil && TGStil.beiWechsel) {
       TGStil.beiWechsel(function (wert) {
         var lokal = SHARED_STIL[wert] || "normal";
@@ -4948,10 +4858,9 @@
     var n = meta.skills[id] || 0;
     if (n >= 4) return;
     var kosten = s.kosten[n];
-    if (meta.gold < kosten) { toast("Dafür fehlt Gold. Ein Lauf bringt neues."); return; }
+    if (meta.gold < kosten) { toast("Dafür fehlt Gold. Sammle mehr im Gebiet."); return; }
     meta.gold -= kosten;
     meta.skills[id] = n + 1;
-    metaSpeichern();
     renderLager();
     alleWahlenBauen();
     toast(s.name + " verbessert: " + s.wert(n + 1) + ".");
@@ -5072,7 +4981,6 @@
     var neuerStil = AUSWAHL.stil;
     var neueBegleitung = meta.begleiter || "";
     var online = null;
-    var neuesGebiet = 0;
     // Nur eine Stilvorgabe ist Ansicht, kein Start. Der Connector ruft
     // start({stil}) bei jeder Zustandsaktualisierung auf; ohne diese Sperre
     // begann dort ein Solo-Lauf, und der Online-Start fand ein laufendes Spiel
@@ -5099,11 +5007,10 @@
       neueBegleitung = k.begleiter;
     }
     if (Object.prototype.hasOwnProperty.call(k, "gebiet")) {
-      // Nur für Prüfungen und Bots: Start in einem bestimmten Gebiet (0..5).
       if (typeof k.gebiet !== "number" || !isFinite(k.gebiet) || Math.floor(k.gebiet) !== k.gebiet || k.gebiet < 0 || k.gebiet >= GEBIETE.length) {
         return fehler("unbekanntes-gebiet");
       }
-      neuesGebiet = k.gebiet;
+      if (k.gebiet !== 0) return fehler("unbekanntes-gebiet");
     }
     if (Object.prototype.hasOwnProperty.call(k, "online")) {
       if (!k.online || typeof k.online !== "object" || Array.isArray(k.online)) return fehler("online-konfiguration-ungueltig");
@@ -5111,8 +5018,6 @@
       online = {
         rolle: k.online.rolle,
         partnerName: typeof k.online.partnerName === "string" ? k.online.partnerName.slice(0, 40) : "",
-        partnerBegleiter: typeof k.online.partnerBegleiter === "string" ? k.online.partnerBegleiter : "",
-        partnerSkills: k.online.partnerSkills && typeof k.online.partnerSkills === "object" && !Array.isArray(k.online.partnerSkills) ? k.online.partnerSkills : null,
         seed: Number(k.online.seed) ? Number(k.online.seed) >>> 0 : 0
       };
     }
@@ -5122,11 +5027,10 @@
     AUSWAHL.begleiter = neueBegleitung;
     if (online) AUSWAHL.modus = "online";
     stilUebernehmen(AUSWAHL.stil);
-    metaSpeichern();
     if (nurStil) {
       return { ok: true, gestartet: false, stufe: AUSWAHL.stufe, stil: AUSWAHL.stil, begleiter: AUSWAHL.begleiter };
     }
-    beginneLauf(online, neuesGebiet);
+    beginneLauf(online);
     return {
       ok: true, stufe: AUSWAHL.stufe, stil: AUSWAHL.stil, begleiter: AUSWAHL.begleiter,
       online: Boolean(online), rolle: online ? online.rolle : ""
@@ -5220,7 +5124,7 @@
     }
     if (name === "weiter") {
       if (!S.laeuft) return fehler("spiel-laeuft-nicht");
-      fortsetzen();
+      pauseBeenden();
       return { ok: true, pausiert: false };
     }
     if (name === "lager") {
@@ -5368,7 +5272,7 @@
   function apiResume() {
     if (!bereit) return fehler("spiel-nicht-bereit");
     if (!S.laeuft || S.phase !== "spiel") return fehler("spiel-laeuft-nicht");
-    fortsetzen();
+    pauseBeenden();
     return { ok: true, pausiert: false };
   }
 
@@ -5456,7 +5360,7 @@
       hudQ: $("hudQ"), hudE: $("hudE"), zielText: $("zielText"),
       bossLeiste: $("bossLeiste"), bossBalken: $("bossBalken"), bossName: $("bossName"),
       onlineHinweis: $("onlineHinweis"), hinweis: $("hinweis"),
-      pauseBlatt: $("pauseBlatt"), weiterKnopf: $("weiterKnopf"),
+      pauseBlatt: $("pauseBlatt"), pauseSchliessen: $("pauseSchliessen"),
       pauseLagerKnopf: $("pauseLagerKnopf"), pauseStopKnopf: $("pauseStopKnopf"),
       lagerBlatt: $("lagerBlatt"), lagerText: $("lagerText"), lagerStufe: $("lagerStufe"),
       lagerGlut: $("lagerGlut"), lagerGold: $("lagerGold"),
@@ -5483,10 +5387,8 @@
     ctx = canvas.getContext("2d");
     passeCanvasAn();
     startVorschau = $("startVorschau");
-    meta = metaLaden();
-    AUSWAHL.stufe = meta.stufe || "normal";
-    AUSWAHL.stil = meta.stil || "normal";
-    AUSWAHL.begleiter = meta.begleiter || "";
+    try { localStorage.removeItem("gecko-reborn-spielstand"); } catch (e) { /* Speicher gesperrt */ }
+    GRAFIK.ladeBegleiter("normal");
     try {
       if ((new URLSearchParams(location.search).get("modus") || "").toLowerCase() === "online") AUSWAHL.modus = "online";
     } catch (e) { /* Adresszeile ist optional */ }
