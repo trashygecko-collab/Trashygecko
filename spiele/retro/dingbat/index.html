@@ -25,6 +25,11 @@
   .raum { color:var(--accent); font-weight:700; }
   a.weg { color:var(--dim); font-size:13px; text-decoration:none; border-bottom:1px dotted var(--dim); }
   .empty { color:var(--dim); }
+  @media (min-width:701px) and (max-width:1024px) and (orientation:portrait),
+         (min-width:950px) and (hover:none) and (pointer:coarse) {
+    .note { font-size:19px; line-height:1.5; }
+    .note b { font-size:inherit !important; }
+  }
 </style>
 <link rel="stylesheet" href="../../schrift.css" media="(min-width:701px) and (max-width:1024px) and (orientation:portrait), (min-width:950px) and (hover:none) and (pointer:coarse)">
 <link rel="stylesheet" href="../../spiel-ui.css" media="(min-width:701px) and (max-width:1024px) and (orientation:portrait), (min-width:950px) and (hover:none) and (pointer:coarse)">

@@ -736,4 +736,5 @@ html[data-stil="buben"] #ansageWahl .knopf.haupt { background: linear-gradient(1
   .titelBlock { flex-wrap: wrap; overflow: visible; row-gap: 2px; }
   .titel { flex: 0 0 auto; overflow: visible; text-overflow: clip; white-space: nowrap; }
   .kopfInfo { flex: 1 1 100%; }
+  #ansageWahl .ansageHinweis { font-size: 19px; line-height: 1.4; }
 }

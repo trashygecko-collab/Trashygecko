@@ -364,7 +364,16 @@ html body .tg-einstieg .tg-stil-sichtbar:has(>button[data-stil]){display:flex!im
   /* Letzte gezielte Werte aus dem Tablet-Audit (30.12.2026). */
   html:root:root body :where(.anzahl-wert) { font-size: 24px !important; line-height: 1.15 !important; }
   html:root:root body :where(.status-chip, .schl-marke) { font-size: 18px !important; line-height: 1.3 !important; }
-  html:root:root body :where(.c64-chip) { font-size: 16px !important; line-height: 1.35 !important; }
+  html:root:root body :where(.c64-chip, .c64-nummer, .c64-symbol) { font-size: 16px !important; line-height: 1.35 !important; }
   html:root:root body :where(.gegner .gfuss span, .gegner .gpunkt small) { font-size: 18px !important; line-height: 1.25 !important; }
   html:root:root body :where(.wurf-summe) :where(b, strong) { font-size: 24px !important; line-height: 1.15 !important; }
+  /* Weitere gezielte Werte aus dem Audit (30.12.2026). */
+  html:root:root body :where(#rundNr) { font-size: 18px !important; line-height: 1.2 !important; }
+  html:root:root body :where(.tischLabel) { font-size: 18px !important; line-height: 1.35 !important; }
+  html:root:root body :where(.sc-name, .sc-pct) { font-size: 18px !important; line-height: 1.25 !important; }
+  html:root:root body :where(
+    .seitenleiste .kopfzeile span, .gebietInfo .zeile span,
+    .spielerZeileKlein, .spielerZeileKlein span:not(.zahl),
+    .kontinentZeile, .kontinentZeile span
+  ) { font-size: 18px !important; line-height: 1.3 !important; }
 }

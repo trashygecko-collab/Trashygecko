@@ -3,14 +3,16 @@
 <title>Kartenatelier · TrashyGecko</title>
 <link rel="stylesheet" href="karten.css"><script src="karten.js"></script>
 <style>
-body{background:#10241f;color:#f5ebd1;margin:4vw;font:16px system-ui}h1,h2{font-family:Georgia,serif;color:#f1d395}
+body{background:#10241f;color:#f5ebd1;margin:4vw;font:16px system-ui}h1,h2{font-family:Georgia,serif;color:#f1d395}h1{font-size:32px}h2{font-size:24px}
 button,select{background:#233e34;color:inherit;padding:10px;border:1px solid #ba9a5c;border-radius:8px;font:inherit}
 #blatt,#wahl,#hand{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 .karte{display:block;position:relative;width:min(158px,42vw);aspect-ratio:5/7;border-radius:7%;box-shadow:0 3px 8px #0006}
 .klein .karte,#hand .karte{width:62px}#hand{gap:0;flex-wrap:nowrap}#hand .karte+.karte{margin-left:-30px}
 #wahl button{width:min(19vw,108px);aspect-ratio:5/7;background-size:100% 100%}
 [aria-pressed=true]{outline:3px solid #ffdc72;outline-offset:2px}
-</style></head>
+</style>
+<link rel="stylesheet" href="../schrift.css" media="(min-width:701px) and (max-width:1024px) and (orientation:portrait), (min-width:950px) and (hover:none) and (pointer:coarse)">
+<link rel="stylesheet" href="../spiel-ui.css" media="(min-width:701px) and (max-width:1024px) and (orientation:portrait), (min-width:950px) and (hover:none) and (pointer:coarse)"></head>
 <body><a href="../spiele.html#werkzeuge" style="color:inherit">Zur Spielhalle</a><h1>Kartenatelier</h1>
 <label>Stil <select id="stil"><option value="normal">Klassisch</option><option value="maedchen">Mädchen</option><option value="buben">Buben</option></select></label>
 <label>Ränge <select id="sprache"><option>Deutsch</option><option>International</option></select></label>
