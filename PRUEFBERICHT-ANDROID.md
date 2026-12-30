@@ -897,3 +897,5 @@ Gecko Reborn in Chrome lokal gestartet, vier Blickrichtungen und Angriff geprüf
 Alle sechs Gebiete in Chrome bei 960 × 680 gestartet und die Startbereiche anhand von Bildschirmaufnahmen visuell geprüft. Die zugehörigen Texturen wurden geladen. Keine JavaScript-Fehler. Keine Leistungsmessung auf älteren Geräten.
 
 Vegetation in sechs Chrome-Ausschnitten mit versetzter Testkamera kontrolliert, 16 Motivtypen erfasst und Deckkraft vor und hinter einem Objekt je Gebiet verglichen. Lokales Koop mit zwei Browserprofilen erneut geprüft. Keine JS-Fehler. Keine Messung auf Android-Hardware.
+
+Gecko Reborn mit Geländeobjekten in Chrome bei 960 × 680 geprüft. Sechs Gebiete mit versetzter Testkamera gesichtet, 16 Motivtypen im Objektplan nachgewiesen und Deckkraft vor und hinter je einem Objekt verglichen. Lokaler Connector-Koop mit zwei Browserprofilen, beiden Rollen und vier Blickrichtungen geprüft. Keine Messung auf Android-Hardware.

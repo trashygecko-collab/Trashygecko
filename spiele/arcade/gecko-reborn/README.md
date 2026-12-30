@@ -384,3 +384,7 @@ Die acht Figuren haben je 360 × 450 Pixel. Der Bezugspunkt der Sohlen liegt bei
 ## Vegetation
 
 `pflanzenPlan` verwendet pro Welt einen separaten Zufallsgenerator. Der Flüsterwald erhält Eichen, Birken, Tannen und Unterholz. Die Glutschlucht zeigt Brandbäume und trockene Wurzeln, der Wurzelthron magische Bäume, Bögen, Stümpfe, Farne und Leuchtpilze. In den Höhlen stehen vereinzelt Leuchtpilze, in den Ruinen Sträucher, Wurzeln und Kleinpflanzen, an der Küste windgeformte Büsche, Tannen und tote Bäume. `vegetation` übergibt sichtbare Objekte an die gemeinsame Zeichenliste. Die vorhandenen Stammkollisionen bleiben maßgeblich.
+
+## Geländeobjekte
+
+`gelaende` verwendet dieselbe Zeichenliste wie die Pflanzen. Wald, Wurzelthron und Ruinen teilen sich die Moosfelsen. Basaltformationen, Obsidian, Lavasteine, Kristallgruppen, Schiefer und Küstenfelsen besetzen bestehende Hindernisse. Dekoration am Kristallring sowie kleine Steingruppen, Geröll, Muscheln und Treibholz erhalten keine eigenen Kollisionsflächen.
