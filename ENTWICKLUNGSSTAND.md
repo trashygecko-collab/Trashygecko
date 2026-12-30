@@ -11384,3 +11384,5 @@ Gecko Reborn hat 16 Bauwerkmotive erhalten. Brücken folgen Wegsegmenten, Schild
 Gecko Reborn hat neun Lagermotive und 16 Schatz- und Inventarmotive erhalten. Gemeinsamer Lageraufbau mit drei Zelten, Kochstelle, Vorräten, Feuer und weichem Erdboden. Der Kameraausschnitt berücksichtigt das Lager. Beute, Truhen, Währungen, Talente und Schmiede verwenden WebP-Grafiken. Keine zusätzlichen Gegenstandsfunktionen.
 
 Gecko Reborn hat zwölf Begleitergrafiken für alle Stile und vier Richtungen. Der Connector übernimmt das Gastprofil beim Sofortstart. Die Zuordnung von Ritter und Ritterin folgt der Rolle. Getrennte Runden- und Gebietskennungen beheben den Fehler 409 nach dem ersten Tor.
+
+30.12.2026 – Gecko Reborn verwendet zwölf Monster- und sechs Bossmotive mit Stilvarianten und zustandsabhängigen Animationen. Die Schmiedeecke südlich des Lagerfeuers ergänzt den bisherigen Lagerhalter. Verbesserungen bleiben im Schmiedereiter. Der Ambossklang nutzt TGSound.

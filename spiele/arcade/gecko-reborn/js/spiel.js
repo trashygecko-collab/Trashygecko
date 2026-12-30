@@ -357,12 +357,12 @@
           (typeof TGSound.an !== "function" || TGSound.an());
       } catch (e) { return false; }
     }
-    function spiele(name, abstand) {
+    function spiele(name, abstand, lautstaerke) {
       if (!bereit()) return false;
       var jetzt = performance.now(), m = abstand == null ? 55 : abstand;
       if (letzte[name] != null && jetzt - letzte[name] < m) return false;
       letzte[name] = jetzt;
-      try { return TGSound.spielen("arcade-" + name) !== false; } catch (e) { return false; }
+      try { return TGSound.spielen("arcade-" + name, lautstaerke) !== false; } catch (e) { return false; }
     }
     return { spiele: spiele };
   })();
@@ -547,6 +547,9 @@
     if (!STIL_NAMEN[wert]) return;
     AUSWAHL.stil = wert;
     S.stil = wert;
+    GRAFIK.bereiteGegner(wert).then(()=>{
+      if(startVorschau && S.stil===wert) GRAFIK.zeichneVorschau(startVorschau,wert);
+    }).catch(err=>console.warn("Gegnerbilder konnten nicht vollständig geladen werden",err));
     if(S.spieler && !S.online.aktiv) S.spieler.begleiterStil=wert;
     document.documentElement.dataset.rebornStil = wert;
     document.body.dataset.rebornStil = wert;
@@ -960,13 +963,43 @@
     ["kochkessel",-95,56,75,15],["lagerfeuer",0,36,77,0]
   ];
   function richteLagerEin(w) {
-    w.lagerDeko=lagerPlan.map(([name,dx,dy,h,r])=>{
+    // Die Schmiede ist nur im Startgebiet. Der Lagerhalter bleibt separat.
+    let plan=lagerPlan;
+    if(w.gebiet===0) {
+      w.schmiede={x:w.lager.x+59,y:w.lager.y+153,blick:"rechts",
+        phase:1,naechster:3,besuch:0,anzahl:0};
+      plan=lagerPlan.concat([
+        ["schmied-unten",59,153,56,0],["amboss",82,165,39,13],
+        ["schmiedeofen",-4,164,76,26],["werkbank",155,182,55,22],
+        ["waffenstaender",218,133,61,19]
+      ]);
+    }
+    w.lagerDeko=plan.map(([name,dx,dy,h,r])=>{
       const x=w.lager.x+dx,y=w.lager.y+dy;
       if(r) w.objekte.push({art:"lager",x,y:y-h*.14,r,kollision:r,fest:true});
       return {name,dx,dy,x,y,h};
     });
   }
 
+
+  function schmiedeAtmosphaere(dt) {
+    const a=S.welt?.schmiede;
+    if(!a || !S.spieler) return;
+    const dx=S.spieler.x-a.x,dy=S.spieler.y-a.y,d=Math.hypot(dx,dy);
+    if(d>230) {a.anzahl=0;a.besuch=0;}
+    if(d<112) a.besuch+=dt;
+    const vorher=a.phase;
+    a.phase=S.zeit-a.naechster;
+    if(a.phase>.55) {
+      a.naechster=S.zeit+6.5+2*Math.sin(S.zeit*.9);
+      a.phase=S.zeit-a.naechster;
+    }
+    a.blick="rechts";
+    if(d<105 && a.phase<-.65) a.blick=Math.abs(dx)>Math.abs(dy)
+      ? (dx<0?"links":"rechts") : (dy<0?"oben":"unten");
+    if(vorher<0 && a.phase>=0 && d<112 && a.besuch>.35 && a.anzahl<2 &&
+       !document.hidden && Klang.spiele("reborn-amboss",12500,.18*(1-d/125))) a.anzahl++;
+  }
 
   function baueWelt(seed, gebiet) {
     var g = clamp(gebiet || 0, 0, GEBIETE.length - 1);
@@ -2118,6 +2151,7 @@
         g.zielWinkel = Math.atan2(dy, dx);
         if (g.spannen <= 0) {
           if (schussFrei(g, ziel, d)) {
+            angriffsBild(g);
             // Später fliegen Fächer aus zwei bzw. drei Sporen statt einzelner.
             var spAnzahl = (g.stufeGebiet || 0) >= 2 ? 3 : (g.stufeGebiet || 0) >= 1 ? 2 : 1;
             g.schussCd = zufall(2.2, 3.0) / Math.max(0.8, stufeWerte().dmg) * (g.fernTakt || 1);
@@ -2176,6 +2210,7 @@
         g.zielWinkel = Math.atan2(dy, dx);
         if (g.spannen <= 0) {
           if (schussFrei(g, ziel, d)) {
+            angriffsBild(g);
             g.schussCd = zufall(2.2, 3.0) * (g.fernTakt || 1);
             S.projektile.push({
               x: g.x, y: g.y - 14, vx: dx / d * 175, vy: dy / d * 175,
@@ -2230,6 +2265,7 @@
           S.effekte.push({ art: "ring", x: g.x, y: g.y, radius: 20, zielRadius: gr, leben: 0.45, max: 0.45, farbe: "#d0b48a" });
           S.flaechen.push({ x: g.x, y: g.y, radius: gr, leben: 0.32 });
           S.shake = Math.max(S.shake, 6);
+          angriffsBild(g);
           // Ab der Schlucht spritzen beim Aufschlag Felsbrocken heraus.
           if ((g.stufeGebiet || 0) >= 1) {
             var brocken = 4 + (g.stufeGebiet || 0) * 2;
@@ -2272,6 +2308,7 @@
       g.x = clamp(g.x + nx3 * schieb, g.r + 20, w.breite - g.r - 20);
       g.y = clamp(g.y + ny3 * schieb, g.r + 20, w.hoehe - g.r - 20);
       if (g.hitCd <= 0 && ziel.hp != null && !ziel.invuln) {
+        angriffsBild(g);
         g.hitCd = g.takt || 1.05;
         schadeSpieler(ziel, g.schaden, g);
       }
@@ -2321,6 +2358,7 @@
     }
     if (g.hp <= 0) {
       g.tot = true;
+      aufloesen(g);
       g.hp = 0;
       Klang.spiele("explosion", 70);
       S.kills++;
@@ -2415,6 +2453,7 @@
       b.zustandZeit -= dt;
       if (b.flaeche) b.flaeche.leben -= dt;
       if (b.zustandZeit <= 0) {
+        angriffsBild(b);
         var fx = b.flaeche ? b.flaeche.x : b.x;
         var fy = b.flaeche ? b.flaeche.y : b.y;
         var radius = bossForm(b.art).radius;
@@ -2465,6 +2504,7 @@
           S.flaechen.push(f);
           S.shake = 4;
         } else {
+          angriffsBild(b);
           // Wurzelring: nur in der Nähe und auf dem Bildschirm.
           var anzahl = bossForm(b.art).ring + (b.hp < b.maxHp * 0.55 ? 4 : 0);
           for (var i = 0; i < anzahl; i++) {
@@ -2504,6 +2544,7 @@
     var b = S.boss;
     if (!b || b.tot) return;
     b.tot = true;
+    aufloesen(b);
     b.hp = 0;
     Klang.spiele("level", 150);
     var letzter = S.gebiet >= GEBIETE.length - 1;
@@ -3204,6 +3245,7 @@
           hp: Math.round(g.hp * 10) / 10, maxHp: g.maxHp, r: g.r, groesse: g.groesse,
           flash: Math.round(g.flash * 100) / 100, richtung: g.richtung,
           laufFrame: Math.round(g.laufFrame * 10) / 10, alpha: g.alpha == null ? 1 : g.alpha,
+          elite:g.elite||undefined, schlag:schlagPhase(g),
           zustand: g.zustand, name: g.name, abschnitt: g.abschnitt || "",
           spannen: Math.round((g.spannen || 0) * 100) / 100,
           zielWinkel: Math.round((g.zielWinkel || 0) * 100) / 100,
@@ -3215,6 +3257,7 @@
         x: Math.round(S.boss.x * 10) / 10, y: Math.round(S.boss.y * 10) / 10,
         hp: Math.round(S.boss.hp * 10) / 10, maxHp: S.boss.maxHp,
         aktiv: S.boss.aktiv, tot: S.boss.tot, flash: Math.round(S.boss.flash * 100) / 100,
+        schlag:schlagPhase(S.boss),
         zustand: S.boss.zustand, richtung: S.boss.richtung, laufFrame: Math.round(S.boss.laufFrame * 10) / 10
       } : null,
       loot: S.loot.map(function (l) {
@@ -3351,16 +3394,21 @@
     S.gegner = (d.gegner || []).map(function (g) {
       var t = TYPEN[g.typ] || TYPEN.schleim;
       var neu = Object.assign({}, g, {
-        r: t.r, groesse: t.groesse, sprite: t.sprite, speed: 0,
+        r: t.r, groesse: t.groesse+(g.elite?6:0), sprite: t.sprite, speed: 0,
         heimX: g.x, heimY: g.y
       });
-      var altG = alteGegner[g.id];
+      var altG = wechsel ? null : alteGegner[g.id];
+      delete alteGegner[g.id];
       if (altG && Math.hypot(neu.x - altG.x, neu.y - altG.y) < 140) {
         neu.x = altG.x + (neu.x - altG.x) * 0.6;
         neu.y = altG.y + (neu.y - altG.y) * 0.6;
       }
       return neu;
     });
+    if(!wechsel) {
+      for(const alt of Object.values(alteGegner)) aufloesen(alt);
+      if(d.boss?.tot && S.boss && !S.boss.tot) aufloesen(S.boss);
+    }
     if (d.boss) {
       S.boss = Object.assign(neuerBoss(S.gebiet), d.boss, {
         groesse: d.boss.groesse || 150, r: d.boss.r || 54, art: d.boss.art || neuerBoss(S.gebiet).art
@@ -3411,6 +3459,7 @@
     if (S.phase !== "spiel" || S.pausiert) return;
     S.tick++;
     S.zeit += dt;
+    schmiedeAtmosphaere(dt);
     if (S.online.aktiv && S.online.rolle === "guest") {
       // Lokale Vorhersage: Die eigene Figur bewegt sich sofort mit der Eingabe.
       // Der Host bleibt Herr über Gegner und Treffer; sein Stand gleicht nur ab.
@@ -3583,6 +3632,7 @@
       else if (d.art === "boss") zeichneBoss(e, zeit);
       else zeichneSpieler(e, zeit);
     });
+    zeichneAufloesung(zeit);
     zeichneLoot(zeit);
     zeichneProjektile(zeit);
     zeichneFlaechen();
@@ -3804,12 +3854,43 @@
     }
   }
 
+  // Ausschließlich visuelle Daten. Die Kampfobjekte werden nicht verlängert
+  // oder für den Effekt erneut in die Liste der lebenden Gegner eingetragen.
+  const schlagEnde=new WeakMap();
+  const besiegt=new WeakMap();
+  function angriffsBild(e) { schlagEnde.set(e,S.zeit+.29); }
+  function schlagPhase(e) {
+    const rest=(schlagEnde.get(e)||0)-S.zeit;
+    return rest>0 ? Math.round(rest/.29*100)/100 : undefined;
+  }
+  function aufloesen(e) {
+    if(!S.welt) return;
+    if(!besiegt.has(S.welt)) besiegt.set(S.welt,[]);
+    besiegt.get(S.welt).push({x:e.x,y:e.y,sprite:e.sprite,groesse:e.groesse,
+      richtung:e.richtung,beginn:S.zeit,dauer:e.boss ? .58 : .34});
+  }
+  function zeichneAufloesung(zeit) {
+    const liste=besiegt.get(S.welt);
+    if(!liste) return;
+    for(let i=liste.length-1;i>=0;i--){
+      const e=liste[i],ende=(S.zeit-e.beginn)/e.dauer;
+      if(ende>=1) {liste.splice(i,1);continue;}
+      GRAFIK.monster(ctx,e.sprite,S.stil,e.x,e.y,e.groesse,{zeit,richtung:e.richtung,ende});
+    }
+  }
+
   function zeichneGegner(g, zeit) {
-    var huepf = 0;
-    if (g.typ === "schleim") huepf = Math.abs(Math.sin((g.laufFrame || 0) * 1.4)) * 5;
-    else if (g.typ === "flatter" || g.typ === "geist") huepf = Math.sin((g.laufFrame || 0) * 2) * 3;
-    else huepf = Math.abs(Math.sin((g.laufFrame || 0) * 1.2)) * 2;
-    GRAFIK.zeichneSchatten(ctx, g.x, g.y + 1, g.r * 1.1, 5, { alpha: g.typ === "geist" ? 0.14 : 0.26 });
+    const h=g.groesse||34, name=g.sprite||TYPEN[g.typ]?.sprite||"schleim";
+    GRAFIK.zeichneSchatten(ctx,g.x,g.y+1,g.r*1.1,5,{alpha:name==="geist" ? .14 : .26});
+    ctx.save();
+    if(g.alpha!=null) ctx.globalAlpha*=g.alpha;
+    GRAFIK.monster(ctx,name,S.stil,g.x,g.y,h,{
+      zeit,richtung:g.richtung,laufFrame:g.laufFrame,
+      phase:(g.heimX||0)*.023,treffer:Math.max((g.flash||0)/.14,(g.trefferT||0)/.24),
+      schlag:g.schlag||schlagPhase(g)
+    });
+    ctx.restore();
+
     if (g.elite) {
       // Elite-Gegner tragen einen goldenen Ring am Boden.
       ctx.save();
@@ -3830,7 +3911,6 @@
         ? (S.stil === "buben" ? "#d98bff" : S.stil === "maedchen" ? "#e8c8ff" : "#b99cf0")
         : (S.stil === "buben" ? "#ff8b8b" : S.stil === "maedchen" ? "#ffc8de" : "#ffd27d");
       ctx.save();
-      ctx.globalCompositeOperation = "lighter";
       ctx.strokeStyle = tf;
       ctx.globalAlpha = 0.35 + ladung * 0.4;
       ctx.lineWidth = 2;
@@ -3838,34 +3918,19 @@
       ctx.beginPath();
       ctx.moveTo(g.x, g.y - 18);
       ctx.lineTo(g.x + Math.cos(wa) * weite, g.y - 18 + Math.sin(wa) * weite);
-      ctx.stroke();
+      warnKontur();
       ctx.setLineDash([]);
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(g.x, g.y - (g.groesse || 34) * 0.58, 18 - ladung * 7, 0, Math.PI * 2);
-      ctx.stroke();
+      warnKontur();
       ctx.restore();
     }
-    ctx.save();
-    if (g.alpha != null && g.alpha < 1) ctx.globalAlpha = g.alpha;
-    var gt = g.trefferT > 0 ? Math.min(1, g.trefferT / 0.24) : 0;
-    if (gt > 0) {
-      var gw = g.trefferWinkel || 0;
-      ctx.translate(g.x + Math.cos(gw) * 6 * gt, (g.y - huepf) + Math.sin(gw) * 4 * gt - Math.sin(gt * Math.PI) * 3);
-      ctx.rotate(Math.sin(gw) * 0.22 * gt * (g.richtung || 1));
-      ctx.scale(1 + 0.10 * gt, 1 - 0.14 * gt);
-      ctx.translate(-g.x, -(g.y - huepf));
-    }
-    GRAFIK.zeichneFigur(ctx, g.sprite || (TYPEN[g.typ] ? TYPEN[g.typ].sprite : "schleim"), S.stil, g.x, g.y - huepf, g.groesse || 34, {
-      frame: Math.floor((g.laufFrame || 0) * 0.8) % 2, richtung: g.richtung || 1,
-      flash: g.flash > 0, zeit: zeit, kontur: true
-    });
-    ctx.restore();
     if (g.zustand === "ansatz") {
       ctx.fillStyle = "#ffe29a";
       ctx.font = "bold 16px Atkinson Hyperlegible, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("!", g.x, g.y - (g.groesse || 34) - 8);
+      ctx.fillText("!", g.x, g.y - h - 15);
     }
     if (g.hp < g.maxHp) {
       var bw = Math.max(24, g.r * 2.1);
@@ -3891,25 +3956,17 @@
       ctx.beginPath(); ctx.ellipse(b.x, b.y - 65, 80, 100, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
-    var wob = b.zustand === "windup" ? Math.sin(zeit * 40) * 2 : Math.sin(zeit * 1.4) * 1.5;
-    var bt = b.trefferT > 0 ? Math.min(1, b.trefferT / 0.3) : 0;
-    ctx.save();
-    if (bt > 0) {
-      var bwW = b.trefferWinkel || 0;
-      ctx.translate(b.x + wob + Math.cos(bwW) * 9 * bt, b.y + Math.sin(bwW) * 5 * bt);
-      ctx.translate(b.x, b.y);
-      ctx.scale(1 + 0.045 * bt, 1 - 0.06 * bt);
-      ctx.rotate(Math.sin(bwW) * 0.06 * bt * (b.richtung || 1));
-      ctx.translate(-(b.x + wob), -b.y);
-    }
-    GRAFIK.zeichneFigur(ctx, b.sprite || "boss", S.stil, b.x + wob, b.y, b.groesse || 158, {
-      frame: Math.floor(b.laufFrame || 0) % 2, zeit: zeit, richtung: b.richtung, flash: b.flash > 0, kontur: true
+    GRAFIK.monster(ctx,b.sprite||"boss",S.stil,b.x,b.y,b.groesse||158,{
+      zeit,richtung:b.richtung,laufFrame:b.laufFrame,warnung:b.zustand==="windup",
+      treffer:Math.max((b.flash||0)/.14,(b.trefferT||0)/.3),
+      schlag:b.schlag||schlagPhase(b)
     });
-    ctx.restore();
     ctx.fillStyle = "#f7e7c8";
     ctx.font = "bold 11px Atkinson Hyperlegible, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(String(b.name || "WÄCHTER").toUpperCase(), b.x, b.y - (b.groesse || 158) - 11);
+    const titel=String(b.name||"WÄCHTER").toUpperCase(),oben=b.y-(b.groesse||158)-11;
+    ctx.save();ctx.strokeStyle="#281c22";ctx.lineWidth=3;
+    ctx.strokeText(titel,b.x,oben);ctx.fillText(titel,b.x,oben);ctx.restore();
           var bw = 150;
       ctx.fillStyle = "#00000099"; ctx.fillRect(b.x - bw / 2, b.y - (b.groesse || 158) - 4, bw, 6);
       ctx.fillStyle = wut ? "#e0242f" : "#d8a05c";
@@ -4102,6 +4159,17 @@
     });
   }
 
+  function warnKontur() {
+    ctx.save();
+    ctx.strokeStyle="#251420";
+    ctx.lineWidth+=2.5;
+    ctx.globalAlpha=.72;
+    ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha=Math.max(.85,ctx.globalAlpha);
+    ctx.stroke();
+  }
+
   function zeichneFlaechen() {
     S.flaechen.forEach(function (f) {
       ctx.save();
@@ -4110,7 +4178,7 @@
       ctx.beginPath(); ctx.ellipse(f.x, f.y, f.radius, f.radius * 0.62, 0, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 0.55;
       ctx.strokeStyle = S.stil === "buben" ? "#ff5560" : "#ffe29a";
-      ctx.lineWidth = 3; ctx.stroke();
+      ctx.lineWidth = 3; warnKontur();
       ctx.restore();
     });
   }

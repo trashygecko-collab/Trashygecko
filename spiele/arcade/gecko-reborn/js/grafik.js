@@ -1098,6 +1098,10 @@
 
   function zeichneFigur(ctx, name, stil, x, y, hoehe, opt) {
     var o = opt || {};
+    if(Object.prototype.hasOwnProperty.call(gesichter,name)) {
+      monster(ctx,name,stil,x,y,hoehe,o);
+      return;
+    }
     var frame = Math.abs(o.frame || 0) | 0;
     var bild = rasterCanvas(name, stil, frame, !!o.flash);
     var breite = hoehe * bild.width / Math.max(1, bild.height);
@@ -1333,6 +1337,170 @@
     }
     g.restore();
   }
+
+  // Bildaufbereitung nur beim Laden oder beim ersten Wechsel in eine Stilwelt.
+  // Das Original bleibt für Klassisch unberührt. Die Fenster schützen Gesichter.
+  const gesichter={
+    schleim:[.62,.28,.97,.74],flatter:[.57,.35,.96,.8],pilz:[.48,.41,.8,.77],
+    wolf:[.7,.34,1,.77],geist:[.53,.14,.95,.62],glutling:[.54,.34,.96,.75],
+    aschefliege:[.61,.39,.91,.73],golem:[.42,.19,.85,.44],
+    kristallkriecher:[.53,.61,.89,.92],wassergeist:[.45,.21,.94,.62],
+    krabbe:[.37,0,.79,.34],sturmflatter:[.55,.37,.97,.84],
+    hueter:[.5,.15,.79,.44],koloss:[.46,.1,.79,.4],boss:[.39,.18,.81,.62],
+    kristallhueter:[.5,.13,.8,.39],tempelwaechter:[.39,0,.71,.29],sturmriese:[.36,.06,.81,.48]
+  };
+  const gegnerBilder=new Map(), vorbereitungen=new Map();
+  const flieger=new Set(["flatter","sturmflatter","aschefliege"]);
+  const kristalle=new Set(["kristallhueter","kristallkriecher"]);
+  const gegnerNamen=Object.keys(gesichter);
+  for(const name of gegnerNamen) ladeBild("gegner-"+name);
+
+  function materialVariante(original,name,stil) {
+    if(stil==="normal") return original;
+    const c=document.createElement("canvas");
+    const mass=Math.min(1,(original.height>400?352:160)/Math.max(original.width,original.height));
+    const w=c.width=Math.round(original.width*mass),h=c.height=Math.round(original.height*mass);
+    const g=c.getContext("2d",{willReadFrequently:true});
+    g.drawImage(original,0,0,w,h);
+    const pixel=g.getImageData(0,0,w,h), data=pixel.data;
+    const [x0,y0,x1,y1]=gesichter[name], hell=stil==="maedchen";
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+      const i=(y*w+x)*4;
+      if(data[i+3]<64) continue;
+      const dx=(2*x/w-x0-x1)/(x1-x0),dy=(2*y/h-y0-y1)/(y1-y0);
+      const maske=Math.min(1,Math.max(0,(dx*dx+dy*dy-.8)*.9));
+      if(!maske) continue;
+      const r=data[i],gr=data[i+1],b=data[i+2];
+      const l=(r+gr*2+b)/4;
+      // Erhalten bleiben Lichtreflexe, Glut, Blitzadern und blaue Kristallfacetten.
+      if(l>216 || l<16 || (r>185 && r>gr*1.35) || (b>165 && b>r*1.45)) continue;
+      if(kristalle.has(name) && (b-r>56 || (name==="kristallkriecher" && y<.6*h))) continue;
+      const k=Math.sin(l*Math.PI/232);
+      const ziel=hell?[r+39*k,gr+12*k,b+38*k]:[r*1.13-24,gr*1.13-19,b*1.12-7];
+      data[i]=r+(ziel[0]-r)*maske;
+      data[i+1]=gr+(ziel[1]-gr)*maske;
+      data[i+2]=b+(ziel[2]-b)*maske;
+    }
+    g.putImageData(pixel,0,0);
+    return c;
+  }
+
+  // Die Schwingen bewegen sich am Ansatz nur minimal. Kopf und Rumpf
+  // bleiben fest. Acht kleine zwischengespeicherte Phasen je Flieger.
+  function fluegelPhasen(bild,name) {
+    const w=148,h=Math.round(w*bild.height/bild.width);
+    return Array.from({length:8},(_,phase)=>{
+      const c=document.createElement("canvas");
+      c.width=w;c.height=h+20;
+      const g=c.getContext("2d"),a=Math.sin(phase*Math.PI/4);
+      const fliege=name==="aschefliege";
+      g.drawImage(bild,0,10,w,h);
+      const basis=h*(fliege ? .51:.43);
+      for(let x=0;x<w;x++){
+        const f=x/w;
+        const hebel=Math.max(0,1-f/.5,fliege?0:(f-.73)/.27);
+        if(!hebel) continue;
+        const hub=hebel*hebel*a*9;
+        // Der Flügel läuft zur Schulter aus. Die untere Körperhälfte bleibt starr.
+        const ende=Math.min(h,basis+hebel*h*(fliege ? .02:.28));
+        g.clearRect(x,0,1,10+ende);
+        g.drawImage(bild,x*bild.width/w,0,bild.width/w,ende*bild.height/h,x,10+hub,1,ende-hub+.5);
+      }
+      return c;
+    });
+  }
+
+  function bereiteGegner(stil) {
+    if(vorbereitungen.has(stil)) return vorbereitungen.get(stil);
+    const wartend=Promise.all(gegnerNamen.map(async name=>{
+      const bild=vorlagen["gegner-"+name];
+      await bild.decode();
+      if(stil!=="normal") await new Promise(resolve=>setTimeout(resolve,gegnerNamen.indexOf(name)*9));
+      const basis=materialVariante(bild,name,stil);
+      const phasen=flieger.has(name)?fluegelPhasen(basis,name):null;
+      gegnerBilder.set(stil+"/"+name,{basis,phasen});
+    }));
+    vorbereitungen.set(stil,wartend);
+    return wartend;
+  }
+  bereiteGegner("normal").catch(()=>{});
+
+  function glanzKreis(farbe) {
+    const c=document.createElement("canvas");
+    c.width=c.height=96;
+    const g=c.getContext("2d"),grad=g.createRadialGradient(48,48,3,48,48,48);
+    grad.addColorStop(0,farbe+"ff");grad.addColorStop(1,farbe+"00");
+    g.fillStyle=grad;g.fillRect(0,0,96,96);
+    return c;
+  }
+  const glutSchein=glanzKreis("#ff8120"),mineralSchein=glanzKreis("#78efff");
+
+  function monster(g,name,stil,x,y,h,o) {
+    const s=gegnerBilder.get(stil+"/"+name)||gegnerBilder.get("normal/"+name);
+    const bild=s?.basis||vorlagen["gegner-"+name];
+    if(!bild?.width) return;
+    const t=o.zeit||0, richtung=o.richtung===-1?-1:1;
+    const phase=t*3.1+(o.phase||0), schritt=Math.sin((o.laufFrame||0)*1.8);
+    const schwebt=name==="geist"||name==="wassergeist"||flieger.has(name);
+    const sprung=name==="schleim"?Math.abs(schritt)*h*.105:0;
+    const hub=schwebt?h*(.155+.075*Math.sin(phase)):sprung+Math.abs(schritt)*h*.025;
+    const attacke=Math.sin(Math.PI*(o.schlag||0)), treffer=o.treffer||0;
+    const ende=o.ende||0;
+    const w=h*bild.width/bild.height;
+    g.save();
+    g.imageSmoothingEnabled=true;
+    g.globalAlpha*=Math.max(0,1-ende)*(name==="geist" ? .85:1);
+    g.translate(x+richtung*h*(attacke*.07-treffer*.045),y-hub-treffer*h*.045+ende*h*.11);
+    g.scale(richtung,1);
+    g.rotate((schwebt?Math.sin(phase)*.034:schritt*.023)+attacke*.077-treffer*.063+ende*.21);
+    if(ende) g.scale(1-ende*.22,1-ende*.28);
+    if(name==="schleim") g.scale(1-.024*sprung/h*9,1+.027*sprung/h*9);
+    const feuer=name==="glutling"||name==="koloss";
+    if(feuer || kristalle.has(name) || name==="wassergeist"){
+      g.save();
+      g.globalAlpha*=.18+.055*Math.sin(phase);
+      g.drawImage(feuer?glutSchein:mineralSchein,-w*.76,-h*1.14,w*1.52,h*1.42);
+      g.restore();
+    }
+    const flug=s?.phasen;
+    const b=flug?flug[Math.floor(Math.abs(t)*(name==="aschefliege"?46:28))%8]:bild;
+    const rand=flug?10*w/148:0;
+    g.drawImage(b,-w/2,-h-rand,w,h+rand*2);
+    if(treffer>0) {
+      g.save();g.globalCompositeOperation="lighter";g.globalAlpha*=treffer*.64;
+      g.drawImage(b,-w/2,-h-rand,w,h+rand*2);g.restore();
+    }
+    if(feuer || name==="wassergeist" || kristalle.has(name)){
+      g.save();
+      for(let i=0;i<3;i++){
+        const u=(t*.82+i/3)%1;
+        g.globalAlpha=.68*Math.sin(u*Math.PI)*(1-ende);
+        g.fillStyle=feuer?"#ffd078":"#c7fcff";
+        const px=(i===1?-.44:.42)*w+Math.sin(phase+i)*3,py=-h*(u*.69+.13);
+        const r=h>80?1.8:1;
+        if(name==="wassergeist"){
+          g.strokeStyle="#b7f5ff";g.beginPath();g.arc(px,py,1+u*1.4,0,Math.PI*2);g.stroke();
+        } else {
+          g.fillRect(px-r,py,r*2,r);
+          g.fillRect(px-r*.45,py-r,r,r*3);
+        }
+      }
+      g.restore();
+    }
+    if(name==="sturmriese" && (o.warnung || attacke>0)){
+      g.save();
+      g.globalAlpha*=.48+.38*attacke;
+      g.strokeStyle="#b9f4ff";g.lineWidth=1.8;
+      g.beginPath();g.ellipse(0,-h*.38,w*.6,h*.12,-.2,Math.PI*.72+t*7,Math.PI*2+t*7);g.stroke();
+      if(attacke>.3 || Math.sin(t*23)>.58) {
+        g.beginPath();g.moveTo(w*.18,-h*.73);g.lineTo(w*.37,-h*.64);
+        g.lineTo(w*.31,-h*.59);g.lineTo(w*.55,-h*.48);g.stroke();
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+
 
   function zeichneHeld(ctx, stil, x, y, hoehe, opt) {
     const o = opt || {};
@@ -2638,7 +2806,7 @@
   // Die Bodenmaske wird nur beim Aufbau des Gebietshintergrunds erzeugt.
   function lagerBoden(g,welt) {
     const m=document.createElement("canvas");
-    m.width=600;m.height=440;
+    m.width=600;m.height=welt.schmiede?490:440;
     const c=m.getContext("2d");
     c.translate(300,220);
     function fleck(x,y,b,h) {
@@ -2652,7 +2820,7 @@
     const erde=vorlagen.erdpfad;
     c.globalCompositeOperation="source-in";
     c.fillStyle=erde && erde.naturalWidth ? musterFuer(c,"erdpfad",.52) : "#996840";
-    c.fillRect(-300,-220,600,440);
+    c.fillRect(-300,-220,m.width,m.height);
     g.save();
     g.globalAlpha=welt.gebiet===0 ? .95 : .53;
     g.drawImage(m,welt.lager.x-300,welt.lager.y-220);
@@ -2715,7 +2883,11 @@
       liste.push({art:"pflanze",y:y+17,e:{...e,boden:false,vorn:true}});
     }
     for (const o of welt.lagerDeko) {
-      bau(o.name,o.x,o.y,o.h,{boden:o.name==="schlafdecken"});
+      const e=bau(o.name,o.x,o.y,o.h,{boden:o.name==="schlafdecken"});
+      if(o.name==="schmied-unten" || o.name==="amboss") e.schmiede=welt.schmiede;
+      if(o.name==="schmied-unten") {
+        for(const seite of richtungen) ladeBild("schmied-"+seite);
+      }
     }
     const t=welt.tor;
     bau(torBild[id],t.x,t.y+12,146,{tor:true});
@@ -2904,6 +3076,32 @@
     }
   }
 
+  function amAmboss(g,p) {
+    const a=p.schmiede, schlag=a.phase;
+    if(p.name==="amboss") {
+      g.drawImage(p.bild,-p.b/2,-p.h*.94,p.b,p.h);
+      if(schlag>=0 && schlag<.38) {
+        const u=schlag/.38;
+        g.globalAlpha*=1-u;
+        g.fillStyle="#ffcf69";
+        for(let i=0;i<5;i++){
+          const dx=(i-2)*9*u;
+          const dy=u*(u*27-28-(i%3)*7);
+          g.fillRect(dx,-p.h*.87+dy,1.8,2.4);
+        }
+      }
+      return;
+    }
+    const bild=vorlagen["schmied-"+a.blick];
+    const b=bild.naturalWidth?bild.naturalWidth*p.h/bild.naturalHeight:p.b;
+    if(schlag>=-.19 && schlag<.27){
+      const hub=1-Math.abs(schlag)/(schlag<0 ? .19 : .27);
+      g.translate(hub*3,0);
+      g.rotate(.12*hub);
+    }
+    g.drawImage(bild.naturalWidth?bild:p.bild,-b/2,-p.h*.99,b,p.h);
+  }
+
   function zeichnePflanze(g,p,ziele,zeit) {
     const links=p.x-p.b*(p.spiegel===1?p.fuss:1-p.fuss);
     const verdeckt=!p.boden && ziele.some(z=>z && (!p.tor || z.x!==p.x || z.y!==p.y-12) && z.y<=p.y+3 && z.y>p.y-p.h-12 &&
@@ -2929,8 +3127,14 @@
     g.ellipse(0,0,p.b*.31,p.h*.062,0,0,Math.PI*2);
     g.fill();
     if (verdeckt) g.globalAlpha*=p.tor ? .70 : p.name ? .48 : .28;
-    if(p.name==="lagerfeuer") feuer(g,p,zeit||0);
+    if(p.schmiede) amAmboss(g,p);
+    else if(p.name==="lagerfeuer") feuer(g,p,zeit||0);
     else g.drawImage(p.bild,-p.b*p.fuss,-p.h*.94,p.b,p.h);
+    if(p.name==="schmiedeofen"){
+      g.globalCompositeOperation="lighter";
+      g.globalAlpha*=.45+.08*Math.sin(zeit*6)+.05*Math.cos(zeit*13);
+      g.drawImage(glutSchein,-p.b*.44,-p.h*.62,p.b*.48,p.h*.54);
+    }
     if(p.hin) beschrifte(g,p);
     g.restore();
   }
@@ -3038,6 +3242,7 @@
     farbe: farbe,
     weltFarben: weltFarben,
     zeichneFigur: zeichneFigur,
+    monster, bereiteGegner,
     zeichneHeld: zeichneHeld, zeichneBegleiter, ladeBegleiter,
     zeichneWaffe: zeichneWaffe,
     zeichneSchatten: zeichneSchatten,
