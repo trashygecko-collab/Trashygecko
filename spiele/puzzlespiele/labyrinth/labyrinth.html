@@ -102,6 +102,8 @@ body.zeigt-start .titelleiste .titel{visibility:hidden}
 
 .buehne{position:relative;padding:6px;display:flex;align-items:center;justify-content:center;
  background:var(--buehne);flex:1 1 auto;min-height:0;overflow:hidden}
+#brett{box-shadow:0 2px 0 var(--la-wand-2),0 5px 0 var(--la-holz-rand),0 10px 22px #0007;transition:transform 95ms ease-out}
+@media(prefers-reduced-motion:reduce){#brett{transform:none!important;transition:none}}
 canvas{display:block;border-radius:10px;touch-action:none;width:100%;height:auto;
  max-width:100%;max-height:100%}
 
@@ -374,9 +376,9 @@ const MAX_LEVEL = 40;
 const ZELLE = 64;        // Grundgröße einer Zelle im Rechenraum
 const WAND = 12;         // Wandstärke
 const KUGEL = ZELLE * 0.30;
-const BESCHL = 1.5;      // Beschleunigung bei voller Neigung
-const REIBUNG = 0.995;
-const MAX_TEMPO = ZELLE * 0.62;
+const BESCHL = 6.4;      // Beschleunigung bei voller Neigung
+const REIBUNG = 0.966;
+const MAX_TEMPO = ZELLE * 2.4;
 
 const canvas = document.getElementById("brett");
 const ctx = canvas.getContext("2d");
@@ -648,7 +650,8 @@ function passeCanvasAn(){
  const platzHoehe = Math.max(160, box.clientHeight - padY - 2);
  const verhaeltnis = maze.hoehe / maze.breite;
  let breite = Math.min(platzBreite, platzHoehe / verhaeltnis);
- breite = Math.round(breite);
+ breite = Math.round(breite * .943);
+ canvas.style.setProperty("--tiefe",Math.round(2.6*breite*Math.max(1,verhaeltnis))+"px");
  let hoehe = Math.round(breite * verhaeltnis);
  const dpr = Math.min(2, window.devicePixelRatio || 1);
  canvas.style.width = breite + "px";
@@ -683,8 +686,6 @@ function kollision(kugel,rechteck){
 
 function schritt(dt){
  if(!laeuft || pausiert || gesperrt) return;
- tick++;
-
  // Neigung aus externer Vorgabe, Zeiger oder Tasten
  let nx = 0, ny = 0;
  if(fernNeigung){
@@ -694,6 +695,7 @@ function schritt(dt){
   const mx = maze.breite / 2, my = maze.hoehe / 2;
   nx = (zeiger.x - mx) / (maze.breite / 2);
   ny = (zeiger.y - my) / (maze.hoehe / 2);
+  nx *= 1.55; ny *= 1.55;
   const l = Math.hypot(nx, ny);
   if(l > 1){ nx /= l; ny /= l; }
  }else{
@@ -704,12 +706,14 @@ function schritt(dt){
   const l = Math.hypot(nx, ny);
   if(l > 1){ nx /= l; ny /= l; }
  }
+ const len = Math.max(1,Math.hypot(nx,ny)); nx/=len; ny/=len;
  neigung = {x:Math.round(nx * 100) / 100, y:Math.round(ny * 100) / 100};
 
  kugel.vx += nx * BESCHL * ZELLE * dt;
  kugel.vy += ny * BESCHL * ZELLE * dt;
- kugel.vx *= Math.pow(REIBUNG, dt * 60);
- kugel.vy *= Math.pow(REIBUNG, dt * 60);
+ const drag = Math.pow(nx || ny ? REIBUNG : .927, dt * 60);
+ kugel.vx *= drag; kugel.vy *= drag;
+ if(!nx && !ny && Math.hypot(kugel.vx,kugel.vy)<1) kugel.vx=kugel.vy=0;
 
  const tempo = Math.hypot(kugel.vx, kugel.vy);
  if(tempo > MAX_TEMPO){
@@ -861,6 +865,9 @@ function zeichne(){
  if(!maze) return;
  const w = maze.breite, h = maze.hoehe;
 
+ const ax=laeuft&&!pausiert?neigung.x:0, ay=laeuft&&!pausiert?neigung.y:0;
+ const winkel="perspective(var(--tiefe)) rotateX("+(-ay*13)+"deg) rotateY("+(ax*13)+"deg)";
+ if(canvas.style.transform!==winkel)canvas.style.transform=winkel;
  // Holzrahmen
  ctx.fillStyle = F.holz1;
  ctx.fillRect(0, 0, w, h);
@@ -882,13 +889,30 @@ function zeichne(){
  ctx.fillStyle = flaeche;
  ctx.fillRect(innen.x, innen.y, innen.w, innen.h);
 
+ // Maserung und Lichtkante
+ ctx.save();
+ ctx.beginPath();ctx.rect(innen.x,innen.y,innen.w,innen.h);ctx.clip();
+ ctx.lineWidth=.85;
+ for(let j=6;j<h;j+=5){
+  ctx.strokeStyle=j%3?"#45280010":"#ffffff18";
+  ctx.beginPath();ctx.moveTo(0,j);
+  ctx.bezierCurveTo(w*.29,j+6*Math.sin(j*.06),w*.74,j-5*Math.cos(j*.05),w,j+2);ctx.stroke();
+ }
+ const licht=ctx.createLinearGradient(0,0,w,h);
+ licht.addColorStop(0,"rgba(255,255,255,"+(.12+.065*(ax+ay))+")");
+ licht.addColorStop(.55,"#fff0");licht.addColorStop(1,"#170d0522");
+ ctx.fillStyle=licht;ctx.fillRect(0,0,w,h);ctx.restore();
  // Waende
  for(const wand of maze.waende){
-  const g = ctx.createLinearGradient(wand.x, wand.y, wand.x + wand.w, wand.y + wand.h);
+  const {x,y,w:ww,h:hh}=wand;
+  ctx.fillStyle="#130c0844";ctx.fillRect(x+2-ax*1.6,y+4-ay*1.6,ww,hh);
+  ctx.fillStyle=F.wandRand;ctx.fillRect(x,y+2,ww,hh);
+  const g=ctx.createLinearGradient(x,y,x+(ww<hh?ww:0),y+(ww<hh?0:hh));
   g.addColorStop(0, F.wand1);
-  g.addColorStop(1, F.wand2);
+  g.addColorStop(.13,F.wand1);g.addColorStop(.8,F.wand2);g.addColorStop(1,F.wandRand);
   ctx.fillStyle = g;
   ctx.fillRect(wand.x, wand.y, wand.w, wand.h);
+  ctx.fillStyle="#fff6";ctx.fillRect(x+1,y+1,ww-2,1.35);ctx.fillRect(x+1,y+1,1.2,hh-2);
   ctx.strokeStyle = F.wandRand;
   ctx.lineWidth = 1;
   ctx.strokeRect(wand.x + .5, wand.y + .5, wand.w - 1, wand.h - 1);
@@ -911,6 +935,8 @@ function zeichne(){
    ctx.stroke();
    continue;
   }
+  ctx.beginPath();ctx.arc(loch.x,loch.y+1.6,loch.r+1.5,0,Math.PI*2);
+  ctx.fillStyle="#ffffff99";ctx.fill();
   const schacht = ctx.createRadialGradient(loch.x, loch.y, loch.r * 0.2, loch.x, loch.y, loch.r);
   schacht.addColorStop(0, F.loch1);
   schacht.addColorStop(.75, F.loch2);
@@ -934,6 +960,9 @@ function zeichne(){
   ctx.strokeStyle = F.diamantRand;
   ctx.lineWidth = 2;
   ctx.fillRect(-stein.r, -stein.r, stein.r * 2, stein.r * 2);
+  const r=stein.r;
+  for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillStyle=["#fff9","#fff3","#002a5b55","#fff1"][i];
+   ctx.beginPath();ctx.moveTo(-r,-r);ctx.lineTo(r,-r);ctx.lineTo(0,0);ctx.fill();}
   ctx.strokeRect(-stein.r, -stein.r, stein.r * 2, stein.r * 2);
   ctx.restore();
  }
@@ -971,19 +1000,24 @@ function zeichne(){
  // Kugel
  ctx.save();
  ctx.beginPath();
- ctx.ellipse(kugel.x + 3, kugel.y + KUGEL * 0.75, KUGEL * 0.95, KUGEL * 0.45, 0, 0, Math.PI * 2);
+ ctx.ellipse(kugel.x + 4-ax*3, kugel.y + KUGEL * 0.62-ay*3, KUGEL * 0.95, KUGEL * 0.45, 0, 0, Math.PI * 2);
  ctx.fillStyle = F.kugelSch;
  ctx.fill();
  const kugelFarbe = ctx.createRadialGradient(
-  kugel.x - KUGEL * 0.35, kugel.y - KUGEL * 0.4, KUGEL * 0.2,
+  kugel.x - KUGEL * (.32+ax*.14), kugel.y - KUGEL * (.39+ay*.14), KUGEL * .045,
   kugel.x, kugel.y, KUGEL);
  kugelFarbe.addColorStop(0, F.kugel1);
  kugelFarbe.addColorStop(.35, F.kugel2);
- kugelFarbe.addColorStop(1, F.kugel3);
+ kugelFarbe.addColorStop(.64,F.kugel3);
+ kugelFarbe.addColorStop(.82,F.kugelRand);
+ kugelFarbe.addColorStop(1,F.kugel2);
  ctx.beginPath();
  ctx.arc(kugel.x, kugel.y, KUGEL, 0, Math.PI * 2);
  ctx.fillStyle = kugelFarbe;
  ctx.fill();
+ ctx.beginPath();ctx.ellipse(kugel.x-6-ax*2.7,kugel.y-8-ay*2.7,5.3,3.2,-.55,0,Math.PI*2);
+ ctx.fillStyle="#fff";ctx.fill();
+ ctx.beginPath();ctx.arc(kugel.x,kugel.y,KUGEL,0,Math.PI*2);
  ctx.strokeStyle = F.kugelRand;
  ctx.lineWidth = 1.5;
  ctx.stroke();
@@ -994,7 +1028,9 @@ function schleife(zeit){
  const dt = Math.min(0.05, (zeit - letzteZeit) / 1000 || 0.016);
  letzteZeit = zeit;
  if(!startbildschirmOffen){
-  schritt(dt);
+  if(laeuft&&!pausiert&&!gesperrt)tick++;
+  const n=Math.max(1,Math.ceil(dt*90));
+  for(let i=0;i<n;i++) schritt(dt/n);
   zeichne();
  }
  requestAnimationFrame(schleife);
@@ -1003,9 +1039,9 @@ function schleife(zeit){
 // ---------------------------------------------------------------- Eingabe
 
 function zeigerPosition(e){
- const r = canvas.getBoundingClientRect();
- const x = (e.clientX - r.left) / r.width * maze.breite;
- const y = (e.clientY - r.top) / r.height * maze.hoehe;
+ const r=canvas.parentElement.getBoundingClientRect();
+ const x=(.5+(e.clientX-r.left-r.width/2)/canvas.clientWidth)*maze.breite;
+ const y=(.5+(e.clientY-r.top-r.height/2)/canvas.clientHeight)*maze.hoehe;
  return {x,y};
 }
 
@@ -1027,7 +1063,8 @@ canvas.addEventListener("pointermove", e => {
 function zeigerLos(){ zeigerAktiv = false; }
 canvas.addEventListener("pointerup", zeigerLos);
 canvas.addEventListener("pointercancel", zeigerLos);
-canvas.addEventListener("pointerleave", e => { if(e.pointerType === "mouse") zeigerLos(); });
+canvas.addEventListener("lostpointercapture", zeigerLos);
+window.addEventListener("blur",()=>{ zeigerLos();for(const k in tasten)tasten[k]=false; });
 
 function fokussiert(){
  const el = document.activeElement;

@@ -959,7 +959,7 @@ Schaltflächen „Weiterwürfeln“ und „Punkte sichern“ bleiben bei jeder M
 
 **Geprüft (Playwright/Chromium, echte Klickfolgen, Dokumentkoordinaten).** Gemeinsame Spiele bei 1024×768, 1180×820, 768×1024, 390×844, 360×640, 844×390 und 320×568: 17 Zustände je Spiel, alle Hauptknöpfe dY=0; Meldungszone 68,3/68,3/68,3/104/104/59/104 px; kein Textüberlauf (`hintOver=0`); `#tg-ergebnis` liegt exakt in der Zone (Höhe 68,3/59/104, Text `scrollHeight` = `clientHeight` 66/57/102), kein Überlappen von Knöpfen oder Würfeln. Chicago, Shipcrew, Mäxchen, Kniffel und Ferkelspiel: 19 Zustände je Spiel bei 1024×768, 1180×820, 768×1024, 390×844, 360×640, 844×390, 667×375, 320×568 und 1280×800; alle Knöpfe dY=0 (Rundung max. 0,1–0,2 px). Kniffel zusätzlich mit erzwungenem langem Bot-Namen „Schürzenjäger“ (Knopf y konstant, Titel gekürzt); Ferkelspiel mit erzwungenem langem Namen (Kartenhöhe konstant 72,7/101 px); Mäxchen mit langem Namen und „6-6“ (Reihe konstant 42,1/47 px, Ansage 75–91 px im Slot 87–142 px). PICK bei 667×375 (Handy quer) war in dieser Runde noch eingeengt und wurde danach separat behoben (siehe „PICK · Handy-Querformat“).
 
-**Spiegel.** Die geänderten Dateien und diese Doku wurden bytegleich nach `Documents/GitHub/Homepage` kopiert; nichts committet oder veröffentlicht.
+**Spiegel und Veröffentlichung.** Die geänderten Dateien und diese Doku liegen bytegleich in `Documents/Homepage` und `Documents/GitHub/Homepage` und wurden am 30.12.2026 mit Commit `07040aa7800490b560f5dd0828502297e9478cef` auf `origin/main` veröffentlicht.
 
 ## PICK · Handy-Querformat · 30.12.2026
 
@@ -968,3 +968,15 @@ Bei 667×375 lag die Bühne nur bei 90,1 px Höhe (y 115,9–206); Schwein (180�
 ## Bingo – 30.12.2026
 
 Playwright/Chromium: alle drei Stile auf 390×844, 844×390, 768×1024 und 1280×720; jeweils 25 Felder, kein horizontaler Überlauf, Karte vollständig im Sichtbereich. Echtzeit-Intervalle 7499–7500 ms zwischen Ziehungen; Touch-Markieren/Entmarkieren, Verlauf nach 12 Zahlen, Pause/Fortsetzen. Zweispieler-Gewinnrunde mit beschleunigter Uhr, einmaligem Ende-Ereignis, 36 Konfettiteilen und Neustart. Echter lokaler Connector mit drei Browserprofilen: Serverintervalle 7500 ms, gleiche Zahlenfolge, 1021 Sichtbarkeitsproben ohne Fehler, alle drei Markierungen bestätigt. Go TestBingo bestanden; JS-Syntax und SHA-256-Vergleich der 13 Bingo-Dateien bestanden.
+
+## Veröffentlichung Bingo, Würfelspiele und PICK (30.12.2026)
+
+Commit `07040aa7800490b560f5dd0828502297e9478cef` auf `origin/main` (40 Dateien). GitHub Pages und Render liefern alle 13 Bingo-Dateien, `spieldaten.js`, `spiele/sounds/holz-klick.wav` und `spiele/connector/connector.html` mit HTTP 200 und byte-gleich; Render `/api/status` 200 und `/connector` byte-gleich. Drei Bingo-Stile auf Pages und Render bei 1280×800 geprüft: 25 Felder an den Sollpositionen (≤ 1,5 px Abweichung, alle im Kartenrahmen), Kugel 0 px versetzt, Stilbilder 200 (image/webp), kein Querscrollen; Ziehintervall Pages 7502/7505 ms, Render 7503/7488 ms, erste Zahl 7562–7614 ms. Online-Runde auf Render (TG-HALLE, zwei Browser): Startnotiz 7,5 Sekunden, Serverintervalle 4 × 7500 ms, gleiche Zahlenfolge (49, 71, 45), Markierung bestätigt, beide Rahmen mit 25 Feldern an Sollposition.
+
+## Mensch ärgere dich nicht · Figurenklang · 30.12.2026
+
+`spiele/brettspiele/menschaerger/menschaerger.html` spielt bei bestätigten Figurenzügen (eigener Zug und Serverzug/Bot) `holz-klick` (0,48); lokal geprüft: Figur 1 nach Sechs gezogen, Klangaufruf genau einmal, keine Seitenfehler (außer `favicon.ico`).
+
+## Labyrinth Plus · Kugelphysik, 3D-Neigung, Holzoptik · 30.12.2026
+
+`spiele/puzzlespiele/labyrinth/labyrinth.html`: schnellere Kugelphysik mit Teilschritten, 1,55-fache Zeigerneigung, 3D-Kippung (±13°, `--tiefe`), Holzmaserung/Wandkanten/Kugelglanz, `lostpointercapture` und `blur` statt `pointerleave`, `prefers-reduced-motion` schaltet die Neigung ab. Lokal geprüft (1024×768): Level 1 läuft, Leinwand 379 × 526 px, `--tiefe` 1367 px, Transform `perspective(var(--tiefe)) rotateX(0deg) rotateY(0deg)`, kein Querscrollen, keine Seitenfehler (außer `favicon.ico`). Keine ganze Partie durchgespielt.

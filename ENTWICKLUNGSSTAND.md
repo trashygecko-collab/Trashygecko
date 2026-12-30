@@ -11470,7 +11470,7 @@ Gecko Reborn hat zwölf Begleitergrafiken für alle Stile und vier Richtungen. D
 
 **Geprüft (Playwright/Chromium, echte Klickfolgen, Dokumentkoordinaten).** Gemeinsame Spiele bei 1024×768, 1180×820, 768×1024, 390×844, 360×640, 844×390 und 320×568: 17 Zustände je Spiel, alle Hauptknöpfe dY=0; Meldungszone 68,3/68,3/68,3/104/104/59/104 px; kein Textüberlauf (`hintOver=0`); `#tg-ergebnis` liegt exakt in der Zone (Höhe 68,3/59/104, Text `scrollHeight` = `clientHeight` 66/57/102), kein Überlappen von Knöpfen oder Würfeln. Chicago, Shipcrew, Mäxchen, Kniffel und Ferkelspiel: 19 Zustände je Spiel bei 1024×768, 1180×820, 768×1024, 390×844, 360×640, 844×390, 667×375, 320×568 und 1280×800; alle Knöpfe dY=0 (Rundung max. 0,1–0,2 px). Kniffel zusätzlich mit erzwungenem langem Bot-Namen „Schürzenjäger“ (Knopf y konstant, Titel gekürzt); Ferkelspiel mit erzwungenem langem Namen (Kartenhöhe konstant 72,7/101 px); Mäxchen mit langem Namen und „6-6“ (Reihe konstant 42,1/47 px, Ansage 75–91 px im Slot 87–142 px). PICK bei 667×375 (Handy quer) war in dieser Runde noch eingeengt und wurde danach separat behoben (siehe „PICK · Handy-Querformat“).
 
-**Spiegel.** Die geänderten Dateien und diese Doku wurden bytegleich nach `Documents/GitHub/Homepage` kopiert; nichts committet oder veröffentlicht.
+**Spiegel und Veröffentlichung.** Die geänderten Dateien und diese Doku liegen bytegleich in `Documents/Homepage` und `Documents/GitHub/Homepage` und wurden am 30.12.2026 mit Commit `07040aa7800490b560f5dd0828502297e9478cef` auf `origin/main` veröffentlicht.
 
 ## PICK · Handy-Querformat · 30.12.2026
 
@@ -11479,3 +11479,21 @@ Bei 667×375 lag die Bühne nur bei 90,1 px Höhe (y 115,9–206); Schwein (180�
 ## Bingo – Grafik und Spielprüfung · 30.12.2026
 
 Drei Originalmotive als neun WebP-Bereiche eingebunden. Dynamische Feldmitten, letzte zehn Zahlen, Zeitbalken, Klang und Konfetti. 7,5 Sekunden Ziehintervall bleibt erhalten. Desktop-Höhenbegrenzung und Querformat korrigiert.
+
+## Veröffentlichung Bingo, Würfelspiele und PICK (30.12.2026)
+
+**Commit und Auslieferung.** Commit `07040aa7800490b560f5dd0828502297e9478cef` auf `origin/main` (40 Dateien: Bingo-Seite samt neun WebP-Dateien, `bingo-regeln.js`, Connector beider Fassungen, `spieldaten.js`, die festen Würfelspiel-Layouts, PICK-Querformat sowie diese Doku). Die Sperre aus `veroeffentlichen.py` bestand: `sync.py --pruefen` synchron (346 gemeinsame Dateien, 4 Online-Dateien), `go vet` und drei Builds je Ablage, `go test ./...` in `connector` und `connector-online` beider Ablagen grün (76,2 / 79,1 / 76,8 / 90,5 s). GitHub Pages und Render liefern alle 13 Bingo-Dateien, `spieldaten.js`, `spiele/sounds/holz-klick.wav` und `spiele/connector/connector.html` mit HTTP 200 und byte-gleich (Zeilenenden normalisiert); Render `/api/status` 200, `/connector` byte-gleich, Abbild neu gebaut 22:42:19 UTC.
+
+**Live geprüft (30.12.2026).** Drei Bingo-Stile auf Pages und Render bei 1280×800: 25 Felder je Stil an den CSS-Sollpositionen (Abweichung ≤ 1,5 px, alle im Kartenrahmen), Kugelmitten-Abweichung 0 px, passende WebP-Bilder je Stil geladen (200, image/webp), kein Querscrollen; Ziehintervall Pages 7502/7505 ms, Render 7503/7488 ms, erste Zahl nach 7562–7614 ms; Bildschirmfotos aller Stile gesichtet. Online-Runde auf Render (Raum TG-HALLE, zwei getrennte Browser, PC 1280×800 Buben und Handy 390×844 Mädchen): Startnotiz „alle 7,5 Sekunden“, Serverintervalle 4 × 7500 ms, beide Spieler sahen dieselben Zahlen (49, 71, 45), Markierung von Zahl 49 bei Tanja am Server bestätigt, 25 Felder im Rahmen an Sollposition, kein Querscrollen.
+
+## Mensch ärgere dich nicht: Figurenklang (30.12.2026)
+
+**Änderung.** `spiele/brettspiele/menschaerger/menschaerger.html` spielt beim bestätigten eigenen Figurenzug (`ziehe`) und bei einem vom Server übernommenen neuen Figurenzug (`laden`, auch Bots) `TGSound.spielen("holz-klick", 0.48)` ab; `sound.js` war bereits eingebunden. Keine Regel-, Zug- oder Serveränderung.
+
+**Geprüft (Playwright/Chromium, lokal 127.0.0.1:8772, 1024×768).** Seite geladen, Spiel gestartet, Würfel auf 6 gestellt, Figur 1 angeklickt: Zug „Spieler 1 zieht Figur 1. Sechs – gleich noch einmal würfeln.“, Klangaufruf `holz-klick` mit Lautstärke 0,48 genau einmal abgefangen, keine Seitenfehler (nur fehlendes `favicon.ico`); `spiele/sounds/holz-klick.wav` wurde mit 200 geladen. **Spiegel und Veröffentlichung.** Datei und Doku liegen bytegleich in beiden Ablagen und wurden am 30.12.2026 auf `origin/main` veröffentlicht.
+
+## Labyrinth Plus: Kugelphysik, 3D-Neigung und Holzoptik (30.12.2026)
+
+**Änderung.** In `spiele/puzzlespiele/labyrinth/labyrinth.html` sind Beschleunigung, Reibung und Höchsttempo erhöht (`BESCHL` 1,5 → 6,4, `REIBUNG` 0,995 → 0,966, `MAX_TEMPO` 0,62 → 2,4 × `ZELLE`), die Physik läuft in Teilschritten (`ceil(dt * 90)`), die Zeigerneigung wirkt mit 1,55-fachem Ausschlag relativ zur Canvas-Mitte, die Kugel bremst ohne Neigung schneller (0,927) und bleibt unter Tempo 1 stehen. Die Leinwand neigt sich in 3D (`perspective(var(--tiefe))`, ±13° je Achse, `--tiefe` = 2,6 × Breite × Seitenverhältnis), `prefers-reduced-motion` schaltet die Neigung ab. Neu gezeichnet sind Holzsockel und Lichtkante, Holzmaserung, Wandschatten und -kanten, Lochringe, Facetten der Diamanten, Kugelglanz und -schatten. Die Zeigerposition rechnet relativ zur Canvas-Mitte mit dem 0,943-fachen Breitenfaktor; `pointerleave` wurde durch `lostpointercapture` und `blur` (löst Zeiger und Tasten) ersetzt. Keine Änderung an Leveln, Regeln, Punkten, Bestwerten oder der Schnittstelle `LabyrinthPlus`.
+
+**Geprüft (Playwright/Chromium, lokal 127.0.0.1:8772, 1024×768).** Seite geladen, „SPIEL STARTEN“ geklickt: Level 1 läuft, Leinwand 379 × 526 px, `--tiefe` 1367 px, `canvas.style.transform` = `perspective(var(--tiefe)) rotateX(0deg) rotateY(0deg)`, kein Querscrollen (1024/1024), keine Seitenfehler (nur fehlendes `favicon.ico`). Nicht durchgespielt: eine ganze Partie mit neuer Physik und Neigung. **Spiegel und Veröffentlichung.** Datei und Doku liegen bytegleich in beiden Ablagen und wurden am 30.12.2026 auf `origin/main` veröffentlicht.

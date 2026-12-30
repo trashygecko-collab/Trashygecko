@@ -1096,6 +1096,10 @@ function bedrohung(feldIndex, spielerIndex){
   return zahl;
 }
 
+function figurenKlang(){
+  if (typeof TGSound !== "undefined") { try { TGSound.spielen("holz-klick", 0.48); } catch (e) {} }
+}
+
 /* ---------- Zug ausführen ---------- */
 function ziehe(figurIndex){
   if (fremderZug()) return {ok:false, fehler:"aktion-nicht-erlaubt"};
@@ -1133,6 +1137,7 @@ function ziehe(figurIndex){
   }
 
   zeichneAlles();
+  figurenKlang();
   if (p.figuren.every(w => w >= 40)){
     beenden(p.name);
     return {ok:true, figur:figurIndex + 1};
@@ -1939,6 +1944,11 @@ function stand(){
 }
 function laden(d){
   if (!d || typeof d !== "object" || !Array.isArray(d.spieler)) return false;
+  // Nur bestätigte neue Figurenzüge akustisch melden, auch bei Bots.
+  const neuerFigurenzug = S.online && !S.startbildschirm && !S.beendet &&
+    S.spieler.length === d.spieler.length && Number(d.tick) > S.tick &&
+    d.spieler.some((p, i) => Array.isArray(p.figuren) &&
+      p.figuren.some((wert, j) => Number(wert) !== S.spieler[i].figuren[j]));
   S.online = true;
   onlineAusblenden();
   alleTimerAus();
@@ -1990,6 +2000,7 @@ function laden(d){
   zeichneBrett();
   zeigeWuerfel(S.letzterWurf);
   zeichneAlles();
+  if (neuerFigurenzug) figurenKlang();
   melden(standardMeldung());
   return true;
 }
