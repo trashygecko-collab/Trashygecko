@@ -39,7 +39,7 @@ html[data-stil="buben"]{
  --bg-bild:radial-gradient(80vmax 55vmax at 50% -12%,#331015 0%,transparent 62%),
   radial-gradient(60vmax 50vmax at 100% 100%,#5a1a1444 0%,transparent 65%),#080b0f;
 }
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{margin:0;min-height:100dvh;display:flex;flex-direction:column;color:var(--ink);
  font:16px/1.4 var(--tg-schrift,"Atkinson Hyperlegible",system-ui,sans-serif);
  background:var(--bg-bild);background-attachment:fixed;-webkit-tap-highlight-color:transparent;
@@ -91,8 +91,10 @@ body.zeigt-start #haupt{align-items:center;justify-content:center;overflow-y:aut
 /* ---------- Spielansicht ---------- */
 #spielBereich{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;width:100%}
 .buehne-wrap{position:relative;flex:1;min-height:0;border:1px solid var(--linie);border-radius:18px;overflow:hidden;
- background:#08120c;box-shadow:0 12px 34px #0008,0 0 0 1px #ffffff08 inset}
-#canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+ background:#08120c;box-shadow:0 12px 34px #0008,0 0 0 1px #ffffff08 inset;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;
  background:rgba(4,9,7,.62);backdrop-filter:blur(3px)}
 html[data-stil="maedchen"] .overlay{background:rgba(32,5,20,.55)}
@@ -122,10 +124,10 @@ html[data-stil="buben"] .zaehler{color:#ffe1e2;text-shadow:0 4px 0 #000a,0 0 32p
 
 /* ---------- Transparente Richtungstasten (Handy) ---------- */
 .dpad{position:fixed;bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:40;display:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:3px;
- touch-action:none;user-select:none;-webkit-user-select:none;opacity:.8}
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:.8}
 .dpad-rechts{right:max(12px,env(safe-area-inset-right,0px))}
 .dpad-links{left:max(12px,env(safe-area-inset-left,0px))}
-.dpad button{width:44px;height:44px;padding:0;border-radius:12px;border:1.5px solid rgba(255,255,255,.38);
+.dpad button{width:44px;height:44px;padding:0;border-radius:12px;border:1.5px solid rgba(255,255,255,.38);touch-action:none;
  background:rgba(8,14,12,.22);color:rgba(255,255,255,.86);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;
  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .dpad button.an{background:rgba(255,255,255,.32);border-color:rgba(255,255,255,.8)}
@@ -242,10 +244,14 @@ html.eingebettet .kopf-rechts{margin-left:auto}
 /* ---- Konstanten, Zustand, Grundhelfer ---- */
 var VERSION = "2.0.0";
 var STUFEN = {
-  leicht: { id: "leicht", name: "Leicht", cols: 7, rows: 7, algo: "dfs", fog: false, botSpeed: 2.5, botDelay: 0.9 },
-  mittel: { id: "mittel", name: "Mittel", cols: 11, rows: 11, algo: "prim", fog: false, botSpeed: 3.0, botDelay: 0.45 },
-  schwer: { id: "schwer", name: "Schwer", cols: 17, rows: 17, algo: "dfs", fog: false, botSpeed: 3.5, botDelay: 0.18 },
-  extrem: { id: "extrem", name: "Extrem", cols: 13, rows: 13, algo: "prim", fog: true, botSpeed: 3.2, botDelay: 0.3 }
+  leicht: { id: "leicht", name: "Leicht", cols: 7, rows: 7, algo: "dfs", fog: false, botSpeed: 2.0, botDelay: 0.8,
+    botIrrtum: 0.38, botIrrtumTiefe: 2, botPauseChance: 0.30, botPauseMin: 0.35, botPauseMax: 0.95 },
+  mittel: { id: "mittel", name: "Mittel", cols: 11, rows: 11, algo: "prim", fog: false, botSpeed: 2.9, botDelay: 0.4,
+    botIrrtum: 0.16, botIrrtumTiefe: 1, botPauseChance: 0.12, botPauseMin: 0.20, botPauseMax: 0.50 },
+  schwer: { id: "schwer", name: "Schwer", cols: 17, rows: 17, algo: "dfs", fog: false, botSpeed: 3.8, botDelay: 0.08,
+    botIrrtum: 0, botIrrtumTiefe: 0, botPauseChance: 0, botPauseMin: 0, botPauseMax: 0 },
+  extrem: { id: "extrem", name: "Extrem", cols: 13, rows: 13, algo: "prim", fog: true, botSpeed: 3.4, botDelay: 0.20,
+    botIrrtum: 0, botIrrtumTiefe: 0, botPauseChance: 0, botPauseMin: 0, botPauseMax: 0 }
 };
 var STUFE_IDS = ["leicht", "mittel", "schwer", "extrem"];
 var STILE = ["klassisch", "maedchen", "buben"];
@@ -267,6 +273,8 @@ var S = {
   maze: null, spieler: [], chips: [], siegerId: "", ergebnistext: "",
   tick: 0, verstrichenMs: 0, seed: 0, botName: "",
   tasten: [leerRichtung(), leerRichtung()], pad: { links: leerRichtung(), rechts: leerRichtung() },
+  feld: leerRichtung(), feldAktiv: null, padAktiv: { links: null, rechts: null }, wunsch: ["", ""],
+  puffer: [{ dir: "", bis: 0 }, { dir: "", bis: 0 }],
   onlineModus: false, online: null,
   layout: { w: 0, h: 0, dpr: 1, pw: 0, ph: 0, tile: 0, ox: 0, oy: 0 },
   layerDirty: true, letzteZeit: 0, hudLetzte: 0, letzterWandKlang: 0, letzterSchrittKlang: 0,
@@ -1272,12 +1280,18 @@ function neuerSpieler(idx, name, farbe, bot) {
   return {
     id: "p" + (idx + 1), name: name, farbe: farbe, bot: !!bot,
     x: m.start.gx, y: m.start.gy, winkel: 0, phase: 0, bewegt: false, fertig: false, zeit: 0,
-    spur: [{ x: m.start.gx, y: m.start.gy }], wegIdx: 1, warten: bot ? st.botDelay : 0, speed: bot ? st.botSpeed : SPIELER_TEMPO
+    spur: [{ x: m.start.gx, y: m.start.gy }], wegIdx: 1, warten: bot ? st.botDelay : 0, speed: bot ? st.botSpeed : SPIELER_TEMPO,
+    dir: "", botPlan: []
   };
 }
 function leereTasten() {
   S.tasten[0] = leerRichtung(); S.tasten[1] = leerRichtung();
   S.pad.links = leerRichtung(); S.pad.rechts = leerRichtung();
+  S.feld = leerRichtung(); S.feldAktiv = null;
+  S.padAktiv.links = null; S.padAktiv.rechts = null;
+  S.wunsch[0] = ""; S.wunsch[1] = "";
+  S.puffer[0] = { dir: "", bis: 0 }; S.puffer[1] = { dir: "", bis: 0 };
+  for (var p = 0; p < S.spieler.length; p++) S.spieler[p].dir = "";
   if (el.dpadLinks) { var a = el.dpadLinks.querySelectorAll("button.an"); for (var i = 0; i < a.length; i++) a[i].classList.remove("an"); }
   if (el.dpadRechts) { var b = el.dpadRechts.querySelectorAll("button.an"); for (var j = 0; j < b.length; j++) b[j].classList.remove("an"); }
 }
@@ -1344,33 +1358,143 @@ function spurAktualisieren(p, erzwingen) {
     if (p.spur.length > 1500) p.spur.shift();
   }
 }
-function bewegeSpieler(p, richtung, dt, now, onlineLauf) {
-  var vx = richtung.x, vy = richtung.y, len = Math.sqrt(vx * vx + vy * vy);
-  p.bewegt = false;
-  if (len < 0.01) return false;
-  vx /= len; vy /= len;
-  var schritt = p.speed * dt;
-  var sx = p.x, sy = p.y;
-  var nx = p.x + vx * schritt;
-  if (!kollidiert(nx, p.y, SPIELER_RADIUS)) p.x = nx;
-  var ny = p.y + vy * schritt;
-  if (!kollidiert(p.x, ny, SPIELER_RADIUS)) p.y = ny;
-  /* Sanft zur Korridormitte ziehen: so gleiten Figuren sauber um Kurven. */
-  if (vx === 0 && vy !== 0) {
-    var zx = Math.floor(p.x) + 0.5, dfx = zx - p.x;
-    if (Math.abs(dfx) > 0.002) {
-      var nx2 = p.x + (dfx > 0 ? 1 : -1) * Math.min(Math.abs(dfx), schritt * 0.85);
-      if (!kollidiert(nx2, p.y, SPIELER_RADIUS)) p.x = nx2;
+var RICHTUNGEN = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+var GEGEN = { up: "down", down: "up", left: "right", right: "left" };
+function aktiveRichtungen(idx) {
+  var out = leerRichtung();
+  var k = S.tasten[idx] || {};
+  for (var d in out) if (k[d]) out[d] = true;
+  var pd = null;
+  if (!S.onlineModus && S.modus === "lokal") pd = idx === 0 ? S.pad.links : S.pad.rechts;
+  else if (idx === 0) pd = S.pad.rechts;
+  if (pd) for (var d2 in out) if (pd[d2]) out[d2] = true;
+  if (idx === 0 && S.feld) for (var d3 in out) if (S.feld[d3]) out[d3] = true;
+  return out;
+}
+function gewuenschteRichtung(idx) {
+  var akt = aktiveRichtungen(idx), irgendeine = false;
+  for (var a in akt) if (akt[a]) { irgendeine = true; break; }
+  if (!irgendeine) return "";
+  var w = S.wunsch[idx] || "";
+  if (w && akt[w]) return w;
+  var puf = S.puffer && S.puffer[idx];
+  if (puf && puf.dir && performance.now() <= puf.bis) return puf.dir;
+  var ordnung = ["up", "down", "left", "right"];
+  for (var i = 0; i < ordnung.length; i++) if (akt[ordnung[i]]) return ordnung[i];
+  return "";
+}
+function richtungMerken(idx, dir) {
+  if (idx !== 0 && idx !== 1) return;
+  S.wunsch[idx] = dir || "";
+  if (S.puffer) S.puffer[idx] = { dir: dir || "", bis: dir ? performance.now() + 450 : 0 };
+}
+function pfadFrei(p, zx, zy) {
+  var dx = zx - p.x, dy = zy - p.y, d = Math.sqrt(dx * dx + dy * dy);
+  if (d < 1e-6) return true;
+  var n = Math.max(1, Math.ceil(d / 0.12));
+  for (var i = 1; i <= n; i++) {
+    var t = i / n;
+    if (kollidiert(p.x + dx * t, p.y + dy * t, SPIELER_RADIUS)) return false;
+  }
+  return true;
+}
+function naechstesRaumZentrum(p, dir) {
+  var m = S.maze; if (!m) return null;
+  var G = m.G, H = m.H;
+  if (dir === "left" || dir === "right") {
+    var ry = Math.round(p.y - 0.5);
+    if (ry < 1 || ry > H - 2 || (ry % 2) === 0) return null;
+    if (dir === "right") {
+      var rx = Math.ceil(p.x - 0.5 - 1e-6);
+      if ((rx % 2) === 0) rx += 1;
+      if (rx < 1 || rx > G - 2) return null;
+      return { x: rx + 0.5, y: ry + 0.5, rx: rx, ry: ry };
     }
-  } else if (vy === 0 && vx !== 0) {
-    var zy = Math.floor(p.y) + 0.5, dfy = zy - p.y;
-    if (Math.abs(dfy) > 0.002) {
-      var ny2 = p.y + (dfy > 0 ? 1 : -1) * Math.min(Math.abs(dfy), schritt * 0.85);
-      if (!kollidiert(p.x, ny2, SPIELER_RADIUS)) p.y = ny2;
+    var rx2 = Math.floor(p.x - 0.5 + 1e-6);
+    if ((rx2 % 2) === 0) rx2 -= 1;
+    if (rx2 < 1 || rx2 > G - 2) return null;
+    return { x: rx2 + 0.5, y: ry + 0.5, rx: rx2, ry: ry };
+  }
+  if (dir === "up" || dir === "down") {
+    var rx3 = Math.round(p.x - 0.5);
+    if (rx3 < 1 || rx3 > G - 2 || (rx3 % 2) === 0) return null;
+    if (dir === "down") {
+      var ry2 = Math.ceil(p.y - 0.5 - 1e-6);
+      if ((ry2 % 2) === 0) ry2 += 1;
+      if (ry2 < 1 || ry2 > H - 2) return null;
+      return { x: rx3 + 0.5, y: ry2 + 0.5, rx: rx3, ry: ry2 };
+    }
+    var ry3 = Math.floor(p.y - 0.5 + 1e-6);
+    if ((ry3 % 2) === 0) ry3 -= 1;
+    if (ry3 < 1 || ry3 > H - 2) return null;
+    return { x: rx3 + 0.5, y: ry3 + 0.5, rx: rx3, ry: ry3 };
+  }
+  return null;
+}
+function abbiegenMoeglich(p, dir, wunsch) {
+  var m = S.maze; if (!m) return null;
+  var z = naechstesRaumZentrum(p, dir);
+  if (!z) return null;
+  var w = RICHTUNGEN[wunsch]; if (!w) return null;
+  var pr = z.ry + w.y, pc = z.rx + w.x;
+  if (pr < 0 || pr >= m.H || pc < 0 || pc >= m.G) return null;
+  if (m.wand[pr * m.G + pc] !== 0) return null;
+  if (!pfadFrei(p, z.x, z.y)) return null;
+  return z;
+}
+function bewegeSpieler(p, dt, now, onlineLauf, idx) {
+  p.bewegt = false;
+  var wunsch = gewuenschteRichtung(idx);
+  if (!wunsch) { p.dir = ""; return false; }
+  if (!p.dir) {
+    var w0 = RICHTUNGEN[wunsch], m0 = S.maze;
+    var rx0 = Math.round(p.x - 0.5), ry0 = Math.round(p.y - 0.5);
+    var zx0 = rx0 + 0.5, zy0 = ry0 + 0.5;
+    var amRaum = (rx0 % 2) === 1 && (ry0 % 2) === 1 && Math.abs(p.x - zx0) < 0.06 && Math.abs(p.y - zy0) < 0.06;
+    if (amRaum) {
+      p.x = zx0; p.y = zy0;
+      var pr0 = ry0 + w0.y, pc0 = rx0 + w0.x;
+      if (!m0 || pr0 < 0 || pr0 >= m0.H || pc0 < 0 || pc0 >= m0.G || m0.wand[pr0 * m0.G + pc0] !== 0) {
+        p.bewegt = false; return false;
+      }
+      p.dir = wunsch;
+    } else if (w0.y === 0) {
+      var lr0 = Math.round(p.y - 0.5);
+      if ((lr0 % 2) !== 1 || Math.abs(p.y - (lr0 + 0.5)) > 0.08) { p.bewegt = false; return false; }
+      p.y = lr0 + 0.5;
+      p.dir = wunsch;
+    } else {
+      var lc0 = Math.round(p.x - 0.5);
+      if ((lc0 % 2) !== 1 || Math.abs(p.x - (lc0 + 0.5)) > 0.08) { p.bewegt = false; return false; }
+      p.x = lc0 + 0.5;
+      p.dir = wunsch;
+    }
+  } else if (p.dir !== wunsch && GEGEN[p.dir] === wunsch) {
+    p.dir = wunsch;
+  }
+  var rest = p.speed * dt;
+  var d = RICHTUNGEN[p.dir];
+  if (p.dir !== wunsch) {
+    var z = abbiegenMoeglich(p, p.dir, wunsch);
+    if (z) {
+      var dxZ = z.x - p.x, dyZ = z.y - p.y;
+      var dist = Math.abs(d.x ? dxZ : dyZ);
+      if (dist <= rest + 1e-6) {
+        p.x = z.x; p.y = z.y;
+        rest -= dist;
+        p.dir = wunsch;
+        d = RICHTUNGEN[p.dir];
+      }
     }
   }
+  if (d.y === 0) p.y = Math.round(p.y - 0.5) + 0.5;
+  else p.x = Math.round(p.x - 0.5) + 0.5;
+  var sx = p.x, sy = p.y;
+  var nx = p.x + d.x * rest, ny = p.y + d.y * rest;
+  if (!kollidiert(nx, ny, SPIELER_RADIUS)) { p.x = nx; p.y = ny; }
+  else { p.dir = ""; }
   var dx = p.x - sx, dy = p.y - sy, moved = Math.sqrt(dx * dx + dy * dy);
-  p.zielWinkel = Math.atan2(vy, vx);
+  p.zielWinkel = Math.atan2(d.y, d.x);
   if (moved > 0.0006) {
     p.bewegt = true;
     p.winkel = dreheWinkel(p.winkel, p.zielWinkel, Math.min(1, dt * 14));
@@ -1381,19 +1505,89 @@ function bewegeSpieler(p, richtung, dt, now, onlineLauf) {
     }
   } else {
     p.winkel = dreheWinkel(p.winkel, p.zielWinkel, Math.min(1, dt * 8));
-    if (!p.bot && now - S.letzterWandKlang > 320) { S.letzterWandKlang = now; klang("arcade-wand", 0.26); }
+    if (!onlineLauf && !p.bot && now - S.letzterWandKlang > 320) { S.letzterWandKlang = now; klang("arcade-wand", 0.26); }
   }
   return p.bewegt;
 }
+function raumNachbarn(m, rx, ry) {
+  var out = [];
+  if (!m) return out;
+  var G = m.G, H = m.H, w = m.wand;
+  var ds = [["up", 0, -1], ["down", 0, 1], ["left", -1, 0], ["right", 1, 0]];
+  for (var i = 0; i < ds.length; i++) {
+    var d = ds[i][0], dx = ds[i][1], dy = ds[i][2];
+    var pr = ry + dy, pc = rx + dx;
+    var nr = ry + dy * 2, nc = rx + dx * 2;
+    if (nr < 1 || nr > H - 2 || nc < 1 || nc > G - 2) continue;
+    if ((nr % 2) === 0 || (nc % 2) === 0) continue;
+    if (pr < 0 || pr >= H || pc < 0 || pc >= G) continue;
+    if (w[pr * G + pc] !== 0 || w[nr * G + nc] !== 0) continue;
+    out.push({ rx: nc, ry: nr, x: nc + 0.5, y: nr + 0.5, dir: d });
+  }
+  return out;
+}
+function zufallZwischen(a, b) { return a + Math.random() * Math.max(0, b - a); }
+function botPlanBauen(p) {
+  var m = S.maze, st = STUFEN[S.stufe] || STUFEN.mittel;
+  var rx = Math.floor(p.x), ry = Math.floor(p.y);
+  if ((rx % 2) === 0 || (ry % 2) === 0) return [];
+  if (p.wegIdx < m.weg.length) {
+    var aktZiel = m.weg[p.wegIdx];
+    if (Math.abs(aktZiel.gx - (rx + 0.5)) < 0.05 && Math.abs(aktZiel.gy - (ry + 0.5)) < 0.05) p.wegIdx++;
+  }
+  if (p.wegIdx >= m.weg.length) return [];
+  var sol = m.weg[p.wegIdx];
+  var ziel = { x: sol.gx, y: sol.gy, rx: Math.floor(sol.gx), ry: Math.floor(sol.gy) };
+  var vor = p.wegIdx >= 2 ? m.weg[p.wegIdx - 2] : null;
+  var plan = [];
+  if ((st.botIrrtum || 0) > 0 && Math.random() < st.botIrrtum) {
+    var neben = raumNachbarn(m, rx, ry).filter(function (n) {
+      if (n.rx === ziel.rx && n.ry === ziel.ry) return false;
+      if (vor && n.rx === Math.floor(vor.gx) && n.ry === Math.floor(vor.gy)) return false;
+      return true;
+    });
+    if (neben.length) {
+      var irr = [], akt = { rx: rx, ry: ry }, kam = { rx: rx, ry: ry };
+      var maxTief = Math.max(1, Math.floor(st.botIrrtumTiefe || 1));
+      var tiefe = 1 + Math.floor(Math.random() * maxTief);
+      for (var i = 0; i < tiefe; i++) {
+        var opts = i === 0 ? neben : raumNachbarn(m, akt.rx, akt.ry).filter(function (n) {
+          return !(n.rx === kam.rx && n.ry === kam.ry);
+        });
+        if (!opts || !opts.length) break;
+        var n = opts[Math.floor(Math.random() * opts.length)];
+        irr.push({ x: n.x, y: n.y, rx: n.rx, ry: n.ry });
+        kam = akt; akt = n;
+      }
+      if (irr.length) {
+        for (var a = 0; a < irr.length; a++) plan.push(irr[a]);
+        for (var b = irr.length - 2; b >= 0; b--) plan.push(irr[b]);
+        plan.push({ x: rx + 0.5, y: ry + 0.5, rx: rx, ry: ry });
+        plan.push(ziel);
+      }
+    }
+  }
+  if (!plan.length) plan.push(ziel);
+  if ((st.botPauseChance || 0) > 0 && Math.random() < st.botPauseChance) {
+    p.warten = zufallZwischen(st.botPauseMin || 0.2, st.botPauseMax || ((st.botPauseMin || 0.2) + 0.4));
+  }
+  return plan;
+}
 function bewegeBot(p, dt) {
   if (p.warten > 0) { p.warten -= dt; p.bewegt = false; return; }
-  var m = S.maze, weg = m.weg;
-  if (!weg || p.wegIdx >= weg.length) { p.bewegt = false; return; }
-  var z = weg[p.wegIdx];
-  var dx = z.gx - p.x, dy = z.gy - p.y, d = Math.sqrt(dx * dx + dy * dy);
+  var m = S.maze;
+  if (!m || !m.weg || p.fertig) { p.bewegt = false; return; }
+  if (!p.botPlan) p.botPlan = [];
+  if (!p.botPlan.length) {
+    p.botPlan = botPlanBauen(p);
+    if (!p.botPlan.length) { p.bewegt = false; return; }
+    if (p.warten > 0) { p.bewegt = false; return; }
+  }
+  var z = p.botPlan[0];
+  var dx = z.x - p.x, dy = z.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
   var schritt = p.speed * dt;
   if (d <= schritt + 0.0001) {
-    p.x = z.gx; p.y = z.gy; p.wegIdx++;
+    p.x = z.x; p.y = z.y; p.botPlan.shift();
     if (d > 0.0001) {
       p.bewegt = true; p.zielWinkel = Math.atan2(dy, dx); p.winkel = dreheWinkel(p.winkel, p.zielWinkel, Math.min(1, dt * 14));
       p.phase += d * 7.5; spurAktualisieren(p, false);
@@ -1412,26 +1606,13 @@ function bewegeBot(p, dt) {
     p.phase += moved * 7.5; spurAktualisieren(p, false);
   }
 }
-function liesRichtung(idx) {
-  var k = S.tasten[idx] || {};
-  var pd = null;
-  if (!S.onlineModus && S.modus === "lokal") pd = idx === 0 ? S.pad.links : S.pad.rechts;
-  else pd = idx === 0 ? S.pad.rechts : null;
-  var x = 0, y = 0;
-  if (k.up || (pd && pd.up)) y -= 1;
-  if (k.down || (pd && pd.down)) y += 1;
-  if (k.left || (pd && pd.left)) x -= 1;
-  if (k.right || (pd && pd.right)) x += 1;
-  if (x && y) { x *= 0.70710678; y *= 0.70710678; }
-  return { x: x, y: y };
-}
 function aktualisiereLokal(dt, now) {
   var m = S.maze;
   for (var i = 0; i < S.spieler.length; i++) {
     var p = S.spieler[i];
     if (p.fertig) continue;
     if (p.bot) bewegeBot(p, dt);
-    else { var r = liesRichtung(i); if (r.x || r.y) bewegeSpieler(p, r, dt, now, false); else p.bewegt = false; }
+    else bewegeSpieler(p, dt, now, false, i);
     if (abstand(p.x, p.y, m.ausgang.gx, m.ausgang.gy) <= 0.46) {
       p.fertig = true; p.zeit = S.verstrichenMs; p.bewegt = false; spurAktualisieren(p, true);
       beendeLokal();
@@ -1567,7 +1748,7 @@ function standUebernehmen(game) {
     return { ok: true, status: "active" };
   }
   if (game.status === "finished") {
-    S.phase = "ende"; o.gestartet = true; versteckeZaehler();
+    S.phase = "ende"; o.gestartet = true; leereTasten(); versteckeZaehler();
     var siegerId = game.siegerId || "";
     var gewonnen = !!siegerId && siegerId === o.id;
     var p0 = S.spieler[0];
@@ -1601,7 +1782,7 @@ function standUebernehmen(game) {
 function onlineFertig() {
   var o = S.online;
   if (!o || o.fertigGesendet) return;
-  o.fertigGesendet = true; o.fertigGesendetAt = performance.now(); o.warteAufErgebnis = true;
+  o.fertigGesendet = true; o.fertigGesendetAt = performance.now(); o.warteAufErgebnis = true; leereTasten();
   S.verstrichenMs = Math.max(0, onlineJetzt() - o.startAt);
   klang("arcade-level", 0.55);
   zeigeOverlay("Ziel erreicht!", "Gleich steht fest, wer zuerst am Ausgang war …", { knoepfe: [] });
@@ -1636,8 +1817,7 @@ function aktualisiereOnline(now, dt) {
     }
     return;
   }
-  var r = liesRichtung(0);
-  if (r.x || r.y) bewegeSpieler(p, r, dt, now, true); else p.bewegt = false;
+  bewegeSpieler(p, dt, now, true, 0);
   var f = fortschrittBerechnen(p);
   o.fortschrittLokal = f;
   if (f > o.fortschrittGesendet + 2 && f < 100 && now - o.letzterFortschrittMs > 650) {
@@ -1860,24 +2040,107 @@ function tasteSpieler(code) {
 function dpadBinden(padEl, padKey) {
   if (!padEl) return;
   var btns = padEl.querySelectorAll("button[data-dir]");
-  for (var i = 0; i < btns.length; i++) {
-    (function (btn) {
-      var dir = btn.dataset.dir;
-      function runter(ev) {
-        ev.preventDefault();
-        try { btn.setPointerCapture(ev.pointerId); } catch (e) {}
-        btn.classList.add("an"); S.pad[padKey][dir] = true;
-      }
-      function hoch(ev) {
-        btn.classList.remove("an"); S.pad[padKey][dir] = false;
-      }
-      btn.addEventListener("pointerdown", runter);
-      btn.addEventListener("pointerup", hoch);
-      btn.addEventListener("pointercancel", hoch);
-      btn.addEventListener("lostpointercapture", hoch);
-      btn.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
-    })(btns[i]);
+  function spielerIndex() { return (!S.onlineModus && S.modus === "lokal" && padKey === "rechts") ? 1 : 0; }
+  function setzeRichtung(dir) {
+    var pd = S.pad[padKey], geaendert = false;
+    for (var d in pd) {
+      var soll = (dir !== "" && d === dir);
+      if (pd[d] !== soll) { pd[d] = soll; geaendert = true; }
+    }
+    for (var i = 0; i < btns.length; i++) {
+      if (dir && btns[i].dataset.dir === dir) btns[i].classList.add("an"); else btns[i].classList.remove("an");
+    }
+    var idx = spielerIndex();
+    if (!dir) { S.wunsch[idx] = ""; S.puffer[idx] = { dir: "", bis: 0 }; }
+    else if (geaendert) richtungMerken(idx, dir);
   }
+  function richtungAusPunkt(x, y) {
+    var r = padEl.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var dx = x - cx, dy = y - cy;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return "";
+    if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? "left" : "right";
+    return dy < 0 ? "up" : "down";
+  }
+  function runter(ev) {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (S.startbildschirm || S.phase !== "aktiv" || S.pausiert) return;
+    if (S.padAktiv[padKey] !== null) { ev.preventDefault(); return; }
+    ev.preventDefault();
+    S.padAktiv[padKey] = ev.pointerId;
+    try { padEl.setPointerCapture(ev.pointerId); } catch (e) {}
+    var ziel = ev.target && ev.target.closest ? ev.target.closest("button[data-dir]") : null;
+    setzeRichtung(ziel ? ziel.dataset.dir : richtungAusPunkt(ev.clientX, ev.clientY));
+  }
+  function bewegen(ev) {
+    if (S.padAktiv[padKey] !== ev.pointerId) return;
+    ev.preventDefault();
+    setzeRichtung(richtungAusPunkt(ev.clientX, ev.clientY));
+  }
+  function los(ev) {
+    if (S.padAktiv[padKey] !== ev.pointerId) return;
+    ev.preventDefault();
+    S.padAktiv[padKey] = null;
+    setzeRichtung("");
+  }
+  padEl.addEventListener("pointerdown", runter);
+  padEl.addEventListener("pointermove", bewegen);
+  padEl.addEventListener("pointerup", los);
+  padEl.addEventListener("pointercancel", los);
+  padEl.addEventListener("lostpointercapture", los);
+  padEl.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+  padEl.addEventListener("selectstart", function (ev) { ev.preventDefault(); });
+  padEl.addEventListener("dragstart", function (ev) { ev.preventDefault(); });
+  padEl.addEventListener("touchmove", function (ev) { ev.preventDefault(); }, { passive: false });
+  S.padAktiv[padKey] = null;
+}
+function feldBinden() {
+  if (!canvas || !el.buehneWrap) return;
+  function richtungAusPunkt(x, y) {
+    var r = canvas.getBoundingClientRect();
+    var dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return "";
+    if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? "left" : "right";
+    return dy < 0 ? "up" : "down";
+  }
+  function setzeFeld(dir) {
+    var geaendert = false;
+    for (var d in S.feld) {
+      var soll = (dir !== "" && d === dir);
+      if (S.feld[d] !== soll) { S.feld[d] = soll; geaendert = true; }
+    }
+    if (!dir) { S.wunsch[0] = ""; S.puffer[0] = { dir: "", bis: 0 }; }
+    else if (geaendert) richtungMerken(0, dir);
+  }
+  function runter(ev) {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    if (S.startbildschirm || S.phase !== "aktiv" || S.pausiert) return;
+    if (S.feldAktiv !== null) { ev.preventDefault(); return; }
+    ev.preventDefault();
+    S.feldAktiv = ev.pointerId;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    setzeFeld(richtungAusPunkt(ev.clientX, ev.clientY));
+  }
+  function bewegen(ev) {
+    if (S.feldAktiv !== ev.pointerId) return;
+    ev.preventDefault();
+    setzeFeld(richtungAusPunkt(ev.clientX, ev.clientY));
+  }
+  function los(ev) {
+    if (S.feldAktiv !== ev.pointerId) return;
+    ev.preventDefault();
+    S.feldAktiv = null;
+    setzeFeld("");
+  }
+  canvas.addEventListener("pointerdown", runter);
+  canvas.addEventListener("pointermove", bewegen);
+  canvas.addEventListener("pointerup", los);
+  canvas.addEventListener("pointercancel", los);
+  canvas.addEventListener("lostpointercapture", los);
+  el.buehneWrap.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+  el.buehneWrap.addEventListener("selectstart", function (ev) { ev.preventDefault(); });
+  el.buehneWrap.addEventListener("dragstart", function (ev) { ev.preventDefault(); });
+  el.buehneWrap.addEventListener("touchmove", function (ev) { ev.preventDefault(); }, { passive: false });
 }
 function cacheEls() {
   el.start = $("start"); el.spielBereich = $("spielBereich"); el.buehneWrap = $("buehneWrap");
@@ -1907,6 +2170,7 @@ function bindeEvents() {
   el.btnZumStart.addEventListener("click", function () { if (!S.onlineModus) zumStart(); });
   dpadBinden(el.dpadLinks, "links");
   dpadBinden(el.dpadRechts, "rechts");
+  feldBinden();
   document.addEventListener("keydown", function (e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     var z = e.target;
@@ -1924,13 +2188,16 @@ function bindeEvents() {
     var dir = tasteRichtung(code);
     if (!dir) return;
     e.preventDefault();
-    S.tasten[tasteSpieler(code)][dir] = true;
+    var sp = tasteSpieler(code);
+    if (!S.tasten[sp][dir]) richtungMerken(sp, dir);
+    S.tasten[sp][dir] = true;
   });
   document.addEventListener("keyup", function (e) {
     var code = e.code || "";
     var dir = tasteRichtung(code);
     if (!dir) return;
-    S.tasten[0][dir] = false; S.tasten[1][dir] = false;
+    var sp = tasteSpieler(code);
+    S.tasten[sp][dir] = false;
   });
   window.addEventListener("blur", leereTasten);
   window.addEventListener("resize", layoutNeu);
@@ -1943,7 +2210,6 @@ function bindeEvents() {
   if (window.TGStil && typeof TGStil.beiWechsel === "function") {
     try { TGStil.beiWechsel(function (wert) { var n = stilNormalisieren(wert); if (n && n !== S.stil) stilSetzen(n); }); } catch (e) {}
   }
-  el.buehneWrap.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 }
 function init() {
   try { if (window.self !== window.top) document.documentElement.classList.add("eingebettet"); } catch (e) { document.documentElement.classList.add("eingebettet"); }
