@@ -1243,12 +1243,160 @@
     ctx.restore();
   }
 
-  /* ---------------------------------------------------------------- Held
-     Die Spielfigur wird nicht aus einem Raster skaliert, sondern aus Blöcken
-     zusammengesetzt. Dadurch bleiben Silhouette, Schwertführung und Laufzyklus
-     auch bei größerer Darstellung scharf, und Angriff wie Aufladen sind direkt
-     an der Figur ablesbar. */
+  /* Rittergrafik. Alle acht Vorlagen haben dieselbe Grundlinie (180,440).
+     Die Figur bleibt an den logischen Fußkoordinaten, auch bei Drehung. */
+  const richtungen = ["rechts", "unten", "links", "oben"];
+  const vorlagen = {};
+  const schrittDaten = new WeakMap();
+  function ladeBild(name) {
+    if (vorlagen[name]) return vorlagen[name];
+    const bild = new Image();
+    bild.decoding = "async";
+    bild.src = name + ".webp";
+    vorlagen[name] = bild;
+    return bild;
+  }
+  for (const typ of ["ritter", "ritterin"]) {
+    for (const seite of richtungen) ladeBild(typ + "-" + seite);
+  }
+  // Die aktiven Flächen landen einmalig im vorhandenen Gebietscache.
+  const bodenArten = [
+    { grund:"blumenwiese", pfad:"erdpfad", moos:"waldmoos", mass:.62 },
+    { grund:"basalt", mass:.72, weg:"#ecb07e" },
+    { grund:"wurzelgrund", mass:.81, weg:"#d7a268" },
+    { grund:"mineralfels", mass:.74, weg:"#9cc6ed" },
+    { grund:"tempelplatten", mass:.59, weg:"#ffedb9" },
+    { grund:"kuestenfels", mass:.72, weg:"#ecc797" }
+  ];
+  function bereiteBoden(gebiet) {
+    const b=bodenArten[gebiet];
+    if (!b || b.laden) return;
+    b.laden = true;
+    const bilder=[b.grund,b.pfad,b.moos].filter(Boolean).map(ladeBild);
+    Promise.all(bilder.map(bild => bild.decode())).then(() => {
+      b.bereit = true;
+      // Eine eventuell bereits gezeichnete Ersatzfläche nur für dieses
+      // Gebiet verwerfen. Ein späterer Gebietswechsel bleibt unberührt.
+      if (aktuellesGebiet === gebiet) hintergrundCache = {};
+    }).catch(() => { /* Auch offline mit fehlenden Bildern spielbar. */ });
+  }
+  let aktuellesGebiet = 0;
+  bereiteBoden(0);
+
+  function landschaft(g,welt,ersatz) {
+    const art = bodenArten[welt.gebiet];
+    const w=welt.breite,h=welt.hoehe;
+    g.save();
+    g.imageSmoothingEnabled=true;
+    g.fillStyle=art.bereit ? musterFuer(g,art.grund,art.mass) : ersatz;
+    g.fillRect(0,0,w,h);
+    if(art.bereit){
+      // Sanft auslaufende, versetzte Ausschnitte brechen auffällige Wiederholungen.
+      // Für den Wald liegen die Moosinseln vor allem unter den Baumkronen.
+      const r=rngVon(welt.seed ^ 0x54f014);
+      const fleck=document.createElement("canvas");
+      fleck.width=fleck.height=240;
+      const m=fleck.getContext("2d");
+      const maske=m.createRadialGradient(120,120,20,120,120,120);
+      maske.addColorStop(0,"white");
+      maske.addColorStop(.52,"rgba(255,255,255,.77)");
+      maske.addColorStop(1,"rgba(255,255,255,0)");
+      const wald=!!art.moos;
+      const orte=wald ? welt.objekte.filter(o=>o.art==="baum") : [];
+      for(let typ=0;typ<3;typ++){
+        m.globalCompositeOperation="source-over";
+        m.drawImage(vorlagen[art.moos||art.grund],r()*155,r()*155,350,350,0,0,240,240);
+        m.globalCompositeOperation="destination-in";
+        m.fillStyle=maske; m.fillRect(0,0,240,240);
+        for(let i=typ;i<(wald?orte.length:Math.ceil(w*h/53000));i+=3){
+          const x=wald?orte[i].x:r()*w,y=wald?orte[i].y:r()*h;
+          const radius=wald?80+r()*75:115+r()*66;
+          g.save();g.translate(x,y);
+          g.rotate((r()-.5)*(wald?4:.48));
+          g.globalAlpha=wald ? .92 : .46;
+          g.drawImage(fleck,-radius,-radius*.83,radius*2,radius*1.66);
+          g.restore();
+        }
+      }
+      fleck.width=fleck.height=1;
+    }
+    g.restore();
+  }
+
+  function gebietsWeg(g,welt,punkte) {
+    const art=bodenArten[welt.gebiet];
+    g.save();
+    // Heller ausgetretene Bahnen, die die Zeichnung des Materials durchlassen.
+    for(let k=0;k<9;k++){
+      g.globalAlpha=.023+.006*k;
+      wegZeichnen(g,punkte,111-9*k,art.weg);
+    }
+    g.restore();
+  }
+
   function zeichneHeld(ctx, stil, x, y, hoehe, opt) {
+    const o = opt || {};
+    const winkel = Number.isFinite(o.winkel) ? o.winkel : o.richtung === -1 ? Math.PI : 0;
+    const seite = richtungen[(Math.round(winkel * 2 / Math.PI) + 4) % 4];
+    const bild = vorlagen[(o.ritterin ? "ritterin-" : "ritter-") + seite];
+    if (!bild || !bild.complete || !bild.naturalWidth) {
+      zeichneErsatz(ctx, stil, x, y, hoehe, opt);
+      return;
+    }
+    const skala = hoehe / 54;
+    const t = o.zeit || 0;
+    // Gastansicht: Die Schnappschüsse enthalten Positionen, keine Laufphase.
+    let schritt = (o.laufFrame || 0) * 1.26;
+    let lauf = o.bewegung ? 1 : 0;
+    if (o.fern) {
+      let a = schrittDaten.get(ctx);
+      if (!a || t < a.t || t - a.t > 0.45) {
+        a = {x, y, t, bis:t, phase:0};
+        schrittDaten.set(ctx, a);
+      }
+      const dt = Math.min(0.06, Math.max(0, t-a.t));
+      const dist = Math.hypot(x-a.x,y-a.y);
+      if (dist > .65 && dist < 60) a.bis = t+.12;
+      lauf = t < a.bis ? 1 : 0;
+      a.phase += dt * lauf * 14;
+      schritt = a.phase;
+      a.x=x; a.y=y; a.t=t;
+    }
+    const hub = Math.abs(Math.sin(schritt)) * lauf;
+    const schlag = Math.sin(Math.PI * (o.angriff || 0));
+    const dx = Math.cos(winkel), dy = Math.sin(winkel);
+    const ladung = Math.min(1, o.aufladen || 0);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.translate(x,y);
+    ctx.scale(skala,skala);
+    ctx.save();
+    ctx.translate(4.5*dx*schlag,4*dy*schlag-1.9*hub);
+    ctx.rotate(.037*Math.sin(schritt)*lauf+.135*dx*schlag);
+    ctx.scale(1-.015*hub,1+.019*hub-.045*ladung-.033*schlag);
+    if (o.flash) ctx.filter = "brightness(1.85)";
+    ctx.drawImage(bild,-24,-440/7.5,48,60);
+    ctx.restore();
+    if (ladung > .06) {
+      ctx.strokeStyle = "rgba(255,224,132,.86)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0,-1,18,6,0,-Math.PI/2,ladung*2*Math.PI-Math.PI/2); ctx.stroke();
+    }
+    if (schlag > .02) {
+      ctx.translate(0,-20);
+      ctx.rotate(winkel+(o.angriff-.5)*2.1);
+      ctx.globalAlpha *= schlag;
+      ctx.fillStyle = o.waffe === "holzschwert" ? "#ffedb9" : "#cef6ff";
+      ctx.beginPath(); ctx.moveTo(12,-29);
+      ctx.bezierCurveTo(41,-18,42,12,16,30);
+      ctx.bezierCurveTo(33,8,33,-11,12,-29);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function zeichneErsatz(ctx, stil, x, y, hoehe, opt) {
     var o = opt || {};
     var pal = farbe(stil, "gecko");
     var s = (hoehe || 54) / 54;
@@ -1825,6 +1973,64 @@
     }
   }
 
+  function musterFuer(g, name, mass) {
+    const muster = g.createPattern(vorlagen[name], "repeat");
+    muster.setTransform(new DOMMatrix().scale(mass));
+    return muster;
+  }
+
+  // Die Kontur wird nur beim Aufbau des Gebietscanvas berechnet. Überlappende
+  // Kreise im selben Pfad bilden auch in engen Kurven eine gemeinsame Maske.
+  function naturPfad(g, punkte, boden, seed) {
+    const zufall = rngVon(seed ^ 0x514f);
+    const laenge = wegLaengeG(punkte);
+    const proben = [];
+    for (let s=0; s<laenge+4; s+=4) {
+      const p = wegPunktG(punkte,Math.min(s,laenge));
+      const a = wegPunktG(punkte,Math.max(0,s-24));
+      const b = wegPunktG(punkte,Math.min(laenge,s+24));
+      const versatz = 4*Math.sin(s/49)+2*Math.cos(s/24);
+      const x = (2*p.x+a.x+b.x)/4 + p.nx*versatz;
+      const y = (2*p.y+a.y+b.y)/4 + p.ny*versatz;
+      const r = 30 + 4*Math.sin(s/68)+2*Math.cos(s/17)+zufall()*1.7;
+      proben.push({x,y,r,nx:p.nx,ny:p.ny});
+    }
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.fillStyle = musterFuer(g,boden.pfad,.48);
+    for(let k=7;k>=0;k--){
+      g.beginPath();
+      for(const p of proben){
+        const r = p.r + (k-3)*2;
+        g.moveTo(p.x+r,p.y);
+        g.arc(p.x,p.y,r,0,Math.PI*2);
+      }
+      g.globalAlpha = [1,.75,.52,.33,.23,.14,.08,.04][k];
+      g.fill();
+    }
+    g.globalAlpha = .8;
+    for(const p of proben){
+      if(zufall()<.13){
+        const d=(zufall()-.5)*p.r*1.6;
+        const x=p.x+p.nx*d,y=p.y+p.ny*d;
+        g.fillStyle="#67472788";
+        g.beginPath();g.ellipse(x,y,2.4,1.35,.4,0,Math.PI*2);g.fill();
+        g.fillStyle="#e9c891";
+        g.beginPath();g.ellipse(x,y-.8,1.8,.85,.4,0,Math.PI*2);g.fill();
+      }
+      if(zufall()<.5){
+        const d=(p.r+zufall()*9-3)*(zufall()<.5?1:-1);
+        const x=p.x+p.nx*d,y=p.y+p.ny*d;
+        for(let i=-1;i<2;i++){
+          g.fillStyle = ["#4c681d","#8caa33","#acbf4e"][i+1];
+          g.beginPath();g.moveTo(x-1,y);g.quadraticCurveTo(x,y-3,x+i*4,y-3-zufall()*5);
+          g.lineTo(x+1,y);g.fill();
+        }
+      }
+    }
+    g.restore();
+  }
+
   function baeueWald(welt, stil) {
     var key = stil + "|" + welt.seed + "|" + (welt.gebiet || 0);
     if (hintergrundCache[key]) return hintergrundCache[key];
@@ -1839,47 +2045,13 @@
     var lager = welt.lager, arena = welt.arena;
     g.imageSmoothingEnabled = false;
 
-    // 1. Grundfläche: Moosteppich mit weichen Licht- und Schatteninseln
-    g.fillStyle = f.grund[0];
-    g.fillRect(0, 0, w, h);
-    for (var y = 0; y < h; y += 28) {
-      for (var x = 0; x < w; x += 28) {
-        var q = r();
-        if (q > 0.48) { g.fillStyle = f.grund[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 28, 28); }
-      }
-    }
-    var lichtInsel = maedchen ? "rgba(255,246,252,.15)" : buben ? "rgba(200,220,190,.05)" : "rgba(226,248,160,.11)";
-    var moosInsel = maedchen ? "rgba(90,150,120,.15)" : buben ? "rgba(12,26,16,.36)" : "rgba(16,62,36,.24)";
-    for (var p = 0; p < 46; p++) {
-      g.fillStyle = r() > 0.48 ? lichtInsel : moosInsel;
-      g.beginPath();
-      g.ellipse(r() * w, r() * h, 70 + r() * 150, 44 + r() * 88, r() * Math.PI, 0, Math.PI * 2);
-      g.fill();
-    }
-    for (var i = 0; i < 2800; i++) {
-      g.fillStyle = r() > 0.5 ? f.grund[3] : f.grund[2];
-      g.globalAlpha = 0.18 + r() * 0.24;
-      g.fillRect(Math.floor(r() * w / 3) * 3, Math.floor(r() * h / 3) * 3, 3, 3);
-    }
-    g.globalAlpha = 1;
-    // Blattstreu
-    for (var ls = 0; ls < 520; ls++) {
-      var lx = r() * w, ly = r() * h;
-      g.fillStyle = r() > 0.55 ? f.blume[Math.floor(r() * f.blume.length)] : f.baum[1];
-      g.globalAlpha = 0.36 + r() * 0.3;
-      g.fillRect(Math.round(lx), Math.round(ly), 3 + (r() > 0.8 ? 2 : 0), 2);
-    }
-    g.globalAlpha = 1;
+    const boden = bodenArten[welt.gebiet || 0];
+    g.imageSmoothingEnabled = true;
+    landschaft(g,welt,f.grund[0]);
 
     // 2. Große Bäume zuerst, damit der Weg später klar darüber liegt
     var baeume = (welt.objekte || []).filter(function (o) { return o.art === "baum"; }).slice();
     baeume.sort(function (a, b) { return a.y - b.y; });
-    // Lichtung im Lager als helle Grasfläche
-    g.fillStyle = maedchen ? "#c9ecd0" : buben ? "#353d35" : "#5f9a63";
-    g.beginPath(); g.ellipse(lager.x, lager.y + 6, 330, 250, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = maedchen ? "#dbf4da" : buben ? "#3f473d" : "#70a76d";
-    g.beginPath(); g.ellipse(lager.x, lager.y + 6, 262, 192, 0, 0, Math.PI * 2); g.fill();
-
     // 3. Teiche (nur Gestaltung) mit Schilf und Seerosen
     (welt.teiche || []).forEach(function (t, ti) {
       g.fillStyle = maedchen ? "#8fbcab" : buben ? "#22352f" : "#3a6b4a";
@@ -1925,61 +2097,8 @@
       zeichneBusch(g, bx, by, 16 + r() * 20, f, r);
     }
 
-    // 5. Weg: klare Kontur, helle Mitte, Trampelspuren und Steine
-    var wegSchatten = maedchen ? "rgba(110,70,95,.32)" : buben ? "rgba(6,9,8,.55)" : "rgba(16,48,30,.42)";
-    wegZeichnen(g, punkte, 120, wegSchatten);
-    wegZeichnen(g, punkte, 104, f.weg[1]);
-    wegZeichnen(g, punkte, 86, f.weg[0]);
-    wegZeichnen(g, punkte, 40, f.weg[2]);
-    // Grasnarben an den Wegrändern
-    streueAufWeg(punkte, r, 320, function (px, py, nx, ny, tx, ty) {
-      var seite = r() < 0.5 ? -1 : 1, off = 50 + r() * 16;
-      var ox = px + nx * off * seite, oy = py + ny * off * seite;
-      g.fillStyle = f.grund[1 + Math.floor(r() * 2)];
-      g.fillRect(Math.round(ox - 5), Math.round(oy - 3), 10, 5);
-      g.fillStyle = f.grund[3]; g.globalAlpha = 0.7;
-      g.fillRect(Math.round(ox - 3), Math.round(oy + 1), 8, 3);
-      g.globalAlpha = 1;
-      g.fillStyle = f.baumL; g.globalAlpha = 0.55;
-      g.fillRect(Math.round(ox - 2), Math.round(oy - 8), 2, 6);
-      g.fillRect(Math.round(ox + 3), Math.round(oy - 6), 2, 4);
-      g.globalAlpha = 1;
-    });
-    // Wagenspuren und Kies auf dem Weg
-    streueAufWeg(punkte, r, 150, function (px, py, nx, ny, tx, ty) {
-      var seite = r() < 0.5 ? -1 : 1;
-      var mx = px + nx * 19 * seite, my = py + ny * 19 * seite;
-      g.strokeStyle = f.weg[1]; g.globalAlpha = 0.28; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(mx - tx * 14, my - ty * 14); g.lineTo(mx + tx * 14, my + ty * 14); g.stroke();
-      g.globalAlpha = 1;
-    });
-    streueAufWeg(punkte, r, 120, function (px, py, nx, ny, tx, ty) {
-      var ox = px + nx * (r() - 0.5) * 66, oy = py + ny * (r() - 0.5) * 66;
-      g.fillStyle = r() > 0.5 ? f.stein[1] : f.weg[1];
-      g.globalAlpha = 0.45 + r() * 0.25;
-      g.fillRect(Math.round(ox), Math.round(oy), 3 + Math.floor(r() * 3), 2 + Math.floor(r() * 2));
-      g.globalAlpha = 1;
-    });
-    // Trittsteine in der Wegmitte
-    for (var st = 0; st < 18; st++) {
-      var qs = wegPunktG(punkte, (st + 0.5) / 18 * wegLaengeG(punkte));
-      g.save(); g.translate(qs.x + qs.nx * ((st % 3) - 1) * 8, qs.y + qs.ny * ((st % 3) - 1) * 8);
-      g.rotate(Math.atan2(qs.ty, qs.tx));
-      g.fillStyle = f.weg[2]; g.globalAlpha = 0.6;
-      g.beginPath(); g.ellipse(0, 0, 17, 9, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = f.stein[1]; g.globalAlpha = 0.35;
-      g.fillRect(-10, -5, 12, 3);
-      g.restore();
-    }
-    g.globalAlpha = 1;
-    // Laub auf dem Weg
-    streueAufWeg(punkte, r, 170, function (px, py, nx, ny) {
-      var ox = px + nx * (r() - 0.5) * 78, oy = py + ny * (r() - 0.5) * 78;
-      g.fillStyle = r() > 0.5 ? f.blume[Math.floor(r() * f.blume.length)] : f.baumL;
-      g.globalAlpha = 0.5;
-      g.fillRect(Math.round(ox), Math.round(oy), 3, 2);
-      g.globalAlpha = 1;
-    });
+    if (boden.bereit) naturPfad(g,punkte,boden,welt.seed);
+    else wegZeichnen(g,punkte,54,f.weg[0]);
 
     // 6. Steine und Felsbrocken (Hindernisse)
     (welt.objekte || []).filter(function (o) { return o.art === "stein"; }).sort(function (a, b) { return a.y - b.y; }).forEach(function (o) {
@@ -2340,35 +2459,11 @@
       : ["#6e5d52", "#847163", "#57483f"];
     var kluft = maedchen ? "#ff8fbc" : buben ? "#e0242f" : "#ff9138";
     var kluftHell = maedchen ? "#ffe0ec" : buben ? "#ff5560" : "#ffd28a";
-    var wegHell = maedchen ? "#e8ccd4" : buben ? "#51484f" : "#8b7868";
-    var wegMitte = maedchen ? "#f2dde3" : buben ? "#635861" : "#a58f7c";
     var punkte = welt.wegPunkte || [[250, 980], [w * 0.45, 940], [w * 0.72, 900], [w - 260, 860]];
     var lager = welt.lager, arena = welt.arena;
-    g.imageSmoothingEnabled = false;
-
-    // 1. Vulkanboden mit Aschewolken und dunklen Basaltflecken
-    g.fillStyle = boden[0]; g.fillRect(0, 0, w, h);
-    for (var y = 0; y < h; y += 28) {
-      for (var x = 0; x < w; x += 28) {
-        var q = r();
-        if (q > 0.44) { g.fillStyle = boden[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 28, 28); }
-      }
-    }
-    var ascheWolke = maedchen ? "rgba(255,236,240,.16)" : buben ? "rgba(80,70,70,.10)" : "rgba(215,195,170,.10)";
-    var basaltFleck = maedchen ? "rgba(110,76,96,.20)" : buben ? "rgba(5,4,5,.45)" : "rgba(20,14,12,.32)";
-    for (var p = 0; p < 44; p++) {
-      g.fillStyle = r() > 0.45 ? ascheWolke : basaltFleck;
-      g.beginPath(); g.ellipse(r() * w, r() * h, 70 + r() * 150, 34 + r() * 70, r() * Math.PI, 0, Math.PI * 2); g.fill();
-    }
-    for (var gr = 0; gr < 3200; gr++) {
-      g.fillStyle = r() > 0.55 ? boden[3] : boden[2];
-      g.globalAlpha = 0.16 + r() * 0.26;
-      g.fillRect(Math.floor(r() * w / 4) * 4, Math.floor(r() * h / 4) * 4, 4, 4);
-    }
-    g.globalAlpha = 1;
-
+    landschaft(g,welt,boden[0]);
     // 2. Glutrisse in der Tiefe
-    for (var k = 0; k < 72; k++) {
+    for (var k = 0; k < 20; k++) {
       var cx = 50 + r() * (w - 100), cy = 70 + r() * (h - 140);
       var len = 40 + r() * 130;
       g.strokeStyle = kluft; g.lineWidth = 2 + r() * 2.2; g.globalAlpha = 0.18 + r() * 0.26;
@@ -2478,10 +2573,7 @@
 
     // 6. Weg: dunkle Fassung, helle Platten, Glutnähte
     g.fillStyle = "rgba(0,0,0,.36)";
-    wegZeichnen(g, punkte, 116, "rgba(0,0,0,.36)");
-    wegZeichnen(g, punkte, 98, stein[2]);
-    wegZeichnen(g, punkte, 82, wegHell);
-    wegZeichnen(g, punkte, 40, wegMitte);
+    gebietsWeg(g,welt,punkte);
     // Plattenfugen quer zum Weg
     streueAufWeg(punkte, r, 150, function (px, py, nx, ny, tx, ty) {
       if (r() < 0.5) {
@@ -2816,61 +2908,9 @@
       : ["#4a4038", "#6a5c4e", "#372f29"];
     var pilz = maedchen ? "#f7b3d2" : buben ? "#8fd8ff" : "#8fe6c8";
     var pilzHell = maedchen ? "#ffe4f1" : buben ? "#d2f7ff" : "#ddfff4";
-    var wegFlaeche = maedchen ? "#ecd0de" : buben ? "#2a2429" : "#4f3d2e";
-    var wegKern = maedchen ? "#fbe6ef" : buben ? "#3d333b" : "#6d5440";
     var punkte = welt.wegPunkte || [[260, 930], [w * 0.45, 900], [w * 0.72, 860], [w - 290, 840]];
     var lager = welt.lager, arena = welt.arena;
-    g.imageSmoothingEnabled = false;
-
-    // 1. Dunkler Waldboden mit Moos- und Lichtnestern
-    g.fillStyle = grund[0]; g.fillRect(0, 0, w, h);
-    for (var y = 0; y < h; y += 26) {
-      for (var x = 0; x < w; x += 26) {
-        var q = r();
-        if (q > 0.5) { g.fillStyle = grund[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 26, 26); }
-      }
-    }
-    var lichtNest = maedchen ? "rgba(255,240,248,.16)" : buben ? "rgba(120,140,150,.06)" : "rgba(255,206,130,.08)";
-    var moosNest = maedchen ? "rgba(130,110,160,.13)" : buben ? "rgba(4,6,7,.4)" : "rgba(10,24,20,.32)";
-    for (var p = 0; p < 46; p++) {
-      g.fillStyle = r() > 0.5 ? lichtNest : moosNest;
-      g.beginPath(); g.ellipse(r() * w, r() * h, 70 + r() * 140, 42 + r() * 82, r() * Math.PI, 0, Math.PI * 2); g.fill();
-    }
-    for (var gr = 0; gr < 2400; gr++) {
-      g.fillStyle = r() > 0.5 ? grund[3] : grund[2];
-      g.globalAlpha = 0.18 + r() * 0.24;
-      g.fillRect(Math.floor(r() * w / 3) * 3, Math.floor(r() * h / 3) * 3, 3, 3);
-    }
-    g.globalAlpha = 1;
-
-    // 2. Weit verzweigte Wurzeladern über den ganzen Boden
-    for (var root = 0; root < 72; root++) {
-      var rx = r() * w, ry = 60 + r() * (h - 120);
-      var len = 90 + r() * 280, ang = r() * Math.PI * 2;
-      g.strokeStyle = root % 3 ? wurzel : wurzelHell;
-      g.globalAlpha = 0.28 + r() * 0.32;
-      g.lineWidth = 3 + r() * 7;
-      g.lineCap = "round";
-      g.beginPath(); g.moveTo(rx, ry);
-      var cx2 = rx, cy2 = ry;
-      for (var s2 = 0; s2 < 5; s2++) {
-        ang += (r() - 0.5) * 0.9;
-        cx2 += Math.cos(ang) * len / 5; cy2 += Math.sin(ang) * len / 5;
-        g.lineTo(cx2, cy2);
-        if (s2 === 2) {
-          g.stroke();
-          g.lineWidth = Math.max(2, g.lineWidth * 0.5);
-          g.beginPath();
-          g.moveTo(cx2, cy2);
-          g.lineTo(cx2 + Math.cos(ang + 1.1) * 34, cy2 + Math.sin(ang + 1.1) * 34);
-          g.stroke();
-          g.beginPath(); g.moveTo(cx2, cy2);
-          g.lineWidth = 3 + r() * 3;
-        }
-      }
-      g.stroke();
-    }
-    g.globalAlpha = 1;
+    landschaft(g,welt,grund[0]);
     // Leuchtende Flechtennester
     for (var fl = 0; fl < 34; fl++) {
       var fx = 50 + r() * (w - 100), fy = 70 + r() * (h - 140);
@@ -2893,10 +2933,7 @@
     });
 
     // 4. Weg: Wurzelkanten, helle Fläche, Steinplatten, glühende Runen
-    wegZeichnen(g, punkte, 120, maedchen ? "rgba(120,80,105,.3)" : buben ? "rgba(3,3,4,.75)" : "rgba(8,6,5,.55)");
-    wegZeichnen(g, punkte, 100, wurzel);
-    wegZeichnen(g, punkte, 86, wegFlaeche);
-    wegZeichnen(g, punkte, 44, wegKern);
+    gebietsWeg(g,welt,punkte);
     // Steinplatten quer zum Weg
     streueAufWeg(punkte, r, 150, function (px, py, nx, ny, tx, ty) {
       if (r() < 0.55) {
@@ -3121,23 +3158,9 @@
       : ["#2c3a4c", "#38495e", "#202b39"];
     var glanz = maedchen ? "#ff9ed8" : buben ? "#6dfcff" : "#7fe3ff";
     var glanzHell = maedchen ? "#ffd6f0" : buben ? "#c8ff5a" : "#c8f6ff";
-    g.imageSmoothingEnabled = false;
-    g.fillStyle = grund[0]; g.fillRect(0, 0, w, h);
-    for (var y = 0; y < h; y += 30) {
-      for (var x = 0; x < w; x += 30) {
-        var q = r();
-        if (q > 0.45) { g.fillStyle = grund[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 30, 30); }
-      }
-    }
-    for (var i = 0; i < 2600; i++) {
-      g.fillStyle = r() > 0.5 ? grund[3] : grund[2];
-      g.globalAlpha = 0.2 + r() * 0.3;
-      g.fillRect(Math.floor(r() * w / 4) * 4, Math.floor(r() * h / 4) * 4, 4, 4);
-    }
-    g.globalAlpha = 1;
-
+    landschaft(g,welt,grund[0]);
     // Leuchtende Adern: Orientierung in der Dunkelheit.
-    for (var ad = 0; ad < 54; ad++) {
+    for (var ad = 0; ad < 18; ad++) {
       var ax = 60 + r() * (w - 120), ay = 80 + r() * (h - 160);
       var len = 60 + r() * 180, ang = r() * Math.PI * 2;
       g.strokeStyle = ad % 3 ? glanz : glanzHell;
@@ -3155,13 +3178,7 @@
     g.globalAlpha = 1;
 
     var punkte = welt.wegPunkte || [[120, 900], [w * 0.45, 860], [w - 160, 850]];
-    wegZeichnen(g, punkte, 96, stein[1]);
-    wegZeichnen(g, punkte, 70, stein[0]);
-    wegZeichnen(g, punkte, 26, stein[2]);
-    g.globalAlpha = 0.35;
-    wegZeichnen(g, punkte, 6, glanz);
-    g.globalAlpha = 1;
-
+    gebietsWeg(g,welt,punkte);
     // Splitter am Wegrand
     for (var sp = 0; sp < 120; sp++) {
       var si = 1 + Math.floor(r() * (punkte.length - 1));
@@ -3383,35 +3400,9 @@
       : buben ? ["#123a3a", "#1f5a55", "#0a2426"]
       : ["#3f8f96", "#78c6c2", "#2b6a70"];
     var moos = maedchen ? "#9ec78a" : buben ? "#3f6a3a" : "#6c9a52";
-    g.imageSmoothingEnabled = false;
-    g.fillStyle = grund[0]; g.fillRect(0, 0, w, h);
-    for (var y = 0; y < h; y += 34) {
-      for (var x = 0; x < w; x += 34) {
-        var q = r();
-        if (q > 0.4) { g.fillStyle = grund[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 34, 34); }
-      }
-    }
-    // Bodenplatten mit Fugen
-    g.strokeStyle = grund[3]; g.globalAlpha = 0.35; g.lineWidth = 2;
-    for (var gy = 0; gy < h; gy += 96) {
-      g.beginPath(); g.moveTo(0, gy); g.lineTo(w, gy); g.stroke();
-    }
-    for (var gx = 0; gx < w; gx += 96) {
-      g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx, h); g.stroke();
-    }
-    g.globalAlpha = 1;
-    // Moos und Unebenheiten
-    for (var i = 0; i < 2200; i++) {
-      g.fillStyle = r() > 0.6 ? moos : grund[3];
-      g.globalAlpha = 0.16 + r() * 0.3;
-      g.fillRect(Math.floor(r() * w / 4) * 4, Math.floor(r() * h / 4) * 4, 4, 4);
-    }
-    g.globalAlpha = 1;
-
+    landschaft(g,welt,grund[0]);
     var punkte = welt.wegPunkte || [[120, 900], [w * 0.45, 860], [w - 160, 850]];
-    wegZeichnen(g, punkte, 96, stein[2]);
-    wegZeichnen(g, punkte, 70, stein[0]);
-    wegZeichnen(g, punkte, 28, stein[1]);
+    gebietsWeg(g,welt,punkte);
     // Fugen quer über den Plattenweg
     for (var seg = 1; seg < punkte.length; seg++) {
       var dx = punkte[seg][0] - punkte[seg - 1][0], dy = punkte[seg][1] - punkte[seg - 1][1];
@@ -3649,21 +3640,7 @@
     var gras = maedchen ? "#a8cf9a" : buben ? "#3f5a3a" : "#7fa85c";
     var gischt = maedchen ? "#fff4fa" : buben ? "#c8e8ff" : "#e8f4f4";
     var sturm = maedchen ? "#ffb8d8" : buben ? "#ff5560" : "#c8d8e0";
-    g.imageSmoothingEnabled = false;
-    g.fillStyle = grund[0]; g.fillRect(0, 0, w, h);
-    for (var y = 0; y < h; y += 28) {
-      for (var x = 0; x < w; x += 28) {
-        var q = r();
-        if (q > 0.44) { g.fillStyle = grund[1 + Math.floor(q * 3) % 3]; g.fillRect(x, y, 28, 28); }
-      }
-    }
-    for (var i = 0; i < 2400; i++) {
-      g.fillStyle = r() > 0.55 ? gras : grund[3];
-      g.globalAlpha = 0.14 + r() * 0.26;
-      g.fillRect(Math.floor(r() * w / 4) * 4, Math.floor(r() * h / 4) * 4, 4, 4);
-    }
-    g.globalAlpha = 1;
-
+    landschaft(g,welt,grund[0]);
     // Klippenkanten: dunkle Risse mit Gischt.
     for (var k = 0; k < 22; k++) {
       var kx = 60 + r() * (w - 120), ky = 60 + r() * (h - 120);
@@ -3683,10 +3660,7 @@
     g.globalAlpha = 1;
 
     var punkte = welt.wegPunkte || [[120, 820], [w * 0.45, 780], [w - 160, 800]];
-    wegZeichnen(g, punkte, 96, fels[2]);
-    wegZeichnen(g, punkte, 70, fels[0]);
-    wegZeichnen(g, punkte, 28, grund[2]);
-
+    gebietsWeg(g,welt,punkte);
     // Grasnarben an den Wegkanten
     for (var gr = 0; gr < 240; gr++) {
       var gi = 1 + Math.floor(r() * (punkte.length - 1));
@@ -3887,6 +3861,8 @@
 
   function baeueHintergrund(welt, stil) {
     var gebiet = welt.gebiet || 0;
+    aktuellesGebiet = gebiet;
+    bereiteBoden(gebiet);
     if (gebiet === 1) return baeueSchlucht(welt, stil);
     if (gebiet === 2) return baeueThron(welt, stil);
     if (gebiet === 3) return baeueKristall(welt, stil);
@@ -3984,7 +3960,7 @@
         bild = baeueHintergrund(welt, stil);
       }
     }
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     // Wird im bereits verschobenen Weltkoordinatensystem gezeichnet. Der
     // Ausschnitt wird an den Weltgrenzen beschnitten; außerhalb bleibt die
     // Hintergrundfarbe der Bühne stehen. Negative Kamerawerte sind damit
@@ -4038,8 +4014,10 @@
     g.fillStyle = "#ffe29a"; g.beginPath(); g.moveTo(fx - 3, fy); g.quadraticCurveTo(fx + 1, fy - 14, fx + 5, fy); g.closePath(); g.fill();
     // Gecko
     zeichneSchatten(g, w * 0.62, h * 0.9, 18, 5);
-    zeichneFigur(g, "gecko", stil, w * 0.62, h * 0.89, 50, { frame: 0, zeit: 1.2 });
-    zeichneWaffe(g, "holzschwert", w * 0.62 + 26, h * 0.79, -0.5, 17, stil);
+    zeichneHeld(g,stil,w*.62,h*.89,50,{winkel:Math.PI/2});
+    const vorschauBild = vorlagen["ritter-unten"];
+    canvas.dataset.vorschauStil = stil;
+    if (!vorschauBild.complete) vorschauBild.onload = () => zeichneVorschau(canvas,canvas.dataset.vorschauStil);
     // Schleim und Flatterer
     zeichneFigur(g, "schleim", stil, w * 0.78, h * 0.84, 26, { frame: 0 });
     zeichneFigur(g, "flatter", stil, w * 0.29, h * 0.45, 24, { frame: 1, zeit: 2 });

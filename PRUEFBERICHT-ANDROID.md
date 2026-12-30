@@ -888,3 +888,10 @@ Chrome/Playwright, Solo gegen `127.0.0.1:8902` (Homepage-Ablage): 261/261 Prüfu
 ## Gecko Clever · Farbbrücken · 30.12.2026
 
 Chrome mit zwei unabhängigen Profilen am lokalen Connector. Einladung und automatischer Start, acht Runden, 233 zu 237 mit identischer Anzeige und nachgerechneter Wertung. Einzelpartie gegen schweren Bot 227 zu 268, Solo mit gespeichertem Rekord. Geführter Einstieg per Touch, drei abgelegte Würfel nach Gelb 4. Breiten 320, 800 und 1366 ohne horizontalen Überlauf. Go-Tests für Gelb → Blau → Grün, einmalige Einlösung, Restwahl zu viert und doppelte Eingaben bestanden. Keine physischen Geräte.
+
+
+## Gecko Reborn · 30.12.2026
+
+Gecko Reborn in Chrome lokal gestartet, vier Blickrichtungen und Angriff geprüft. Im lokalen Connector zwei getrennte Chrome-Profile (390 × 844 und 1366 × 870), gezielte Einladung, gleicher Seed, gleichzeitiges Laufen und Angreifen. Canvas-Zeichnungen auf beiden Clients für alle vier Richtungen je Figur geprüft. Host blau und Gast rot. Keine JS-Fehler im Koop-Test. Kein physisches Android-Gerät geprüft.
+
+Alle sechs Gebiete in Chrome bei 960 × 680 gestartet und die Startbereiche anhand von Bildschirmaufnahmen visuell geprüft. Die zugehörigen Texturen wurden geladen. Keine JavaScript-Fehler. Keine Leistungsmessung auf älteren Geräten.

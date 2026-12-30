@@ -11369,3 +11369,8 @@ Die lokal abgenommene Canvas-Darstellung der sechs Schleimfiguren ist in spiele/
 ## Gecko Clever · Farbbrücken · 30.12.2026
 
 Sechs Würfel und bis zu drei Wahlen pro Zug. Niedrigere Werte und zuletzt alle übrigen Würfel gehen auf Silber. Jeder passive Spieler wählt unabhängig. Aktionen werden mit der Revision des Sitzes geprüft. Farbgeschenke werden einzeln verbraucht und können neue Quellen freischalten. Solo-Rekorde haben einen eigenen Schlüssel für die neue Wertung. Regeln und Bonusquellen sind auf dem Blatt und über Regeln abrufbar.
+
+
+## Gecko Reborn · 30.12.2026
+
+Acht Ritter-WebPs mit gemeinsamem Fußpunkt, Rollenzuordnung nach Host und Gast, Lauf- und Angriffseffekte auf der Zeichenebene. Flüsterwald mit Blumenwiese und maskiertem Erdpfad. Sechs neue Gebietstexturen mit weich maskierten Übergängen, Waldmoos unter Bäumen und zwischengespeichertem Boden. Die README nennt die Materialien und Sonderflächen je Gebiet.

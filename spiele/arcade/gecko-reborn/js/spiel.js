@@ -3674,9 +3674,19 @@
 
   function zeichneSpieler(p, zeit) {
     if (!p) return;
-    var huepf = p.bewegung ? Math.abs(Math.sin(p.laufFrame * Math.PI)) * 2 : Math.sin(zeit * 2 + (p === S.partner ? 2 : 0)) * 0.8;
-    var frame = p.bewegung ? Math.floor(p.laufFrame) % 2 : 0;
-    GRAFIK.zeichneSchatten(ctx, p.x, p.y + 1, 19, 5, { alpha: 0.3 });
+    // Die lokale Figur steht auf beiden Clients in S.spieler.
+    const gast = S.online.aktiv && S.online.rolle === "guest";
+    const ritterin = S.online.aktiv && (gast ? p === S.spieler : p === S.partner);
+    ctx.save();
+    ctx.translate(p.x,p.y+1);
+    ctx.scale(19,5);
+    const schatten = ctx.createRadialGradient(0,0,0,0,0,1);
+    schatten.addColorStop(0,"#160d08a8");
+    schatten.addColorStop(.52,"#24180772");
+    schatten.addColorStop(1,"#29190000");
+    ctx.fillStyle=schatten;
+    ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
     if (p.buff > 0) {
       ctx.save();
       ctx.globalAlpha = 0.35 + Math.sin(zeit * 4) * 0.12;
@@ -3695,7 +3705,7 @@
       ctx.globalAlpha = 0.7;
       ctx.translate(p.x, p.y - 5);
       ctx.rotate(-Math.PI / 2);
-      GRAFIK.zeichneHeld(ctx, S.stil, 0, 0, 48, { laufFrame: 0, zeit: zeit, bewegung: false, richtung: -1, waffe: "holzschwert" });
+      GRAFIK.zeichneHeld(ctx, S.stil, 0, 0, 48, { ritterin, laufFrame: 0, zeit: zeit, bewegung: false, richtung: -1, waffe: "holzschwert" });
       ctx.restore();
       ctx.fillStyle = S.stil === "buben" ? "#ff5560" : "#ffe29a";
       ctx.font = "bold 12px Atkinson Hyperlegible, sans-serif";
@@ -3708,7 +3718,7 @@
       return;
     }
     if (p.invuln > 0 && Math.floor(zeit * 22) % 2 === 0) ctx.globalAlpha = 0.52;
-    var y = p.y - huepf;
+    var y = p.y;
     if (p.ruestung > 0) {
       ctx.save();
       ctx.globalAlpha = 0.5;
@@ -3728,6 +3738,7 @@
     var rx = p.x + (treffer ? Math.cos(rueckW) * 5 * treffer : 0);
     var ry = y + (treffer ? Math.sin(rueckW) * 4 * treffer : 0) - (treffer ? Math.sin(treffer * Math.PI) * 2 : 0);
     GRAFIK.zeichneHeld(ctx, S.stil, rx, ry, 54, {
+      ritterin, fern: gast && p === S.partner,
       laufFrame: p.laufFrame,
       bewegung: p.bewegung,
       laufBlend: p.laufBlend,
@@ -3752,13 +3763,13 @@
       ctx.fillStyle = "#dfeaf0";
       ctx.font = "bold 10px Atkinson Hyperlegible, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(p.name, p.x, p.y - 58);
+      ctx.fillText(p.name, p.x, p.y - 69);
     }
     if (p.hp < p.maxHp || p === S.partner) {
       var bw = 42;
-      ctx.fillStyle = "#00000088"; ctx.fillRect(p.x - bw / 2, p.y - 54, bw, 4);
+      ctx.fillStyle = "#00000088"; ctx.fillRect(p.x - bw / 2, p.y - 65, bw, 4);
       ctx.fillStyle = p === S.partner ? "#8fd0a8" : S.stil === "maedchen" ? "#ff9dc3" : "#a9df8d";
-      ctx.fillRect(p.x - bw / 2, p.y - 54, bw * clamp(p.hp / p.maxHp, 0, 1), 4);
+      ctx.fillRect(p.x - bw / 2, p.y - 65, bw * clamp(p.hp / p.maxHp, 0, 1), 4);
     }
   }
 

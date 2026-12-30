@@ -363,3 +363,20 @@ python spiele/pruefe-spieldaten.py
 
 Der Einzelspieler-Test läuft ohne Server. Für den Online-Test wird der
 Connector lokal gestartet; die Spielseite ruft selbst nie `/api/` auf.
+
+## Gebiete und Bodentexturen
+
+Die Gebietsnummern folgen der Reihenfolge in `js/spiel.js`. Die jeweilige Zeichenroutine in `js/grafik.js` setzt Landschaft, Lager und Arena zusammen.
+
+| Gebiet | Landschaft und vorhandene Elemente | Bodentexturen |
+|---|---|---|
+| 0 Flüsterwald | Waldlichtungen, Nebelmoor, Gräser, Blumen, Farne, Pilze, Teiche, Schilf, Wurzelkreis | blumenwiese.webp + erdpfad.webp + waldmoos.webp |
+| 1 Glutschlucht | Vulkanboden, Asche, Basaltstufen, Glutrisse, Lava, Plattenweg und Obsidianarena | basalt.webp |
+| 2 Wurzelthron | Dunkler Waldboden, Moos, Wurzeladern, Flechten, Leuchtpilze, Runenweg | wurzelgrund.webp |
+| 3 Kristallhöhlen | Felsgänge, Leuchtadern, Splitter, Geröll, Kristallringe und Stelen | mineralfels.webp |
+| 4 Versunkene Ruinen | Tempelplatten, Moos in Fugen, Wasserbecken, Pfützen, Säulenreste und Stufen | tempelplatten.webp |
+| 5 Sturmklippen | Felsplateau, Risse, Grasnarben, Gischt, Windfelder, Salzkristalle und Treibholz | kuestenfels.webp |
+
+Die sechs Gebietstexturen messen jeweils 512 × 512 Pixel. `bodenArten` ordnet die Bilder und den Maßstab zu. Der Renderer speichert die statische Bodenfläche des aktuellen Gebiets zwischen. Optional für spätere Detailarbeiten wären Moorboden, Aschepfad, Runenstein, polierter Kristall, nasses Pflaster und Salzkies sinnvoll.
+
+Die acht Figuren haben je 360 × 450 Pixel. Der Bezugspunkt der Sohlen liegt bei (180, 440). Solo und Host verwenden den Ritter, der Gast die Ritterin. Die Darstellung ändert den Kollisionsradius nicht.
