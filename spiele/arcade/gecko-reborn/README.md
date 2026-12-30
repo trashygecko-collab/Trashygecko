@@ -388,3 +388,7 @@ Die acht Figuren haben je 360 × 450 Pixel. Der Bezugspunkt der Sohlen liegt bei
 ## Geländeobjekte
 
 `gelaende` verwendet dieselbe Zeichenliste wie die Pflanzen. Wald, Wurzelthron und Ruinen teilen sich die Moosfelsen. Basaltformationen, Obsidian, Lavasteine, Kristallgruppen, Schiefer und Küstenfelsen besetzen bestehende Hindernisse. Dekoration am Kristallring sowie kleine Steingruppen, Geröll, Muscheln und Treibholz erhalten keine eigenen Kollisionsflächen.
+
+## Bauwerke
+
+`bauwerke` ergänzt den gemeinsamen Zeichenplan. Die Brücken orientieren sich an Segmenten von `wegPunkte`. Die Lauffläche liegt unter der Figur, die Vorderkante wird nach Höhe einsortiert. Steintreppe und Runenkreis liegen auf Bodenhöhe. Mauern und massive Säulen nutzen vorhandene Hindernisse. Der dekorative Säulenring am Arenarand bleibt durchlässig. Die Toranzeige verwendet `torOffen`, die bisherigen Bedingungen für den Wechsel prüft weiterhin `naechstesGebiet`.

@@ -11378,3 +11378,5 @@ Acht Ritter-WebPs mit gemeinsamem Fußpunkt, Rollenzuordnung nach Host und Gast,
 16 freigestellte Pflanzen-WebPs in allen sechs Gebieten. Sichtbare Pflanzen werden nach Fußpunkt einsortiert und bei Verdeckung transparent. Massive Gewächse nutzen die bisherigen Hindernisse. Kleine Pflanzen sind begehbar.
 
 Gecko Reborn verwendet 16 weitere transparente WebP-Motive für Wald, Vulkan, Höhlen und Küste. Die sechs Gebiete verwenden den gemeinsamen Objektcache, Kontaktschatten und Tiefensortierung. Die Positionen und Radien fester Hindernisse bleiben erhalten.
+
+Gecko Reborn hat 16 Bauwerkmotive erhalten. Brücken folgen Wegsegmenten, Schilder nutzen Abschnittsnamen und Tore den vorhandenen Freigabestatus. Die Objektliste, Kollisionen und Übergangsregeln bleiben unverändert.

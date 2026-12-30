@@ -3490,7 +3490,7 @@
     GRAFIK.zeichneHintergrund(ctx, S.welt, S.stil, { x: kamX, y: kamY, b: sicht.b, h: sicht.h });
     zeichneLava(zeit);
     zeichneLagerfeuer(zeit);
-    zeichneTor(zeit);
+    zeichneTor();
     zeichneTruhen(zeit);
     zeichneGefaehrten(zeit);
 
@@ -3595,55 +3595,37 @@
     GRAFIK.zeichneWaffe(ctx, "knueppel", lagerP.x - 26, lagerP.y - 30, 2.5, 22, S.stil);
   }
 
-  function zeichneTor(zeit) {
-    if (!S.welt || !S.welt.tor) return;
-    var offen = Boolean(S.welt.torOffen);
-    var x = S.welt.tor.x;
-    var oben = S.welt.tor.y - 300;
-    var hoehe = 600;
+  function zeichneTor() {
+    const t=S.welt.tor;
+    if (!t) return;
+    const offen=S.welt.torOffen;
     ctx.save();
-    if (!offen) {
-      ctx.globalAlpha = 0.82;
-      for (var i = 0; i < 15; i++) {
-        var y = oben + i * 40;
-        var wob = Math.sin(zeit * 1.4 + i) * 4;
-        ctx.strokeStyle = i % 2 ? (S.stil === "buben" ? "#8c2d34" : S.stil === "maedchen" ? "#b96d95" : "#4f7c44") : (S.stil === "buben" ? "#c33a43" : S.stil === "maedchen" ? "#d694b4" : "#6f9d53");
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(x - 18 + wob, y - 20);
-        ctx.quadraticCurveTo(x + 12, y, x - 12, y + 28);
-        ctx.stroke();
-        ctx.fillStyle = S.stil === "buben" ? "#cf202c" : S.stil === "maedchen" ? "#f3a8c9" : "#c7d977";
-        ctx.fillRect(x - 3 + wob, y + 2, 5, 5);
-      }
-      ctx.globalAlpha = 0.4;
-      ctx.fillStyle = S.stil === "buben" ? "#e0242f" : S.stil === "maedchen" ? "#ffc2d9" : "#d9e7a7";
-      ctx.fillRect(x - 10, oben, 20, hoehe);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = S.stil === "buben" ? "#2c171a" : S.stil === "maedchen" ? "#ffeef6" : "#2f432c";
-      ctx.fillRect(x - 25, oben, 6, hoehe);
-      ctx.fillRect(x + 19, oben, 6, hoehe);
-      ctx.fillStyle = S.stil === "buben" ? "#ff3946" : "#ffe29a";
-      ctx.font = "bold 11px Atkinson Hyperlegible, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(S.schwelle > 0 ? S.kills + " / " + S.schwelle : "WÄCHTER", x, oben - 12);
-    } else {
-      ctx.globalAlpha = 0.85;
-      ctx.fillStyle = S.stil === "buben" ? "#3d3134" : S.stil === "maedchen" ? "#b98ca6" : "#445b3d";
-      ctx.fillRect(x - 25, oben - 26, 9, hoehe + 40);
-      ctx.fillRect(x + 16, oben - 26, 9, hoehe + 40);
-      ctx.fillStyle = S.stil === "buben" ? "#e0242f" : S.stil === "maedchen" ? "#ffd0e3" : "#e8cd8e";
-      ctx.fillRect(x - 26, oben - 26, 11, 9);
-      ctx.fillRect(x + 15, oben - 26, 11, 9);
-      ctx.globalAlpha = 0.32 + Math.sin(zeit * 3) * 0.12;
-      ctx.fillStyle = S.stil === "buben" ? "#ff3946" : "#ffe29a";
-      ctx.fillRect(x - 8, oben, 16, hoehe);
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = S.stil === "buben" ? "#ff3946" : "#ffe29a";
-      ctx.font = "bold 12px Atkinson Hyperlegible, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("NACH OSTEN", x, oben - 38);
+    ctx.translate(t.x,t.y);
+    if (offen && S.welt.gebiet!==0 && S.welt.gebiet!==5) {
+      const licht=ctx.createRadialGradient(0,-50,0,0,-50,85);
+      licht.addColorStop(0,"#69faff66");
+      licht.addColorStop(1,"#69faff00");
+      ctx.fillStyle=licht;
+      ctx.fillRect(-85,-135,170,170);
     }
+    if (!offen) {
+      const feld=ctx.createLinearGradient(0,-88,0,6);
+      feld.addColorStop(0,"#32184100");
+      feld.addColorStop(1,"#401a49dd");
+      ctx.fillStyle=feld;
+      ctx.beginPath();
+      ctx.moveTo(-35,8);ctx.lineTo(-35,-51);
+      ctx.arc(0,-51,35,Math.PI,2*Math.PI);ctx.lineTo(35,8);ctx.closePath();
+      ctx.fill();
+    }
+    ctx.font="bold 14px Atkinson Hyperlegible, sans-serif";
+    ctx.textAlign="center";
+    ctx.lineWidth=4;
+    ctx.strokeStyle="#201525";
+    ctx.fillStyle=offen?"#d1ffb0":"#ffe29a";
+    const text=offen?"NACH OSTEN":S.schwelle>0?S.kills+" / "+S.schwelle:"WÄCHTER";
+    ctx.strokeText(text,0,-134);
+    ctx.fillText(text,0,-134);
     ctx.restore();
   }
 
