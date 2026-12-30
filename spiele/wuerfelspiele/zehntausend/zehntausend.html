@@ -14,6 +14,7 @@
 <script src="../../wuerfel/wuerfel.js"></script>
 <script src="../../bot-namen.js"></script>
 <script src="zehntausend-regeln.js"></script>
+<script src="zehntausend-bot.js"></script>
 <style>
 /* ---------------------------------------------------------------
    10.000 – drei Ansichten über body[data-stil].
@@ -1233,6 +1234,10 @@ html[data-stil="buben"] .wert.betont .etikett{color:#ffffff}
 .start-karte .modus-knoepfe button{
   flex-direction:row;min-height:52px;font-size:clamp(14px,1.6vw,16px);letter-spacing:.04em;
 }
+/* Kompakte Bot-Schwierigkeit unter der Spielart */
+.start-karte .stufe-knoepfe button{
+  flex-direction:row;min-height:42px;font-size:clamp(12px,1.3vw,13px);letter-spacing:.04em;
+}
 #btnPause:disabled{opacity:.4;cursor:not-allowed}
 /* Das gemeinsame Regelblatt setzt display:flex und überschreibt damit das
    hidden-Attribut; ohne diese Zeile bleibt der geschlossene Schleier über
@@ -1475,6 +1480,15 @@ html[data-stil="buben"] .wert.betont .etikett{color:#ffffff}
       </div>
     </div>
 
+    <div class="start-block" id="stufeBlock">
+      <div class="start-label" id="stufeLabel">Bot-Schwierigkeit</div>
+      <div class="stil-knoepfe stufe-knoepfe" id="stufeWahl" role="group" aria-label="Bot-Schwierigkeit">
+        <button type="button" data-stufe="leicht" aria-pressed="false">Leicht</button>
+        <button type="button" data-stufe="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-stufe="schwer" aria-pressed="false">Schwer</button>
+      </div>
+    </div>
+
     <div class="start-reihe">
       <div class="feld">
         <label for="anzahl">Spieler</label>
@@ -1605,7 +1619,9 @@ const PECH_DAUER = 2400;
    ============================================================ */
 // Bestehender Schlüssel bleibt erhalten, damit laufende Partien nicht weg sind.
 const SPEICHER_SPIEL = "tg-zehntausend-spiel";
+const SPEICHER_STUFE = "tg-zehntausend-stufe";
 const FIGUR_BOT = "KI";
+let botStufe = ZehnTausendBot.STANDARD;
 
 let zufall = () => 1 + Math.floor(Math.random() * 6);
 
@@ -1614,7 +1630,8 @@ function neuerZustand(spieler, modus) {
     spieler: (spieler || []).map((s) => ({
       name: String(s && s.name ? s.name : "Spieler").slice(0, 14),
       punkte: Number(s && s.punkte) || 0,
-      bot: !!(s && s.bot)
+      bot: !!(s && s.bot),
+      stufe: (s && s.bot) ? ZehnTausendBot.normalisieren(s.stufe) : ""
     })),
     modus: modus === "bot" ? "bot" : "lokal",
     dran: 0,
@@ -2352,7 +2369,7 @@ function beenden(sieger) {
 function nochmalSpiel() {
   if (!S.spieler || S.spieler.length < 2) { zeigeStart(); return; }
   starteSpiel(S.spieler.map(function (sp) {
-    return { name: sp.name, bot: !!sp.bot };
+    return { name: sp.name, bot: !!sp.bot, stufe: sp.bot ? (sp.stufe || botStufe) : "" };
   }), S.modus);
 }
 
@@ -2372,16 +2389,17 @@ function starteSpiel(spieler, modus) {
   speichern();
   feuere("neu", {
     modus: S.modus,
-    spieler: S.spieler.map((sp) => ({ name: sp.name, bot: !!sp.bot }))
+    spieler: S.spieler.map((sp) => ({ name: sp.name, bot: !!sp.bot, stufe: sp.bot ? sp.stufe : "" }))
   });
   botPruefen(800);
 }
 
 /* ============================================================
    Bot
-   Nachvollziehbar: Er nimmt alle Würfel mit Wertung beiseite,
-   würfelt weiter, solange der Zug klein ist, und sichert ab 350
-   Punkten – früher, wenn wenige Würfel übrig sind.
+   Die Entscheidungen stehen in zehntausend-bot.js und hängen nur
+   von der Stufe des Spielers ab (leicht, normal, schwer). Gewürfelt
+   wird immer mit den echten Würfeln der Partie – auch ein schwerer
+   Bot kann Würfelpech haben.
    ============================================================ */
 let botTimer = null;
 let botLaeuft = false;
@@ -2401,27 +2419,30 @@ function botPruefen(verzoegerung) {
   botTimer = setTimeout(botZug, verzoegerung || 650);
 }
 
+function botLage() {
+  return {
+    wuerfel: S.wuerfel,
+    gesichert: S.gesichert,
+    zugPunkte: S.zugPunkte,
+    wuerfe: S.wuerfe,
+    ziel: ZIEL,
+    einstieg: EINSTIEG,
+    spieler: S.spieler,
+    dran: S.dran
+  };
+}
+
+function botStufeAktiv() {
+  const p = aktiverSpieler();
+  return ZehnTausendBot.normalisieren(p && p.stufe);
+}
+
 function botAuswahl() {
-  const frei = S.wuerfel.filter((w, i) => w > 0 && !S.gesichert[i]);
-  if (REGELN.istGrosseStrasse(frei)) {
-    return S.wuerfel.map((w, i) => i).filter((i) => S.wuerfel[i] > 0 && !S.gesichert[i]);
-  }
-  const zahl = REGELN.zaehle(S.wuerfel);
-  const raus = [];
-  S.wuerfel.forEach((w, i) => {
-    if (!w || S.gesichert[i]) return;
-    if (zahl[w] >= 3 || w === 1 || w === 5) raus.push(i);
-  });
-  return raus;
+  return ZehnTausendBot.auswahl(botLage(), botStufeAktiv());
 }
 
 function botSichert() {
-  if (S.zugPunkte < EINSTIEG) return false;
-  const frei = freieWuerfel().length;
-  if (S.zugPunkte >= 1000) return true;
-  if (S.wuerfe >= 4) return true;
-  if (frei <= 1) return true;
-  return S.zugPunkte >= 600 && frei <= 3;
+  return ZehnTausendBot.sichert(botLage(), botStufeAktiv());
 }
 
 async function botZug() {
@@ -2545,7 +2566,8 @@ function laden() {
     const z = neuerZustand(tgBotNamenSauber(d.spieler.map((s) => ({
       name: String(s.name || "Spieler"),
       punkte: Number(s.punkte) || 0,
-      bot: !!s.bot
+      bot: !!s.bot,
+      stufe: s.stufe
     }))), d.modus);
     z.dran = Number(d.dran) || 0;
     if (z.dran >= z.spieler.length) z.dran = 0;
@@ -2615,6 +2637,34 @@ function startModusSetzen(modus) {
   $("modusWahl").querySelectorAll("button[data-modus]").forEach((b) => {
     b.setAttribute("aria-pressed", b.dataset.modus === m ? "true" : "false");
   });
+  // Die Schwierigkeitsauswahl gehört nur zu Partien gegen Bots.
+  const block = $("stufeBlock");
+  if (block) block.hidden = m !== "bot";
+}
+
+function botStufeLaden() {
+  try {
+    botStufe = ZehnTausendBot.normalisieren(localStorage.getItem(SPEICHER_STUFE));
+  } catch (e) {
+    botStufe = ZehnTausendBot.STANDARD;
+  }
+  return botStufe;
+}
+
+function botStufeSetzen(stufe, dauerhaft) {
+  botStufe = ZehnTausendBot.normalisieren(stufe);
+  const wahl = $("stufeWahl");
+  if (wahl) {
+    wahl.querySelectorAll("button[data-stufe]").forEach((b) => {
+      b.setAttribute("aria-pressed", b.dataset.stufe === botStufe ? "true" : "false");
+    });
+  }
+  const label = $("stufeLabel");
+  if (label) label.textContent = "Bot-Schwierigkeit · " + ZehnTausendBot.TEXTE[botStufe];
+  if (dauerhaft) {
+    try { localStorage.setItem(SPEICHER_STUFE, botStufe); } catch (e) { /* privater Modus */ }
+  }
+  return botStufe;
 }
 
 function startNameRoh() {
@@ -2637,8 +2687,10 @@ function spielerAusFormular() {
   if (modus === "bot") {
     const mensch = startNameAusIdentitaet();
     const botNamen = tgBotNamenZiehen(anzahl - 1, [mensch]);
-    const spieler = [{ name: mensch, bot: false }];
-    for (let i = 0; i < anzahl - 1; i++) spieler.push({ name: botNamen[i] || BOT_NAMEN[0], bot: true });
+    const spieler = [{ name: mensch, bot: false, stufe: "" }];
+    for (let i = 0; i < anzahl - 1; i++) {
+      spieler.push({ name: botNamen[i] || BOT_NAMEN[0], bot: true, stufe: botStufe });
+    }
     return spieler;
   }
   const connName = startNameRoh();
@@ -2704,7 +2756,7 @@ function zustandsKopie() {
     modus: S.modus,
     stil: document.body.dataset.stil || "normal",
     stilWahl: true,
-    spieler: S.spieler.map((sp) => ({ name: sp.name, punkte: sp.punkte, bot: !!sp.bot })),
+    spieler: S.spieler.map((sp) => ({ name: sp.name, punkte: sp.punkte, bot: !!sp.bot, stufe: sp.bot ? sp.stufe : "" })),
     dran: S.dran,
     amZug: p ? p.name : "",
     wuerfel: S.wuerfel.slice(),
@@ -2728,6 +2780,8 @@ function einstellungsKopie() {
     stile: ["normal", "maedchen", "buben"],
     stil: document.body.dataset.stil || "normal",
     stilWahl: true,
+    botStufen: ZehnTausendBot.STUFEN.slice(),
+    botStufe: botStufe,
     spieler: S.spieler.map((sp) => sp.name),
     ziel: ZIEL,
     einstieg: EINSTIEG
@@ -2738,10 +2792,12 @@ function spielerAusKonfiguration(daten) {
   const liste = Array.isArray(daten) ? daten : [];
   if (liste.length < 2 || liste.length > 6) return null;
   const spieler = liste.map((e, i) => {
-    if (typeof e === "string") return { name: (e.trim() || "Spieler " + (i + 1)).slice(0, 14), bot: false };
+    if (typeof e === "string") return { name: (e.trim() || "Spieler " + (i + 1)).slice(0, 14), bot: false, stufe: "" };
     if (!e || typeof e !== "object") return null;
     const name = String(e.name || "Spieler " + (i + 1)).trim().slice(0, 14) || "Spieler " + (i + 1);
-    return { name: name, bot: !!e.bot };
+    const bot = !!e.bot;
+    const stufe = bot ? ZehnTausendBot.normalisieren(e.stufe == null ? botStufe : e.stufe) : "";
+    return { name: name, bot: bot, stufe: stufe };
   });
   if (spieler.some((s) => !s)) return null;
   return spieler;
@@ -2760,7 +2816,7 @@ const API = {
     if (typeof k !== "object" || Array.isArray(k)) {
       return { ok: false, fehler: "konfiguration-muss-objekt-sein" };
     }
-    const erlaubt = ["stil", "spieler", "modus", "anzahl", "online"];
+    const erlaubt = ["stil", "spieler", "modus", "anzahl", "online", "stufe"];
     for (const feld of Object.keys(k)) {
       if (!Object.prototype.hasOwnProperty.call(k, feld)) continue;
       if (!erlaubt.includes(feld)) return { ok: false, fehler: "unbekanntes-feld", feld: feld };
@@ -2769,11 +2825,21 @@ const API = {
       stilSetzen(k.stil);
     }
     const hatStil = Object.prototype.hasOwnProperty.call(k, "stil");
+    const hatStufe = Object.prototype.hasOwnProperty.call(k, "stufe");
+    if (hatStufe) {
+      const wunsch = String(k.stufe == null ? "" : k.stufe).trim().toLowerCase();
+      if (!ZehnTausendBot.STUFEN.includes(wunsch)) {
+        return { ok: false, fehler: "stufe-muss-leicht-normal-oder-schwer-sein" };
+      }
+      botStufeSetzen(wunsch, true);
+    }
     const hatSpieler = Object.prototype.hasOwnProperty.call(k, "spieler");
     const hatModus = Object.prototype.hasOwnProperty.call(k, "modus");
     const hatAnzahl = Object.prototype.hasOwnProperty.call(k, "anzahl");
-    if (hatStil && !hatSpieler && !hatModus && !hatAnzahl && !Object.prototype.hasOwnProperty.call(k, "online")) {
-      return { ok: true, stil: document.body.dataset.stil || "normal" };
+    // Nur Stil und/oder Schwierigkeit setzen: Einstellung übernehmen, ohne
+    // eine Partie zu starten.
+    if ((hatStil || hatStufe) && !hatSpieler && !hatModus && !hatAnzahl && !Object.prototype.hasOwnProperty.call(k, "online")) {
+      return { ok: true, stil: document.body.dataset.stil || "normal", stufe: botStufe };
     }
     // Der Connector meldet den Online-Tisch über start({online:{id,name}}).
     // Früher lehnte die Schnittstelle das Feld ab; dann blieb die Seite im
@@ -2812,8 +2878,10 @@ const API = {
       if (modus === "bot") {
         const mensch = startNameAusIdentitaet();
         const botNamen = tgBotNamenZiehen(n - 1, [mensch]);
-        spieler = [{ name: mensch, bot: false }];
-        for (let i = 0; i < n - 1; i++) spieler.push({ name: botNamen[i] || BOT_NAMEN[0], bot: true });
+        spieler = [{ name: mensch, bot: false, stufe: "" }];
+        for (let i = 0; i < n - 1; i++) {
+          spieler.push({ name: botNamen[i] || BOT_NAMEN[0], bot: true, stufe: botStufe });
+        }
       } else {
         const connName = startNameRoh();
         spieler = Array.from({ length: n }, (_, i) => ({
@@ -2833,7 +2901,8 @@ const API = {
       ok: true,
       modus: modus,
       stil: document.body.dataset.stil || "normal",
-      spieler: S.spieler.map((s) => ({ name: s.name, bot: !!s.bot }))
+      stufe: botStufe,
+      spieler: S.spieler.map((s) => ({ name: s.name, bot: !!s.bot, stufe: s.bot ? s.stufe : "" }))
     };
   },
   einstellungen() {
@@ -2905,7 +2974,7 @@ const API = {
         return this.resume();
       case "neu":
         if (!S.laeuft || S.beendet) return { ok: false, fehler: "spiel-laeuft-nicht" };
-        starteSpiel(S.spieler.map((sp) => ({ name: sp.name, bot: !!sp.bot })), S.modus);
+        starteSpiel(S.spieler.map((sp) => ({ name: sp.name, bot: !!sp.bot, stufe: sp.bot ? sp.stufe : "" })), S.modus);
         return { ok: true };
       case "online":
         return onlineUebernehmen(d);
@@ -2928,6 +2997,7 @@ window.Zehntausend = API;
    Ereignisse der Oberfläche
    ============================================================ */
 function initialisieren() {
+  botStufeLaden();
   setzeRegelwerte(ZehnTausendRegeln.ZIEL, ZehnTausendRegeln.EINSTIEG);
   baueWuerfel();
   farbwahlBauen();
@@ -2946,6 +3016,13 @@ function initialisieren() {
   $("modusWahl").querySelectorAll("button[data-modus]").forEach((b) => {
     b.addEventListener("click", () => startModusSetzen(b.dataset.modus));
   });
+
+  const stufen = $("stufeWahl");
+  if (stufen) {
+    stufen.querySelectorAll("button[data-stufe]").forEach((b) => {
+      b.addEventListener("click", () => botStufeSetzen(b.dataset.stufe, true));
+    });
+  }
 
   const stile = $("stilKnoepfe");
   if (stile) {
@@ -2979,7 +3056,7 @@ function initialisieren() {
   });
   $("btnWeiter").addEventListener("click", fortsetzen);
   $("btnPauseNeu").addEventListener("click", () => {
-    const spieler = S.spieler.map((sp) => ({ name: sp.name, bot: !!sp.bot }));
+    const spieler = S.spieler.map((sp) => ({ name: sp.name, bot: !!sp.bot, stufe: sp.bot ? sp.stufe : "" }));
     const modus = S.modus;
     fortsetzen();
     starteSpiel(spieler, modus);
@@ -3040,6 +3117,7 @@ function initialisieren() {
     }
   });
 
+  botStufeSetzen(botStufe, false);
   zeichne();
   zeigeStart();
 
