@@ -559,6 +559,14 @@ func (r *Room) partien() []partie {
 				return "", ""
 			},
 			func() { r.Bejeweled = nil }),
+		duell("Gecko Labyrinth",
+			func() (string, string) {
+				if g := r.GeckoLabyrinth; g != nil {
+					return g.HostID, g.GuestID
+				}
+				return "", ""
+			},
+			func() { r.GeckoLabyrinth = nil }),
 		duell("SameGame",
 			func() (string, string) {
 				if g := r.SameGame; g != nil {
@@ -1483,6 +1491,11 @@ func (r *Room) aktivesSpiel(id string) string {
 			return "bejeweled"
 		}
 	}
+	if g := r.GeckoLabyrinth; g != nil && g.Status == geckoLabyrinthStatusActive {
+		if geckoLabyrinthSitz(g, id) != nil {
+			return "geckolabyrinth"
+		}
+	}
 	if g := r.SameGame; g != nil && g.Status == samegameStatusActive {
 		if samegameSitz(g, id) != nil {
 			return "samegame"
@@ -1739,6 +1752,9 @@ func (r *Room) playerInGame(id string) bool {
 		return true
 	}
 	if g := r.Bejeweled; g != nil && bejeweledSitz(g, id) != nil {
+		return true
+	}
+	if g := r.GeckoLabyrinth; g != nil && geckoLabyrinthSitz(g, id) != nil {
 		return true
 	}
 	if g := r.SameGame; g != nil && samegameSitz(g, id) != nil {

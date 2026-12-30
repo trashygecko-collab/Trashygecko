@@ -54,6 +54,7 @@ var spielFeld = map[string]string{
 	"puzzle15":         "Puzzle15",
 	"sokoban":          "Sokoban",
 	"bejeweled":        "Bejeweled",
+	"geckolabyrinth":   "GeckoLabyrinth",
 	"samegame":         "SameGame",
 	"sudoku":           "Sudoku",
 	"risiko":           "Risiko",

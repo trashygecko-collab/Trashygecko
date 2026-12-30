@@ -283,17 +283,18 @@ type Room struct {
 	Cabo            *CaboGame
 	Gaigel          *GaigelGame
 	Kniffel         *KniffelGame
-	ZehnTausend     *ZehnTausendGame // 10.000 (Würfelspiel online)
-	Maexchen        *MaexchenGame    // Lügen Mäxchen (Bluff-Würfelspiel online)
-	Chicago         *ChicagoGame     // Chicago (Würfelspiel mit Bierfilzen)
-	ShipCrew        *ShipCrewGame    // Schiffe versenken (Ship Captain Crew, Würfel)
-	Halma           *HalmaGame       // Halma (klassisch, Stern, Sprung)
-	Minensucher     *MinensucherGame // Minensucher (gemeinsam / gegeneinander)
-	Puzzle15        *Puzzle15Game    // 15-Puzzle (gemeinsam, freie Züge)
-	Sokoban         *SokobanGame     // Sokoban (gemeinsam, zwei Figuren)
-	Bejeweled       *BejeweledGame   // Bejeweled (Punkteduell, getrennte Felder)
-	SameGame        *SameGameGame    // SameGame (gemeinsames Brett, abwechselnde Züge)
-	Sudoku          *SudokuGame      // Sudoku kooperativ (gemeinsames Rätsel, freie Felder)
+	ZehnTausend     *ZehnTausendGame    // 10.000 (Würfelspiel online)
+	Maexchen        *MaexchenGame       // Lügen Mäxchen (Bluff-Würfelspiel online)
+	Chicago         *ChicagoGame        // Chicago (Würfelspiel mit Bierfilzen)
+	ShipCrew        *ShipCrewGame       // Schiffe versenken (Ship Captain Crew, Würfel)
+	Halma           *HalmaGame          // Halma (klassisch, Stern, Sprung)
+	Minensucher     *MinensucherGame    // Minensucher (gemeinsam / gegeneinander)
+	Puzzle15        *Puzzle15Game       // 15-Puzzle (gemeinsam, freie Züge)
+	Sokoban         *SokobanGame        // Sokoban (gemeinsam, zwei Figuren)
+	Bejeweled       *BejeweledGame      // Bejeweled (Punkteduell, getrennte Felder)
+	GeckoLabyrinth  *GeckoLabyrinthGame // Gecko Labyrinth (Irrgarten-Duell, gemeinsamer Seed)
+	SameGame        *SameGameGame       // SameGame (gemeinsames Brett, abwechselnde Züge)
+	Sudoku          *SudokuGame         // Sudoku kooperativ (gemeinsames Rätsel, freie Felder)
 	Schach          *ChessGame
 	Go              *GoGame
 	Backgammon      *BackgammonGame

@@ -369,6 +369,10 @@ func (r *Room) spielStatus(spiel string) (string, bool) {
 		if g := r.Bejeweled; g != nil {
 			return g.Status, true
 		}
+	case "geckolabyrinth":
+		if g := r.GeckoLabyrinth; g != nil {
+			return g.Status, true
+		}
 	case "samegame":
 		if g := r.SameGame; g != nil {
 			return g.Status, true

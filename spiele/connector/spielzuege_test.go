@@ -213,6 +213,9 @@ func mpZugKandidaten(t *testing.T, s RegisterSpiel, stand map[string]any, id str
 	case "bejeweled":
 		// Punkteduell: Jeder meldet seinen fortlaufenden Punktestand.
 		return []mpKandidat{k("sync", map[string]any{"punkte": 240, "seq": 1, "kombos": 2, "spezial": 1})}
+	case "geckolabyrinth":
+		// Irrgarten-Duell: Fortschritt melden (0..99), der erste Finisher gewinnt.
+		return []mpKandidat{k("fortschritt", map[string]any{"fortschritt": 12})}
 	case "samegame":
 		// Erste Gruppe aus mindestens zwei gleichen Steinen suchen.
 		feld := mpListe(stand["feld"])

@@ -77,7 +77,7 @@ var lobbyWuerfelIDs = []string{
 
 // lobbyZusatzListe sind die später ergänzten Spiele hinter der bisherigen
 // Zuordnung: Gecko Wars und C64.
-var lobbyZusatzListe = []string{"geckowars", "dingbat", "c64", "airhockey", "weristes"}
+var lobbyZusatzListe = []string{"geckowars", "dingbat", "c64", "airhockey", "weristes", "geckolabyrinth"}
 
 // lobbyAusgeschlossen sind bewusst nicht in der Raumliste.
 var lobbyAusgeschlossen = []string{"malen"}
