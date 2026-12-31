@@ -135,19 +135,140 @@
     document.head.appendChild(st);
   }
 
+  /* --- Drei Designwelten fuer die Stilwahl -------------------------------
+     Jeder Knopf zeigt immer seine eigene Welt, unabhaengig davon, welche
+     gerade gewaehlt ist:
+       Klassisch: dunkelgruenes Email mit Goldrahmen, goldener Schrift,
+                  kleinem Gold-Diamanten und dezentem Glanz.
+       Maedchen:  Rosa-Lila-Verlauf mit Perlmutt-Rand, kleinem Herz und
+                  sanftem Lichtschein.
+       Buben:     gebuerstetes dunkles Metall mit Stahlumrandung, roter
+                  LED und roter Unterkante.
+     Der gewaehlte Knopf bekommt zusaetzlich einen passenden Ring und ein
+     kleines Haekchen. Die Regeln sind absichtlich sehr spezifisch und mit
+     !important gesetzt, damit aeltere Seiten-Regeln die gemeinsame Wahl
+     nicht umfaerben; sie gelten im Connector wie auf jeder Startseite. */
+  function wahlCss() {
+    var basis = "position:relative;display:inline-flex;align-items:center;justify-content:center;" +
+      "gap:6px;min-height:42px;padding:7px 8px;border-radius:10px;margin:0;cursor:pointer;" +
+      "font-family:inherit;font-weight:700;font-size:var(--tg-knopf-klein, 13.5px);line-height:1.15;" +
+      "letter-spacing:.02em;text-align:center;white-space:normal;text-transform:none;" +
+      "transform:none;appearance:none;-webkit-appearance:none;opacity:1;filter:none;" +
+      "transition:transform .1s ease,filter .14s ease,box-shadow .14s ease;";
+    /* Der Zusatz (z. B. :hover, ::before, [aria-pressed="true"]::after) kommt
+       an JEDEN der beiden Selektoren, sonst wuerde er nur den letzten treffen
+       und der erste (Connector) den Schmuck direkt auf den Knopf legen. */
+    function s(wert, zusatz) {
+      var z = zusatz || "";
+      return 'html body .tg-stil button[data-stil="' + wert + '"]' + z +
+        ', html body .tg-start-stil .tg-start-stil__knoepfe button[data-stil="' + wert + '"]' + z;
+    }
+    function akt(wert, zusatz) {
+      var z = zusatz || "";
+      return 'html body .tg-stil button[data-stil="' + wert + '"][aria-pressed="true"]' + z + ", " +
+        'html body .tg-stil button[data-stil="' + wert + '"].aktiv' + z + ", " +
+        'html body .tg-start-stil .tg-start-stil__knoepfe button[data-stil="' + wert + '"][aria-pressed="true"]' + z + ", " +
+        'html body .tg-start-stil .tg-start-stil__knoepfe button[data-stil="' + wert + '"].aktiv' + z;
+    }
+    var alle = s("klassisch") + "," + s("maedchen") + "," + s("buben");
+    var alleFokus = s("klassisch", ":focus-visible") + "," + s("maedchen", ":focus-visible") + "," + s("buben", ":focus-visible");
+    var css = "";
+    css += alle + "{" + basis + "}";
+    css += alleFokus + "{outline:2px solid currentColor!important;outline-offset:2px!important}";
+    css += s("klassisch", "::before") + "{content:\"\u25c6\";font-size:.68em;line-height:1;color:#f0d9a2;text-shadow:0 1px 0 #000000a6;flex:0 0 auto}" +
+      s("maedchen", "::before") + "{content:\"\u2665\";font-size:.82em;line-height:1;color:#9a56b8;text-shadow:0 1px 0 #ffffffcc;flex:0 0 auto}" +
+      s("buben", "::before") + "{content:\"\";width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:#ff4a52;" +
+      "box-shadow:0 0 5px #ff4a5266,inset 0 1px 0 #ffd0d2}";
+    /* Klassisch: dunkelgruenes Email, Goldrahmen, goldene Schrift. */
+    css += s("klassisch") + "{border:1px solid #d6b56a!important;color:#f3dca4!important;text-shadow:0 1px 0 #000000b3;" +
+      "background:radial-gradient(120% 84% at 50% -14%,#ffffff22 0%,#ffffff00 54%)," +
+      "linear-gradient(180deg,#23594a 0%,#164234 46%,#0d2e24 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #f7e7bd66,inset 0 0 0 1px #e8cd8e24,inset 0 -3px 6px #04140f99," +
+      "0 2px 3px #00000080,0 4px 10px -3px #0000008c!important}";
+    css += s("klassisch", ":hover") + "{border-color:#f0d9a2!important;color:#fff3cf!important;" +
+      "background:radial-gradient(120% 84% at 50% -14%,#ffffff30 0%,#ffffff00 54%)," +
+      "linear-gradient(180deg,#2c6a58 0%,#1b5141 46%,#10372b 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #fff3cf80,inset 0 0 0 1px #e8cd8e33,inset 0 -3px 6px #04140f99," +
+      "0 2px 4px #00000080,0 6px 12px -3px #000000a6!important}";
+    css += s("klassisch", ":active") + "{transform:translateY(1px)!important;filter:brightness(.92)!important;" +
+      "box-shadow:inset 0 3px 7px #04140fb3,inset 0 -1px 0 #e8cd8e26!important}";
+    css += akt("klassisch") + "{border-color:#fff3cf!important;color:#fff6dd!important;" +
+      "background:radial-gradient(120% 84% at 50% -14%,#ffffff3d 0%,#ffffff00 54%)," +
+      "linear-gradient(180deg,#357563 0%,#225c4a 46%,#143f31 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #fff3cf8c,inset 0 0 0 1px #f0d9a24d,inset 0 -3px 6px #04140f99," +
+      "0 0 0 2px #e8cd8e,0 0 0 4px #082018,0 5px 12px -2px #000000a6!important}";
+    /* Maedchen: Rosa-Lila-Verlauf, Perlmuttoptik, feine Verzierungen. */
+    css += s("maedchen") + "{border:1px solid #fdf3fb!important;color:#3a1648!important;text-shadow:0 1px 0 #ffffffcc;" +
+      "background:radial-gradient(120% 90% at 50% -12%,#ffffffb3 0%,#ffffff00 54%)," +
+      "linear-gradient(135deg,#f9e3f6 0%,#efc6ee 34%,#d3a4e4 68%,#ae7fd0 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #ffffff,inset 0 0 0 1px #ffffff80,inset 0 -3px 6px #7c4a9559," +
+      "0 1px 2px #5e2a6b33,0 4px 10px -3px #7c4a954d!important}";
+    css += s("maedchen", ":hover") + "{border-color:#ffffff!important;color:#31123f!important;" +
+      "background:radial-gradient(120% 90% at 50% -12%,#ffffffd9 0%,#ffffff00 54%)," +
+      "linear-gradient(135deg,#fcebf9 0%,#f3d0f2 34%,#dab0ea 68%,#b98ad9 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #ffffff,inset 0 0 0 1px #ffffff99,inset 0 -3px 6px #7c4a9566," +
+      "0 2px 3px #5e2a6b33,0 6px 12px -3px #7c4a9559!important}";
+    css += s("maedchen", ":active") + "{transform:translateY(1px)!important;filter:brightness(.97)!important;" +
+      "box-shadow:inset 0 3px 7px #6a3a8580,inset 0 -1px 0 #ffffff99!important}";
+    css += akt("maedchen") + "{border-color:#8a4fb0!important;color:#2f103c!important;" +
+      "background:radial-gradient(120% 90% at 50% -12%,#ffffffd9 0%,#ffffff00 54%)," +
+      "linear-gradient(135deg,#fbe9f8 0%,#f1c9f0 32%,#d6a7e8 66%,#ab76d3 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #ffffff,inset 0 0 0 1px #ffffff99,inset 0 -3px 6px #7c4a9566," +
+      "0 0 0 2px #8a4fb0,0 0 0 4px #fdf6fd,0 5px 12px -2px #7c4a9566!important}";
+    /* Buben: gebuerstetes dunkles Metall, Stahlumrandung, rote Akzente. */
+    css += s("buben") + "{border:1px solid #808a96!important;color:#f0f2f4!important;text-shadow:0 1px 0 #000000cc;" +
+      "background:radial-gradient(120% 70% at 50% -20%,#ffffff1f 0%,#ffffff00 56%)," +
+      "repeating-linear-gradient(90deg,#ffffff0a 0 1px,#0000 1px 3px)," +
+      "linear-gradient(180deg,#50575f 0%,#333941 26%,#20242a 58%,#2a2f36 82%,#171a1e 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #ffffff4d,inset 0 -1px 0 #000000cc,inset 0 -3px 0 #b3242c," +
+      "0 2px 5px #000000a6,0 0 0 1px #00000066!important}";
+    css += s("buben", ":hover") + "{border-color:#c9343c!important;color:#ffffff!important;" +
+      "background:radial-gradient(120% 70% at 50% -20%,#ffffff33 0%,#ffffff00 56%)," +
+      "repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px)," +
+      "linear-gradient(180deg,#616973 0%,#414852 26%,#2a2f36 58%,#343a42 82%,#1d2025 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #ffffff61,inset 0 -1px 0 #000000cc,inset 0 -3px 0 #e5484f," +
+      "0 3px 7px #000000b3,0 0 0 1px #e5484f4d!important}";
+    css += s("buben", ":active") + "{transform:translateY(1px)!important;filter:brightness(.94)!important;" +
+      "box-shadow:inset 0 2px 8px #000000cc,inset 0 -2px 0 #8f1a20!important}";
+    css += akt("buben") + "{border-color:#ff6a70!important;color:#ffffff!important;" +
+      "background:radial-gradient(120% 70% at 50% -20%,#ffffff3d 0%,#ffffff00 56%)," +
+      "repeating-linear-gradient(90deg,#ffffff14 0 1px,#0000 1px 3px)," +
+      "linear-gradient(180deg,#646c77 0%,#434a54 26%,#2b3038 58%,#363c45 82%,#1e2227 100%)!important;" +
+      "box-shadow:inset 0 1px 0 #ffffff70,inset 0 -1px 0 #000000cc,inset 0 -3px 0 #ff3b44," +
+      "0 0 0 2px #e5484f,0 0 0 4px #0c0e11,0 5px 12px -2px #000000b3!important}";
+    /* Haekchen nur am gewaehlten Knopf, in der Farbe seiner Welt. */
+    css += akt("klassisch", "::after") + "," + akt("maedchen", "::after") + "," + akt("buben", "::after") + "{" +
+      "position:absolute;top:-7px;right:-5px;width:17px;height:17px;border-radius:50%;" +
+      "display:flex;align-items:center;justify-content:center;content:\"\u2713\";" +
+      "font-size:10px;font-weight:700;line-height:1;letter-spacing:0;text-shadow:none;pointer-events:none}";
+    css += akt("klassisch", "::after") + "{background:#e8cd8e;color:#0b241d;border:1px solid #fff3cf;box-shadow:0 1px 3px #00000080}" +
+      akt("maedchen", "::after") + "{background:#7c3a93;color:#ffffff;border:1px solid #ffffff;box-shadow:0 1px 3px #5e2a6b66}" +
+      akt("buben", "::after") + "{background:#e5484f;color:#ffffff;border:1px solid #ffd0d2;box-shadow:0 1px 3px #000000a6}";
+    /* Enge Bildschirme: drei Spalten bleiben, Schrift und Polster schrumpfen. */
+    css += "@media (max-width:560px){" +
+      "html body .tg-start-stil .tg-start-stil__knoepfe{gap:6px!important}" +
+      "html body .tg-start-stil .tg-start-stil__knoepfe button[data-stil]{" +
+      "font-size:13px!important;padding:6px 4px!important;min-height:46px!important;gap:5px!important}" +
+      "html body .tg-stil button[data-stil]{" +
+      "font-size:13px!important;padding:7px 5px!important;min-height:42px!important;gap:5px!important}" +
+      "}" +
+      "@media (max-width:350px){" +
+      "html body .tg-start-stil .tg-start-stil__knoepfe button[data-stil],html body .tg-stil button[data-stil]{" +
+      "font-size:12px!important;letter-spacing:0!important;gap:4px!important}" +
+      "}";
+    return css;
+  }
+
   function style() {
     if (document.getElementById("tg-stil-css")) return;
     var css = document.createElement("style");
     css.id = "tg-stil-css";
     css.textContent =
-      ".tg-stil{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--tg-knopf-klein, 13.5px);color:inherit}" +
-      ".tg-stil .tg-titel{opacity:.75;letter-spacing:.04em;margin-right:2px}" +
-      ".tg-stil button{font:inherit;font-size:var(--tg-knopf-klein, 13.5px);line-height:1.2;padding:5px 11px;border-radius:999px;" +
-      "cursor:pointer;border:1px solid currentColor;background:transparent;color:inherit;opacity:.7}" +
-      ".tg-stil button:hover,.tg-stil button:focus-visible{opacity:1}" +
-      ".tg-stil button.aktiv{opacity:1;font-weight:700;border-color:transparent;background:#e8cd8e;color:#0b241d}" +
-      ".tg-stil button[data-stil=\"maedchen\"].aktiv{background:linear-gradient(#ffd0e4,#ff9ec4);color:#43182c}" +
-      ".tg-stil button[data-stil=\"buben\"].aktiv{background:#e0242f;color:#ffffff}";
+      ".tg-stil{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;" +
+      "width:100%;margin:0;padding:0;font-size:var(--tg-knopf-klein, 13.5px);color:inherit;box-sizing:border-box}" +
+      ".tg-stil .tg-titel{grid-column:1/-1;display:block;opacity:.78;letter-spacing:.12em;" +
+      "text-transform:uppercase;text-align:center;font-size:var(--tg-marke, 12px);font-weight:700;margin:0 0 1px}" +
+      wahlCss();
     document.head.appendChild(css);
   }
 
@@ -160,30 +281,18 @@
     css.id = "tg-start-stil-css";
     css.textContent =
       ".tg-start-stil{display:flex;flex-direction:column;gap:7px;box-sizing:border-box;" +
-      "width:100%;max-width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(128,128,128,.48);" +
-      "border-radius:12px;background:rgba(127,127,127,.10);color:inherit;text-align:left;" +
-      "font-family:inherit;font-size:var(--tg-knopf-klein, 13.5px);line-height:1.2;flex:none}" +
+      "width:100%;max-width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid rgba(127,127,127,.42);" +
+      "border-radius:14px;background:linear-gradient(180deg,rgba(127,127,127,.11),rgba(127,127,127,.04));" +
+      "box-shadow:inset 0 1px 0 rgba(255,255,255,.06);" +
+      "color:inherit;text-align:left;font-family:inherit;font-size:var(--tg-knopf-klein, 13.5px);line-height:1.2;flex:none}" +
       ".tg-start-stil[data-tg-start-schmal]{max-width:420px;margin-left:auto;margin-right:auto}" +
       ".tg-start-stil__titel{display:block;font-size:var(--tg-marke, 12px);font-weight:700;letter-spacing:.12em;" +
-      "text-transform:uppercase;opacity:.82;margin:0}" +
-      ".tg-start-stil__knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}" +
-      ".tg-start-stil__knoepfe button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;" +
-      "justify-content:center;width:100%;min-width:0;min-height:44px;margin:0;padding:8px 6px;" +
-      "border-radius:9px;border:1px solid rgba(128,128,128,.55);background:rgba(127,127,127,.14);" +
-      "color:inherit;font:inherit;font-size:var(--tg-knopf-klein, 13.5px);font-weight:600;line-height:1.15;letter-spacing:normal;" +
-      "text-align:center;text-transform:none;white-space:normal;cursor:pointer;box-shadow:none;" +
-      "text-shadow:none;transform:none;filter:none;transition:background .15s,border-color .15s,transform .08s}" +
-      ".tg-start-stil__knoepfe button:hover{background:rgba(127,127,127,.24);border-color:rgba(128,128,128,.85);transform:none}" +
-      ".tg-start-stil__knoepfe button:active{transform:translateY(1px)}" +
-      ".tg-start-stil__knoepfe button:focus-visible{outline:2px solid currentColor;outline-offset:2px}" +
-      "html .tg-start-stil__knoepfe button[aria-pressed=\"true\"]{border-color:#e8cd8e;background:#e8cd8e;color:#0b241d;" +
-      "font-weight:700;box-shadow:none}" +
-      "html .tg-start-stil__knoepfe button[data-stil=\"maedchen\"][aria-pressed=\"true\"]{" +
-      "border-color:#ef8ab5;background:linear-gradient(#ffd0e4,#ff9ec4);color:#43182c}" +
-      "html .tg-start-stil__knoepfe button[data-stil=\"buben\"][aria-pressed=\"true\"]{" +
-      "border-color:#e0242f;background:#e0242f;color:#ffffff}" +
+      "text-transform:uppercase;opacity:.82;margin:0;text-align:center}" +
+      "html body .tg-start-stil .tg-start-stil__titel{font-size:var(--tg-marke, 12px)!important;letter-spacing:.12em!important}" +
+      ".tg-start-stil__knoepfe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;align-items:stretch}" +
+      wahlCss() +
       "@media (max-width:420px){.tg-start-stil{padding:9px 10px;gap:6px}" +
-      ".tg-start-stil__titel{font-size:var(--tg-marke, 11px)}.tg-start-stil__knoepfe button{font-size:var(--tg-knopf-klein, 12px);padding:8px 4px}}";
+      "html body .tg-start-stil .tg-start-stil__titel{font-size:var(--tg-marke, 11px)!important}}";
     document.head.appendChild(css);
   }
 

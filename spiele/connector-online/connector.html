@@ -33,6 +33,13 @@ if (/\.github\.io$/.test(location.hostname)) {
  --c-knopf-hover:linear-gradient(180deg,#fffbe8 0%,#f9e3a9 10%,#efcd7c 26%,#dcae47 48%,#c9922c 64%,#f2d581 82%,#b87c20 100%);
  --c-knopf-text:#271803;
  --c-knopf-glanz:#fff9e3;
+ /* Kante, Schriftenglanz und Schatten des Goldmetalls. */
+ --c-knopf-rand:#8a5f14; --c-knopf-rand-hover:#a6751c;
+ --c-knopf-ts:0 1px 0 #fff6d566;
+ --c-knopf-schatten:inset 0 1px 0 #fffbe6,inset 0 -2px 3px #6b44078c,0 1px 1px #00000066,0 3px 7px -2px #00000080;
+ --c-knopf-schatten-hover:inset 0 1px 0 #fffdf2,inset 0 -2px 3px #7a50108c,0 1px 1px #00000066,0 4px 10px -2px #0000008c;
+ --c-knopf-schatten-aktiv:inset 0 3px 6px #4d2f05cc,inset 0 -1px 0 #d8a94a33;
+ --c-knopf-filter-aktiv:brightness(.88);
  --c-rahmen:#e8cd8e59; --c-rahmen-2:#e8cd8e80; --c-linie:#e8cd8e3d;
  --c-rahmen-20:#e8cd8e2e; --c-rahmen-25:#e8cd8e3d; --c-rahmen-40:#e8cd8e66;
  --c-rahmen-45:#e8cd8e73; --c-rahmen-55:#e8cd8e8c;
@@ -44,30 +51,71 @@ if (/\.github\.io$/.test(location.hostname)) {
     wirklich getrennt – in allen drei Stilen. */
  --c-verbunden:#35b95f; --c-getrennt:#d92d3a;
  --c-kopf:linear-gradient(#154234,#113529); --c-kopf-rand:#e8cd8e55;
+ /* Klassisch: samtiges Dunkelgruen mit Gold. Eigene Materialwerte der
+    Designwelt: Flaechenschatten, Bereichs- und Kartenfarben, leise Knoepfe
+    in dunklem Email, goldene Seitenmarke. */
+ --c-seite:radial-gradient(circle 900px at 50% -6%,var(--c-bg-1) 0%,var(--c-bg-2) 46%,var(--c-bg-3) 100%);
+ --c-flaeche-schatten:inset 0 1px 0 #f0d9a21f,inset 0 0 0 1px #0000001f,0 8px 22px #00000040;
+ --c-stil-bg:linear-gradient(180deg,#123c2f,#0d2c22); --c-stil-rand:#d9b96c66;
+ --c-kat-bg:linear-gradient(180deg,#1a4c3b 0%,#123a2d 100%); --c-kat-marke:#d9b96c;
+ --c-karte-bg:linear-gradient(180deg,#143f32 0%,#103528 100%);
+ --c-karte-marke:#d9b96c;
+ --c-bereich-schatten:inset 0 1px 0 #f0d9a214,0 6px 16px #00000033;
+ --c-hl-bg:linear-gradient(180deg,#164536,#113428);
+ --c-quiet-bg:linear-gradient(180deg,#1c4a3b 0%,#123528 100%);
+ --c-quiet-bg-hover:linear-gradient(180deg,#245c49 0%,#164132 100%);
+ --c-quiet-rand:#a88a4a; --c-quiet-rand-hover:#e8cd8e;
+ --c-quiet-ink:#f0dcaa; --c-quiet-ink-hover:#fff3cf;
+ --c-quiet-schatten:inset 0 1px 0 #ffffff1c,inset 0 -1px 2px #00000059,0 1px 2px #00000066;
+ --c-quiet-schatten-hover:inset 0 1px 0 #ffffff26,inset 0 -1px 2px #00000059,0 2px 5px #00000073;
 }
 html[data-stil="maedchen"]{
- --c-bg-1:#f5a9cf; --c-bg-2:#e278b4; --c-bg-3:#972f6c;
- /* Warmes Rosé statt fast weiß: die Flächen bleiben hell, leuchten aber
-    nicht mehr. Das kräftige Rosa bleibt Grundfarbe und Akzent. */
- --c-flaeche:#f5e8ef; --c-flaeche-2:#f0dfe9; --c-flaeche-3:#ead4e0; --c-grund:#f3e3eb;
- --c-eingabe:#f8edf3; --c-nachricht:#faeff4;
- --c-text:#3a1030; --c-sanft:#5a2949; --c-leise:#4f1f3e;
- /* Ein Grad dunkler als vorher (#a8326e): auf dem Rosé reicht das Pink
-    sonst knapp nicht für 4,5 : 1 bei kleiner Schrift. */
- --c-akzent:#9e2a65; --c-akzent-2:#b23a78; --c-akzent-hell:#d15f9c;
- --c-knopf:linear-gradient(180deg,#ffe6f0 0%,#ffb9d0 14%,#f795b7 34%,#e97ba4 60%,#dc6492 80%,#f6a2be 95%,#a8355e 100%);
- --c-knopf-hover:linear-gradient(180deg,#ffeff5 0%,#ffc6da 14%,#f9a4c3 34%,#ee8ab0 60%,#e0709e 80%,#f7aec7 95%,#b03a64 100%);
- --c-knopf-text:#2a0a1a;
- --c-rahmen:#e5c8d7; --c-rahmen-2:#dcb8cb; --c-linie:#dcbccd;
- --c-rahmen-20:var(--c-rahmen-20); --c-rahmen-25:var(--c-rahmen-25);
- --c-rahmen-40:var(--c-rahmen-40); --c-rahmen-45:var(--c-rahmen-45);
- --c-rahmen-55:var(--c-rahmen-55);
- --c-aktiv:#b02c72; --c-aktiv-hover:#c23a80; --c-aktiv-rand:#ffd0e4; --c-aktiv-text:#ffffff;
- --c-schatten:#7a1f5233; --c-schatten-schwach:var(--c-schatten-schwach); --c-schatten-mittel:var(--c-schatten-mittel);
- --c-fokus-20:var(--c-fokus-20); --c-fokus-33:var(--c-fokus-33);
- --c-fokus-40:var(--c-fokus-40);
- --c-ok:#b0267a; --c-weg:#a3123f; --c-fehler:#ff9c9c; --c-fluester:#ffd36a;
- --c-kopf:linear-gradient(#e0559f,#b02c72); --c-kopf-rand:#ffd0e455;
+ /* Harmonisches Rosa-Lila statt grellem Pink: Morgenlila oben, sanftes
+    Orchidee in der Mitte, gedämpftes Veilchen zum Rand. Die Flaechen
+    bleiben Porzellan-Perlmutt mit Lilastich. */
+ --c-bg-1:#f2dbee; --c-bg-2:#d9b6df; --c-bg-3:#9a76b7;
+ --c-flaeche:#fbf4faf5; --c-flaeche-2:#f6eaf7; --c-flaeche-3:#efdff2; --c-grund:#f4e8f5;
+ --c-eingabe:#fdf8fd; --c-nachricht:#fdf7fc;
+ --c-text:#33203d; --c-sanft:#57396a; --c-leise:#5b3d6b;
+ /* Pflaumenviolett als Akzent: auf Porzellan klar lesbar (ueber 7 : 1). */
+ --c-akzent:#7c3a93; --c-akzent-2:#934fab; --c-akzent-hell:#b076c8;
+ /* Eleganter Rosa-Lila-Verlauf mit Perlmutt-Rand und sanftem Glanz. */
+ --c-knopf:linear-gradient(180deg,#fffafd 0%,#fbe8f6 12%,#f4d0ec 30%,#e7b4e1 52%,#d39bd7 72%,#efc7ec 88%,#b882c4 100%);
+ --c-knopf-hover:linear-gradient(180deg,#fffdfe 0%,#fdf1fa 12%,#f8dcf2 30%,#efc6e9 52%,#dcaadf 72%,#f5d8f2 88%,#c492cf 100%);
+ --c-knopf-text:#34163e;
+ --c-knopf-rand:#e8cbe9; --c-knopf-rand-hover:#c59dd2;
+ --c-knopf-ts:0 1px 0 #ffffffcc;
+ --c-knopf-schatten:inset 0 1px 0 #ffffff,inset 0 -2px 4px #7c4a9559,0 1px 2px #5e2a6b33,0 4px 10px -4px #7c4a9540;
+ --c-knopf-schatten-hover:inset 0 1px 0 #ffffff,inset 0 -2px 4px #7c4a9559,0 1px 2px #5e2a6b33,0 5px 12px -4px #7c4a9559;
+ --c-knopf-schatten-aktiv:inset 0 3px 7px #6a3a8580,inset 0 -1px 0 #ffffff80;
+ --c-knopf-filter-aktiv:brightness(.97);
+ --c-rahmen:#dcc3e3; --c-rahmen-2:#cbaed8; --c-linie:#e4d1e9;
+ --c-rahmen-20:#cbaed833; --c-rahmen-25:#cbaed840;
+ --c-rahmen-40:#cbaed866; --c-rahmen-45:#cbaed873;
+ --c-rahmen-55:#cbaed88c;
+ --c-aktiv:linear-gradient(180deg,#e8c2e7,#c491d5); --c-aktiv-hover:linear-gradient(180deg,#efd1ee,#cf9fde);
+ --c-aktiv-rand:#8c58a6; --c-aktiv-text:#2e1237;
+ --c-schatten:#5e2a6b26; --c-schatten-schwach:#5e2a6b1a; --c-schatten-mittel:#5e2a6b40;
+ --c-fokus-20:#7c3a9333; --c-fokus-33:#7c3a9355;
+ --c-fokus-40:#7c3a9366;
+ --c-ok:#2f7a4a; --c-weg:#a3243c; --c-fehler:#a3243c; --c-fluester:#8a5a1f;
+ --c-kopf:linear-gradient(#a45dbb,#7d3d98); --c-kopf-rand:#ffffff55;
+ /* Eigene Materialwerte der Maedchen-Welt: Perlmutt-Flaechen mit lilafarbener
+    Seitenmarke, leise Knoepfe in hellem Porzellan. */
+ --c-seite:radial-gradient(circle 900px at 50% -6%,var(--c-bg-1) 0%,var(--c-bg-2) 46%,var(--c-bg-3) 100%);
+ --c-flaeche-schatten:inset 0 1px 0 #ffffffb3,0 8px 20px #5e2a6b26;
+ --c-stil-bg:linear-gradient(180deg,#fdf7fd,#f4e8f6); --c-stil-rand:#d3b2de;
+ --c-kat-bg:linear-gradient(180deg,#f8eef9 0%,#f0e1f3 100%); --c-kat-marke:#b67bc8;
+ --c-karte-bg:linear-gradient(180deg,#fdf8fd 0%,#f5e9f7 100%);
+ --c-karte-marke:#c084cf;
+ --c-bereich-schatten:inset 0 1px 0 #ffffffcc,0 6px 16px #5e2a6b1f;
+ --c-hl-bg:linear-gradient(180deg,#fdf8fd,#f4e7f6);
+ --c-quiet-bg:linear-gradient(180deg,#fdf6fc 0%,#f1e2f4 100%);
+ --c-quiet-bg-hover:linear-gradient(180deg,#ffffff 0%,#f6e9f8 100%);
+ --c-quiet-rand:#cfaedb; --c-quiet-rand-hover:#9a5cb5;
+ --c-quiet-ink:#5a2b6d; --c-quiet-ink-hover:#47205a;
+ --c-quiet-schatten:inset 0 1px 0 #ffffff,0 1px 2px #5e2a6b26;
+ --c-quiet-schatten-hover:inset 0 1px 0 #ffffff,0 2px 5px #5e2a6b33;
 }
 /* design.css malt die Connector-Flächen über --tg-*. Damit es nur eine
    Rosé-Palette gibt, zeigen diese Namen im Connector auf die --c-Werte.
@@ -81,21 +129,60 @@ html[data-stil="maedchen"] body.connector-seite{
  --tg-leise:var(--c-leise); --tg-akzent:var(--c-akzent);
 }
 html[data-stil="buben"]{
- --c-bg-1:#1c1d1f; --c-bg-2:#141517; --c-bg-3:#0a0a0b;
- --c-flaeche:#141517f5; --c-flaeche-2:#0e0f10; --c-flaeche-3:#1c1d1f; --c-grund:#0e0f10;
- --c-text:#e4e5e6; --c-sanft:#b7bbc2; --c-leise:#b6bdc6;
- --c-akzent:#e0242f; --c-akzent-2:#ff8a90; --c-akzent-hell:#ffb3b8;
- --c-knopf:linear-gradient(180deg,#d1242f,#8f1019); --c-knopf-hover:linear-gradient(180deg,#e8333d,#a5131d);
- --c-knopf-text:#ffffff;
- --c-rahmen:#e0242f40; --c-rahmen-2:#e0242f66; --c-linie:#e0242f33;
- --c-rahmen-20:#e0242f26; --c-rahmen-25:#e0242f33; --c-rahmen-40:#e0242f59;
- --c-rahmen-45:#e0242f66; --c-rahmen-55:#e0242f80;
- --c-aktiv:linear-gradient(180deg,#242529,#141517); --c-aktiv-hover:linear-gradient(180deg,#2c2d32,#1a1b1e);
- --c-aktiv-rand:#e0242f; --c-aktiv-text:#ff8a90;
- --c-schatten:#050506cc; --c-schatten-schwach:#05050680; --c-schatten-mittel:#050506b3;
- --c-fokus-20:#e0242f33; --c-fokus-33:#e0242f59; --c-fokus-40:#e0242f73;
- --c-ok:#ff8a90; --c-weg:#ff6f8f; --c-fehler:#ff9db3; --c-fluester:#ffc357;
- --c-kopf:linear-gradient(#141517,#0e0f10); --c-kopf-rand:#e0242f55;
+ /* Gebuerstetes Dunkelmetall statt schwarzer Flaeche: Stahlgrau oben,
+    Walzgrau in der Mitte, Anthrazit zum Rand. Rot bleibt Akzent (LED,
+    Kante, Marke) und wird nicht zur Knoppffarbe. */
+ --c-bg-1:#2d3239; --c-bg-2:#1a1d22; --c-bg-3:#0c0e11;
+ --c-flaeche:#1b1f24f5; --c-flaeche-2:#15181d; --c-flaeche-3:#21252b; --c-grund:#0e1013;
+ --c-eingabe:#111418;
+ --c-text:#e8ebee; --c-sanft:#b8bfc8; --c-leise:#b6bec8;
+ --c-akzent:#e5484f; --c-akzent-2:#ff9aa0; --c-akzent-hell:#ffb9be;
+ /* Dunkles Metall mit feinen Buertstrichen und roter Unterkante. */
+ --c-knopf:repeating-linear-gradient(90deg,#ffffff0a 0 1px,#0000 1px 3px),linear-gradient(180deg,#5b626c 0%,#3a4049 20%,#252a31 48%,#2f343c 72%,#1b1e23 100%);
+ --c-knopf-hover:repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(180deg,#6b737e 0%,#444b55 20%,#2c323a 48%,#363c45 72%,#22262c 100%);
+ --c-knopf-text:#f1f3f5;
+ --c-knopf-rand:#6f7884; --c-knopf-rand-hover:#c9343c;
+ --c-knopf-ts:0 1px 0 #000000b3;
+ --c-knopf-schatten:inset 0 1px 0 #ffffff38,inset 0 -1px 0 #0b0c0e,inset 0 -3px 0 #b3242c,0 2px 6px #000000a6,0 0 0 1px #0a0b0d99;
+ --c-knopf-schatten-hover:inset 0 1px 0 #ffffff4d,inset 0 -1px 0 #0b0c0e,inset 0 -3px 0 #e0242f,0 3px 9px #000000b3,0 0 0 1px #e0242f40;
+ --c-knopf-schatten-aktiv:inset 0 2px 8px #000000cc,inset 0 -2px 0 #8f1a20;
+ --c-knopf-filter-aktiv:brightness(.94);
+ --c-rahmen:#4a5360; --c-rahmen-2:#6f7b8a; --c-linie:#ffffff14;
+ --c-rahmen-20:#ffffff1a; --c-rahmen-25:#ffffff24; --c-rahmen-40:#ffffff3d;
+ --c-rahmen-45:#ffffff4d; --c-rahmen-55:#ffffff66;
+ --c-aktiv:repeating-linear-gradient(90deg,#ffffff0d 0 1px,#0000 1px 3px),linear-gradient(180deg,#3c434d,#23272d);
+ --c-aktiv-hover:repeating-linear-gradient(90deg,#ffffff14 0 1px,#0000 1px 3px),linear-gradient(180deg,#464e59,#2a2f36);
+ --c-aktiv-rand:#e0242f; --c-aktiv-text:#ffffff;
+ --c-schatten:#000000b3; --c-schatten-schwach:#00000066; --c-schatten-mittel:#00000099;
+ --c-fokus-20:#e5484f33; --c-fokus-33:#e5484f59; --c-fokus-40:#e5484f73;
+ --c-ok:#ff9aa0; --c-weg:#ff8a99; --c-fehler:#ffa2b3; --c-fluester:#ffc357;
+ --c-kopf:linear-gradient(#262b31,#171a1e); --c-kopf-rand:#e0242f66;
+ /* Eigene Materialwerte der Buben-Welt: gebuerstete Metallflaechen mit
+    Stahlkanten, rote LED-Marken und -Unterkanten, leise Knoepfe aus Metall. */
+ --c-seite:repeating-linear-gradient(90deg,#ffffff07 0 1px,#0000 1px 4px),radial-gradient(circle 900px at 50% -6%,#323840 0%,#1b1f24 46%,#0b0d10 100%);
+ --c-flaeche-schatten:inset 0 1px 0 #ffffff1a,inset 0 -1px 0 #00000073,0 10px 24px #000000a6;
+ --c-stil-bg:repeating-linear-gradient(90deg,#ffffff08 0 1px,#0000 1px 3px),linear-gradient(180deg,#242930,#1a1e23); --c-stil-rand:#4a5360;
+ --c-kat-bg:repeating-linear-gradient(90deg,#ffffff08 0 1px,#0000 1px 3px),linear-gradient(180deg,#2b3037 0%,#1d2126 100%); --c-kat-marke:#e5484f;
+ --c-karte-bg:repeating-linear-gradient(90deg,#ffffff05 0 1px,#0000 1px 3px),linear-gradient(180deg,#22262c 0%,#191c21 100%);
+ --c-karte-marke:#e5484f;
+ --c-bereich-schatten:inset 0 1px 0 #ffffff12,0 8px 18px #0000008c;
+ --c-hl-bg:repeating-linear-gradient(90deg,#ffffff06 0 1px,#0000 1px 3px),linear-gradient(180deg,#242930,#1a1e23);
+ --c-quiet-bg:repeating-linear-gradient(90deg,#ffffff08 0 1px,#0000 1px 3px),linear-gradient(180deg,#2a2f36 0%,#1a1d22 100%);
+ --c-quiet-bg-hover:repeating-linear-gradient(90deg,#ffffff12 0 1px,#0000 1px 3px),linear-gradient(180deg,#343a42 0%,#22262c 100%);
+ --c-quiet-rand:#4f5966; --c-quiet-rand-hover:#c9343c;
+ --c-quiet-ink:#dfe4ea; --c-quiet-ink-hover:#ffffff;
+ --c-quiet-schatten:inset 0 1px 0 #ffffff1f,inset 0 -1px 0 #000000a6,0 1px 2px #00000099;
+ --c-quiet-schatten-hover:inset 0 1px 0 #ffffff2e,inset 0 -2px 0 #b3242c,0 2px 5px #000000b3;
+}
+/* Buben: design.css malt die Connector-Flaechen ueber --tg-*. Dieselbe
+   Metallpalette wie --c-*, damit kein Teil im alten Schwarz-Rot stehen bleibt. */
+html[data-stil="buben"] body.connector-seite{
+ --tg-flaeche:var(--c-flaeche); --tg-flaeche-2:var(--c-flaeche-2);
+ --tg-flaeche-3:var(--c-flaeche-3); --tg-eingabe:var(--c-eingabe);
+ --tg-rahmen:var(--c-rahmen); --tg-rahmen-stark:var(--c-rahmen-2);
+ --tg-linie:var(--c-linie); --tg-text:var(--c-text); --tg-sanft:var(--c-sanft);
+ --tg-leise:var(--c-leise); --tg-akzent:var(--c-akzent);
+ --tg-akzent-2:var(--c-akzent-2); --tg-radius:10px;
 }
 /* hidden muss immer gewinnen – sonst zeigen Regeln mit display:flex Dinge an,
    die eigentlich versteckt sind (z. B. das Stummschalten für Nicht-Admins). */
@@ -924,7 +1011,10 @@ html[data-stil="klassisch"]{background:#0a2a1c}
 html[data-stil="klassisch"] body{background:none !important}
 html[data-stil="klassisch"] body::before{
  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:radial-gradient(ellipse 80% 72% at 50% 44%,#123c2a 0%,#0f3524 55%,#0a2a1c 100%);
+ /* Ganz feines Leinenrelief ueber einem warmen Dunkelgruen: edel und ruhig. */
+ background:
+  repeating-linear-gradient(135deg,#ffffff05 0 1px,#0000 1px 5px),
+  radial-gradient(ellipse 90% 66% at 50% 0%,#1b5140 0%,#113829 46%,#0a2a1c 100%);
 }
 /* Auch die rechte Spalte zeigt diesen Grund: sie war bisher deckend dunkel. */
 html[data-stil="klassisch"] #rechteSpalte{background:transparent}
@@ -1005,6 +1095,107 @@ html[data-stil="klassisch"] .game-player.gewaehlt{
   0 2px 10px var(--c-schatten-mittel);
 }
 html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:var(--c-knopf-hover)}
+/* ==========================================================================
+   Drei Designwelten (31.12.2026)
+   --------------------------------------------------------------------------
+   Klassisch: samtiges Dunkelgruen, Goldkanten und Emailknoepfe.
+   Maedchen:  Porzellan und Perlmutt in Rosa-Lila, Orchidee als Akzent.
+   Buben:     gebuerstetes Metall, Stahlkanten, rote LED nur als Akzent.
+   Die Farben stehen in den Paletten oben; hier stehen nur die Bausteine,
+   die je Welt anders geformt sind. Keine Leuchteffekte, keine Animationen.
+   ========================================================================== */
+/* Kopfleiste der Uebersicht: eigene Materialien und ein kleines Zeichen. */
+html[data-stil="klassisch"] #rechtsKopf{
+ background:linear-gradient(180deg,#174936 0%,#103426 100%);
+ border-top:none;border-bottom:1px solid #d9b96c73;
+ box-shadow:inset 0 1px 0 #f0d9a21f,0 1px 0 #0000004d}
+html[data-stil="klassisch"] #rechtsTitel::before{
+ content:"◆";font-size:.6em;color:#e8cd8e;margin-right:8px;vertical-align:2px;opacity:.9}
+html[data-stil="maedchen"] #rechtsKopf{
+ background:var(--c-seite) fixed;
+ border-top:none;border-bottom:1px solid #ffffff99;
+ box-shadow:inset 0 -1px 0 #b98ad466,0 1px 0 #7c4a9533}
+html[data-stil="maedchen"] #rechtsTitel{color:#5a2b6d}
+html[data-stil="maedchen"] #rechtsTitel::before{
+ content:"♥";font-size:.72em;color:#9a56b8;margin-right:7px;vertical-align:2px;opacity:.85}
+html[data-stil="buben"] #rechteSpalte{background:transparent}
+html[data-stil="buben"] #rechtsKopf{
+ background:repeating-linear-gradient(90deg,#ffffff08 0 1px,#0000 1px 4px),
+  linear-gradient(180deg,#2b3037 0%,#181b20 100%);
+ border-top:none;border-bottom:1px solid #4a5360;
+ box-shadow:inset 0 1px 0 #ffffff14,0 2px 8px #0000008c}
+html[data-stil="buben"] #rechtsTitel{color:#f1f3f5;letter-spacing:.08em}
+html[data-stil="buben"] #rechtsTitel::before{
+ content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+ background:#e5484f;margin-right:8px;vertical-align:1px;
+ box-shadow:0 0 5px #e5484f80,inset 0 1px 0 #ffd0d2}
+
+/* Favoriten: sechs Kacheln mit Bild, Rahmen in der Weltfarbe. */
+.ueber-highlights{gap:6px;margin:0 0 8px}
+.ueber-hl{border-radius:9px;border:1px solid var(--c-rahmen);
+ background:var(--c-hl-bg,var(--c-flaeche-2));
+ box-shadow:inset 0 1px 0 #ffffff14,0 2px 6px #0000002e}
+.ueber-hl:hover{border-color:var(--c-akzent-2)}
+.ueber-hl-bild{height:46px}
+.ueber-hl-text{padding:4px 6px 5px}
+
+/* Bereiche, Kategoriekoepfe und Karten: flach, kompakt, ohne Gruen.
+   Die Seitenmarke links an jeder Karte traegt die Farbe der Designwelt. */
+.ueber-bereich{margin:6px 0 0;border:1px solid var(--c-rahmen);border-radius:10px;
+ background:var(--c-flaeche-2);overflow:hidden;box-shadow:var(--c-bereich-schatten,none)}
+.ueber-bereich[open]{border-color:var(--c-rahmen-2)}
+.ueber-kat{margin:0;padding:7px 11px 7px 9px;
+ border:none;border-bottom:1px solid var(--c-rahmen);border-left:3px solid var(--c-kat-marke,var(--c-akzent));
+ display:flex;align-items:baseline;gap:8px;cursor:pointer;list-style:none;
+ font-size:14px;font-weight:600;color:var(--c-text);background:var(--c-kat-bg,var(--c-flaeche-3))}
+.ueber-bereich:not([open])>.ueber-kat{border-bottom:none}
+.ueber-kat:hover{filter:brightness(1.04);color:var(--c-akzent)}
+html[data-stil="klassisch"] .ueber-kat h4{color:#f3e6c4}
+html[data-stil="maedchen"] .ueber-kat h4{color:#43274f}
+html[data-stil="buben"] .ueber-kat h4{color:#eef1f4;letter-spacing:.04em}
+html[data-stil="buben"] .ueber-pfeil{color:#e5484f}
+.ueber-bereich>.ueber-gitter{padding:6px;border-top:1px solid var(--c-rahmen)}
+.ueber-gitter{gap:5px}
+.u-karte{gap:2px;padding:4px 8px 5px;border-radius:8px;
+ border:1px solid var(--c-rahmen);border-left:3px solid var(--c-karte-marke,var(--c-akzent));
+ background:var(--c-karte-bg,var(--c-flaeche-2));min-width:0;
+ box-shadow:inset 0 1px 0 #ffffff0d}
+.u-name{margin:0;font-size:15px;line-height:1.15;font-weight:700;text-align:center;
+ overflow-wrap:anywhere;letter-spacing:.005em}
+html[data-stil="buben"] .u-name{color:#f0f2f5}
+.u-modi{gap:2px;margin-top:auto;padding-top:2px}
+/* Spielknoepfe: der Hauptknopf traegt das Material der Welt (Gold, Rosé
+   oder Metall mit roter Kante), der zweite Knopf bleibt leise und flach. */
+html[data-stil] body.connector-seite .u-knopf{
+ width:100%;font:inherit;font-size:11px;font-weight:600;line-height:1.15;
+ padding:3px 7px;border-radius:6px;cursor:pointer;
+ border:1px solid var(--c-quiet-rand);background:var(--c-quiet-bg);color:var(--c-quiet-ink);
+ box-shadow:var(--c-quiet-schatten);text-shadow:none;filter:none}
+html[data-stil] body.connector-seite .u-knopf:hover:not(:disabled){
+ border-color:var(--c-quiet-rand-hover);background:var(--c-quiet-bg-hover);
+ color:var(--c-quiet-ink-hover);box-shadow:var(--c-quiet-schatten-hover);filter:none}
+html[data-stil] body.connector-seite .u-knopf:active:not(:disabled){
+ box-shadow:inset 0 2px 5px #00000059,inset 0 -1px 0 #ffffff1a;filter:none}
+html[data-stil] body.connector-seite .u-knopf.haupt{
+ font-weight:700;border-color:var(--c-knopf-rand);background:var(--c-knopf);
+ color:var(--c-knopf-text);box-shadow:var(--c-knopf-schatten);text-shadow:var(--c-knopf-ts)}
+html[data-stil] body.connector-seite .u-knopf.haupt:hover:not(:disabled){
+ border-color:var(--c-knopf-rand-hover);background:var(--c-knopf-hover);
+ color:var(--c-knopf-text);box-shadow:var(--c-knopf-schatten-hover);
+ text-shadow:var(--c-knopf-ts);filter:none}
+html[data-stil] body.connector-seite .u-knopf.haupt:active:not(:disabled){
+ box-shadow:var(--c-knopf-schatten-aktiv);text-shadow:none;
+ filter:var(--c-knopf-filter-aktiv,brightness(.92))}
+@media (max-width:700px){
+ html[data-stil] body.connector-seite .u-knopf{
+  font-size:12.5px;line-height:1.15;padding:4px 8px;min-height:30px}
+}
+@media (max-width:520px){
+ .ueber-gitter{gap:4px}
+ .u-karte{padding:4px 7px 5px}
+ .ueber-highlights{gap:5px}
+ .ueber-hl-bild{height:36px}
+}
 /* --- Tablet: Hochformat 701-1024 px und Querformat mit Touch -------------
    Gemeinsame Schriftgroessen fuer den Connector (rund 20-25 Prozent groesser
    als am Desktop): Text 18-20 px, Knoepfe 18-20 px, Ueberschriften 22-24 px,
@@ -1075,9 +1266,13 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
  .ueber-vorschau{font-size:18px}
  .ueber-gitter{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
  .ueber-leer{font-size:18px}
- .u-karte{padding:8px 11px 9px;gap:4px}
- .u-name{font-size:24px;line-height:1.2}
- .u-knopf{font-size:19px;padding:9px 10px;min-height:44px}
+ .ueber-highlights{gap:7px;margin:0 0 10px}
+ .ueber-gitter{gap:6px}
+ .ueber-bereich>.ueber-gitter{padding:7px}
+ .ueber-kat{padding:9px 13px 9px 11px}
+ .u-karte{padding:6px 10px 7px;gap:3px}
+ .u-name{font-size:24px;line-height:1.15;text-align:center}
+ html[data-stil] body.connector-seite .u-knopf{font-size:18px;line-height:1.15;padding:6px 10px;min-height:40px}
  #einstellungen>summary{font-size:19px;padding:9px 13px}
  #rechtsTitel{font-size:24px}
  #zurueckUebersicht{font-size:19px;padding:9px 14px;min-height:44px}
@@ -1118,6 +1313,7 @@ html[data-stil="klassisch"] .modus-btn[aria-selected="true"]:hover{background:va
 @media (min-width:701px) and (max-width:1024px) and (orientation:portrait) {
  #chatbox{height:34dvh;min-height:220px}
 }
+
 </style>
 <link rel="stylesheet" href="/spiele/design.css">
 <link rel="stylesheet" href="/spiele/schrift.css">

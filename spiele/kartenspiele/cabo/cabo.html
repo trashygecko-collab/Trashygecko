@@ -319,15 +319,7 @@ button.karte:active:not(.leer){transform:translateY(1px)}
    dunkler Schrift auf hellen Flächen, Buben sind Stahlblau/Schwarz mit
    Neon-Limette, Cyan und Rot. Reine Farbvarianten – Karten, Regeln und
    Abläufe sind in jedem Stil gleich. */
-#start .tg-start-stil{margin:2px 0 0;padding:0;border:0;border-radius:0;background:none;gap:4px}
-#start .tg-start-stil__titel{font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--leise);opacity:1}
-#start .tg-start-stil__knoepfe{gap:6px}
-#start .tg-start-stil__knoepfe button{min-height:38px;padding:4px 4px;font-size:13px;font-weight:650;
-  border-color:var(--linie);background:#0b281f;color:var(--leise)}
-#start .tg-start-stil__knoepfe button:hover{background:#143b2e;border-color:var(--gold)}
-#start .tg-start-stil__knoepfe button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-#start .tg-start-stil__knoepfe button[aria-pressed="true"]{border-color:#f2d982;font-weight:800;
-  background:linear-gradient(180deg,#ffeaa8,#e0b443);color:#2a1c03}
+/* Grafikstil: Gestaltung zentral in stil.js. */
 @media (min-height:701px){#start .tg-start-stil{margin-top:8px}}
 @media (max-height:700px){
   #start .blattKarte{padding:12px}
@@ -408,10 +400,6 @@ html[data-stil="maedchen"] .legendeChip{background:#fff6fa;border-color:#ef7aa88
 html[data-stil="maedchen"] .eingabe{background:#ffffff;border-color:#ef7aa8;color:#3a0f24}
 html[data-stil="maedchen"] .wahl button{background:#fff6fa;border-color:#ef7aa8;color:#6d2b47}
 html[data-stil="maedchen"] .wahl button.an{background:linear-gradient(180deg,#ffd0e4,#f28bb4);color:#3a0f24;border-color:#c72f68}
-html[data-stil="maedchen"] #start .tg-start-stil__knoepfe button{background:#fff6fa;border-color:#ef7aa8;color:#6d2b47}
-html[data-stil="maedchen"] #start .tg-start-stil__knoepfe button:hover{background:#ffe3ef;border-color:#b0286a}
-html[data-stil="maedchen"] #start .tg-start-stil__knoepfe button[aria-pressed="true"]{border-color:#c72f68;
-  background:linear-gradient(180deg,#ffd0e4,#f28bb4);color:#3a0f24}
 
 /* --- Buben: Stahlblau und Schwarz mit Neon-Limette, Cyan und Rot -------- */
 html[data-stil="buben"]{
@@ -483,10 +471,6 @@ html[data-stil="buben"] .legendeChip{background:rgba(255,255,255,.04);border-col
 html[data-stil="buben"] .eingabe{background:#0b1119;border-color:#e0242f88;color:#e6e9ec}
 html[data-stil="buben"] .wahl button{background:#151b22;border-color:#2b3540;color:#adb4bc}
 html[data-stil="buben"] .wahl button.an{background:linear-gradient(180deg,#e4ff8a,#c8ff3d);color:#0a0d10;border-color:#e4ff8a}
-html[data-stil="buben"] #start .tg-start-stil__knoepfe button{background:#151b22;border-color:#2b3540;color:#adb4bc}
-html[data-stil="buben"] #start .tg-start-stil__knoepfe button:hover{background:#23262c;border-color:#e0242f}
-html[data-stil="buben"] #start .tg-start-stil__knoepfe button[aria-pressed="true"]{border-color:#e4ff8a;
-  background:linear-gradient(180deg,#e4ff8a,#c8ff3d);color:#0a0d10}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-ui.css">

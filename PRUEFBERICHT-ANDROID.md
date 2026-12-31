@@ -1139,4 +1139,15 @@ Kartenhöhe PC 103 px statt 163 px, Handy 390 110 statt 160 px, Handy 320
 105 statt 136 px, Tablet hoch 157 statt 251 px, Tablet quer 157 statt 257 px;
 vollständig sichtbare Karten PC 21 statt 15, Handy 390 6 statt 4, Handy 320
 3 statt 2, Tablet je 6 statt 3. Bildschirmfotos gesichtet. Kein physisches
-Gerät und kein anderer Browser als Chromium geprüft.
+Gerät und kein anderer Browser als Chromium geprüft. Veröffentlichung: Trockenlauf mit Sperre bestanden (Go-Tests Homepage 68,0 s/74,2 s,
+GitHub 75,1 s/69,1 s, Spiegel 3.444 Dateien byte-gleich); Commit `5cb10a6` auf
+`origin/main`. GitHub Pages liefert die vier geänderten Dateien bytegleich, Render
+`/connector` und `/api/status` 200; Render-Chromium-Prüfung: 112 Karten, 0
+Beschreibungen, 206 Knöpfe, 6 Favoriten, 21/6/6 sichtbare Karten (PC/Handy/Tablet),
+0 Überläufe, 0 JS- und 0 HTTP-Fehler.
+
+## Connector und gemeinsame Stilwahl · 31.12.2026
+
+- Stilwahl zentral in `spiele/stil.js` für Connector und alle Spielstartseiten; drei Knöpfe zeigen unabhängig von der aktiven Wahl ihre eigene Welt (Klassisch Dunkelgrün/Gold, Mädchen Rosa-Lila/Perlmutt, Buben Metall/Rot), Auswahl mit Ring und Häkchen. Seiteneigene Umfärbungen in 9 Dateien entfernt.
+- Connector: neue Paletten und Knopfmaterialien (--c-knopf-*), Weltdetails an Kopfleiste, Bereichen, Karten und Favoriten; Übersicht flacher, Namen 15 px/700 mittig (Tablet 24 px/700), linke Kartenmarke in Weltfarbe statt Grün; beide Spielknöpfe erhalten, 6 Favoriten mit Bildern.
+- Geprüft lokal (Chromium): Connector 15 Läufe (PC 1280×800, Handy 390/320, Tablet hoch/quer × 3 Stile) mit je 112 Karten, 206 Knöpfen, 0 Beschreibungen, 0 JS-/HTTP-Fehlern, keinem Überlauf; mittlere Kartenhöhe 79,4 px PC / 93,3 px Handy 390 / 99,9 px Handy 320 / 131,8 px Tablet. Stilwahl auf 46 Startseiten bei 1280×800: alle sichtbar, drei Welten, Auswahl eindeutig, eigene Farben stabil, 0 Fehler; Stichprobe 320/390/820 auf 5 Seiten ohne Überlauf. Bildschirmfotos gesichtet.

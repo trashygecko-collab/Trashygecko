@@ -134,17 +134,8 @@ html[data-stil="buben"] body.connector-seite {
   color: var(--tg-text);
 }
 
-/* Die Stilwahl selbst passt sich der Variante an. */
-html[data-stil="maedchen"] .tg-stil button,
-html[data-stil="buben"] .tg-stil button {
-  border-color: var(--tg-akzent);
-  color: var(--tg-akzent);
-}
-html[data-stil="maedchen"] .tg-stil button.aktiv,
-html[data-stil="buben"] .tg-stil button.aktiv {
-  background: var(--tg-akzent);
-  color: var(--tg-knopf-text);
-}
+/* Die Stilwahl selbst steht zentral in stil.js: Jeder der drei Knoepfe zeigt
+   immer seine eigene Designwelt; die Seiten faerben sie nicht mehr um. */
 
 /* --------------------------------------------------- 3. Spieleübersicht */
 
@@ -863,7 +854,7 @@ html[data-stil="buben"] body.connector-seite .solo-link:hover {
    Gleiche Spezifitaet wie html[data-stil="buben"] body.connector-seite ...,
    aber spaeter in der Datei, deshalb gewinnt dieser Block. */
 html[data-stil] body.connector-seite {
-  background: radial-gradient(circle 900px at 50% -6%, var(--c-bg-1) 0%, var(--c-bg-2) 46%, var(--c-bg-3) 100%) fixed;
+  background: var(--c-seite, radial-gradient(circle 900px at 50% -6%, var(--c-bg-1) 0%, var(--c-bg-2) 46%, var(--c-bg-3) 100%)) fixed;
   color: var(--c-text);
 }
 html[data-stil] body.connector-seite h1 { color: var(--c-akzent); }
@@ -871,16 +862,39 @@ html[data-stil] body.connector-seite h1::after { display: none; }
 html[data-stil] body.connector-seite section {
   background: var(--c-flaeche);
   border-color: var(--c-rahmen);
+  box-shadow: var(--c-flaeche-schatten, 0 8px 22px var(--c-schatten));
 }
+html[data-stil] body.connector-seite .stil-zeile {
+  background: var(--c-stil-bg, var(--c-flaeche-2));
+  border-color: var(--c-stil-rand, var(--c-rahmen));
+  border-radius: 10px;
+  padding: 7px 9px;
+}
+/* Schaltflaechen: Material, Kante, Schriftenglanz und Schatten kommen aus
+   der Palette der jeweiligen Designwelt (--c-knopf-*). */
 html[data-stil] body.connector-seite button {
   background: var(--c-knopf);
-  border-color: var(--c-rahmen);
+  border-color: var(--c-knopf-rand, var(--c-rahmen));
   color: var(--c-knopf-text);
+  text-shadow: var(--c-knopf-ts, none);
+  box-shadow: var(--c-knopf-schatten, none);
 }
 html[data-stil] body.connector-seite button:hover:not(:disabled) {
   background: var(--c-knopf-hover);
-  border-color: var(--c-rahmen-2);
+  border-color: var(--c-knopf-rand-hover, var(--c-rahmen-2));
   color: var(--c-knopf-text);
+  text-shadow: var(--c-knopf-ts, none);
+  box-shadow: var(--c-knopf-schatten-hover, var(--c-knopf-schatten, none));
+}
+html[data-stil] body.connector-seite button:active:not(:disabled) {
+  box-shadow: var(--c-knopf-schatten-aktiv, none);
+  text-shadow: none;
+  filter: var(--c-knopf-filter-aktiv, brightness(.92));
+}
+html[data-stil] body.connector-seite button:disabled {
+  box-shadow: none;
+  text-shadow: none;
+  filter: none;
 }
 html[data-stil] body.connector-seite input,
 html[data-stil] body.connector-seite select,
@@ -919,6 +933,12 @@ html[data-stil] body.connector-seite .game-player.gewaehlt {
   color: var(--c-aktiv-text);
   box-shadow: 0 2px 10px var(--c-schatten-mittel);
 }
+html[data-stil] body.connector-seite .smiley-tab.aktiv {
+  background: var(--c-aktiv);
+  border-color: var(--c-aktiv-rand);
+  color: var(--c-aktiv-text);
+  box-shadow: none;
+}
 html[data-stil] body.connector-seite .spiel-kopf {
   background: var(--c-kopf);
   border-bottom-color: var(--c-kopf-rand);
@@ -928,6 +948,14 @@ html[data-stil] body.connector-seite .spiel-knopf {
   background: #ffffff26;
   border-color: var(--c-kopf-rand);
   color: #fff;
+}
+/* Reiter, Lobby-Kacheln und der Kopfknopf im Spiel bleiben leise: keine
+   schwere Materialflaeche, kein Metallschatten. */
+html[data-stil] body.connector-seite .modus-btn,
+html[data-stil] body.connector-seite .solo-link,
+html[data-stil] body.connector-seite .spiel-knopf {
+  box-shadow: none;
+  text-shadow: none;
 }
 html[data-stil] body.connector-seite .room-code,
 html[data-stil] body.connector-seite .code,

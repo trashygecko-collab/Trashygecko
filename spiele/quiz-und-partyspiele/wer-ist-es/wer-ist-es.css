@@ -198,11 +198,7 @@ html[data-stil="buben"] .modus-karte::before{content:"";position:absolute;left:0
 .regel-kurz strong{color:var(--text);}
 #startOnlineHinweis{margin:0;max-width:640px;font-size:13px;font-weight:700;color:var(--akzent2);text-align:center;line-height:1.4;}
 .stil-block{width:100%;max-width:560px;}
-html[data-stil="klassisch"] [data-tg-start-stil]{border-color:rgba(232,197,106,.36);background:rgba(10,22,18,.62);}
-html[data-stil="maedchen"] [data-tg-start-stil]{border-color:rgba(242,184,162,.48);background:rgba(42,8,24,.62);color:#ffece4;}
-html[data-stil="maedchen"] [data-tg-start-stil] .tg-start-stil__knoepfe button{background:rgba(255,111,168,.12);border-color:rgba(242,184,162,.42);color:#ffece4;}
-html[data-stil="maedchen"] [data-tg-start-stil] .tg-start-stil__knoepfe button[data-stil="maedchen"][aria-pressed="true"]{background:linear-gradient(180deg,#ff9ec6,#e84b90) !important;border-color:#f2b8a2 !important;color:#36071b !important;font-weight:800;}
-html[data-stil="buben"] [data-tg-start-stil]{border-color:rgba(255,116,47,.38);background:rgba(11,11,14,.68);}
+/* Grafikstil: Gestaltung zentral in stil.js. */
 
 /* --- Figurenauswahl ------------------------------------------------------- */
 .auswahl{align-items:center;gap:12px;max-width:1080px;margin:0 auto;width:100%;padding-bottom:10px;}
