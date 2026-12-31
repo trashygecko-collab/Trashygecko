@@ -1117,4 +1117,9 @@ Browserclients 193/193 Prüfpunkte: vollständige Partie bis 10.000 (51 Züge,
 in 449 ms, Pech-Meldung und Sperre bei beiden Clients, Spielende und
 Rangliste bei beiden Clients, Neuladen mit gleichem Endstand, kein lokaler
 Speicherstand, keine JS- oder HTTP-Fehler. Kein physisches Handy oder Tablet
-und kein anderer Browser als Chromium geprüft.
+und kein anderer Browser als Chromium geprüft. Veröffentlichung: Trockenlauf
+mit Sperre, `go vet`, drei Builds je Ablage und Go-Tests in beiden Fassungen
+beider Ablagen bestanden; Commit `10f1118` auf `origin/main`. GitHub Pages und
+Render liefern alle 25 geprüften Spieldateien bytegleich, Render `/api/status`
+200 und `/connector` bytegleich; Chromium auf Pages lud die Seite (HTTP 200),
+zeigte 6 Würfel und die Pech-Karte ohne JS- oder HTTP-Fehler.
