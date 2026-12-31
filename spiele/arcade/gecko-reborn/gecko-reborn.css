@@ -474,3 +474,22 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
 }
 #hudGlut::before,#lagerGlut::before{background-image:url("edelstein.webp")}
 .skill-kopf .symbol img{display:block}
+
+.pfade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px}
+.pfade .aus-kopf img{width:54px;height:54px}
+.pfade .aus-kopf strong{font-size:16px;overflow-wrap:anywhere}
+.pfade .aus-kopf small,.pfade .aus-text{font-size:14px;line-height:1.35}
+.pfade .skill-kauf{margin-top:auto;min-height:44px;width:100%;font-size:14px}
+#lagerSchmiede summary{cursor:pointer;color:var(--rb-gold);padding:11px 5px;font-weight:bold}
+
+#hud .hud-zeile,#hud .hud-kopf{flex-wrap:wrap}
+#hudZone{overflow-wrap:normal;hyphens:auto}
+#hudGold,#hudGlut,#hudStufe{white-space:nowrap}
+@media (orientation:portrait) and (min-width:540px){
+  #hud{grid-template-columns:1fr 1.15fr}
+  #hud .hud-mitte{grid-column:1/-1;grid-row:2}
+  #hud .hud-faehigkeiten{display:none}
+}
+html[data-reborn-stil="buben"] :is(.pfade,#hud,#lagerSchmiede summary){--rb-gold:#ff8088}
+.pfade .skill-kauf:disabled{opacity:.83}
+.pfade .skill-kauf b{font-size:13px}

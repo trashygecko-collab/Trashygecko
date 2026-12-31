@@ -11531,3 +11531,12 @@ dem gewählten Tisch. Würfel-Mahjong hält nur den aktiven Motivsatz.
 1×1-Rennen mit vier Tastenspalten und Querformataufteilung. Gemeinsame Größen
 in schrift.css und spiel-ui.css für Menüs, Dialoge und Connector. Messwerte
 und Grenzen der Abdeckung stehen im Android-Prüfbericht vom 31.12.2026.
+
+## 31.12.2026 – Gecko Reborn und Kniffel
+
+Gecko Reborn speichert die beiden Ausrüstungsreihen in Fassung 4 unter dem
+bisherigen Schlüssel. Migration, Orte und 19 neue WebP-Motive siehe Spiel-README.
+Bosswarnungen laufen bis zum Treffer und spiegeln den Trefferradius wider.
+Kniffel nutzt sechs freigestellte WebP-Dateien aus den beiden neuen PNG-Vorlagen.
+Die Punktekarte skaliert über neun Bereiche mit unverzerrten Ecken.
+Sicherung beider Fassungen unter arbeit/temp/gecko-reborn-2026-12-31.

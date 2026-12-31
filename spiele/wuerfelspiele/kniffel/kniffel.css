@@ -1,7 +1,7 @@
 /* Die Motive wechseln, die Spielflächen bleiben gleich. */
-:root{--arena:url(wuerfelarena-klassisch.webp);--block:url(punkteblock-klassisch.webp);--tinte:#291e10;--papier:#fff5d8;--akzent:#135044}
-html[data-stil=maedchen]{--arena:url(wuerfelarena-maedchen.webp);--block:url(punkteblock-maedchen.webp);--tinte:#441230;--papier:#fff2fa;--akzent:#80235f}
-html[data-stil=buben]{--arena:url(wuerfelarena-buben.webp);--block:url(punkteblock-buben.webp);--tinte:#f5fbff;--papier:#16212a;--akzent:#125577}
+:root{--arena:url(wuerfelarena-klassisch.webp?v=rahmen2);--block:url(punkteblock-klassisch.webp?v=rahmen2);--tinte:#291e10;--papier:#fff5d8;--akzent:#135044}
+html[data-stil=maedchen]{--arena:url(wuerfelarena-maedchen.webp?v=rahmen2);--block:url(punkteblock-maedchen.webp?v=rahmen2);--tinte:#441230;--papier:#fff2fa;--akzent:#80235f}
+html[data-stil=buben]{--arena:url(wuerfelarena-buben.webp?v=rahmen2);--block:url(punkteblock-buben.webp?v=rahmen2);--tinte:#f5fbff;--papier:#16212a;--akzent:#125577}
 #setup .tg-regelknopf{display:none}
 #game .players{gap:5px;margin:6px 0}
 #game .player{padding:4px 6px;min-width:0;font-size:12px}
@@ -56,3 +56,19 @@ body:has(#tgZurueck.tg-zurueck--ecke) .app{padding-top:38px}
 html[data-stil=klassisch] #game #rollBtn,html[data-stil=klassisch] #setup #startBtn,html[data-stil=klassisch] #result #newGameBtn{background:#e8cd8e;color:#10271f}
 #game .tab.active{background:var(--akzent);color:white}
 @media(max-width:420px){#game .player>div:last-child{grid-column:1/-1}#game .player .points{grid-column:1/-1}}
+
+/* Die Ecken skalieren mit der Breite. Nur der gerade Mittelteil
+   verlängert sich bei einer höheren Tabelle. */
+#layout .score-panel{container-type:inline-size;background:none;padding:0}
+#layout .score-frame{
+  border-image:var(--block) 128 120 fill / 25.8065cqw 24.1935cqw stretch;
+  padding:26cqw 8cqw;
+}
+body #tgZurueck.tg-zurueck--ecke{position:absolute}
+body .tg-ton-schalter{position:absolute;top:8px;bottom:auto}
+body:has(.tg-ton-schalter) .app{padding-top:40px}
+
+#game .score-panel th{font-size:clamp(11px,3.55cqw,15px);letter-spacing:0;padding-inline:1px}
+#game .score-panel th:first-child{width:42%}
+#game .score-panel th:nth-child(2){width:23%}
+#game .score-panel .score-frame{padding-block:24cqw}

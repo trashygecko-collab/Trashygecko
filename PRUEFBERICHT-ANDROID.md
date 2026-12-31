@@ -1083,3 +1083,21 @@ des Ladens bedienbar, anschließend 144 Steine. Android mit acht Zwei-Finger-
 Gesten, unverändert 36 Motivabrufe. Erster Test mit schnellen Tipps auf
 Steinmitten zeigte einen Fehlgriff, zwei Wiederholungen mit geprüften sichtbaren
 Trefferpunkten ergaben jeweils zehn richtige Paare ohne Fehlgriff.
+
+## 31.12.2026 – Gecko Reborn und Kniffel im lokalen Chromium
+
+Playwright mit simulierten Touch-Eingaben und Maus, keine physischen Geräte.
+Gecko Reborn mit Testzugriff im Browser auf die Spielsimulation. 512 Fälle
+für die Übernahme aus Fassung 3 inklusive erneutem Speichern und Laden.
+Beide Reihen bis Rang 9, Wiedergeburt mit Begleiter, Beutefund.
+6 Gebiete × 3 Stile × 390×844, 820×1180, 1180×820 und 1440×900.
+Bossangriff mit Warnung, Ortsmenü, Torwechsel nach ausgelöstem Bossende
+und abschließender Siegtimer in 72 Durchläufen. Sichtkontrolle aller sechs
+Arenen und Orte. Keine durchgehend manuell gespielte Kampagne.
+Kniffel mit allen Stilen auf diesen vier Formaten sowie 740×360.
+15 Durchläufe mit Wurf und Kontrolle beider Ansichten, identischen Maßen
+je Format, transparenten Ecken und ohne horizontalen Seitenüberlauf.
+Freistellungen vor Einbau auf hellem und dunklem Grund angesehen.
+Unveränderte Browserausführung ohne Testzugriff zusätzlich für Start,
+Bewegung und Angriffseingabe in Gecko Reborn sowie Wurf und Punkteeintrag
+in Kniffel. Keine neue vollständige Online-Partie in diesem Testlauf.

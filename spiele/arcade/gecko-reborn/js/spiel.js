@@ -22,7 +22,7 @@
   var VERSION = "2.5.0";
   var BAU = 2;
   var SPEICHER = "gecko-reborn-spielstand";
-  var META_VERSION = 3;
+  var META_VERSION = 4;
   var metaSchmutzig = false;
 
   var STUFEN_XP = [0, 40, 110, 220, 380, 600, 900, 1300, 1800, 2400, 3100, 3900, 4800];
@@ -67,17 +67,37 @@
 
   var WAFFEN = [
     { id: "holzschwert", name: "Holzschwert", art: "holzschwert", schaden: 1, takt: 0.38, reichweite: 74, beschreibung: "Solide und schnell.",
-      bild: "schwert.webp", preis: 0, kosten: [35, 70, 130], max: 3, verbesserung: 0.15 },
-    { id: "dornenklinge", name: "Dornenklinge", art: "dornenklinge", schaden: 1.55, takt: 0.46, reichweite: 82, beschreibung: "Mehr Schaden, etwas langsamer.",
-      bild: "schwert.webp", preis: 90, kosten: [35, 70, 130], max: 3, verbesserung: 0.15 },
-    { id: "kristallaxt", name: "Kristallaxt", art: "kristallaxt", schaden: 2.25, takt: 0.62, reichweite: 92, beschreibung: "Schwer, weit und wuchtig.",
-      bild: "schwert.webp", preis: 220, kosten: [35, 70, 130], max: 3, verbesserung: 0.15 }
+      bild: "holzschwert.webp", preis: 0, kosten: [35, 70, 130], max: 3, verbesserung: 0.225 },
+    { id: "dornenklinge", name: "Dornenklinge", art: "dornenklinge", schaden: 1.55, takt: 0.40, reichweite: 82, beschreibung: "Mehr Schaden, etwas langsamer.",
+      bild: "dornenklinge.webp", preis: 90, kosten: [35, 70, 130], max: 3, verbesserung: 0.225 },
+    { id: "kristallaxt", name: "Kristallaxt", art: "kristallaxt", schaden: 2.38, takt: 0.42, reichweite: 92, beschreibung: "Schwer, weit und wuchtig.",
+      bild: "kristallaxt.webp", preis: 220, kosten: [35, 70, 130], max: 3, verbesserung: 0.225 }
   ];
   var RUESTUNG = [
-    { id: "blattweste", name: "Blattweste", schutz: 0, bild: "ruestung.webp", preis: 0, kosten: [30, 65, 120], max: 3, verbesserung: 0.035 },
-    { id: "moosmantel", name: "Moosmantel", schutz: 0.12, bild: "ruestung.webp", preis: 80, kosten: [30, 65, 120], max: 3, verbesserung: 0.035 },
-    { id: "drachenschuppe", name: "Drachenschuppe", schutz: 0.23, bild: "ruestung.webp", preis: 200, kosten: [30, 65, 120], max: 3, verbesserung: 0.035 }
+    { id: "blattweste", name: "Blattweste", schutz: 0, bild: "blattweste.webp", preis: 0, kosten: [30, 65, 120], max: 3, verbesserung: 0.0525 },
+    { id: "moosmantel", name: "Moosmantel", schutz: 0.12, bild: "moosmantel.webp", preis: 80, kosten: [30, 65, 120], max: 3, verbesserung: 0.0525 },
+    { id: "drachenschuppe", name: "Drachenschuppe", schutz: 0.23, bild: "drachenschuppe.webp", preis: 200, kosten: [30, 65, 120], max: 3, verbesserung: 0.0525 }
   ];
+  // Pro Form drei Ränge. Die lokalen Stufen 0..2 bleiben für die Kampfwerte erhalten.
+  const pfade = {
+    waffe: {formen:WAFFEN, kosten:[[0,0],[12,12],[20,20],[38,28],[45,38],[55,52],[70,65],[85,85],[105,110]]},
+    ruestung: {formen:RUESTUNG, kosten:[[0,0],[10,10],[18,18],[32,25],[40,34],[50,44],[60,58],[75,75],[95,100]]}
+  };
+  function rangVon(a,typ) { return a[typ]*3 + a.stufe[typ][a[typ]] + 1; }
+  function setzeRang(a,typ,rang) {
+    const index=Math.floor((rang-1)/3);
+    a[typ]=index;
+    for(let i=0;i<=index;i++) {
+      a.besitz[typ][i]=true;
+      a.stufe[typ][i]=i===index?(rang-1)%3:2;
+    }
+  }
+  function naechsterRang(a,typ) {
+    const rang=rangVon(a,typ), pfad=pfade[typ];
+    if(rang>=pfad.formen.length*3) return null;
+    const [gold,glut]=pfad.kosten[rang];
+    return {rang:rang+1,index:Math.floor(rang/3),stufe:rang%3,gold,glut};
+  }
   var GEGENSTAENDE = [
     { id: "gluecksring", name: "Glücksring", bild: "ring.webp", preis: 70, kosten: [40, 85, 150], max: 3,
       text: "Mehr Gold aus jeder Beute.",
@@ -453,13 +473,13 @@
     return {
       waffe: 0, ruestung: 0, gegenstand: "",
       besitz: {
-        waffe: [true, false, false],
-        ruestung: [true, false, false],
+        waffe: WAFFEN.map((_,i)=>!i),
+        ruestung: RUESTUNG.map((_,i)=>!i),
         gegenstand: g
       },
       stufe: {
-        waffe: [0, 0, 0],
-        ruestung: [0, 0, 0],
+        waffe: WAFFEN.map(()=>0),
+        ruestung: RUESTUNG.map(()=>0),
         gegenstand: gs
       }
     };
@@ -492,7 +512,7 @@
     };
   }
 
-  /* Lädt Spielstände der Fassungen 1, 2 und 3. Fehlende Felder werden nur
+  /* Lädt Spielstände der Fassungen 1 bis 4. Fehlende Felder werden nur
      ergänzt; Vorhandenes wird nie verworfen oder zurückgesetzt. */
   function metaLaden() {
     var m = standardMeta();
@@ -559,12 +579,16 @@
             eigene.stufe.gegenstand[s.id] = clamp(Math.floor(Number(st.gegenstand[s.id]) || 0), 0, s.max);
           }
         });
-        var wi = clamp(Math.floor(Number(a.waffe) || 0), 0, WAFFEN.length - 1);
-        if (!eigene.besitz.waffe[wi]) wi = 0;
-        eigene.waffe = wi;
-        var ri = clamp(Math.floor(Number(a.ruestung) || 0), 0, RUESTUNG.length - 1);
-        if (!eigene.besitz.ruestung[ri]) ri = 0;
-        eigene.ruestung = ri;
+        for(const typ of Object.keys(pfade)) {
+          const index=eigene.besitz[typ].lastIndexOf(true);
+          const stufen=eigene.stufe[typ];
+          // Alte Investitionen unterhalb der stärksten Form und die dritte
+          // lokale Verbesserung einmalig zum damaligen Glutpreis erstatten.
+          if(!(d.v>=4)) stufen.forEach((zahl,i)=>{
+            m.glut+=pfade[typ].formen[i].kosten.slice(i===index?2:0,zahl).reduce((a,b)=>a+b,0);
+          });
+          setzeRang(eigene,typ,1+index*3+Math.min(2,stufen[index]));
+        }
         var gi = typeof a.gegenstand === "string" ? a.gegenstand : "";
         eigene.gegenstand = (gi && eigene.besitz.gegenstand[gi]) ? gi : "";
       }
@@ -697,11 +721,11 @@
     if (art === "waffe") {
       var w = WAFFEN[index];
       var wert = w.schaden * (1 + w.verbesserung * stufe);
-      return "Schaden ×" + zahlText(wert) + " · " + w.beschreibung;
+      return "Schaden ×" + zahlText(wert);
     }
     var r = RUESTUNG[index];
     var schutz = r.schutz + r.verbesserung * stufe;
-    return schutz > 0 ? "Schutz " + Math.round(schutz * 100) + " % weniger Schaden" : "Grundschutz ohne Bonus";
+    return schutz > 0 ? "Schutz " + Math.round(schutz * 100) + " %" : "Schutz 0 %";
   }
   function lebensraub(p, schaden) {
     var anteil = schmiedeWert("raub") * 0.035;
@@ -885,6 +909,7 @@
       if (Math.hypot(nx - w.arena.x, ny - w.arena.y) < (o.arena == null ? 250 : o.arena)) continue;
       if (abstandZumWeg(w, nx, ny) < (o.wegMin == null ? 86 : o.wegMin)) continue;
       if (inLava(w, nx, ny, radius + 18)) continue;
+      if (o.ort && (w.chests.some(c=>Math.hypot(nx-c.x,ny-c.y)<100) || imWasser(w,nx,ny) || imWind(w,nx,ny))) continue;
       if (!positionFreiIn(w, nx, ny, radius)) continue;
       return { x: nx, y: ny };
     }
@@ -1180,6 +1205,20 @@
     if (!w.tor) w.tor = { x: GEBIETE[g].tor.x, y: GEBIETE[g].tor.y, offen: false };
     if (GEBIETE[g].abschnitte) setzeAbschnitte(w, GEBIETE[g]);
     richteLagerEin(w);
+    // Ein benannter Ort je Gebiet. Die Position wird einmal im Weltmodell
+    // bestimmt und für Grafik, Zielpunkt, Nähe und Bedienung geteilt.
+    const [id,titel,tab,t,h]=[
+      ["waldaltar","Waldaltar · Talente","talente",.79,70],
+      ["lavaaltar","Schmiedeschlund · Schmiede","schmiede",.63,74],
+      ["runenkreis","Dornenhof · Begleiter","begleiter",.47,90],
+      ["kristallschrein","Kristallschrein · Begleiter","begleiter",.52,98],
+      ["brunnen","Tempelbrunnen · Talente","talente",.58,86],
+      ["kuestenmonument","Küstenmonument · Talente","talente",.72,110]
+    ][g];
+    const q=nebenWegPunkt(w,t,-1,88);
+    const ort=sucheFreiesPlatzerl(w,q.x,q.y,44,{max:160,wegMin:54,arena:320,ort:true})||q.q;
+    const x=ort.x,y=ort.y;
+    w.orte=[{id,titel,tab,h,x,y,b:Math.min(64,h*.65),inter:{x,y},ziel:{x,y}}];
     // Sichtblocker einmal vorberechnen: nur feste Objekte, mit ihrem
     // wirksamen Blockierradius. Danach ändert sich die Objektliste nicht mehr.
     w.sichtBlocker = [];
@@ -1465,7 +1504,12 @@
     const t=clamp((490-Math.hypot(dx,dy))/295,0,1);
     const nah=t*t*(3-2*t);
     const versatzX=clamp(dx-18,-sicht.b*.29,sicht.b*.29)*nah;
-    const versatzY=clamp(dy+43,-sicht.h*.26,sicht.h*.26)*nah;
+    // Über dem Gegner Platz für die Bossleiste lassen, ohne dem Spieler
+    // im Nahkampf die Sicht auf den Boden vor den Füßen zu nehmen.
+    const boss=S.boss;
+    const luft=boss && !boss.tot ? clamp((420-Math.hypot(p.x-boss.x,p.y-boss.y))/230,0,1)
+      *clamp(p.y-boss.y+boss.groesse+96-sicht.h/2,0,sicht.h*.16) : 0;
+    const versatzY=clamp(dy+43,-sicht.h*.26,sicht.h*.26)*nah+luft;
     function achse(pos,partner,versatz,breite,grenze) {
       let mitte=pos-versatz;
       if(S.online.aktiv && S.partner) {
@@ -1803,13 +1847,6 @@
         stoppeDirekt();
         oeffneLager("camp", zielGeb.tab, zielGeb.titel);
         return;
-      }
-    }
-    var w = S.welt;
-    if (w && w.arena) {
-      var ab = Math.hypot(p.x - w.arena.x, (p.y - w.arena.y) * 0.72);
-      if (ab > 330) {
-        // nur die Arena-Rundung weich begrenzen, nicht die Welt
       }
     }
   }
@@ -2448,7 +2485,7 @@
             if (p && !p.down && Math.hypot(p.x - g.x, p.y - g.y) < gr + p.r) schadeSpieler(p, g.schaden * (1.6 + 0.15 * (g.stufeGebiet || 0)), g);
           });
           S.effekte.push({ art: "ring", x: g.x, y: g.y, radius: 20, zielRadius: gr, leben: 0.45, max: 0.45, farbe: "#d0b48a" });
-          S.flaechen.push({ x: g.x, y: g.y, radius: gr, leben: 0.32 });
+
           S.shake = Math.max(S.shake, 6);
           angriffsBild(g);
           // Ab der Schlucht spritzen beim Aufschlag Felsbrocken heraus.
@@ -2636,7 +2673,7 @@
     b.summonCd = Math.max(0, b.summonCd - dt);
     if (b.zustand === "windup") {
       b.zustandZeit -= dt;
-      if (b.flaeche) b.flaeche.leben -= dt;
+
       if (b.zustandZeit <= 0) {
         angriffsBild(b);
         var fx = b.flaeche ? b.flaeche.x : b.x;
@@ -2684,7 +2721,7 @@
           b.zustand = "windup";
           b.zustandZeit = bossForm(b.art).windup;
           var fRadius = bossForm(b.art).radius;
-          var f = { x: ziel.x, y: ziel.y, radius: fRadius, leben: 0.96 };
+          var f = { x: ziel.x, y: ziel.y, radius: fRadius, leben: b.zustandZeit };
           b.flaeche = f;
           S.flaechen.push(f);
           S.shake = 4;
@@ -2729,6 +2766,8 @@
     var b = S.boss;
     if (!b || b.tot) return;
     b.tot = true;
+    S.flaechen = [];
+    b.flaeche = null;
     aufloesen(b);
     b.hp = 0;
     Klang.spiele("level", 150);
@@ -2947,40 +2986,30 @@
     }
   }
 
-  /* Gefundene Waffen und Rüstungen werden dauerhaft freigeschaltet und, wenn
-     sie stärker sind, sofort ausgerüstet. Im Online-Koop darf nur die eigene
-     Figur den lokalen Spielstand verändern. */
+  // Funde können die nächste Form freischalten, aber keine Stufe überspringen.
   function beuteAusr(l, p) {
     var art = l.art;
-    var idx = clamp(Math.floor(Number(l.stufe) || 0), 0, 2);
-    var daten = art === "waffe" ? WAFFEN : RUESTUNG;
-    var def = daten[idx];
-    var eigenerChar = p === S.spieler && (!S.online.aktiv || S.online.rolle === "host");
-    var aktuell = art === "waffe" ? p.waffe : p.ruestung;
-    if (eigenerChar) {
-      var a = meta.ausruestung;
-      var vorherFrei = !a.besitz[art][idx];
-      var geaendert = false;
-      if (vorherFrei) { a.besitz[art][idx] = true; geaendert = true; }
-      if (idx > aktuell) {
-        if (art === "waffe") { p.waffe = idx; p.waffenStufe = a.stufe.waffe[idx] || 0; }
-        else { p.ruestung = idx; p.ruestungStufe = a.stufe.ruestung[idx] || 0; }
-        a[art] = idx;
-        geaendert = true;
-        Klang.spiele("power", 120);
-        toast(def.name + " gefunden und ausgerüstet – " + def.beschreibung);
-        funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
-      } else if (vorherFrei) {
-        toast(def.name + " gefunden – im Lager ausrüstbar.");
-        funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
+    const st=art==="waffe"?"waffenStufe":"ruestungStufe";
+    const rang=p[art]*3+(p[st]||0)+1;
+    const ziel=1+3*clamp(Math.floor(Number(l.stufe)||0),0,pfade[art].formen.length-1);
+    if(rang>=ziel) {
+      if(p===S.spieler && (!S.online.aktiv || S.online.rolle==="host")) {
+        const gold=3+2*(l.stufe||0);
+        meta.gold+=gold; S.belohnung.gold+=gold;
+        texte(p.x,p.y-40,"+"+gold+" Gold","#ffe29a");
+        sichern();
       }
-      if (geaendert) sichern();
-    } else if (idx > aktuell) {
-      Klang.spiele("power", 120);
-      if (art === "waffe") { p.waffe = idx; p.waffenStufe = 0; toast(WAFFEN[idx].name + " gefunden – " + WAFFEN[idx].beschreibung); }
-      else { p.ruestung = idx; p.ruestungStufe = 0; toast(RUESTUNG[idx].name + " gefunden – weniger Schaden."); }
-      funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
+      return;
     }
+    if(p===S.spieler && (!S.online.aktiv || S.online.rolle==="host")) {
+      setzeRang(meta.ausruestung,art,rang+1);
+      sichern();
+    }
+    p[art]=Math.floor(rang/3);
+    p[st]=rang%3;
+    Klang.spiele("power",120);
+    toast(pfade[art].formen[p[art]].name+" · Stufe "+(rang+1));
+    funken(p.x,p.y-26,"#bce7ff",12,"feder");
   }
 
   function truhenAktualisieren() {
@@ -3178,6 +3207,10 @@
       if (x.leben <= 0) S.texte.splice(t, 1);
     }
     for (var f = S.flaechen.length - 1; f >= 0; f--) {
+      if(S.boss && S.boss.flaeche===S.flaechen[f] && !S.boss.tot) {
+        S.flaechen[f].leben=S.boss.zustandZeit;
+        continue;
+      }
       S.flaechen[f].leben -= dt;
       if (S.flaechen[f].leben <= 0) S.flaechen.splice(f, 1);
     }
@@ -3853,6 +3886,7 @@
     ctx.translate(-kamX + sx, -kamY + sy);
     GRAFIK.zeichneHintergrund(ctx, S.welt, S.stil, { x: kamX, y: kamY, b: sicht.b, h: sicht.h });
     zeichneLava(zeit);
+    zeichneFlaechen(zeit);
 
     zeichneTor();
     zeichneTruhen(zeit);
@@ -3883,7 +3917,7 @@
     zeichneAufloesung(zeit);
     zeichneLoot(zeit);
     zeichneProjektile(zeit);
-    zeichneFlaechen();
+
     zeichneEffekte();
     zeichnePartikel();
     zeichneTexte();
@@ -3912,22 +3946,11 @@
   }
 
   function zeichneLava(zeit) {
-    if (!S.welt || !S.welt.lava) return;
-    S.welt.lava.forEach(function (l, i) {
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      var gl = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, Math.max(l.rx, l.ry));
-      gl.addColorStop(0, "rgba(255,150,60," + (0.14 + Math.sin(zeit * 2 + i) * 0.05) + ")");
-      gl.addColorStop(1, "rgba(255,150,60,0)");
-      ctx.fillStyle = gl;
-      ctx.beginPath();
-      ctx.ellipse(l.x, l.y, l.rx, l.ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      if (Math.random() < 0.035) {
-        S.partikel.push({ x: l.x + zufall(-l.rx, l.rx), y: l.y, vx: zufall(-6, 6), vy: -24, leben: 0.7, max: 0.7, farbe: "#ffb347", groesse: 2, art: "feder" });
-      }
-    });
+    for(const l of S.welt.lava||[]){
+      const r=Math.max(l.rx,l.ry)-6;
+      if(l.x+r<S.kamera.x||l.x-r>S.kamera.x+sicht.b||l.y+r<S.kamera.y||l.y-r>S.kamera.y+sicht.h) continue;
+      GRAFIK.gefahr(ctx,1,l.x,l.y,r,.94+.06*Math.sin(zeit*3+l.x));
+    }
   }
 
   function zeichneLagerfigur(p) {
@@ -3952,7 +3975,7 @@
       { id: "schmied", tab: "schmiede", titel: "Schmied",
         x: l.x + 59, y: l.y + 153, b: 44, h: 64,
         inter: { x: l.x + 59, y: l.y + 153 }, ziel: { x: l.x + 59, y: l.y + 198 } }
-    ];
+    ].concat(S.welt.orte);
   }
 
   function naeheGebaeude(g) {
@@ -4048,7 +4071,7 @@
 
   function zeichneTor() {
     const t=S.welt.tor;
-    if (!t) return;
+    if (!t || S.gebiet===GEBIETE.length-1) return;
     const offen=S.welt.torOffen;
     ctx.save();
     ctx.translate(t.x,t.y);
@@ -4075,8 +4098,8 @@
     ctx.strokeStyle="#201525";
     ctx.fillStyle=offen?"#d1ffb0":"#ffe29a";
     const text=offen?"NACH OSTEN":S.schwelle>0?S.kills+" / "+S.schwelle:"WÄCHTER";
-    ctx.strokeText(text,0,-134);
-    ctx.fillText(text,0,-134);
+    ctx.strokeText(text,0,-128);
+    ctx.fillText(text,0,-128);
     ctx.restore();
   }
 
@@ -4155,7 +4178,7 @@
     }
     var dauer = p.angriffAnim > 0.3 ? 0.36 : 0.24;
     var angriffPhase = p.angriffAnim > 0 ? clamp(1 - p.angriffAnim / dauer, 0, 1) : 0;
-    var klingenIndex = Math.max(0, Math.min(2, Math.max(p.waffe, Math.floor(schmiedeWert("klinge") / 2))));
+    var klingenIndex = p.waffe;
     // Blickrichtung der Figur: beim Schlag die Schlagrichtung, sonst die
     // tatsächliche Laufrichtung (Fallback, solange noch kein Winkel gesetzt ist).
     var blick = p.angriffAnim > 0 ? (p.angriffWinkel || 0) : (p.schauWinkel == null ? 0 : p.schauWinkel);
@@ -4319,16 +4342,6 @@
       treffer:Math.max((b.flash||0)/.14,(b.trefferT||0)/.3),
       schlag:b.schlag||schlagPhase(b)
     });
-    ctx.fillStyle = "#f7e7c8";
-    ctx.font = "bold 11px Atkinson Hyperlegible, sans-serif";
-    ctx.textAlign = "center";
-    const titel=String(b.name||"WÄCHTER").toUpperCase(),oben=b.y-(b.groesse||158)-11;
-    ctx.save();ctx.strokeStyle="#281c22";ctx.lineWidth=3;
-    ctx.strokeText(titel,b.x,oben);ctx.fillText(titel,b.x,oben);ctx.restore();
-          var bw = 150;
-      ctx.fillStyle = "#00000099"; ctx.fillRect(b.x - bw / 2, b.y - (b.groesse || 158) - 4, bw, 6);
-      ctx.fillStyle = wut ? "#e0242f" : "#d8a05c";
-      ctx.fillRect(b.x - bw / 2, b.y - (b.groesse || 158) - 4, bw * clamp(b.hp / b.maxHp, 0, 1), 6);
   }
 
   function begleiterStil() {
@@ -4381,7 +4394,8 @@
       var y = l.y - 10 - Math.sin(l.bob) * 3;
       const h=l.art==="gold"?23:l.art==="waffe"?35:29;
       GRAFIK.zeichneSchatten(ctx,l.x,l.y+4,13,4,{alpha:.26});
-      GRAFIK.gegenstand(ctx,l.art,l.x,y+h/2,h);
+      const form=pfade[l.art]?.formen[l.stufe||0];
+      GRAFIK.gegenstand(ctx,form?form.id:l.art,l.x,y+h/2,h);
     });
   }
 
@@ -4496,17 +4510,17 @@
     ctx.stroke();
   }
 
-  function zeichneFlaechen() {
-    S.flaechen.forEach(function (f) {
+  function zeichneFlaechen(zeit) {
+    function warnung(x,y,radius) {
+      // Die Simulation trifft bei Berührung des Figurenradius mit dem Kreis.
       ctx.save();
-      ctx.globalAlpha = clamp(f.leben, 0.12, 0.7) * 0.35;
-      ctx.fillStyle = S.stil === "buben" ? "#ff3946" : "#e0a24b";
-      ctx.beginPath(); ctx.ellipse(f.x, f.y, f.radius, f.radius * 0.62, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.55;
-      ctx.strokeStyle = S.stil === "buben" ? "#ff5560" : "#ffe29a";
-      ctx.lineWidth = 3; warnKontur();
+      GRAFIK.gefahr(ctx,S.gebiet,x,y,radius,.68+.13*Math.sin(zeit*12));
+      ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+      ctx.strokeStyle="#fff6bd";ctx.lineWidth=2;warnKontur();
       ctx.restore();
-    });
+    }
+    for(const f of S.flaechen) warnung(f.x,f.y,f.radius);
+    for(const g of S.gegner) if(!g.tot && g.zustand==="schlag") warnung(g.x,g.y,96+26*S.gebiet);
   }
 
   function zeichneEffekte() {
@@ -4695,6 +4709,7 @@
     if (dom.hudQ.classList.contains("bereit") !== (p.spezialCd <= 0)) dom.hudQ.classList.toggle("bereit", p.spezialCd <= 0);
     if (dom.hudE.classList.contains("bereit") !== (p.ausweichCd <= 0)) dom.hudE.classList.toggle("bereit", p.ausweichCd <= 0);
     dom.bossLeiste.hidden = !(S.boss && S.boss.aktiv && !S.boss.tot);
+    dom.zielText.hidden=!dom.bossLeiste.hidden && !(S.partner && S.partner.down);
     if (S.boss && S.boss.aktiv) {
       setzeBreite(dom.bossBalken, clamp(S.boss.hp / S.boss.maxHp * 100, 0, 100));
     }
@@ -4808,37 +4823,13 @@
     if (!a) return;
     var neu = "";
     if (typ === "waffe" || typ === "ruestung") {
-      var idx = clamp(Math.floor(Number(wert) || 0), 0, (typ === "waffe" ? WAFFEN : RUESTUNG).length - 1);
-      var daten = typ === "waffe" ? WAFFEN : RUESTUNG;
-      var def = daten[idx];
-      if (!def) return;
-      if (aktion === "kaufen") {
-        if (a.besitz[typ][idx]) return;
-        if (meta.gold < def.preis) { toast("Dafür fehlt Gold. Sammle mehr im Gebiet."); return; }
-        meta.gold -= def.preis;
-        a.besitz[typ][idx] = true;
-        // Nur eine stärkere Waffe/Rüstung wird sofort angelegt. Eine bereits
-        // getragene bessere Ausrüstung wird durch einen Kauf nicht herabgestuft.
-        if (idx > a[typ]) {
-          a[typ] = idx;
-          neu = def.name + " gekauft und ausgerüstet.";
-        } else {
-          neu = def.name + " gekauft – im Besitz.";
-        }
-      } else if (aktion === "ausruesten") {
-        if (!a.besitz[typ][idx] || a[typ] === idx) return;
-        a[typ] = idx;
-        neu = def.name + " ausgerüstet.";
-      } else if (aktion === "verbessern") {
-        if (!a.besitz[typ][idx]) return;
-        var st = clamp(Math.floor(Number(a.stufe[typ][idx]) || 0), 0, def.max);
-        if (st >= def.max) return;
-        var kosten = def.kosten[st];
-        if (meta.glut < kosten) { toast("Dafür fehlt Glut. Kämpfe dich weiter durch die Gebiete."); return; }
-        meta.glut -= kosten;
-        a.stufe[typ][idx] = st + 1;
-        neu = def.name + " verbessert: Stufe " + (st + 1) + ".";
-      } else return;
+      const n=naechsterRang(a,typ);
+      if(!n || aktion!=="verbessern" || Number(wert)!==n.rang) return;
+      if(meta.gold<n.gold || meta.glut<n.glut) return;
+      meta.gold-=n.gold;
+      meta.glut-=n.glut;
+      setzeRang(a,typ,n.rang);
+      neu=pfade[typ].formen[n.index].name+" · Stufe "+n.rang;
     } else if (typ === "gegenstand") {
       var id = String(wert || "");
       var g = GEGENSTAENDE.find(function (x) { return x.id === id; });
@@ -5070,15 +5061,28 @@
   function renderAusruestung() {
     if (!dom.ausruestungListe) return;
     var a = meta.ausruestung;
-    dom.ausruestungListe.innerHTML = "";
+    dom.ausruestungListe.innerHTML='<div class="pfade"></div>';
+    for(const typ of Object.keys(pfade)) {
+      const index=a[typ], formen=pfade[typ].formen, def=formen[index];
+      const rang=rangVon(a,typ), n=naechsterRang(a,typ);
+      const karte=document.createElement("section");
+      karte.className="aus-karte ausgeruestet";
+      karte.innerHTML='<div class="aus-kopf"><img src="'+def.bild+'" alt=""><div><strong>'+def.name+'</strong>'+
+        '<small>Stufe '+rang+' / '+formen.length*3+'</small></div></div>'+
+        '<p class="aus-text"><b>'+ausruestungWertText(typ,index,a.stufe[typ][index])+'</b>'+
+        (n?'<span>→ '+(index!==n.index?formen[n.index].name+' · ':'')+ausruestungWertText(typ,n.index,n.stufe)+'</span>':'Höchste Stufe')+'</p>'+
+        (n?'<button class="skill-kauf" type="button" data-ausruestung="'+typ+'" data-aktion="verbessern" data-wert="'+n.rang+'"'+
+        (meta.gold<n.gold||meta.glut<n.glut?' disabled':'')+'>Stufe '+n.rang+'<b>'+n.gold+' Gold · '+n.glut+' Glut</b></button>':'');
+      dom.ausruestungListe.firstChild.appendChild(karte);
+    }
     [
-      { titel: "Waffen", art: "waffe", liste: WAFFEN },
-      { titel: "Rüstungen", art: "ruestung", liste: RUESTUNG },
       { titel: "Gegenstände", art: "gegenstand", liste: GEGENSTAENDE }
     ].forEach(function (gruppe) {
-      var box = document.createElement("div");
+      var box = document.createElement("details");
+      box.open=!!dom.ausruestungListe.geoeffnet;
+      box.ontoggle=()=>{if(box.isConnected) dom.ausruestungListe.geoeffnet=box.open;};
       box.className = "aus-gruppe";
-      box.innerHTML = '<h3>' + gruppe.titel + '</h3><div class="ausruestung-grid"></div>';
+      box.innerHTML = '<summary>' + gruppe.titel + '</summary><div class="ausruestung-grid"></div>';
       var grid = box.querySelector(".ausruestung-grid");
       gruppe.liste.forEach(function (def, idx) {
         var karte = document.createElement("div");
@@ -5093,15 +5097,6 @@
           kostenUp = max ? 0 : def.kosten[st];
           jetztText = def.wert(st);
           danachText = max ? "" : def.wert(st + 1);
-          bild = def.bild;
-        } else {
-          besitz = Boolean(a.besitz[gruppe.art][idx]);
-          ausgeruestet = a[gruppe.art] === idx;
-          st = clamp(Math.floor(Number(a.stufe[gruppe.art][idx]) || 0), 0, def.max);
-          max = st >= def.max;
-          kostenUp = max ? 0 : def.kosten[st];
-          jetztText = ausruestungWertText(gruppe.art, idx, st);
-          danachText = max ? "" : ausruestungWertText(gruppe.art, idx, st + 1);
           bild = def.bild;
         }
         karte.className = "aus-karte" + (ausgeruestet ? " ausgeruestet" : "");
@@ -5543,10 +5538,16 @@
     var feld = dom.stickFeld, nabe = dom.stickNabe;
     // Das Spielfeld ist der Standard auf dem Handy: tippen, wischen, Gegner
     // antippen. Mehrere Finger dürfen gleichzeitig bedienen.
+    // Der nach einem Fingertipp synthetisierte Klick darf nicht auf den
+    // gerade unter dem Finger eingeblendeten Lager-Reiter durchfallen.
+    canvas.addEventListener("touchend",function(e){
+      if(S.phase==="lager") e.preventDefault();
+    },{passive:false});
     canvas.addEventListener("pointerdown", function (e) {
-      if (e.pointerType !== "touch" || !direkteSteuerungAktiv()) return;
+      if (e.pointerType !== "touch") return;
+      if (versucheGebaeude(e.clientX,e.clientY)) { e.preventDefault(); return; }
+      if (!direkteSteuerungAktiv()) return;
       e.preventDefault();
-      if (versucheGebaeude(e.clientX, e.clientY)) return;
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
       feldRect = canvas.getBoundingClientRect();
       beruehreFeld(e.clientX, e.clientY, e.pointerId);

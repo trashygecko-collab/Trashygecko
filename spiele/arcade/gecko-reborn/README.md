@@ -1,6 +1,6 @@
 # Gecko Reborn
 
-Ein Durchlauf führt vom Flüsterwald bis zu den Sturmklippen. Jeder neue Lauf beginnt im Flüsterwald mit vollständigen Lebenspunkten und der Grundausrüstung; Gold, Ausrüstung, Talente, Schmiedekünste, Begleiter und Freischaltungen bleiben dauerhaft erhalten – auch über Tod und Wiedergeburten hinweg.
+Ein Durchlauf führt vom Flüsterwald bis zu den Sturmklippen. Jeder neue Lauf beginnt im Flüsterwald mit vollständigen Lebenspunkten und der erreichten Ausrüstung; Gold, Ausrüstung, Talente, Schmiedekünste, Begleiter und Freischaltungen bleiben dauerhaft erhalten – auch über Tod und Wiedergeburten hinweg.
 
 - Einzelspieler läuft vollständig offline, ohne Connector und ohne CDN.
 - Online-Koop für genau zwei Geräte über den Connector (Schnittstelle 2.0).
@@ -25,7 +25,7 @@ Steuerung:
 
 ## Fortschritt
 
-Das Spiel speichert dauerhaft unter `localStorage["gecko-reborn-spielstand"]` (Fassung 3, `v: 3`). Der Speicher wird beim Öffnen geladen und nie gelöscht. Ältere Stände werden vollständig übernommen: Fassung 1 (`glut`) setzt `erfahrung = glut`, Fassung 2 (`erfahrung`) bleibt erhalten; fehlende neue Felder starten mit der Grundausstattung (Holzschwert, Blattweste, kein Gegenstand, keine Begleiterstufe). Ungültige Zahlen werden begrenzt, unbekannte Werte ignoriert. Gespeichert wird nach Gold, Glut, Erfahrung, Ausrüstung, Talenten, Schmiedekünsten, Begleiterwahl und -verbesserung, Stil/Stufe, beim Tod und beim Verlassen der Seite.
+Das Spiel speichert dauerhaft unter `localStorage["gecko-reborn-spielstand"]` (Fassung 4, `v: 4`). Der Speicher wird beim Öffnen geladen und nie gelöscht. Ältere Stände werden vollständig übernommen: Fassung 1 (`glut`) setzt `erfahrung = glut`, Fassung 2 (`erfahrung`) bleibt erhalten; fehlende neue Felder starten mit der Grundausstattung (Holzschwert, Blattweste, kein Gegenstand, keine Begleiterstufe). Ungültige Zahlen werden begrenzt, unbekannte Werte ignoriert. Gespeichert wird nach Gold, Glut, Erfahrung, Ausrüstung, Talenten, Schmiedekünsten, Begleiterwahl und -verbesserung, Stil/Stufe, beim Tod und beim Verlassen der Seite.
 
 Dauerhaft gehalten werden: Gold, Glut, Erfahrung, Gecko-Stufe, Talente, Schmiedekünste, Ausrüstung samt Besitz und Verbesserungsstufen, freigeschaltete Begleiter, Begleiterwahl und Begleiterstufen, Siege, Läufe, beste Kills, bestes Gebiet und Geheimnisse.
 
@@ -59,19 +59,19 @@ Skilltree (jeweils vier Stufen, Kosten steigen je Stufe; Anzeige mit aktuellem W
 
 | Art | Gegenstand | Kauf | Wirkung | Verbesserung |
 | --- | --- | --- | --- | --- |
-| Waffe | Holzschwert | Start | Schaden ×1,00 | +15 % je Stufe (Glut 35/70/130) |
-| Waffe | Dornenklinge | 90 Gold | Schaden ×1,55 | +15 % je Stufe (Glut 35/70/130) |
-| Waffe | Kristallaxt | 220 Gold | Schaden ×2,25 | +15 % je Stufe (Glut 35/70/130) |
-| Rüstung | Blattweste | Start | kein Schutzbonus | +3,5 % Schutz je Stufe (Glut 30/65/120) |
-| Rüstung | Moosmantel | 80 Gold | 12 % weniger Schaden | +3,5 % Schutz je Stufe (Glut 30/65/120) |
-| Rüstung | Drachenschuppe | 200 Gold | 23 % weniger Schaden | +3,5 % Schutz je Stufe (Glut 30/65/120) |
+| Waffe | Holzschwert | Stufe 1–3 | ×1,00 bis ×1,45 | Gold und Glut |
+| Waffe | Dornenklinge | Stufe 4–6 | ×1,55 bis ×2,2475 | Gold und Glut |
+| Waffe | Kristallaxt | Stufe 7–9 | ×2,38 bis ×3,451 | Gold und Glut |
+| Rüstung | Blattweste | Stufe 1–3 | 0 bis 10,5 % | Gold und Glut |
+| Rüstung | Moosmantel | Stufe 4–6 | 12 bis 22,5 % | Gold und Glut |
+| Rüstung | Drachenschuppe | Stufe 7–9 | 23 bis 33,5 % | Gold und Glut |
 | Gegenstand | Glücksring | 70 Gold | +6 % Gold je Stufe | +6 % je Stufe (Glut 40/85/150) |
 | Gegenstand | Lebenselixier | 100 Gold | +12 % Heilung je Stufe | +12 % je Stufe (Glut 40/85/150) |
 | Gegenstand | Runenschriftrolle | 140 Gold | −8 % Abklingzeit Schock/Ausweichen je Stufe | −8 % je Stufe (Glut 40/85/150) |
 
-- Waffen und Rüstungen haben je drei Verbesserungsstufen, Gegenstände ebenfalls drei; ein Gegenstand ist gleichzeitig ausgerüstet.
-- Beim Kauf werden Waffen/Rüstungen nur automatisch ausgerüstet, wenn sie stärker als die getragene sind (keine Herabstufung); Gegenstände werden beim Kauf automatisch ausgerüstet. Besessene Teile lassen sich jederzeit ausrüsten, Gegenstände auch ablegen („Ablegen“).
-- Drops von Waffen/Rüstungen schalten das Teil dauerhaft frei und rüsten es sofort aus, wenn es stärker ist. Im Online-Koop darf nur die eigene Host-Figur den lokalen Spielstand ändern.
+- Pro Reihe ist nur der nächste Rang erreichbar. Erweiterung über die Formliste und drei weitere Kostenpaare [Gold, Glut] in pfade. Das Kampfsystem verwendet weiter Formindex und lokale Stufe.
+- Bei alten Spielständen zählt die höchste freigeschaltete Form. Die alte dritte Verbesserung steckt in der neuen zweiten. Die dafür gezahlte Glut und alle früheren Verbesserungen niedrigerer Formen werden einmalig erstattet. Die Erfahrung ändert sich dadurch nicht.
+- Höherwertige Funde bringen einen Rang bis zum Anfang der gefundenen Form. Bereits erreichte Funde bringen Gold. Nur die eigene Host- oder Solofigur ändert die dauerhafte Ausrüstung. Gegenstände bleiben einzeln wechselbar.
 - Die zehn Schmiedekünste (Klinge, Wucht, Tempo, Herz, Haut, Krit, Raub, Aufladung, Schock, Wind) bleiben dauerhaft mit Glut verbesserbar und zeigen „Jetzt: …“, „Danach: …“ und Kosten.
 
 ### Begleiter (Magier, Glut)
@@ -119,7 +119,7 @@ Objekte und Gegner in der Nähe zurück (nur lesend). Ereignisse: `geckoreborn:b
 `geckoreborn:onlineStarten`, `geckoreborn:onlineEingabe`,
 `geckoreborn:pausiert`, `geckoreborn:weiter`.
 
-Abwärtskompatible Erweiterungen: `zustand().meta` enthält `ausruestung`, `begleiterFrei`, `begleiterStufe`, `laeufe` und `wiedergeburt`; `zustand().spieler` nennt Ausrüstung und Begleiter; `zustand().partner` nennt Begleiter, Waffe und Rüstung; `umgebung()` liefert unter `gebaeude` die drei Lagergebäude samt Nähe; `einstellungen()` liefert `ausruestung`, `begleiterStufe`, `begleiterFrei` und `begleiterListe`. Die Speicherfassung ist `v: 3`.
+Abwärtskompatible Erweiterungen: `zustand().meta` enthält `ausruestung`, `begleiterFrei`, `begleiterStufe`, `laeufe` und `wiedergeburt`; `zustand().spieler` nennt Ausrüstung und Begleiter; `zustand().partner` nennt Begleiter, Waffe und Rüstung; `umgebung()` liefert unter `gebaeude` die drei Lagergebäude samt Nähe; `einstellungen()` liefert `ausruestung`, `begleiterStufe`, `begleiterFrei` und `begleiterListe`. Die Speicherfassung ist `v: 4`.
 
 Die Mechanik liegt vollständig im Spiel. Der Connector liefert nur Raum,
 Identität und Transport.
@@ -425,3 +425,22 @@ Die acht Figuren haben je 360 × 450 Pixel. Der Bezugspunkt der Sohlen liegt bei
 Der Host spielt den Ritter, der Gast die Ritterin. `istGastfigur` ordnet die Rollen auf beiden Geräten zu. Der persönliche Stil bestimmt das Begleitermotiv unabhängig von der Fähigkeit. Alle zwölf WebPs messen 384 × 384 Pixel mit Fußpunkt (192, 376). Die Bilder zeigen unten, rechts, oben und links.
 
 Bei Sofortstart sendet die Brücke Stil und Begleiter mit der ersten bestätigten Gasteingabe. Der Connector behält die gültige Auswahl pro Runde. Der Host berechnet Fähigkeiten und liefert Stil und relative Begleiterpose mit dem Spielerstand. `seed` bleibt für die gesamte Runde konstant. `weltSeed` ist die Kennung der Gebietskarte.
+
+## Orte und Grafikbestand ab 31.12.2026
+
+Die Bedienung der sechs Orte folgt im Einzelspiel der vorhandenen Lagerbedienung.
+Waldaltar im Wächterhain, Tempelbrunnen und Küstenmonument öffnen Talente.
+Der Lavaaltar im Schmiedeschlund öffnet die Schmiede. Der Runenkreis im
+Dornenhof und der Kristallschrein öffnen die Begleiter. Brücken, Ruinen und
+Treppen bleiben Gelände. Der Wurzelbogen rahmt das Tor am Wurzelthron.
+Die letzte Arena beendet den Lauf ohne weiteres Tor.
+
+Der zusätzliche Grafikbedarf ist durch transparente WebP-Dateien gedeckt.
+
+- Je 256 × 256 px für sechs Ausrüstungsformen, Waffen diagonal, Rüstungen frontal.
+- gefahr-0 bis -5, je 256 × 256 px in Draufsicht, Dornen und Gift, Lava,
+  Wurzeln, Kristallenergie, Tempelblitze, Sturmwirbel.
+- arena-0 bis -5, je 512 × 512 px in leicht schräger Draufsicht, Waldruine,
+  Basaltfeld, Wurzelthron, Kristallhalle, Tempel, Sturmklippe.
+- tempelbecken, 512 × 512 px, Draufsicht mit freigestelltem Steinrand.
+Die statischen Motive werden mit vorhandenen Texturen im Gebietscache kombiniert.

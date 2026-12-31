@@ -661,7 +661,7 @@ html[data-stil="buben"] .die.leer::after{color:#6f7780}
 .die:hover:not(:disabled),.die.kept:hover:not(:disabled),html[data-stil] .die:hover:not(:disabled),html[data-stil] .die.kept:hover:not(:disabled),html[data-stil="maedchen"] .die:hover:not(:disabled),html[data-stil="maedchen"] .die.kept:hover:not(:disabled),html[data-stil="buben"] .die:hover:not(:disabled),html[data-stil="buben"] .die.kept:hover:not(:disabled){background:transparent;color:inherit}
 @media(max-width:480px){.die{border-radius:9px}}
 </style>
-<link rel="stylesheet" href="kniffel.css">
+<link rel="stylesheet" href="kniffel.css?v=rahmen2">
 </head>
 
 <body>
@@ -739,7 +739,7 @@ html[data-stil="buben"] .die.leer::after{color:#6f7780}
       </div>
     </section>
 
-    <section class="panel score-panel">
+    <section class="panel score-panel"><div class="score-frame">
       <div class="score-head">
         <h2 id="scoreTitle">PUNKTEBLATT</h2>
         <div class="score-total" id="scoreTotal">0 P.</div>
@@ -748,9 +748,9 @@ html[data-stil="buben"] .die.leer::after{color:#6f7780}
       <table>
         <thead>
           <tr>
-            <th>KATEGORIE</th>
-            <th>PUNKTE</th>
-            <th>EINTRAGEN</th>
+            <th>Kategorie</th>
+            <th>Punkte</th>
+            <th>Eintragen</th>
           </tr>
         </thead>
         <tbody id="scoreBody"></tbody>
@@ -762,7 +762,7 @@ html[data-stil="buben"] .die.leer::after{color:#6f7780}
           </tr>
         </tfoot>
       </table>
-    </section>
+    </div></section>
 
   </main>
 

@@ -186,7 +186,8 @@
     const b=bodenArten[gebiet];
     if (!b || b.laden) return;
     b.laden = true;
-    const bilder=[b.grund,b.pfad,b.moos].filter(Boolean).map(ladeBild);
+    ladeBild("gefahr-"+gebiet);
+    const bilder=[b.grund,b.pfad,b.moos,"arena-"+gebiet,"erdpfad",gebiet===4?"tempelbecken":null].filter(Boolean).map(ladeBild);
     Promise.all(bilder.map(bild => bild.decode())).then(() => {
       b.bereit = true;
       // Eine eventuell bereits gezeichnete Ersatzfläche nur für dieses
@@ -465,6 +466,14 @@
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(0,-1,18,6,0,-Math.PI/2,ladung*2*Math.PI-Math.PI/2); ctx.stroke();
     }
+    if(o.waffe) ladeBild(o.waffe);
+    if (schlag > .02 && o.waffe) {
+      ctx.save();
+      ctx.translate(0,-20);
+      ctx.rotate(winkel+(o.angriff-.5)*2.1+Math.PI/4);
+      gegenstand(ctx,o.waffe,18,-2,32);
+      ctx.restore();
+    }
     if (schlag > .02) {
       ctx.translate(0,-20);
       ctx.rotate(winkel+(o.angriff-.5)*2.1);
@@ -529,11 +538,6 @@
     };
   }
 
-  function farbIndex(liste, r) {
-    return liste[Math.min(liste.length - 1, Math.max(0, Math.floor(r * liste.length)))];
-  }
-
-  /* ----------------------------------------------- Gemeinsame Weltzeichner */
   function abstandLinie(punkte, x, y) {
     if (!punkte || punkte.length < 2) return 9999;
     var best = 9999;
@@ -573,33 +577,6 @@
     return { x: e[0], y: e[1], nx: 0, ny: 1, tx: 1, ty: 0 };
   }
 
-  function streueAufWeg(punkte, r, anzahl, fn) {
-    var gesamt = wegLaengeG(punkte);
-    if (gesamt <= 0) return;
-    for (var k = 0; k < anzahl; k++) {
-      var rest = r() * gesamt;
-      for (var i = 1; i < punkte.length; i++) {
-        var a = punkte[i - 1], b = punkte[i];
-        var dx = b[0] - a[0], dy = b[1] - a[1];
-        var l = Math.hypot(dx, dy) || 1;
-        if (rest <= l) {
-          var t = rest / l;
-          fn(a[0] + dx * t, a[1] + dy * t, -dy / l, dx / l, dx / l, dy / l, (rest + (k * 0)) / gesamt, i);
-          break;
-        }
-        rest -= l;
-      }
-    }
-  }
-
-  function schattiere(g, x, y, r) {
-    g.fillStyle = "rgba(0,0,0,.22)";
-    g.beginPath();
-    g.ellipse(x + r * 0.16, y + r * 0.1, r * 0.95, r * 0.34, 0, 0, Math.PI * 2);
-    g.fill();
-  }
-
-  /* ------------------------------------------------ Flüsterwald (Gebiet 1) */
   function musterFuer(g, name, mass) {
     const muster = g.createPattern(vorlagen[name], "repeat");
     muster.setTransform(new DOMMatrix().scale(mass));
@@ -658,147 +635,6 @@
     g.restore();
   }
 
-  function baeueWald(welt, stil) {
-    var key = stil + "|" + welt.seed + "|" + (welt.gebiet || 0);
-    if (hintergrundCache[key]) return hintergrundCache[key];
-    var w = welt.breite, h = welt.hoehe;
-    var c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    var g = c.getContext("2d");
-    var f = weltFarben(stil);
-    var maedchen = stil === "maedchen", buben = stil === "buben";
-    var r = rngVon((welt.seed ^ 0x1111) >>> 0);
-    var punkte = welt.wegPunkte || [[300, 790], [500, 760], [700, 400], [920, 340], [1000, 1180], [1180, 1320], [1400, 1300], [1560, 820], [1700, 400], [1860, 520], [2000, 1050], [2110, 750]];
-    var lager = welt.lager, arena = welt.arena;
-    g.imageSmoothingEnabled = false;
-
-    const boden = bodenArten[welt.gebiet || 0];
-    g.imageSmoothingEnabled = true;
-    landschaft(g,welt,f.grund[0]);
-
-    // 3. Teiche (nur Gestaltung) mit Schilf und Seerosen
-    (welt.teiche || []).forEach(function (t, ti) {
-      g.fillStyle = maedchen ? "#8fbcab" : buben ? "#22352f" : "#3a6b4a";
-      g.beginPath(); g.ellipse(t.x, t.y, t.rx + 22, t.ry + 15, t.rot || 0, 0, Math.PI * 2); g.fill();
-      var wg = g.createRadialGradient(t.x - t.rx * 0.25, t.y - t.ry * 0.3, 4, t.x, t.y, Math.max(t.rx, t.ry));
-      wg.addColorStop(0, f.wasserL);
-      wg.addColorStop(0.55, f.wasser);
-      wg.addColorStop(1, maedchen ? "#6fa6b8" : buben ? "#263c42" : "#346f7e");
-      g.fillStyle = wg;
-      g.beginPath(); g.ellipse(t.x, t.y, t.rx, t.ry, t.rot || 0, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = f.wasserL; g.globalAlpha = 0.55; g.lineWidth = 3;
-      g.beginPath(); g.ellipse(t.x, t.y, t.rx - 5, t.ry - 4, t.rot || 0, 0, Math.PI * 2); g.stroke();
-      g.globalAlpha = 1;
-      for (var rip = 0; rip < 7; rip++) {
-        g.fillStyle = f.wasserL; g.globalAlpha = 0.32 + r() * 0.3;
-        g.fillRect(Math.round(t.x - t.rx * 0.55 + r() * t.rx * 1.1), Math.round(t.y - t.ry * 0.4 + r() * t.ry * 0.8), 18 + r() * 28, 3);
-      }
-      g.globalAlpha = 1;
-      for (var lp = 0; lp < 5; lp++) {
-        var ax = t.x + (r() - 0.5) * t.rx * 1.4, ay = t.y + (r() - 0.5) * t.ry * 1.4;
-        if (Math.hypot((ax - t.x) / t.rx, (ay - t.y) / t.ry) > 0.8) continue;
-        g.fillStyle = f.baum[1]; g.beginPath(); g.ellipse(ax, ay, 13, 7, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = f.baumL; g.fillRect(Math.round(ax - 4), Math.round(ay - 2), 4, 2);
-        if (lp % 2 === 0) { g.fillStyle = f.blume[1]; g.fillRect(Math.round(ax + 1), Math.round(ay - 4), 4, 4); }
-      }
-    });
-
-    if (boden.bereit) naturPfad(g,punkte,boden,welt.seed);
-    else wegZeichnen(g,punkte,54,f.weg[0]);
-
-    // 8. Abschnittsmarken und Nebel im Moor
-    (welt.abschnitte || []).forEach(function (a, ai) {
-      if (a.art === "moor") {
-        for (var mi = 0; mi < 18; mi++) {
-          var mt = a.t0 + (a.t1 - a.t0) * r();
-          var mq = wegPunktG(punkte, mt * wegLaengeG(punkte));
-          var seite = r() < 0.5 ? -1 : 1, off = 40 + r() * 150;
-          var mx2 = mq.x + mq.nx * off * seite, my2 = mq.y + mq.ny * off * seite;
-          g.fillStyle = maedchen ? "rgba(255,240,250,.18)" : buben ? "rgba(150,175,190,.08)" : "rgba(200,235,230,.14)";
-          g.beginPath(); g.ellipse(mx2, my2, 70 + r() * 90, 26 + r() * 30, 0, 0, Math.PI * 2); g.fill();
-        }
-      }
-    });
-
-    // 9. Arena: Wurzelkreis mit Steinring und Knochenresten
-    g.fillStyle = "rgba(0,0,0,.22)";
-    g.beginPath(); g.ellipse(arena.x + 8, arena.y + 10, 248, 342, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = maedchen ? "#d7b4c8" : buben ? "#24272b" : "#6d6755";
-    g.beginPath(); g.ellipse(arena.x, arena.y, 242, 334, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = maedchen ? "#b986a4" : buben ? "#4b4f56" : "#56513f";
-    g.lineWidth = 12;
-    g.beginPath(); g.ellipse(arena.x, arena.y, 242, 334, 0, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = maedchen ? "#efcadd" : buben ? "#60646d" : "#8b8268";
-    g.lineWidth = 3;
-    g.beginPath(); g.ellipse(arena.x, arena.y, 204, 290, 0, 0, Math.PI * 2); g.stroke();
-    for (var a2 = 0; a2 < 16; a2++) {
-      var ax = arena.x + Math.cos(a2 / 16 * Math.PI * 2) * (224 + (a2 % 2) * 14);
-      var ay = arena.y + Math.sin(a2 / 16 * Math.PI * 2) * (308 + (a2 % 2) * 10);
-      g.fillStyle = f.stein[a2 % f.stein.length];
-      g.fillRect(Math.round(ax - 8), Math.round(ay - 8), 16, 16);
-      g.fillStyle = f.stein[2];
-      g.fillRect(Math.round(ax - 8), Math.round(ay + 4), 16, 3);
-    }
-    g.strokeStyle = maedchen ? "#8f5f7f" : buben ? "#5e2026" : "#4d4737";
-    g.lineWidth = 7;
-    g.beginPath(); g.ellipse(arena.x, arena.y, 84, 72, 0, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = buben ? "#8e252c" : maedchen ? "#c58dac" : "#82775b";
-    g.lineWidth = 3;
-    g.beginPath(); g.ellipse(arena.x, arena.y, 58, 48, 0, 0, Math.PI * 2); g.stroke();
-    for (var wr = 0; wr < 11; wr++) {
-      var wa = wr / 11 * Math.PI * 2;
-      var wx1 = arena.x + Math.cos(wa) * 62, wy1 = arena.y + Math.sin(wa) * 52;
-      var wx2 = arena.x + Math.cos(wa + 0.12) * (150 + (wr % 3) * 22);
-      var wy2 = arena.y + Math.sin(wa + 0.12) * (118 + (wr % 4) * 30);
-      g.strokeStyle = maedchen ? "#a66f8f" : buben ? "#48171c" : "#4b3b2b";
-      g.lineWidth = 6 - (wr % 2) * 2;
-      g.beginPath(); g.moveTo(wx1, wy1); g.quadraticCurveTo((wx1 + wx2) / 2 + 16, (wy1 + wy2) / 2 - 10, wx2, wy2); g.stroke();
-    }
-    for (var ps = 0; ps < 5; ps++) {
-      var pa = Math.PI * 0.2 + ps * Math.PI * 0.4;
-      var pxx = arena.x + Math.cos(pa) * 224, pyy = arena.y + Math.sin(pa) * 306;
-      g.fillStyle = f.stein[2]; g.fillRect(Math.round(pxx - 15), Math.round(pyy - 7), 30, 14);
-      g.fillStyle = f.stein[0]; g.fillRect(Math.round(pxx - 12), Math.round(pyy - 32), 24, 27);
-      g.fillStyle = f.stein[1]; g.fillRect(Math.round(pxx - 12), Math.round(pyy - 32), 7, 27);
-      g.fillStyle = f.stein[2]; g.fillRect(Math.round(pxx + 5), Math.round(pyy - 38), 8, 7);
-      g.fillStyle = f.baumL; g.globalAlpha = 0.6; g.fillRect(Math.round(pxx - 9), Math.round(pyy - 28), 12, 4); g.globalAlpha = 1;
-    }
-    for (var bo = 0; bo < 14; bo++) {
-      var bxx = arena.x - 190 + r() * 370, byy = arena.y - 280 + r() * 560;
-      g.fillStyle = buben ? "#85766a" : "#e4d8b8";
-      g.fillRect(Math.round(bxx), Math.round(byy), 13, 3);
-      g.fillRect(Math.round(bxx + 4), Math.round(byy - 3), 4, 9);
-      g.fillStyle = buben ? "#61544b" : "#b9aa88";
-      g.fillRect(Math.round(bxx + 2), Math.round(byy + 2), 9, 2);
-    }
-
-    lagerBoden(g,welt);
-    // 11. Sonnenflecken und Weltgrenze
-    for (var sd = 0; sd < 46; sd++) {
-      g.fillStyle = maedchen ? "rgba(255,248,252,.09)" : buben ? "rgba(210,230,200,.035)" : "rgba(255,244,176,.08)";
-      g.beginPath(); g.ellipse(r() * w, r() * h, 30 + r() * 70, 18 + r() * 34, r() * 0.8, 0, Math.PI * 2); g.fill();
-    }
-    // Blattrahmen am Weltrand (bleibt außerhalb der Wege)
-    for (var fr = 0; fr < 130; fr++) {
-      var seite2 = fr % 4;
-      var fx2, fy2;
-      if (seite2 === 0) { fx2 = r() * w; fy2 = 14 + r() * 22; }
-      else if (seite2 === 1) { fx2 = r() * w; fy2 = h - 16 - r() * 22; }
-      else if (seite2 === 2) { fx2 = 14 + r() * 22; fy2 = r() * h; }
-      else { fx2 = w - 16 - r() * 22; fy2 = r() * h; }
-      g.fillStyle = f.baum[Math.floor(r() * 3)];
-      g.beginPath(); g.ellipse(fx2, fy2, 22 + r() * 16, 12 + r() * 8, r() * Math.PI, 0, Math.PI * 2); g.fill();
-      g.fillStyle = f.baumL; g.globalAlpha = 0.25;
-      g.fillRect(Math.round(fx2 - 8), Math.round(fy2 - 4), 10, 3); g.globalAlpha = 1;
-    }
-    g.strokeStyle = f.schatten; g.lineWidth = 24; g.strokeRect(12, 12, w - 24, h - 24);
-    g.strokeStyle = maedchen ? "rgba(255,235,246,.22)" : "rgba(220,245,170,.10)"; g.lineWidth = 2; g.strokeRect(25, 25, w - 50, h - 50);
-
-    merkeHintergrund(key, c);
-    return c;
-  }
-
-  /* ------------------------------------------------------- Gebiet 2 + 3 */
   function wegZeichnen(g, punkte, breite, farbe) {
     if (!punkte || !punkte.length) return;
     g.strokeStyle = farbe;
@@ -817,859 +653,47 @@
     g.stroke();
   }
 
-  function mitAlphaG(farbe, a) {
-    if (typeof farbe === "string" && /^#[0-9a-fA-F]{6}$/.test(farbe)) {
-      var n = parseInt(farbe.slice(1), 16);
-      return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+  // Die Geländegrafiken sind durchlässig. Treffer- und Sperrzonen
+  // werden ausschließlich von der Simulation festgelegt.
+  function baeueHintergrund(welt,stil) {
+    const id=welt.gebiet, key=id+"|"+stil+"|"+welt.seed;
+    aktuellesGebiet=id;
+    bereiteBoden(id);
+    if(hintergrundCache[key]) return hintergrundCache[key];
+    const c=document.createElement("canvas");
+    c.width=welt.breite; c.height=welt.hoehe;
+    const g=c.getContext("2d"), boden=bodenArten[id], r=rngVon(welt.seed^0x21ae);
+    landschaft(g,welt,["#538338","#443b37","#344023","#334659","#65694e","#526065"][id]);
+    if(id) gebietsWeg(g,welt,welt.wegPunkte);
+    else if(boden.bereit) naturPfad(g,welt.wegPunkte,boden,welt.seed);
+    // Die Becken bremsen genau innerhalb ihrer Wasserlinie.
+    for(const b of welt.water||[]) {
+      const wasser=vorlagen.tempelbecken;
+      if(wasser?.naturalWidth) g.drawImage(wasser,b.x-b.rx*1.13,b.y-b.ry*1.13,b.rx*2.26,b.ry*2.26);
     }
-    return farbe || "rgba(255,255,255,1)";
-  }
-
-  /* ------------------------------------------------ Glutschlucht (Gebiet 2) */
-  function baeueSchlucht(welt, stil) {
-    var key = "schlucht|" + stil + "|" + welt.seed;
-    if (hintergrundCache[key]) return hintergrundCache[key];
-    var w = welt.breite, h = welt.hoehe;
-    var c = document.createElement("canvas"); c.width = w; c.height = h;
-    var g = c.getContext("2d");
-    var r = rngVon((welt.seed ^ 0x51ed) >>> 0);
-    var maedchen = stil === "maedchen", buben = stil === "buben";
-    var boden = maedchen ? ["#c6a6ab", "#d0b2b4", "#b9949c", "#a87f89"]
-      : buben ? ["#1f1818", "#271e1e", "#302423", "#191212"]
-      : ["#463830", "#514138", "#5b493d", "#3a2e28"];
-    var stein = maedchen ? ["#b795a6", "#cbb0bd", "#9d7d8f"]
-      : buben ? ["#3a3338", "#4b4249", "#2b2529"]
-      : ["#6e5d52", "#847163", "#57483f"];
-    var kluft = maedchen ? "#ff8fbc" : buben ? "#e0242f" : "#ff9138";
-    var kluftHell = maedchen ? "#ffe0ec" : buben ? "#ff5560" : "#ffd28a";
-    var punkte = welt.wegPunkte || [[250, 980], [w * 0.45, 940], [w * 0.72, 900], [w - 260, 860]];
-    var lager = welt.lager, arena = welt.arena;
-    landschaft(g,welt,boden[0]);
-    // 2. Glutrisse in der Tiefe
-    for (var k = 0; k < 20; k++) {
-      var cx = 50 + r() * (w - 100), cy = 70 + r() * (h - 140);
-      var len = 40 + r() * 130;
-      g.strokeStyle = kluft; g.lineWidth = 2 + r() * 2.2; g.globalAlpha = 0.18 + r() * 0.26;
-      g.beginPath(); g.moveTo(cx, cy);
-      var px = cx, py = cy;
-      for (var seg = 0; seg < 4; seg++) {
-        px += (r() - 0.5) * len; py += (r() - 0.5) * len * 0.7;
-        g.lineTo(px, py);
+    for(const z of welt.wind||[]){
+      g.save();g.strokeStyle="#d7f6ff";
+      for(let i=0;i<38;i++){
+        const x=z.x+(r()-.5)*z.rx*1.6,y=z.y+(r()-.5)*z.ry*1.6;
+        if(Math.hypot((x-z.x)/z.rx,(y-z.y)/z.ry)>.72)continue;
+        g.lineWidth=1+r();g.globalAlpha=.16+r()*.36;
+        g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+12,y+z.dy*.36,x+z.dx*.76,y+z.dy*.76);g.stroke();
       }
-      g.stroke();
-      g.strokeStyle = kluftHell; g.lineWidth = 1; g.globalAlpha = 0.3;
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    // 3. Abgesetzte Basaltbänke als Geländestufen (rein gestalterisch)
-    for (var bank = 0; bank < 22; bank++) {
-      var bx = 60 + r() * (w - 120), by = 80 + r() * (h - 160);
-      var bw = 54 + r() * 86, bh = 26 + r() * 44;
-      if (abstandLinie(punkte, bx, by) < 200) continue;
-      if (Math.hypot(bx - lager.x, by - lager.y) < 300) continue;
-      if (Math.hypot(bx - arena.x, by - arena.y) < 360) continue;
-      if (inLavaG(welt, bx, by, 50)) continue;
-      g.fillStyle = "rgba(0,0,0,.28)";
-      g.beginPath(); g.ellipse(bx + 8, by + 8, bw + 6, bh + 4, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = stein[2];
-      g.beginPath(); g.ellipse(bx, by, bw, bh, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = boden[3];
-      g.beginPath(); g.ellipse(bx - 3, by - bh * 0.3, bw * 0.86, bh * 0.58, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = stein[1]; g.globalAlpha = 0.55;
-      g.beginPath(); g.ellipse(bx - bw * 0.2, by - bh * 0.52, bw * 0.5, bh * 0.2, 0, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 1;
-      g.strokeStyle = kluft; g.globalAlpha = 0.36; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(bx - bw * 0.5, by + bh * 0.1); g.lineTo(bx - bw * 0.1, by + bh * 0.34); g.lineTo(bx + bw * 0.42, by + bh * 0.22); g.stroke();
-      g.globalAlpha = 1;
-    }
-
-    // 4. Glutlachen (dieselben Flächen wie die Schadenszonen im Spiel)
-    (welt.lava || []).forEach(function (lv, index) {
-      var rr = Math.max(lv.rx, lv.ry);
-      var glow = g.createRadialGradient(lv.x, lv.y, 4, lv.x, lv.y, rr + 78);
-      glow.addColorStop(0, mitAlphaG(kluft, 0.26));
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = glow;
-      g.beginPath(); g.ellipse(lv.x, lv.y, lv.rx + 78, lv.ry + 64, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = maedchen ? "#7a5364" : buben ? "#120b0d" : "#2a1812";
-      g.beginPath(); g.ellipse(lv.x, lv.y, lv.rx + 12, lv.ry + 9, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = kluft; g.globalAlpha = 0.6;
-      g.beginPath(); g.ellipse(lv.x, lv.y, lv.rx + 4, lv.ry + 3, 0, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 1;
-      // auskühlende Krustenzungen am Rand
-      for (var kz = 0; kz < 6; kz++) {
-        var kzA = kz / 6 * Math.PI * 2 + index * 0.7;
-        g.fillStyle = maedchen ? "#7a5364" : buben ? "#120b0d" : "#2a1812";
-        g.globalAlpha = 0.85;
-        g.beginPath();
-        g.moveTo(lv.x + Math.cos(kzA - 0.18) * lv.rx, lv.y + Math.sin(kzA - 0.18) * lv.ry);
-        g.lineTo(lv.x + Math.cos(kzA) * lv.rx * 0.62, lv.y + Math.sin(kzA) * lv.ry * 0.62);
-        g.lineTo(lv.x + Math.cos(kzA + 0.18) * lv.rx, lv.y + Math.sin(kzA + 0.18) * lv.ry);
-        g.closePath(); g.fill();
-      }
-      g.globalAlpha = 1;
-      var gl = g.createRadialGradient(lv.x - lv.rx * 0.2, lv.y - lv.ry * 0.22, 3, lv.x, lv.y, rr);
-      gl.addColorStop(0, kluftHell); gl.addColorStop(0.52, kluft);
-      gl.addColorStop(1, maedchen ? "#b05a82" : buben ? "#6e1218" : "#8a3612");
-      g.fillStyle = gl;
-      g.beginPath(); g.ellipse(lv.x, lv.y, lv.rx, lv.ry, 0, 0, Math.PI * 2); g.fill();
-      for (var cp = 0; cp < 4; cp++) {
-        var ca = cp * 1.7 + index;
-        var ccx = lv.x + Math.cos(ca) * lv.rx * (0.34 + (cp % 2) * 0.28);
-        var ccy = lv.y + Math.sin(ca) * lv.ry * (0.28 + (cp % 3) * 0.16);
-        g.fillStyle = maedchen ? "#8f6477" : buben ? "#1c1114" : "#3a241a";
-        g.globalAlpha = 0.72;
-        g.beginPath(); g.ellipse(ccx, ccy, 13 + (cp % 2) * 8, 5 + (cp % 3) * 3, ca, 0, Math.PI * 2); g.fill();
-      }
-      g.globalAlpha = 1;
-      for (var bb = 0; bb < 5; bb++) {
-        g.fillStyle = kluftHell; g.globalAlpha = 0.5 + r() * 0.3;
-        g.fillRect(Math.round(lv.x - lv.rx * 0.45 + r() * lv.rx * 0.85), Math.round(lv.y - lv.ry * 0.4 + r() * lv.ry * 0.75), 4 + r() * 8, 2);
-      }
-      g.globalAlpha = 0.7; g.strokeStyle = kluftHell; g.lineWidth = 2; g.lineCap = "round";
-      for (var sw = 0; sw < 2; sw++) {
-        var swY = lv.y + (sw ? 0.22 : -0.18) * lv.ry;
-        g.beginPath();
-        g.moveTo(lv.x - lv.rx * 0.42, swY);
-        g.quadraticCurveTo(lv.x - lv.rx * 0.05, swY - lv.ry * 0.22, lv.x + lv.rx * 0.1, swY + lv.ry * 0.05);
-        g.quadraticCurveTo(lv.x + lv.rx * 0.25, swY + lv.ry * 0.24, lv.x + lv.rx * 0.46, swY - lv.ry * 0.04);
-        g.stroke();
-      }
-      g.globalAlpha = 1;
-      for (var rs = 0; rs < 10; rs++) {
-        var ra = rs / 10 * Math.PI * 2 + index;
-        var sx = lv.x + Math.cos(ra) * (lv.rx + 10), sy = lv.y + Math.sin(ra) * (lv.ry + 9);
-        g.fillStyle = stein[rs % 3]; g.fillRect(Math.round(sx - 6), Math.round(sy - 4), 12, 8);
-        g.fillStyle = kluft; g.globalAlpha = 0.35;
-        g.fillRect(Math.round(sx - 2), Math.round(sy + 3), 4, 2); g.globalAlpha = 1;
-      }
-    });
-
-    // 6. Weg: dunkle Fassung, helle Platten, Glutnähte
-    g.fillStyle = "rgba(0,0,0,.36)";
-    gebietsWeg(g,welt,punkte);
-    // Plattenfugen quer zum Weg
-    streueAufWeg(punkte, r, 150, function (px, py, nx, ny, tx, ty) {
-      if (r() < 0.5) {
-        g.strokeStyle = stein[2]; g.globalAlpha = 0.4; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(px - nx * 36, py - ny * 36); g.lineTo(px + nx * 36, py + ny * 36); g.stroke();
-        g.globalAlpha = 1;
-      } else {
-        var seite = r() < 0.5 ? -1 : 1, off = 46 + r() * 12;
-        g.fillStyle = stein[2]; g.globalAlpha = 0.55;
-        g.fillRect(Math.round(px + nx * off * seite - 4), Math.round(py + ny * off * seite - 3), 8, 5);
-        g.fillStyle = kluft; g.globalAlpha = 0.38;
-        g.fillRect(Math.round(px + nx * (off - 8) * seite), Math.round(py + ny * (off - 8) * seite), 4, 3);
-        g.globalAlpha = 1;
-      }
-    });
-    streueAufWeg(punkte, r, 150, function (px, py, nx, ny) {
-      var off = (r() - 0.5) * 68;
-      g.fillStyle = r() > 0.55 ? stein[1] : boden[3];
-      g.globalAlpha = 0.4 + r() * 0.25;
-      g.fillRect(Math.round(px + nx * off), Math.round(py + ny * off), 3 + Math.floor(r() * 4), 2);
-      g.globalAlpha = 1;
-    });
-    // Glutpunkte am Wegrand
-    streueAufWeg(punkte, r, 70, function (px, py, nx, ny) {
-      var seite = r() < 0.5 ? -1 : 1, off = 50 + r() * 14;
-      g.fillStyle = kluft; g.globalAlpha = 0.55 + r() * 0.25;
-      g.fillRect(Math.round(px + nx * off * seite - 3), Math.round(py + ny * off * seite - 2), 5, 3);
-      g.fillStyle = kluftHell; g.globalAlpha = 0.6;
-      g.fillRect(Math.round(px + nx * off * seite - 1), Math.round(py + ny * off * seite - 1), 2, 2);
-      g.globalAlpha = 1;
-    });
-
-    // 8. Kleine Details: Aschehügel, Knochen, Obsidiansplitter, Glutpflanzen
-    for (var u = 0; u < 380; u++) {
-      var ux = 44 + r() * (w - 88), uy = 60 + r() * (h - 110);
-      var abw = abstandLinie(punkte, ux, uy);
-      if (abw < 62) continue;
-      if (Math.hypot((ux - lager.x) / 290, (uy - lager.y) / 210) < 1) continue;
-      if (Math.hypot((ux - arena.x) / 240, (uy - arena.y) / 320) < 1) continue;
-      if (inLavaG(welt, ux, uy, 14)) continue;
-      var art = r();
-      if (art < 0.28) {
-        g.fillStyle = maedchen ? "rgba(255,238,240,.35)" : buben ? "rgba(120,108,108,.25)" : "rgba(224,205,180,.3)";
-        g.beginPath(); g.ellipse(ux, uy, 14 + r() * 18, 5 + r() * 5, 0, 0, Math.PI * 2); g.fill();
-      } else if (art < 0.46) {
-        g.fillStyle = stein[r() > 0.5 ? 0 : 2];
-        g.beginPath(); g.moveTo(ux, uy); g.lineTo(ux + 5, uy - 11 - r() * 6); g.lineTo(ux + 10, uy + 1); g.closePath(); g.fill();
-        g.fillStyle = kluft; g.globalAlpha = 0.45; g.fillRect(Math.round(ux + 4), Math.round(uy - 5), 2, 4); g.globalAlpha = 1;
-      } else if (art < 0.62) {
-        g.fillStyle = buben ? "#8f8680" : "#e6d8bf";
-        g.fillRect(Math.round(ux), Math.round(uy), 12, 3);
-        g.fillRect(Math.round(ux + 3), Math.round(uy - 3), 3, 9);
-        g.fillStyle = buben ? "#625b58" : "#b7a58d";
-        g.fillRect(Math.round(ux + 2), Math.round(uy + 2), 8, 2);
-      } else if (art < 0.8) {
-        g.strokeStyle = kluft; g.globalAlpha = 0.4; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(ux, uy); g.lineTo(ux + (r() - 0.5) * 26, uy + (r() - 0.5) * 18); g.lineTo(ux + (r() - 0.5) * 40, uy + (r() - 0.5) * 24); g.stroke();
-        g.globalAlpha = 1;
-      } else {
-        // kleine Glutpflanze
-        g.fillStyle = stein[2]; g.fillRect(Math.round(ux - 4), Math.round(uy - 4), 8, 6);
-        g.fillStyle = kluft; g.fillRect(Math.round(ux - 3), Math.round(uy - 12), 2, 9); g.fillRect(Math.round(ux + 1), Math.round(uy - 10), 2, 7);
-        g.fillStyle = kluftHell; g.fillRect(Math.round(ux - 3), Math.round(uy - 14), 3, 3);
-      }
-    }
-
-    lagerBoden(g,welt);
-    // 11. Arenen-Plattform aus Obsidian mit Glutkreis
-    var arx = 228, ary = 318;
-    g.fillStyle = "rgba(0,0,0,.35)";
-    g.beginPath(); g.ellipse(arena.x + 10, arena.y + 12, arx + 10, ary + 10, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = buben ? "#151011" : maedchen ? "#e2c3cb" : "#3a2a24";
-    g.beginPath(); g.ellipse(arena.x, arena.y, arx + 8, ary + 8, 0, 0, Math.PI * 2); g.fill();
-    var afg = g.createRadialGradient(arena.x - 30, arena.y - 40, 20, arena.x, arena.y, ary);
-    afg.addColorStop(0, buben ? "#3a2a2c" : maedchen ? "#f7dfe6" : "#6a5146");
-    afg.addColorStop(0.65, buben ? "#221a1c" : maedchen ? "#dcbcc6" : "#4c372f");
-    afg.addColorStop(1, buben ? "#100c0d" : maedchen ? "#c9a5b2" : "#33241f");
-    g.fillStyle = afg;
-    g.beginPath(); g.ellipse(arena.x, arena.y, arx, ary, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = kluft; g.globalAlpha = 0.55; g.lineWidth = 5;
-    g.beginPath(); g.ellipse(arena.x, arena.y, arx * 0.9, ary * 0.88, 0, 0, Math.PI * 2); g.stroke();
-    g.globalAlpha = 0.32; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(arena.x, arena.y, arx * 0.58, ary * 0.56, 0, 0, Math.PI * 2); g.stroke();
-    g.globalAlpha = 1;
-    for (var rs2 = 0; rs2 < 18; rs2++) {
-      var ra2 = rs2 / 18 * Math.PI * 2;
-      g.fillStyle = stein[rs2 % 3];
-      g.fillRect(Math.round(arena.x + Math.cos(ra2) * (arx + 8) - 8), Math.round(arena.y + Math.sin(ra2) * (ary + 8) - 8), 16, 16);
-      if (rs2 % 2 === 0) {
-        g.fillStyle = kluft; g.globalAlpha = 0.7;
-        g.fillRect(Math.round(arena.x + Math.cos(ra2) * arx * 0.9 - 2), Math.round(arena.y + Math.sin(ra2) * ary * 0.9 - 2), 4, 4);
-        g.globalAlpha = 1;
-      }
-    }
-    for (var wr = 0; wr < 10; wr++) {
-      var wa = wr / 10 * Math.PI * 2 + 0.2;
-      g.strokeStyle = kluft; g.globalAlpha = 0.35; g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(arena.x + Math.cos(wa) * 42, arena.y + Math.sin(wa) * 38);
-      g.lineTo(arena.x + Math.cos(wa + 0.12) * (arx * 0.8), arena.y + Math.sin(wa + 0.12) * (ary * 0.78));
-      g.stroke();
-      g.globalAlpha = 1;
-    }
-
-    // 12. Ascheflocken, Glutstäube und Rahmen
-    for (var a = 0; a < 560; a++) {
-      g.fillStyle = r() > 0.5 ? "#e6d6c4" : "#8e7a6a";
-      g.globalAlpha = 0.14 + r() * 0.24;
-      g.fillRect(Math.floor(r() * w), Math.floor(r() * h), 2, 2);
-    }
-    g.globalAlpha = 1;
-    g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = 24; g.strokeRect(12, 12, w - 24, h - 24);
-    g.strokeStyle = mitAlphaG(kluft, 0.22); g.lineWidth = 2; g.strokeRect(25, 25, w - 50, h - 50);
-    merkeHintergrund(key, c);
-    return c;
-  }
-
-  function inLavaG(welt, x, y, pad) {
-    return (welt.lava || []).some(function (l) {
-      return Math.hypot(x - l.x, y - l.y) < Math.max(l.rx, l.ry) + (pad || 0);
-    });
-  }
-
-  function worldRadius(welt, pb, ph) {
-    return { b: Math.min(welt.breite * 0.4, welt.breite * pb), h: Math.min(welt.hoehe * 0.4, welt.hoehe * ph) };
-  }
-
-  /* -------------------------------------------------- Wurzelthron (Gebiet 3) */
-  function baeueThron(welt, stil) {
-    var key = "thron|" + stil + "|" + welt.seed;
-    if (hintergrundCache[key]) return hintergrundCache[key];
-    var w = welt.breite, h = welt.hoehe;
-    var c = document.createElement("canvas"); c.width = w; c.height = h;
-    var g = c.getContext("2d");
-    var r = rngVon((welt.seed ^ 0x7a11) >>> 0);
-    var maedchen = stil === "maedchen", buben = stil === "buben";
-    var grund = maedchen ? ["#e0c2d2", "#ebd2df", "#d3aec2", "#c79db4"]
-      : buben ? ["#0c0b0c", "#141215", "#1c181b", "#090809"]
-      : ["#221b15", "#2c241c", "#372c22", "#191410"];
-    var wurzel = maedchen ? "#a8708f" : buben ? "#3c2228" : "#4a3524";
-    var wurzelHell = maedchen ? "#e5aec8" : buben ? "#7a2c33" : "#80603c";
-    var glut = maedchen ? "#ff9ec2" : buben ? "#e0242f" : "#ffc46b";
-    var stein = maedchen ? ["#c0a2b8", "#d3b8cb", "#a98ba3"]
-      : buben ? ["#2b262d", "#3b3540", "#201c23"]
-      : ["#4a4038", "#6a5c4e", "#372f29"];
-    var pilz = maedchen ? "#f7b3d2" : buben ? "#8fd8ff" : "#8fe6c8";
-    var pilzHell = maedchen ? "#ffe4f1" : buben ? "#d2f7ff" : "#ddfff4";
-    var punkte = welt.wegPunkte || [[260, 930], [w * 0.45, 900], [w * 0.72, 860], [w - 290, 840]];
-    var lager = welt.lager, arena = welt.arena;
-    landschaft(g,welt,grund[0]);
-    // Leuchtende Flechtennester
-    for (var fl = 0; fl < 34; fl++) {
-      var fx = 50 + r() * (w - 100), fy = 70 + r() * (h - 140);
-      if (abstandLinie(punkte, fx, fy) < 80) continue;
-      var fgl = g.createRadialGradient(fx, fy, 2, fx, fy, 46);
-      fgl.addColorStop(0, mitAlphaG(pilz, 0.2));
-      fgl.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = fgl; g.beginPath(); g.arc(fx, fy, 46, 0, Math.PI * 2); g.fill();
-      g.fillStyle = pilz; g.globalAlpha = 0.5;
-      g.fillRect(Math.round(fx - 8), Math.round(fy - 2), 6, 3); g.fillRect(Math.round(fx + 3), Math.round(fy + 2), 5, 3); g.fillRect(Math.round(fx - 1), Math.round(fy - 6), 3, 3);
-      g.globalAlpha = 1;
-    }
-
-    // 4. Weg: Wurzelkanten, helle Fläche, Steinplatten, glühende Runen
-    gebietsWeg(g,welt,punkte);
-    // Steinplatten quer zum Weg
-    streueAufWeg(punkte, r, 150, function (px, py, nx, ny, tx, ty) {
-      if (r() < 0.55) {
-        g.strokeStyle = wurzel; g.globalAlpha = 0.42; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(px - nx * 36, py - ny * 36); g.lineTo(px + nx * 36, py + ny * 36); g.stroke();
-        g.strokeStyle = stein[1]; g.globalAlpha = 0.3;
-        g.beginPath(); g.moveTo(px - nx * 30 - 3, py - ny * 30 - 2); g.lineTo(px + nx * 30 - 3, py + ny * 30 - 2); g.stroke();
-        g.globalAlpha = 1;
-      }
-    });
-    streueAufWeg(punkte, r, 110, function (px, py, nx, ny) {
-      var off = (r() - 0.5) * 66;
-      g.fillStyle = r() > 0.5 ? stein[1] : grund[3];
-      g.globalAlpha = 0.4 + r() * 0.25;
-      g.fillRect(Math.round(px + nx * off), Math.round(py + ny * off), 3 + Math.floor(r() * 4), 2);
-      g.globalAlpha = 1;
-    });
-    // Glühende Runenstriche in der Wegmitte
-    for (var lr = 0; lr < 78; lr++) {
-      var qr = wegPunktG(punkte, (lr + 0.5) / 78 * wegLaengeG(punkte));
-      g.save();
-      g.translate(qr.x, qr.y);
-      g.rotate(Math.atan2(qr.ty, qr.tx));
-      g.fillStyle = glut; g.globalAlpha = 0.55 + (lr % 3) * 0.12;
-      g.fillRect(-8, -2, 16, 4);
-      g.fillStyle = "#fff3cf"; g.globalAlpha = 0.6;
-      g.fillRect(-3, -1, 6, 2);
       g.restore();
     }
-    g.globalAlpha = 1;
-    // Wurzelranken greifen an den Wegrand
-    streueAufWeg(punkte, r, 95, function (px, py, nx, ny, tx, ty) {
-      var seite = r() < 0.5 ? -1 : 1;
-      var ox = px + nx * 60 * seite, oy = py + ny * 60 * seite;
-      g.strokeStyle = r() > 0.5 ? wurzel : wurzelHell; g.globalAlpha = 0.55; g.lineWidth = 3; g.lineCap = "round";
-      g.beginPath();
-      g.moveTo(ox + nx * 20 * seite, oy + ny * 20 * seite);
-      g.quadraticCurveTo(ox - tx * 8, oy - ty * 8, ox - nx * 12 * seite, oy - ny * 12 * seite);
-      g.stroke();
-      g.globalAlpha = 1;
-    });
-
-    // 8. Arena mit Wurzelring und Thron
-    var arx = 228, ary = 318;
-    g.fillStyle = "rgba(0,0,0,.36)";
-    g.beginPath(); g.ellipse(arena.x + 10, arena.y + 12, arx + 10, ary + 10, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = maedchen ? "#e8c8d8" : buben ? "#171317" : "#2e2419";
-    g.beginPath(); g.ellipse(arena.x, arena.y, arx, ary, 0, 0, Math.PI * 2); g.fill();
-    var ag = g.createRadialGradient(arena.x - 30, arena.y - 40, 20, arena.x, arena.y, ary);
-    ag.addColorStop(0, maedchen ? "#fff0f6" : buben ? "#33262c" : "#5a4630");
-    ag.addColorStop(0.62, maedchen ? "#efd2e0" : buben ? "#221a1e" : "#3d2f21");
-    ag.addColorStop(1, maedchen ? "#d9b4c8" : buben ? "#120e11" : "#281f16");
-    g.fillStyle = ag;
-    g.beginPath(); g.ellipse(arena.x, arena.y, arx, ary, 0, 0, Math.PI * 2); g.fill();
-    for (var ring = 0; ring < 5; ring++) {
-      g.strokeStyle = ring % 2 ? wurzel : wurzelHell;
-      g.globalAlpha = 0.56 - ring * 0.08;
-      g.lineWidth = 11 - ring * 2;
-      g.beginPath();
-      g.ellipse(arena.x, arena.y, arx * (0.97 - ring * 0.13), ary * (0.97 - ring * 0.13), 0, 0, Math.PI * 2);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-    for (var rune = 0; rune < 12; rune++) {
-      var ra2 = rune / 12 * Math.PI * 2;
-      g.save();
-      g.translate(arena.x + Math.cos(ra2) * arx * 0.72, arena.y + Math.sin(ra2) * ary * 0.72);
-      g.rotate(ra2 + Math.PI / 2);
-      g.fillStyle = glut; g.globalAlpha = 0.65 + Math.sin(rune) * 0.2;
-      g.fillRect(-3, -9, 6, 18);
-      g.fillStyle = "#fff3cf"; g.globalAlpha = 0.7;
-      g.fillRect(-1, -5, 2, 10);
-      g.restore();
-    }
-    g.globalAlpha = 1;
-    // Wurzelthron am östlichen Arenarand (frei vom Tor)
-    var tx = arena.x + 86, ty = arena.y - 16;
-    g.fillStyle = "rgba(0,0,0,.3)";
-    g.beginPath(); g.ellipse(tx + 6, ty + 8, 58, 18, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = wurzel; g.lineWidth = 12; g.lineCap = "round";
-    g.beginPath(); g.moveTo(tx - 44, ty); g.quadraticCurveTo(tx - 58, ty - 80, tx - 30, ty - 132); g.stroke();
-    g.beginPath(); g.moveTo(tx + 44, ty); g.quadraticCurveTo(tx + 58, ty - 80, tx + 30, ty - 132); g.stroke();
-    g.beginPath(); g.moveTo(tx - 44, ty - 128); g.quadraticCurveTo(tx, ty - 170, tx + 44, ty - 128); g.stroke();
-    g.strokeStyle = wurzelHell; g.lineWidth = 4;
-    g.beginPath(); g.moveTo(tx - 40, ty - 8); g.quadraticCurveTo(tx - 52, ty - 80, tx - 28, ty - 126); g.stroke();
-    g.beginPath(); g.moveTo(tx + 40, ty - 8); g.quadraticCurveTo(tx + 52, ty - 80, tx + 28, ty - 126); g.stroke();
-    g.fillStyle = wurzel; g.fillRect(Math.round(tx - 46), Math.round(ty - 42), 92, 30);
-    g.fillStyle = wurzelHell; g.fillRect(Math.round(tx - 44), Math.round(ty - 40), 14, 26);
-    g.fillStyle = glut; g.globalAlpha = 0.9; g.fillRect(Math.round(tx - 5), Math.round(ty - 100), 10, 10);
-    g.fillStyle = "#fff3cf"; g.fillRect(Math.round(tx - 3), Math.round(ty - 98), 4, 4);
-    g.globalAlpha = 1;
-    // leuchtende Pilze an den Thronstützen
-    g.fillStyle = pilz; g.fillRect(Math.round(tx - 52), Math.round(ty - 82), 10, 6); g.fillRect(Math.round(tx + 44), Math.round(ty - 70), 10, 6);
-    g.fillStyle = pilzHell; g.fillRect(Math.round(tx - 49), Math.round(ty - 81), 4, 2); g.fillRect(Math.round(tx + 47), Math.round(ty - 69), 4, 2);
-
     lagerBoden(g,welt);
-    // 10. Schwebende Glut, Sporen und Rahmen
-    for (var sp = 0; sp < 240; sp++) {
-      g.fillStyle = sp % 3 === 0 ? pilz : glut;
-      g.globalAlpha = 0.1 + r() * 0.3;
-      g.fillRect(Math.floor(r() * w), Math.floor(r() * h), 2 + Math.floor(r() * 2), 2 + Math.floor(r() * 2));
-    }
-    g.globalAlpha = 1;
-    // Wurzelrahmen am Weltrand
-    for (var fr = 0; fr < 80; fr++) {
-      var seite2 = fr % 4, fx2, fy2;
-      if (seite2 === 0) { fx2 = r() * w; fy2 = 12 + r() * 16; }
-      else if (seite2 === 1) { fx2 = r() * w; fy2 = h - 14 - r() * 16; }
-      else if (seite2 === 2) { fx2 = 12 + r() * 16; fy2 = r() * h; }
-      else { fx2 = w - 14 - r() * 16; fy2 = r() * h; }
-      g.strokeStyle = fr % 3 ? wurzel : wurzelHell; g.globalAlpha = 0.55 + r() * 0.25; g.lineWidth = 3 + r() * 4; g.lineCap = "round";
-      g.beginPath(); g.moveTo(fx2, fy2); g.quadraticCurveTo(fx2 + (r() - 0.5) * 36, fy2 + (r() - 0.5) * 30, fx2 + (r() - 0.5) * 60, fy2 + (r() - 0.5) * 44); g.stroke();
-      g.globalAlpha = 1;
-    }
-    g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 26; g.strokeRect(13, 13, w - 26, h - 26);
-    g.strokeStyle = mitAlphaG(glut, 0.16); g.lineWidth = 2; g.strokeRect(27, 27, w - 54, h - 54);
-    merkeHintergrund(key, c);
+    const a=welt.arena, bild=vorlagen["arena-"+id];
+    if(bild.naturalWidth) g.drawImage(bild,a.x-310,a.y-266,600,526);
+    merkeHintergrund(key,c);
     return c;
   }
 
-  /* ------------------------------------------------------- Gebiete 3 bis 5 */
-
-  /* Höhle: dunkler Fels, leuchtende Adern und Kristallgruppen. */
-  function baeueKristall(welt, stil) {
-    var key = "kristall|" + stil + "|" + welt.seed;
-    if (hintergrundCache[key]) return hintergrundCache[key];
-    var w = welt.breite, h = welt.hoehe;
-    var c = document.createElement("canvas"); c.width = w; c.height = h;
-    var g = c.getContext("2d");
-    var r = rngVon(welt.seed ^ 0x2b7e);
-    var maedchen = stil === "maedchen", buben = stil === "buben";
-    var grund = maedchen ? ["#2a1b33", "#33213d", "#3c2747", "#241730"]
-      : buben ? ["#070c12", "#0a1119", "#0d1620", "#05090e"]
-      : ["#141b26", "#182130", "#1d2839", "#101620"];
-    var stein = maedchen ? ["#4a3357", "#5d4269", "#3a2745"]
-      : buben ? ["#1b2733", "#243444", "#121b24"]
-      : ["#2c3a4c", "#38495e", "#202b39"];
-    var glanz = maedchen ? "#ff9ed8" : buben ? "#6dfcff" : "#7fe3ff";
-    var glanzHell = maedchen ? "#ffd6f0" : buben ? "#c8ff5a" : "#c8f6ff";
-    landschaft(g,welt,grund[0]);
-    // Leuchtende Adern: Orientierung in der Dunkelheit.
-    for (var ad = 0; ad < 18; ad++) {
-      var ax = 60 + r() * (w - 120), ay = 80 + r() * (h - 160);
-      var len = 60 + r() * 180, ang = r() * Math.PI * 2;
-      g.strokeStyle = ad % 3 ? glanz : glanzHell;
-      g.globalAlpha = 0.28 + r() * 0.32;
-      g.lineWidth = 2 + r() * 2;
-      g.beginPath(); g.moveTo(ax, ay);
-      var px = ax, py = ay;
-      for (var s2 = 0; s2 < 4; s2++) {
-        ang += (r() - 0.5) * 1.1;
-        px += Math.cos(ang) * len / 4; py += Math.sin(ang) * len / 4;
-        g.lineTo(px, py);
-      }
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    var punkte = welt.wegPunkte || [[120, 900], [w * 0.45, 860], [w - 160, 850]];
-    gebietsWeg(g,welt,punkte);
-    // Splitter am Wegrand
-    for (var sp = 0; sp < 120; sp++) {
-      var si = 1 + Math.floor(r() * (punkte.length - 1));
-      var sx = punkte[si - 1][0] + r() * (punkte[si][0] - punkte[si - 1][0]);
-      var sy = punkte[si - 1][1] + r() * (punkte[si][1] - punkte[si - 1][1]);
-      g.fillStyle = r() > 0.55 ? glanz : stein[0];
-      g.globalAlpha = 0.5 + r() * 0.4;
-      g.fillRect(sx + (r() - 0.5) * 110, sy + (r() - 0.5) * 110, 3 + r() * 3, 4 + r() * 5);
-      g.globalAlpha = 1;
-    }
-
-    lagerBoden(g,welt);
-    // Arena: große Halle mit Kristallkreis.
-    var arena = welt.arena;
-    var ar = { b: 360, h: 240 };
-    g.fillStyle = maedchen ? "#3a2444" : buben ? "#0b141c" : "#1b2635";
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b, ar.h, 0, 0, Math.PI * 2); g.fill();
-    // Weiches Licht aus der Mitte, damit die Halle nicht flach wirkt.
-    var halle = g.createRadialGradient(arena.x, arena.y, 24, arena.x, arena.y, ar.b);
-    halle.addColorStop(0, maedchen ? "#5a3a68" : buben ? "#122430" : "#2b3c52");
-    halle.addColorStop(0.68, maedchen ? "#412a4c" : buben ? "#0d1822" : "#1f2c3d");
-    halle.addColorStop(1, maedchen ? "#2c1a34" : buben ? "#070d13" : "#141d29");
-    g.fillStyle = halle;
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b - 4, ar.h - 4, 0, 0, Math.PI * 2); g.fill();
-
-    // Bodenplatten: Fugen als Ringe und Speichen.
-    g.strokeStyle = stein[2]; g.globalAlpha = 0.4; g.lineWidth = 2;
-    for (var fuge = 1; fuge <= 3; fuge++) {
-      g.beginPath(); g.ellipse(arena.x, arena.y, ar.b * fuge / 4, ar.h * fuge / 4, 0, 0, Math.PI * 2); g.stroke();
-    }
-    for (var speiche = 0; speiche < 12; speiche++) {
-      var spw = speiche / 12 * Math.PI * 2 + 0.13;
-      g.beginPath();
-      g.moveTo(arena.x + Math.cos(spw) * ar.b * 0.18, arena.y + Math.sin(spw) * ar.h * 0.18);
-      g.lineTo(arena.x + Math.cos(spw) * ar.b * 0.96, arena.y + Math.sin(spw) * ar.h * 0.96);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    // Risse mit Glanz, vom Rand zur Mitte.
-    for (var riss = 0; riss < 9; riss++) {
-      var rw = riss / 9 * Math.PI * 2 + r() * 0.3;
-      var rr0 = ar.b * (0.35 + r() * 0.2);
-      g.strokeStyle = glanz; g.globalAlpha = 0.22 + r() * 0.2; g.lineWidth = 1 + r() * 2;
-      g.beginPath();
-      var cx3 = arena.x + Math.cos(rw) * rr0, cy3 = arena.y + Math.sin(rw) * rr0 * 0.66;
-      g.moveTo(cx3, cy3);
-      for (var rs2 = 0; rs2 < 3; rs2++) {
-        cx3 += Math.cos(rw + (r() - 0.5) * 0.5) * 34;
-        cy3 += Math.sin(rw + (r() - 0.5) * 0.5) * 22;
-        g.lineTo(cx3, cy3);
-      }
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    // Ringe aus poliertem Kristall.
-    for (var ring = 0; ring < 3; ring++) {
-      g.strokeStyle = ring % 2 ? glanz : glanzHell;
-      g.globalAlpha = 0.5 - ring * 0.12;
-      g.lineWidth = 8 - ring * 2;
-      g.beginPath();
-      g.ellipse(arena.x, arena.y, ar.b * (0.94 - ring * 0.16), ar.h * (0.94 - ring * 0.16), 0, 0, Math.PI * 2);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    for (var spl = 0; spl < 18; spl++) {
-      var sa3 = r() * Math.PI * 2, sd = r() * 0.8;
-      var sx3 = arena.x + Math.cos(sa3) * ar.b * sd, sy3 = arena.y + Math.sin(sa3) * ar.h * sd;
-      g.fillStyle = glanz; g.globalAlpha = 0.5 + r() * 0.3;
-      g.fillRect(sx3, sy3, 2 + r() * 3, 2);
-    }
-    g.globalAlpha = 1;
-
-    // Kristallstaub
-    for (var st = 0; st < 260; st++) {
-      g.fillStyle = r() > 0.7 ? glanzHell : glanz;
-      g.globalAlpha = 0.1 + r() * 0.3;
-      g.fillRect(r() * w, r() * h, 2, 2);
-    }
-    g.globalAlpha = 1;
-    g.strokeStyle = "#00000088"; g.lineWidth = 24;
-    g.strokeRect(12, 12, w - 24, h - 24);
-    merkeHintergrund(key, c);
-    return c;
-  }
-
-  /* Ruinen: Moosstein, Wasserbecken mit Spiegelung, Säulen und Plattenwege. */
-  function baeueRuinen(welt, stil) {
-    var key = "ruinen|" + stil + "|" + welt.seed;
-    if (hintergrundCache[key]) return hintergrundCache[key];
-    var w = welt.breite, h = welt.hoehe;
-    var c = document.createElement("canvas"); c.width = w; c.height = h;
-    var g = c.getContext("2d");
-    var r = rngVon(welt.seed ^ 0x3d91);
-    var maedchen = stil === "maedchen", buben = stil === "buben";
-    var grund = maedchen ? ["#b9a68f", "#c9b8a0", "#a8957e", "#8f7c68"]
-      : buben ? ["#1f2a22", "#26332a", "#2e3d32", "#18211b"]
-      : ["#5d6b4e", "#6a7959", "#77875f", "#4b5840"];
-    var stein = maedchen ? ["#d9cbb4", "#efe3cd", "#b8a68d"]
-      : buben ? ["#3d4a3f", "#51614f", "#2c362d"]
-      : ["#8f8f78", "#a9a890", "#6f7060"];
-    var wasser = maedchen ? ["#8fd6e8", "#c8f2f8", "#5fb0c8"]
-      : buben ? ["#123a3a", "#1f5a55", "#0a2426"]
-      : ["#3f8f96", "#78c6c2", "#2b6a70"];
-    var moos = maedchen ? "#9ec78a" : buben ? "#3f6a3a" : "#6c9a52";
-    landschaft(g,welt,grund[0]);
-    var punkte = welt.wegPunkte || [[120, 900], [w * 0.45, 860], [w - 160, 850]];
-    gebietsWeg(g,welt,punkte);
-    // Fugen quer über den Plattenweg
-    for (var seg = 1; seg < punkte.length; seg++) {
-      var dx = punkte[seg][0] - punkte[seg - 1][0], dy = punkte[seg][1] - punkte[seg - 1][1];
-      var l = Math.hypot(dx, dy) || 1;
-      var nx = -dy / l, ny = dx / l;
-      for (var t = 0; t < 1; t += 0.18) {
-        var fx = punkte[seg - 1][0] + dx * t, fy = punkte[seg - 1][1] + dy * t;
-        g.strokeStyle = stein[2]; g.globalAlpha = 0.5; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(fx - nx * 34, fy - ny * 34); g.lineTo(fx + nx * 34, fy + ny * 34); g.stroke();
-      }
-    }
-    g.globalAlpha = 1;
-
-    // Wasserbecken: Rand, Fläche, Spiegelung. Sie bremsen im Spiel.
-    (welt.water || []).forEach(function (b) {
-      g.fillStyle = stein[2];
-      g.beginPath(); g.ellipse(b.x, b.y, b.rx + 10, b.ry + 8, 0, 0, Math.PI * 2); g.fill();
-      var wg = g.createRadialGradient(b.x - b.rx * 0.2, b.y - b.ry * 0.3, 4, b.x, b.y, Math.max(b.rx, b.ry));
-      wg.addColorStop(0, wasser[1]); wg.addColorStop(0.6, wasser[0]); wg.addColorStop(1, wasser[2]);
-      g.fillStyle = wg;
-      g.beginPath(); g.ellipse(b.x, b.y, b.rx, b.ry, 0, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = wasser[1]; g.globalAlpha = 0.55; g.lineWidth = 2;
-      g.beginPath(); g.ellipse(b.x, b.y, b.rx * 0.72, b.ry * 0.68, 0, 0, Math.PI * 2); g.stroke();
-      g.globalAlpha = 1;
-      for (var sp2 = 0; sp2 < 5; sp2++) {
-        g.fillStyle = "#ffffff"; g.globalAlpha = 0.16 + r() * 0.14;
-        g.fillRect(b.x - b.rx * 0.5 + r() * b.rx * 0.7, b.y - b.ry * 0.4 + r() * b.ry * 0.6, 10 + r() * 22, 2);
-      }
-      g.globalAlpha = 1;
-      for (var pl = 0; pl < 4; pl++) {
-        var pa = r() * Math.PI * 2;
-        var px2 = b.x + Math.cos(pa) * b.rx * 0.9, py2 = b.y + Math.sin(pa) * b.ry * 0.9;
-        g.strokeStyle = moos; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(px2, py2); g.lineTo(px2 + (r() - 0.5) * 8, py2 - 12 - r() * 12); g.stroke();
-      }
-    });
-
-    lagerBoden(g,welt);
-    // Arena: Tempelplattform mit Stufen und Säulenring.
-    var arena = welt.arena;
-    var ar = { b: 360, h: 240 };
-    // Zwei Stufen außen herum.
-    g.fillStyle = stein[2];
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b + 34, ar.h + 26, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = stein[0];
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b + 18, ar.h + 14, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = stein[2];
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b + 16, ar.h + 12, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = stein[0];
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b, ar.h, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = stein[1];
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b * 0.74, ar.h * 0.72, 0, 0, Math.PI * 2); g.fill();
-
-    // Plattenfugen: Ringe und Speichen wie ein alter Tempelboden.
-    g.strokeStyle = stein[2]; g.globalAlpha = 0.4; g.lineWidth = 2;
-    for (var sr = 0; sr < 3; sr++) {
-      g.beginPath();
-      g.ellipse(arena.x, arena.y, ar.b * (0.9 - sr * 0.1), ar.h * (0.88 - sr * 0.1), 0, 0, Math.PI * 2);
-      g.stroke();
-    }
-    for (var sf = 0; sf < 12; sf++) {
-      var fw = sf / 12 * Math.PI * 2 + 0.2;
-      g.beginPath();
-      g.moveTo(arena.x + Math.cos(fw) * ar.b * 0.2, arena.y + Math.sin(fw) * ar.h * 0.2);
-      g.lineTo(arena.x + Math.cos(fw) * ar.b * 0.98, arena.y + Math.sin(fw) * ar.h * 0.98);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    // Moos in den Fugen und an den Rändern. Eigener Ton, weil das dunkle
-    // Gebietsmoos auf der hellen Platte (Buben) kaum zu sehen war.
-    var moosHell = maedchen ? "#b6d8a0" : buben ? "#6fae52" : "#8fbf6a";
-    for (var mf = 0; mf < 26; mf++) {
-      var mw = r() * Math.PI * 2, md = 0.25 + r() * 0.7;
-      var mx2 = arena.x + Math.cos(mw) * ar.b * md, my2 = arena.y + Math.sin(mw) * ar.h * md;
-      g.fillStyle = moosHell; g.globalAlpha = 0.18 + r() * 0.22;
-      g.beginPath(); g.ellipse(mx2, my2, 6 + r() * 12, 3 + r() * 5, 0, 0, Math.PI * 2); g.fill();
-    }
-    g.globalAlpha = 1;
-
-    // Pfützen in den Fugen und Grasbüschel am Rand.
-    for (var pfu = 0; pfu < 5; pfu++) {
-      var pw = r() * Math.PI * 2, pd = 0.3 + r() * 0.55;
-      var px2 = arena.x + Math.cos(pw) * ar.b * pd, py2 = arena.y + Math.sin(pw) * ar.h * pd;
-      g.fillStyle = maedchen ? "#b9d6dc" : buben ? "#2c4a4a" : "#6f9a92";
-      g.globalAlpha = 0.45;
-      g.beginPath(); g.ellipse(px2, py2, 10 + r() * 14, 5 + r() * 7, 0, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 0.7; g.fillStyle = "#e8f6ee";
-      g.fillRect(px2 - 4, py2 - 1, 6, 1);
-      g.globalAlpha = 1;
-    }
-    for (var gb2 = 0; gb2 < 22; gb2++) {
-      var gw = r() * Math.PI * 2, gdd = 0.9 + r() * 0.14;
-      var gx3 = arena.x + Math.cos(gw) * ar.b * gdd, gy3 = arena.y + Math.sin(gw) * ar.h * gdd;
-      g.strokeStyle = moosHell; g.globalAlpha = 0.6; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(gx3, gy3); g.lineTo(gx3 - 2 + r() * 4, gy3 - 5 - r() * 5); g.stroke();
-      g.globalAlpha = 1;
-    }
-
-    for (var po = 0; po < 200; po++) {
-      g.fillStyle = r() > 0.5 ? "#f4e6b8" : moos;
-      g.globalAlpha = 0.12 + r() * 0.22;
-      g.fillRect(r() * w, r() * h, 2, 2);
-    }
-    g.globalAlpha = 1;
-    g.strokeStyle = "#00000077"; g.lineWidth = 26;
-    g.strokeRect(12, 12, w - 24, h - 24);
-    merkeHintergrund(key, c);
-    return c;
-  }
-
-  /* Klippen: rauer Fels, Gischt, Windstreifen und schmale Grate. */
-  function baeueKlippen(welt, stil) {
-    var key = "klippen|" + stil + "|" + welt.seed;
-    if (hintergrundCache[key]) return hintergrundCache[key];
-    var w = welt.breite, h = welt.hoehe;
-    var c = document.createElement("canvas"); c.width = w; c.height = h;
-    var g = c.getContext("2d");
-    var r = rngVon(welt.seed ^ 0x6c2f);
-    var maedchen = stil === "maedchen", buben = stil === "buben";
-    var grund = maedchen ? ["#c9bcc8", "#d7ccd4", "#b7a9b6", "#9c8f9e"]
-      : buben ? ["#2b3038", "#333a43", "#3c444e", "#21262c"]
-      : ["#6d7360", "#7b816c", "#878e77", "#5a6050"];
-    var fels = maedchen ? ["#a89aa8", "#c4b6c2", "#8a7d8c"]
-      : buben ? ["#4a525c", "#5f6873", "#343b44"]
-      : ["#8a887a", "#a3a08e", "#6d6b5f"];
-    var gras = maedchen ? "#a8cf9a" : buben ? "#3f5a3a" : "#7fa85c";
-    var gischt = maedchen ? "#fff4fa" : buben ? "#c8e8ff" : "#e8f4f4";
-    var sturm = maedchen ? "#ffb8d8" : buben ? "#ff5560" : "#c8d8e0";
-    landschaft(g,welt,grund[0]);
-    // Klippenkanten: dunkle Risse mit Gischt.
-    for (var k = 0; k < 22; k++) {
-      var kx = 60 + r() * (w - 120), ky = 60 + r() * (h - 120);
-      var kl = 120 + r() * 260, ka = r() * Math.PI * 2;
-      g.strokeStyle = fels[2]; g.globalAlpha = 0.5; g.lineWidth = 6 + r() * 6;
-      g.beginPath(); g.moveTo(kx, ky);
-      var qx = kx, qy = ky;
-      for (var ks = 0; ks < 4; ks++) {
-        ka += (r() - 0.5) * 0.9;
-        qx += Math.cos(ka) * kl / 4; qy += Math.sin(ka) * kl / 4;
-        g.lineTo(qx, qy);
-      }
-      g.stroke();
-      g.strokeStyle = gischt; g.globalAlpha = 0.22; g.lineWidth = 2;
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    var punkte = welt.wegPunkte || [[120, 820], [w * 0.45, 780], [w - 160, 800]];
-    gebietsWeg(g,welt,punkte);
-    // Grasnarben an den Wegkanten
-    for (var gr = 0; gr < 240; gr++) {
-      var gi = 1 + Math.floor(r() * (punkte.length - 1));
-      var gx2 = punkte[gi - 1][0] + r() * (punkte[gi][0] - punkte[gi - 1][0]);
-      var gy2 = punkte[gi - 1][1] + r() * (punkte[gi][1] - punkte[gi - 1][1]);
-      var off = 56 + r() * 60;
-      g.fillStyle = gras; g.globalAlpha = 0.5 + r() * 0.4;
-      g.fillRect(gx2 + (r() - 0.5) * off, gy2 + (r() - 0.5) * off, 3, 5 + r() * 5);
-      g.globalAlpha = 1;
-    }
-
-    // Windfelder: Streifen in Richtung des Windes.
-    (welt.wind || []).forEach(function (bz) {
-      for (var st = 0; st < 26; st++) {
-        var sx = bz.x + (r() - 0.5) * bz.rx * 2;
-        var sy = bz.y + (r() - 0.5) * bz.ry * 2;
-        var ln = 26 + r() * 60;
-        g.strokeStyle = sturm; g.globalAlpha = 0.1 + r() * 0.16; g.lineWidth = 1 + r();
-        g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + bz.dx * ln / 60, sy + bz.dy * ln / 60); g.stroke();
-      }
-      g.globalAlpha = 1;
-    });
-
-    // Gischt am Weltrand
-    for (var ed = 0; ed < 5; ed++) {
-      g.strokeStyle = gischt; g.globalAlpha = 0.18 + r() * 0.1; g.lineWidth = 3 + r() * 4;
-      g.beginPath();
-      for (var ex = 0; ex <= w; ex += 40) {
-        var ey = 20 + ed * 12 + Math.sin(ex / 90 + ed) * 6;
-        if (ex === 0) g.moveTo(ex, ey); else g.lineTo(ex, ey);
-      }
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    lagerBoden(g,welt);
-    // Arena: Felsplateau mit Steinkreis.
-    var arena = welt.arena;
-    var ar = { b: 360, h: 240 };
-    g.fillStyle = fels[2];
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b + 14, ar.h + 10, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = fels[0];
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b, ar.h, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = grund[1];
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b * 0.76, ar.h * 0.74, 0, 0, Math.PI * 2); g.fill();
-
-    // Felsrisse und Grasnarben auf dem Plateau.
-    for (var fr = 0; fr < 10; fr++) {
-      var fw2 = r() * Math.PI * 2, fd = r() * 0.8;
-      var fx2 = arena.x + Math.cos(fw2) * ar.b * fd, fy2 = arena.y + Math.sin(fw2) * ar.h * fd;
-      g.strokeStyle = fels[2]; g.globalAlpha = 0.55; g.lineWidth = 1 + r() * 2;
-      g.beginPath(); g.moveTo(fx2, fy2);
-      var nx2 = fx2, ny2 = fy2;
-      for (var fs2 = 0; fs2 < 3; fs2++) {
-        nx2 += (r() - 0.5) * 46; ny2 += (r() - 0.5) * 26;
-        g.lineTo(nx2, ny2);
-      }
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-    for (var gn = 0; gn < 16; gn++) {
-      var gw2 = r() * Math.PI * 2, gd2 = 0.2 + r() * 0.7;
-      var gx4 = arena.x + Math.cos(gw2) * ar.b * gd2, gy4 = arena.y + Math.sin(gw2) * ar.h * gd2;
-      g.fillStyle = gras; g.globalAlpha = 0.22 + r() * 0.2;
-      g.beginPath(); g.ellipse(gx4, gy4, 8 + r() * 14, 4 + r() * 6, 0, 0, Math.PI * 2); g.fill();
-    }
-    g.globalAlpha = 1;
-
-    // Steinkreis: hohe und niedrige Steine, zwei geneigt.
-    for (var st2 = 0; st2 < 14; st2++) {
-      var sa2 = st2 / 14 * Math.PI * 2;
-      var sx2 = arena.x + Math.cos(sa2) * ar.b * 0.92;
-      var sy2 = arena.y + Math.sin(sa2) * ar.h * 0.92;
-      var sh2 = 20 + (st2 % 4) * 9;
-      g.save(); g.translate(sx2, sy2); g.rotate(st2 === 4 ? 0.18 : st2 === 11 ? -0.14 : 0);
-      g.fillStyle = st2 % 2 ? fels[1] : fels[2];
-      g.fillRect(-8, -sh2, 16, sh2);
-      g.fillStyle = fels[0];
-      g.fillRect(-8, -sh2, 5, sh2);
-      g.fillStyle = gras; g.globalAlpha = 0.45;
-      g.fillRect(-6, -sh2 + 3, 6, 4);
-      g.globalAlpha = 1;
-      g.restore();
-    }
-
-    for (var pf2 = 0; pf2 < 4; pf2++) {
-      var pw2 = r() * Math.PI * 2, pd2 = 0.25 + r() * 0.5;
-      var px3 = arena.x + Math.cos(pw2) * ar.b * pd2, py3 = arena.y + Math.sin(pw2) * ar.h * pd2;
-      g.fillStyle = maedchen ? "#bcd6da" : buben ? "#27403f" : "#6d938c";
-      g.globalAlpha = 0.4;
-      g.beginPath(); g.ellipse(px3, py3, 9 + r() * 12, 4 + r() * 6, 0, 0, Math.PI * 2); g.fill();
-      g.globalAlpha = 0.65; g.fillStyle = "#e6f4ee";
-      g.fillRect(px3 - 3, py3 - 1, 5, 1);
-      g.globalAlpha = 1;
-    }
-
-    // Windböen über das Plateau. Eigener Ton: das rote Gebietsrot (Buben)
-    // wirkte wie eine Gefahrenlinie, nicht wie Wind.
-    var wind = maedchen ? "#ffb8d8" : buben ? "#9fe8ff" : "#c8d8e0";
-    for (var wb = 0; wb < 7; wb++) {
-      var wy2 = arena.y - ar.h * 0.7 + r() * ar.h * 1.4;
-      var wx2 = arena.x - ar.b * 0.8 + r() * ar.b * 0.5;
-      g.strokeStyle = wind; g.globalAlpha = 0.18 + r() * 0.18; g.lineWidth = 1 + r();
-      g.beginPath();
-      g.moveTo(wx2, wy2);
-      g.quadraticCurveTo(wx2 + 60, wy2 - 8, wx2 + 120 + r() * 60, wy2 + 2);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-    g.strokeStyle = wind; g.globalAlpha = 0.34; g.lineWidth = 4;
-    g.beginPath(); g.ellipse(arena.x, arena.y, ar.b * 0.66, ar.h * 0.64, 0, 0, Math.PI * 2); g.stroke();
-    g.globalAlpha = 1;
-
-    // Staub und Böen
-    for (var du = 0; du < 240; du++) {
-      g.fillStyle = r() > 0.5 ? gischt : sturm;
-      g.globalAlpha = 0.1 + r() * 0.24;
-      g.fillRect(r() * w, r() * h, 2, 2);
-    }
-    g.globalAlpha = 1;
-    g.strokeStyle = "#00000088"; g.lineWidth = 26;
-    g.strokeRect(12, 12, w - 24, h - 24);
-    merkeHintergrund(key, c);
-    return c;
-  }
-
-  function baeueHintergrund(welt, stil) {
-    var gebiet = welt.gebiet || 0;
-    aktuellesGebiet = gebiet;
-    bereiteBoden(gebiet);
-    if (gebiet === 1) return baeueSchlucht(welt, stil);
-    if (gebiet === 2) return baeueThron(welt, stil);
-    if (gebiet === 3) return baeueKristall(welt, stil);
-    if (gebiet === 4) return baeueRuinen(welt, stil);
-    if (gebiet === 5) return baeueKlippen(welt, stil);
-    return baeueWald(welt, stil);
+  function gefahr(g,id,x,y,r,alpha) {
+    const bild=ladeBild("gefahr-"+id);
+    if(!bild.naturalWidth) return;
+    g.save();g.globalAlpha*=alpha;
+    g.drawImage(bild,x-r,y-r,2*r,2*r);
+    g.restore();
   }
 
   function basaltAnteil(o) {
@@ -1678,9 +702,9 @@
   // Der Cache gehört zur konkreten Welt. Die Spiellogik und ihr Zufallsgenerator bleiben unabhängig.
   const pflanzenCache = new WeakMap();
   const staemme = [
-    ["eiche","birke","tanne"], ["brandbaum","wurzelbogen"],
-    ["wurzelbaum","wurzelbogen","baumstumpf"], [],
-    ["wurzelbogen","baumstumpf"], ["kuestenstrauch","tanne","brandbaum"]
+    ["eiche","birke","tanne"], ["brandbaum"],
+    ["wurzelbaum","baumstumpf"], [],
+    ["baumstumpf"], ["kuestenstrauch","tanne","brandbaum"]
   ];
   const unterholz = [
     ["busch","bluetenstrauch","farn","fliegenpilze","pfifferlinge","wildblumen"],
@@ -1689,27 +713,6 @@
   ];
   const hoehen = {busch:38,bluetenstrauch:42,farn:28,schilf:42,fliegenpilze:20,
     pfifferlinge:18,leuchtpilze:26,wildblumen:22,kuestenstrauch:38};
-  let trockeneWurzel;
-  function pflanzenBild(id,name) {
-    const bild=ladeBild(name);
-    if (id!==1 || name!=="wurzelbogen") return bild;
-    if (!trockeneWurzel) {
-      trockeneWurzel=document.createElement("canvas");
-      trockeneWurzel.width=trockeneWurzel.height=0;
-      const vorbereiten=()=>{
-        trockeneWurzel.width=bild.naturalWidth;
-        trockeneWurzel.height=bild.naturalHeight;
-        const g=trockeneWurzel.getContext("2d");
-        g.filter="grayscale(90%) sepia(36%) brightness(75%)";
-        g.drawImage(bild,0,0);
-      };
-      if (bild.naturalWidth) vorbereiten();
-      else bild.addEventListener("load",vorbereiten,{once:true});
-    }
-    return trockeneWurzel;
-  }
-  // Bauwerke sind reine Darstellung. Nur die bereits in welt.objekte
-  // verankerten Mauern und Säulen besitzen Kollisionsflächen.
   const torBild=["waldtor","runentor","runentor","runentor","runentor","waldtor"];
   const licht={waldaltar:"#bcff86",lavaaltar:"#ff6926",kristallschrein:"#d294ff",
     runentor:"#69faff",runenkreis:"#9fe8ff"};
@@ -1800,7 +803,8 @@
       }
     }
     const t=welt.tor;
-    bau(torBild[id],t.x,t.y+12,146,{tor:true});
+    if(id===2) bau("wurzelbogen",t.x-4,t.y+15,166);
+    if(id!==5) bau(torBild[id],t.x,t.y+12,146,{tor:true});
     const lager=welt.lager;
     if (id<3 || id===5) bau("wegweiser",lager.x+249,lager.y-65,99,
       {hin:welt.abschnitte?.[1]?.name || "Klippen",zurueck:"Lager"});
@@ -1812,25 +816,14 @@
       const a=welt.arena;
       bau("tempelruine",a.x,a.y-197,157);
       bau("steintreppe",a.x,a.y+235,76,{boden:true});
-      bau("brunnen",lager.x+154,lager.y+118,84);
-      for(let i=0;i<10;i++){
-        const w=i*Math.PI/5;
-        if(Math.abs(Math.cos(w))<.35) continue;
-        bau(i%3?"saeule":"saeulenrest",a.x+333*Math.cos(w),a.y+224*Math.sin(w),70+r()*26);
-      }
     }
-    if (id===3) bau("kristallschrein",lager.x+238,lager.y-88,93);
-    if (id===5) bau("kuestenmonument",lager.x+170,lager.y+115,118);
+    for(const ort of welt.orte) {
+      bau(ort.id,ort.x,ort.y,ort.h,{boden:ort.id==="runenkreis"});
+    }
     for(const a of (welt.abschnitte||[]).slice(1)) {
+      if(["hain","schlund","hof"].includes(a.art)) continue;
       const q=wegPunktG(weg,a.t0*wegLaengeG(weg));
-      if(id===2 && a.art==="hof") {
-        bau("runenkreis",q.x,q.y,118,{boden:true});
-        continue;
-      }
-      const x=q.x+q.nx*91, y=q.y+q.ny*91;
-      if(id===0 && a.art!=="hain" && a.art!=="lichtung")
-        bau("wegweiser",x,y,93,{hin:a.name,zurueck:"Lager"});
-      else bau(id===1?"lavaaltar":"waldaltar",x,y,60);
+      bau("wegweiser",q.x+q.nx*91,q.y+q.ny*91,93,{hin:a.name,zurueck:"Lager"});
     }
     for(const o of welt.objekte) {
       if(o.art==="saeule" && (id===4 || id===2)) {
@@ -1908,13 +901,6 @@
       setze(name,o.x,o.y,Math.min(104,o.r*faktor));
     }
 
-    // Rand des polierten Kristallrings, innen bleibt die Kampffläche frei.
-    if (id===3) {
-      for (let i=0;i<14;i++) {
-        const a=i*Math.PI/7+.1;
-        setze(arten[i%3],welt.arena.x+356*Math.cos(a),welt.arena.y+240*Math.sin(a),30+r()*24);
-      }
-    }
     const versuche=[165,0,65,215,60,220][id];
     for (let i=0;i<versuche;i++) {
       const x=50+r()*(welt.breite-100), y=70+r()*(welt.hoehe-130);
@@ -1931,7 +917,7 @@
     const id = welt.gebiet, r = rngVon(welt.seed ^ 0x3287cd), liste = [];
     const objekte = welt.objekte || [];
     function setze(name,x,y,h) {
-      const e = {x,y,h:h*(.92+r()*.16),bild:pflanzenBild(id,name),spiegel:r()<.5?-1:1,
+      const e = {x,y,h:h*(.92+r()*.16),bild:ladeBild(name),spiegel:r()<.5?-1:1,
         fuss:name==="brandbaum" ? .40:name==="wurzelbogen" ? .32:name==="kuestenstrauch" ? .42:.5};
       liste.push({art:"pflanze",y,e});
     }
@@ -1940,28 +926,21 @@
       const wahl = id===1 ? basaltAnteil(o) : r();
       // Ein Teil der Basaltsäulen bleibt als vulkanisches Gestein stehen.
       if (id===1 && wahl>.24) continue;
-      const index = id===1 ? (wahl<.18?0:1) :
-        id===2 || id===5 ? (wahl<.68?0:wahl<.84?1:2) : Math.floor(wahl*staemme[id].length);
+      const index = id===1 ? 0 : id===2 ? (wahl<.84?0:1) :
+        id===5 ? (wahl<.68?0:wahl<.84?1:2) : Math.floor(wahl*staemme[id].length);
       const name = staemme[id][index];
       const faktor = name==="baumstumpf"?1.26:name==="wurzelbogen" || name==="kuestenstrauch"?1.7:3.35;
       setze(name,o.x,o.y,Math.min(162,o.r*faktor));
     }
     function frei(x,y) {
-      return abstandLinie(welt.wegPunkte,x,y)>74 &&
+      return !welt.orte.some(o=>Math.hypot(o.x-x,o.y-y)<100) && abstandLinie(welt.wegPunkte,x,y)>74 &&
         Math.hypot(x-welt.lager.x,y-welt.lager.y)>290 &&
         Math.hypot(x-welt.arena.x,y-welt.arena.y)>345 &&
         Math.hypot(x-welt.tor.x,y-welt.tor.y)>95 &&
         !objekte.some(o=>Math.abs(o.x-x)<46 && Math.abs(o.y-y)<34) &&
         !(welt.chests||[]).some(o=>Math.hypot(o.x-x,o.y-y)<62);
     }
-    const seen = (welt.teiche||[]).concat(welt.water||[]);
-    for (const t of welt.teiche||[]) {
-      for (let i=0;i<9;i++) {
-        const a = i*Math.PI*2/9+r()*.35;
-        const x=t.x+Math.cos(a)*t.rx,y=t.y+Math.sin(a)*t.ry;
-        if (frei(x,y)) setze("schilf",x,y,42);
-      }
-    }
+    const seen = (welt.water||[]).concat(welt.lava||[]);
     const anzahl = [640,0,395,55,360,120][id];
     for (let i=0;i<anzahl;i++) {
       const x=45+r()*(welt.breite-90),y=60+r()*(welt.hoehe-110);
@@ -2153,7 +1132,7 @@
     monster, bereiteGegner,
     zeichneHeld: zeichneHeld, zeichneBegleiter, ladeBegleiter,
     zeichneSchatten: zeichneSchatten,
-    vegetation, zeichnePflanze, gegenstand,
+    vegetation, zeichnePflanze, gegenstand, gefahr,
     zeichneHintergrund: zeichneHintergrund,
     zeichneVorschau: zeichneVorschau,
     partikelfarbe: partikelfarbe,
