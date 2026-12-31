@@ -1,0 +1,170 @@
+/* Grafiken bleiben an den Stil des eingebetteten Spiels gebunden. */
+body[data-stil="normal"]{
+  --grund:url(grund-normal.webp);
+  --rahmen:url(rahmen-normal.webp);
+  --fortschritt:url(fortschritt-normal.webp);
+  --aktion:url(aktion-normal.webp);
+  --arena:url(arena-normal.webp);
+  --punkte:url(punkte-normal.webp);
+  --basis:#06251c;--platte:#062d24;--licht:#ffda85;--tinte:#321b04;--voll:#46edac;--glanz:#fff0aa
+}
+body[data-stil="maedchen"]{
+  --grund:url(grund-maedchen.webp);
+  --rahmen:url(rahmen-maedchen.webp);
+  --fortschritt:url(fortschritt-maedchen.webp);
+  --aktion:url(aktion-maedchen.webp);
+  --arena:url(arena-maedchen.webp);
+  --punkte:url(punkte-maedchen.webp);
+  --basis:#300826;--platte:#4a113e;--licht:#ffd5b5;--tinte:#380924;--voll:#ff8ce5;--glanz:#ffd8ee
+}
+body[data-stil="buben"]{
+  --grund:url(grund-buben.webp);
+  --rahmen:url(rahmen-buben.webp);
+  --fortschritt:url(fortschritt-buben.webp);
+  --aktion:url(aktion-buben.webp);
+  --arena:url(arena-buben.webp);
+  --punkte:url(punkte-buben.webp);
+  --basis:#131417;--platte:#202128;--licht:#ff9082;--tinte:white;--voll:#ff393b;--glanz:#fff2eb
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:#101010}
+body{margin:0;color:#fffbef;background:var(--basis) var(--grund) center/cover fixed;min-height:100dvh;font:500 clamp(15px,1.8vmin,26px)/1.2 "Atkinson Hyperlegible","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;touch-action:manipulation}
+/* Eigene Hintergrundgrafik auch dort, wo die gemeinsame Stil-Kulisse sonst
+   den body überschreibt (Mädchen ab 641 px). */
+html[data-stil] body[data-stil="normal"],html[data-stil] body[data-stil="maedchen"],html[data-stil] body[data-stil="buben"]{background:var(--basis) var(--grund) center/cover fixed}
+:root[data-stil="klassisch"]{background:#06251c}
+:root[data-stil="maedchen"]{background:#300826}
+:root[data-stil="buben"]{background:#131417}
+button,select{cursor:pointer;touch-action:manipulation;font:inherit;color:inherit;background:#0003;border:1px solid color-mix(in srgb,var(--licht) 40%,transparent);border-radius:.65em;min-height:42px;padding:.45em .8em}
+button:focus-visible,select:focus-visible{outline:3px solid white;outline-offset:2px}
+button:disabled{cursor:default}
+button:active:not(:disabled){transform:scale(.965)}
+button{transition:transform .1s}
+p,ul,h2{padding:0;margin:0}
+ul{list-style:none}
+.seite{--rand:clamp(5px,1vmin,18px);--kopf:clamp(42px,5.6vh,78px);max-width:1800px;margin:auto;padding:var(--rand)}
+.kopf,.rechts{display:flex;align-items:center;gap:.45em}
+.kopf{height:var(--kopf);position:relative;z-index:2;justify-content:space-between}
+.logo,h2{font:bold 2em/1 Georgia,serif;color:var(--licht);text-shadow:0 2px 6px #000;letter-spacing:.025em}
+#wurfStand{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kopf button{white-space:nowrap;padding:.35em .6em;background:#0005}
+.kopf .tg-ton-schalter{position:static;width:42px;height:42px}
+#btnSchliessen,.im-connector #btnZurueck{display:none}
+body:has(#startSchleier:not([hidden])) :is(.buehne,.logo,#btnPause,#wurfStand){display:none}
+body:has(#startSchleier:not([hidden])) .kopf{justify-content:flex-end}
+#spielbereich{
+  height:calc(100dvh - var(--kopf) - 3 * var(--rand));margin-top:var(--rand);
+  display:grid;gap:var(--rand);grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+  grid-template-areas:"vertreter vertreter" "tisch werte" "tisch info" "tisch knoepfe";
+  grid-template-rows:24% minmax(0,1fr) max(5.2em,12%) 29%;
+  min-height:505px
+}
+#spielbereich>*{min-width:0;min-height:0}
+.spieler{grid-area:vertreter;display:grid;grid-template-columns:repeat(var(--anzahl),minmax(0,1fr));gap:var(--rand);container-type:size}
+.spieler li{position:relative;place-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(100%,165cqh);aspect-ratio:1.65;container-type:inline-size;background:var(--rahmen) center/100% 100% no-repeat;isolation:isolate}
+.spieler li.aktiv{filter:drop-shadow(0 0 .28em var(--licht))}
+.spieler li.aktiv:before{content:"▶";position:absolute;left:8%;color:var(--glanz);font-size:9cqw}
+.spieler li:not(.aktiv){filter:saturate(.6)}
+.spieler .name{max-width:75%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:clamp(12px,9.4cqw,32px);font-weight:bold}
+.spieler strong{font-size:clamp(15px,14cqw,46px);line-height:1;color:var(--glanz)}
+.meter{background:var(--fortschritt) center/100% 100%;width:61%;height:17%;position:relative}
+.meter i{position:absolute;inset:34% 10%;background:linear-gradient(#fff9,transparent 58%,#0003),var(--voll);border-radius:1em;transform-origin:left;transition:transform .45s}
+.tisch{grid-area:tisch;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:clamp(2px,.7vmin,8px);min-width:0;min-height:0}
+.arenaHalte{flex:1 1 auto;min-width:0;min-height:0;display:grid;place-items:center;container-type:size}
+.tisch .so-gehts{flex:none;margin:0;padding:3px 4px 0;border-top:1px solid color-mix(in srgb,var(--licht) 24%,transparent);display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 6px;font-size:clamp(11.5px,1.6vmin,14.5px);line-height:1.28;color:color-mix(in srgb,var(--licht) 82%,#fff 10%);text-align:left}
+.tisch .so-gehts b{color:var(--glanz);font-size:.86em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.tisch .so-gehts .so-text{flex:1 1 120px;min-width:0}
+.tisch .so-gehts .so-mehr{flex:none;min-height:0;margin-left:auto;padding:2px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--licht) 45%,transparent);background:#0003;color:var(--glanz);font:inherit;font-size:.9em;line-height:1.35;white-space:nowrap}
+/* Das gemeinsame Startblatt hängt sonst einen zweiten Regelknopf in den Start.
+   Hier öffnet der kleine Knopf „Spielregeln“ unter dem Spielfeld das volle Blatt. */
+body #startSchleier button.tg-regelknopf{display:none!important}
+.tisch .so-gehts .so-mehr:hover,.tisch .so-gehts .so-mehr:focus-visible{border-color:currentColor}
+#wuerfelFeld{width:min(100cqw,183cqh);aspect-ratio:896/488;background:var(--arena) center/contain no-repeat;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);padding:min(6cqw,11cqh) min(12cqw,22cqh);gap:5% 7%;justify-items:center;align-items:center;container-type:size;filter:drop-shadow(0 .4em .5em #0007)}
+.wuerfel{padding:0;position:relative;border:0;background:transparent;min-height:0;aspect-ratio:1;border-radius:20%;box-shadow:0 .36em .45em #0007,0 .08em .12em #0009}
+#wuerfelFeld .wuerfel{width:min(25cqw,44cqh)}
+.wuerfel:after{content:"";position:absolute;inset:1%;border-radius:inherit;background:linear-gradient(145deg,#fff3,transparent 34%);pointer-events:none}
+.wuerfel.leer{opacity:.52}
+.wuerfel.gewaehlt{outline:3px solid var(--glanz);box-shadow:0 0 1em var(--licht)}
+.wuerfel.ohne{outline-style:dashed}
+.wuerfel.gesichert{opacity:.62;filter:grayscale(.7)}
+.haken{position:absolute;right:-6%;top:-6%;display:grid;place-items:center;width:1.4em;height:1.4em;background:var(--glanz);color:#141414;font-weight:bold;border-radius:50%;box-shadow:0 2px 4px #0008}
+.gesichert .haken{background:#112e24;color:white;border:1px solid white}
+.werte{grid-area:werte;display:flex;justify-content:center;align-items:center;gap:1%;container-type:size}
+.werte>div{background:var(--punkte) center/100% 100% no-repeat;display:flex;flex-direction:column;justify-content:center;align-items:center;width:32.6%;height:min(100%,19cqw);font-size:min(3.9cqw,21cqh)}
+.werte strong{font-size:1.5em;color:var(--licht);line-height:1}
+#wertZug{color:#ffd078}
+#wertKonto,.offen,#hinweis.gut{color:#94ffd1}
+.info{grid-area:info;text-align:center;align-self:center;line-height:1.22}
+#schwelle{font-weight:bold}
+#risikoText{color:var(--licht)}
+#risikoText[data-stufe=hoch],#hinweis.schlecht{color:#ffac98}
+#hinweis{max-height:2.5em;overflow:auto;overflow-wrap:anywhere}
+.knoepfe{grid-area:knoepfe;display:grid;justify-items:center;align-items:center;grid-template-rows:1fr 1fr;container-type:size}
+.knoepfe button,.gross{border:0;background:var(--aktion) center/100% 100% no-repeat;color:var(--tinte);font-weight:800;white-space:nowrap;line-height:1;padding:0;filter:drop-shadow(0 4px 5px #0006)}
+.knoepfe button{width:min(98%,166cqh);height:96%;font-size:min(7.5cqw,13cqh);min-height:0}
+.knoepfe button:disabled{filter:grayscale(.86) brightness(.77);opacity:.73}
+.schleier{position:fixed;inset:0;z-index:4;display:grid;place-items:safe center;overflow:auto;background:#07040bd9;padding:12px}
+#startSchleier{position:relative;z-index:1;background:none;min-height:calc(100dvh - clamp(56px,8vh,118px));overflow:visible}
+.karte{display:grid;gap:.8em;width:min(100%,32em);min-width:0;padding:clamp(16px,3vmin,50px);border:1px solid var(--licht);border-radius:1.3em;background:linear-gradient(145deg,#ffffff0b,#0002),color-mix(in srgb,var(--platte) 92%,transparent);box-shadow:inset 0 0 0 5px #0003,0 12px 45px #0008;text-align:center}
+.start-karte{width:min(100%,max(560px,65vmin));font-size:clamp(16px,2.1vmin,30px)}
+.start-karte h2{font-size:clamp(44px,7vmin,110px)}
+.start-label,.feld label{font-weight:bold;color:var(--licht)}
+.start-label{text-align:left;margin-bottom:.3em}
+.stil-knoepfe{display:flex;gap:.4em}
+.stil-knoepfe button{flex:1;padding:.55em .1em;min-width:0;min-height:2.7em}
+.stil-knoepfe button[aria-pressed=true],select{background:var(--glanz);color:#22170d;font-weight:bold}
+.feld{display:flex;align-items:center;justify-content:space-between}
+select{min-width:6em}
+#farbMuster{grid-template-columns:repeat(7,minmax(0,1fr));color:var(--licht)}
+#farbMuster canvas{max-width:2.6em;margin:auto}
+.gross{width:min(100%,14em);aspect-ratio:3.3;justify-self:center;font-size:1.24em}
+.pech-wuerfel{display:flex;gap:3%;justify-content:center}
+.pech-wuerfel .wuerfel{width:13%}
+.rang li{display:flex;gap:.6em;border-bottom:1px solid #fff3;padding:.6em}
+.rang .punkte{margin-left:auto;color:var(--licht)}
+.funke{position:fixed;top:0;width:.45em;height:.8em;background:var(--licht);pointer-events:none;transform:translateY(-5vh)}
+.funke:nth-child(even){background:var(--voll)}
+@keyframes rollen{0%{transform:rotate(-15deg) scale(.8)}55%{transform:rotate(12deg) scale(.95)}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){.rollt{animation:rollen .3s ease-out}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+@media (orientation:portrait),(max-aspect-ratio:11/10){
+  #spielbereich{grid-template-columns:100%;grid-template-areas:"vertreter" "werte" "tisch" "info" "knoepfe";grid-template-rows:23% 12% minmax(0,1fr) 5em 12%;min-height:500px}
+  .spieler{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:0}
+  .spieler li{width:min(calc(100% / var(--anzahl)),165cqh)}
+  .spieler:is([data-anzahl="4"],[data-anzahl="5"],[data-anzahl="6"]) li{width:min(33.32%,82cqh)}
+  #spielbereich:has(.spieler:is([data-anzahl="4"],[data-anzahl="5"],[data-anzahl="6"])){grid-template-rows:30% 11% minmax(0,1fr) 5em 11%}
+  .knoepfe{grid-template-columns:1fr 1fr;grid-template-rows:100%}
+  .knoepfe button{width:min(98%,320cqh);height:min(98%,19cqw);font-size:min(4.2cqw,26cqh)}
+  .werte>div{height:min(100%,17cqw);font-size:min(3.9cqw,21cqh)}
+  .info{font-size:clamp(14px,2.1vmin,26px)}
+}
+@media (orientation:landscape) and (max-height:600px){
+  .seite{--rand:3px;--kopf:36px}
+  #spielbereich{min-height:300px;grid-template-columns:1.55fr 1fr;grid-template-rows:27% 19% 1fr 29%;gap:2px}
+  .info{font-size:13px;overflow:auto;align-self:stretch}
+  .kopf button{min-height:34px}
+  .kopf .tg-ton-schalter{height:34px;width:34px}
+  .werte>div{font-size:min(4.4cqw,24cqh)}
+  .tisch .so-gehts{font-size:11px;line-height:1.22;gap:1px 6px}
+  .start-karte{grid-template-columns:1fr 1fr;width:min(96vw,920px);align-items:end;gap:8px 18px;font-size:15px}
+  .start-karte h2{display:none}
+}
+@media(max-width:600px){
+  .logo{display:none}
+  .kopf{font-size:14px}
+  .kopf button{padding:.25em .45em}
+  #startSchleier{padding:6px}
+  .start-karte{gap:clamp(7px,1.3dvh,15px);padding:14px}
+  #farbMuster button{padding:2px}
+  .gross{font-size:18px}
+  .spieler .name{font-size:10cqw}
+}
+@media(max-height:700px) and (orientation:portrait){
+  .start-karte{font-size:14px;gap:6px}
+  .start-karte h2{font-size:32px}
+  .info{font-size:14px}
+  #spielbereich{grid-template-rows:18% 12% minmax(0,1fr) 5em 12%}
+  #spielbereich:has(.spieler:is([data-anzahl="4"],[data-anzahl="5"],[data-anzahl="6"])){grid-template-rows:25% 11% minmax(0,1fr) 5em 11%}
+}

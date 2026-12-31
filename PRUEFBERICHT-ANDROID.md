@@ -1101,3 +1101,20 @@ Freistellungen vor Einbau auf hellem und dunklem Grund angesehen.
 Unveränderte Browserausführung ohne Testzugriff zusätzlich für Start,
 Bewegung und Angriffseingabe in Gecko Reborn sowie Wurf und Punkteeintrag
 in Kniffel. Keine neue vollständige Online-Partie in diesem Testlauf.
+
+## 31.12.2026 – Zehntausend im lokalen Chromium und mit echtem Connector
+
+Playwright/Chromium, keine physischen Geräte. Lokal 61/61 Prüfpunkte:
+Start, drei Stile, Regelblatt, Markieren, sofortige Wertung, Risikozeile,
+Weiterwürfeln, Sichern, Pech, heiße Würfel, Neuladen mit Fortsetzen,
+Spielende mit Revanche, Pause und Knopfpositionen in sechs Viewports ohne
+Abweichung. Bots 41/41 Prüfpunkte, darunter 25.000 Zufallslagen und 300
+Partien bis 10.000. Optik: 90 Bildschirmfotos (10 Viewports × 3 Stile),
+0 Fehler, kein horizontales Überlaufen, Textkontraste über 8,6:1 auf
+dunklen Flächen. Online mit echtem Connector und zwei getrennten
+Browserclients 193/193 Prüfpunkte: vollständige Partie bis 10.000 (51 Züge,
+21 Fehlwürfe, 2 heiße Würfel, Anna gewinnt 10.350 : 7.300), Synchronisierung
+in 449 ms, Pech-Meldung und Sperre bei beiden Clients, Spielende und
+Rangliste bei beiden Clients, Neuladen mit gleichem Endstand, kein lokaler
+Speicherstand, keine JS- oder HTTP-Fehler. Kein physisches Handy oder Tablet
+und kein anderer Browser als Chromium geprüft.
