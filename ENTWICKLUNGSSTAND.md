@@ -11497,3 +11497,10 @@ Drei Originalmotive als neun WebP-Bereiche eingebunden. Dynamische Feldmitten, l
 **Änderung.** In `spiele/puzzlespiele/labyrinth/labyrinth.html` sind Beschleunigung, Reibung und Höchsttempo erhöht (`BESCHL` 1,5 → 6,4, `REIBUNG` 0,995 → 0,966, `MAX_TEMPO` 0,62 → 2,4 × `ZELLE`), die Physik läuft in Teilschritten (`ceil(dt * 90)`), die Zeigerneigung wirkt mit 1,55-fachem Ausschlag relativ zur Canvas-Mitte, die Kugel bremst ohne Neigung schneller (0,927) und bleibt unter Tempo 1 stehen. Die Leinwand neigt sich in 3D (`perspective(var(--tiefe))`, ±13° je Achse, `--tiefe` = 2,6 × Breite × Seitenverhältnis), `prefers-reduced-motion` schaltet die Neigung ab. Neu gezeichnet sind Holzsockel und Lichtkante, Holzmaserung, Wandschatten und -kanten, Lochringe, Facetten der Diamanten, Kugelglanz und -schatten. Die Zeigerposition rechnet relativ zur Canvas-Mitte mit dem 0,943-fachen Breitenfaktor; `pointerleave` wurde durch `lostpointercapture` und `blur` (löst Zeiger und Tasten) ersetzt. Keine Änderung an Leveln, Regeln, Punkten, Bestwerten oder der Schnittstelle `LabyrinthPlus`.
 
 **Geprüft (Playwright/Chromium, lokal 127.0.0.1:8772, 1024×768).** Seite geladen, „SPIEL STARTEN“ geklickt: Level 1 läuft, Leinwand 379 × 526 px, `--tiefe` 1367 px, `canvas.style.transform` = `perspective(var(--tiefe)) rotateX(0deg) rotateY(0deg)`, kein Querscrollen (1024/1024), keine Seitenfehler (nur fehlendes `favicon.ico`). Nicht durchgespielt: eine ganze Partie mit neuer Physik und Neigung. **Spiegel und Veröffentlichung.** Datei und Doku liegen bytegleich in beiden Ablagen und wurden am 30.12.2026 auf `origin/main` veröffentlicht.
+
+## 31.12.2026 – Bingo, Touch und Kniffel
+Gemeinsame Touch-Regel in spiele/touch.css (Import in schrift.css) und eingebettet in der Pimmel-Einzeldatei.
+Chat im Connector für Bingo und Kniffel angedockt. Bingo mit Kreuzmarkierung,
+größeren Zahlen, beschnittenen Bildrändern, kompakterer Anzeige und Vollbildfarbe.
+Kniffel nutzt sechs WebP-Motive, dieselbe W6-Bibliothek und responsive Punkteansichten.
+Die lokale alte Connector-EXE verwendete noch 5 s. Neubau aus den Quellen liefert 7,5 s.

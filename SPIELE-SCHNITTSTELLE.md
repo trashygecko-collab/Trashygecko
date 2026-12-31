@@ -1426,3 +1426,11 @@ unverändert die Online-Autorität; die lokale Intelligenz liegt in der Seite.
   `[3,3,3,3]` an, `rolled:true`. Keine Konsolen- oder Seitenfehler.
 - **Nächstes noch offenes Spiel:** Halma (die bestehende Seite hat keine
   Schnittstelle 2.0). Mahjong bleibt ausdrücklich unangetastet.
+
+## Verbindlicher Touch-Standard
+Connector und jedes Spiel laden spiele/touch.css auch beim Direktstart,
+über den Import in spiele/schrift.css oder direkt bei bedingter oder fehlender Schrift.
+Einzeldateien betten die Regel html:root { touch-action: manipulation; } ein.
+Kein globales Abfangen von Touch- oder Doppelklickereignissen. Eigene Gesten
+nur am Spielfeld einschränken. Chat, Eingaben, Menüs und bewussten Zoom
+erhalten. Schnelle Tipps im Hoch- und Querformat auf Android prüfen.

@@ -1,0 +1,2 @@
+/* Scrollen und Pinch bleiben möglich. */
+html:root { touch-action: manipulation; }

@@ -661,12 +661,13 @@ html[data-stil="buben"] .die.leer::after{color:#6f7780}
 .die:hover:not(:disabled),.die.kept:hover:not(:disabled),html[data-stil] .die:hover:not(:disabled),html[data-stil] .die.kept:hover:not(:disabled),html[data-stil="maedchen"] .die:hover:not(:disabled),html[data-stil="maedchen"] .die.kept:hover:not(:disabled),html[data-stil="buben"] .die:hover:not(:disabled),html[data-stil="buben"] .die.kept:hover:not(:disabled){background:transparent;color:inherit}
 @media(max-width:480px){.die{border-radius:9px}}
 </style>
+<link rel="stylesheet" href="kniffel.css">
 </head>
 
 <body>
 <div class="app">
 <section class="panel setup" id="setup">
-  <h2 id="setupTitle">NEUES SPIEL</h2>
+
   <div id="kniffelLobby" class="hidden"></div>
   <div id="modusBlock">
     <label>SPIELART</label>
@@ -686,9 +687,9 @@ html[data-stil="buben"] .die.leer::after{color:#6f7780}
   </select>
   <label for="botStufe" id="botStufeLabel">SCHWIERIGKEIT DER BOTS</label>
   <select id="botStufe">
-    <option value="leicht">LEICHT – spielt auch mal daneben</option>
-    <option value="mittel" selected>MITTEL – nimmt die beste Kategorie</option>
-    <option value="schwer">SCHWER – rechnet und sichert den Bonus</option>
+    <option value="leicht">Leicht</option>
+    <option value="mittel" selected>Normal</option>
+    <option value="schwer">Schwer</option>
   </select>
   <div data-tg-start-stil></div>
   <button class="bigbtn primary" id="startBtn">SPIEL STARTEN</button>
@@ -1054,7 +1055,7 @@ function renderPlayers(){
     div.innerHTML=
       `<strong>${p.name}</strong>`+
       `<div class="player-meta">`+
-      (p.bot?`<span class="bot-stufe">${p.stufe}</span>`:"")+
+      (p.bot?`<span class="bot-stufe">${p.stufe==='mittel'?'Normal':p.stufe}</span>`:"")+
       (i===currentPlayer&&!finished?`<span class="amZug">AM ZUG</span>`:"")+
       `</div>`+
       `<div class="points">${playerTotal(p)} P.</div>`+

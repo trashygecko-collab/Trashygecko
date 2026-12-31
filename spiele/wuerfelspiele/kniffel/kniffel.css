@@ -1,0 +1,58 @@
+/* Die Motive wechseln, die Spielflächen bleiben gleich. */
+:root{--arena:url(wuerfelarena-klassisch.webp);--block:url(punkteblock-klassisch.webp);--tinte:#291e10;--papier:#fff5d8;--akzent:#135044}
+html[data-stil=maedchen]{--arena:url(wuerfelarena-maedchen.webp);--block:url(punkteblock-maedchen.webp);--tinte:#441230;--papier:#fff2fa;--akzent:#80235f}
+html[data-stil=buben]{--arena:url(wuerfelarena-buben.webp);--block:url(punkteblock-buben.webp);--tinte:#f5fbff;--papier:#16212a;--akzent:#125577}
+#setup .tg-regelknopf{display:none}
+#game .players{gap:5px;margin:6px 0}
+#game .player{padding:4px 6px;min-width:0;font-size:12px}
+#game .player strong,#dranName,#turnPill{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#game .player .points{font-size:15px}
+#game .player-meta:empty,#diceTitle{display:none}
+#game .dranBanner{padding:5px;margin:4px 0}
+#game .topbar{margin-bottom:4px}
+#layout>*{min-width:0}
+#diceArea{background:var(--arena) center/100% 100% no-repeat;aspect-ratio:3;margin:10px 0;padding:0 7%;gap:3%;align-items:center}
+#diceArea .dieSlot{position:relative}
+#diceArea .die{width:100%;height:auto;aspect-ratio:1;min-height:0}
+#diceArea .dieMarke{position:absolute;top:calc(100% + 3px);font-size:11px;min-height:14px;padding:0 3px}
+#layout .score-panel{background:var(--block) center/100% 100% no-repeat;border:0;padding:7% 7% 8%;color:var(--tinte);box-shadow:none}
+#game .score-panel :is(h2,.score-total,td,th,td span,td strong){color:var(--tinte);text-shadow:none}
+#game .score-panel :is(td,th){background:color-mix(in srgb,var(--papier) 72%,transparent);border-color:color-mix(in srgb,var(--tinte) 32%,transparent);padding:3px;overflow-wrap:anywhere}
+#game .score-panel :is(th,.group td,tfoot td){background:var(--akzent);color:white;letter-spacing:.03em}
+#game .score-panel table{table-layout:fixed;font-size:clamp(13px,1.4vw,16px)}
+#game .score-panel th:first-child{width:47%}
+#game .score-panel th:nth-child(2){width:21%}
+#game .scorebtn{padding:2px;min-height:40px;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+#game .score-head{gap:4px;flex-wrap:wrap;margin-bottom:6px}
+#game .score-head h2{font-size:17px;margin:0}
+@media(min-width:761px){
+ #layout{grid-template-columns:minmax(0,1.1fr) minmax(340px,1fr)}
+ #layout .dice-panel{position:sticky;top:6px;padding:10px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #game .scorebtn{min-height:46px}
+ #game .tab{min-height:44px}
+}
+@media(max-height:500px){
+ #game .dranBanner{display:none}
+ #layout .actions{gap:4px}
+ #layout .bigbtn{min-height:40px;font-size:13px;padding:4px}
+}
+
+body:has(#tgZurueck.tg-zurueck--ecke) .app{padding-top:38px}
+#game .player{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px}
+#game .player-meta{min-height:0;margin:0}
+#game .player .points{grid-column:1}
+#game .player .amZug{display:none}
+#game .player.active strong{text-decoration:underline}
+#game .player.active strong::before{content:"▶ "}
+#game .player.active .player-meta{display:none}
+#game .player strong{grid-column:1/-1}
+#game .player-meta{grid-column:1/-1}
+#game .player>div:last-child{white-space:nowrap;font-size:11px}
+#game .player .points{font-size:13px;white-space:nowrap}
+#game .score-head{padding:5px 8px;background:var(--papier);border-radius:8px}
+#layout .score-panel{padding-block:10%}
+html[data-stil=klassisch] #game #rollBtn,html[data-stil=klassisch] #setup #startBtn,html[data-stil=klassisch] #result #newGameBtn{background:#e8cd8e;color:#10271f}
+#game .tab.active{background:var(--akzent);color:white}
+@media(max-width:420px){#game .player>div:last-child{grid-column:1/-1}#game .player .points{grid-column:1/-1}}

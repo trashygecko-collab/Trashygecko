@@ -200,7 +200,7 @@
       // Kachelstart, und ein neuer v=-Zusatz erzeugt keinen neuen Platz.
       spiel = String(seite || "").replace(/^https?:\/\/[^/]+/, "").split("?")[0] || "spiel";
       // Bei diesen Spielen bleibt der Chat außerhalb der Spiel- und Würfelfläche.
-      var kopf = /(?:^|\/)(?:zehntausend\/zehntausend|menschaerger\/menschaerger|schlangen\/schlangen|gaensespiel\/gaensespiel)\.html$/.test(spiel) && document.getElementById("rechtsKopf");
+      var kopf = /(?:^|\/)(?:bingo\/bingo|kniffel\/kniffel|zehntausend\/zehntausend|menschaerger\/menschaerger|schlangen\/schlangen|gaensespiel\/gaensespiel)\.html$/.test(spiel) && document.getElementById("rechtsKopf");
       if (knopf) (kopf || document.body).appendChild(knopf);
       var platz = lade();
       setzePosition(platz.x, platz.y, false);

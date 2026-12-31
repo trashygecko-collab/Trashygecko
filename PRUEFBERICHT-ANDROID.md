@@ -980,3 +980,23 @@ Commit `07040aa7800490b560f5dd0828502297e9478cef` auf `origin/main` (40 Dateien)
 ## Labyrinth Plus · Kugelphysik, 3D-Neigung, Holzoptik · 30.12.2026
 
 `spiele/puzzlespiele/labyrinth/labyrinth.html`: schnellere Kugelphysik mit Teilschritten, 1,55-fache Zeigerneigung, 3D-Kippung (±13°, `--tiefe`), Holzmaserung/Wandkanten/Kugelglanz, `lostpointercapture` und `blur` statt `pointerleave`, `prefers-reduced-motion` schaltet die Neigung ab. Lokal geprüft (1024×768): Level 1 läuft, Leinwand 379 × 526 px, `--tiefe` 1367 px, Transform `perspective(var(--tiefe)) rotateX(0deg) rotateY(0deg)`, kein Querscrollen, keine Seitenfehler (außer `favicon.ico`). Keine ganze Partie durchgespielt.
+
+## 31.12.2026 – Bingo, Kniffel und Touch
+Android 14 im AVD tg34, Chrome, 393 und 800 CSS-Pixel Breite. Sechs schnelle
+Tipps auf Bingo und Kniffel je Profil, Seitenzoom 1, keine Überbreite. Chat-Eingabe
+ohne Versand geprüft. Keine physischen Geräte angeschlossen.
+Chromium mit Touch: je Spiel drei Stile und acht Ansichten (320×568, 390×844,
+768×1024, 1080×1920 und jeweils gedreht, PC quer 1366×768 statt 1920×1080).
+Bingo zusätzlich 24 Vollbildprüfungen. Mit Testuhr drei Bingo-Siege mit
+Markieren und Entfernen, Kniffel gegen alle drei Bot-Stufen je 13 Felder beider Spieler.
+Lokaler Neubau, zwei Browserprofile: Bingo vier Serverintervalle von 7500 ms,
+gleiche Ziehungen und bestätigte Markierung. Kniffel Einladung und 26 Züge,
+beide Clients finished, 13+13 Felder. Würfel-Mahjong Zoom 1 → 1,15 → 1,
+Browserzoom konstant 1. JS-Syntaxprüfungen für mobil.js, Bingo und Kniffel.
+
+Nachprüfung nach Auslagerung in touch.css: Alle 117 HTML-Ziele aus spiele.html
+in Chromium mit 393 px geöffnet. Berechnetes touch-action am Dokument jeweils
+manipulation, auch bei Dingbat, Spielkarten und WLAN-Fernbedienung. Android-
+Profile erneut mit deaktiviertem Browsercache geprüft. Layout, Vollbild,
+lokale Partien und Mahjong-Zoom erneut bestanden. Der Chatknopf war in beiden
+Bingo-Online-Profilen im Element rechtsKopf angedockt.
