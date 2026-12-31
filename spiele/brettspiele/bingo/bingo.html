@@ -24,11 +24,9 @@
   <header class="kopf" id="kopf">
 
     <div class="kopfRechts">
-      <span class="lage" id="lage">Bereit</span>
       <button type="button" class="vollbildKnopf" id="btnVollbild" aria-pressed="false"><span class="vb-symbol" aria-hidden="true">⛶</span> <span class="vb-text">Vollbild</span></button>
       <button type="button" class="aktion" id="btnMenue" hidden>Menü</button>
       <button type="button" class="aktion" id="btnPause" hidden>Pause</button>
-      <button type="button" class="aktion" id="btnNeu" hidden>Neue Runde</button>
     </div>
   </header>
 
@@ -36,15 +34,24 @@
     <div class="startKarte">
       <p class="startMarke">Zahlenspiel · 7,5-Sekunden-Takt</p>
       <h1 id="startTitel">Bingo</h1>
-      <p class="startText">Jede Zahl kommt aus dem Beutel von 1 bis 75. Alle 7,5 Sekunden erscheint automatisch eine neue Zahl. Markiere die passenden Zahlen auf deiner Karte – wer zuerst eine volle Reihe hat, gewinnt.</p>
+      <p class="startText">Jede Zahl kommt aus dem Beutel von 1 bis 75. Alle 7,5 Sekunden erscheint automatisch eine neue Zahl. Markiere die passenden gezogenen Zahlen auf deinen Karten – das gewählte Ziel gilt für jede Karte einzeln.</p>
 
-      <div class="startBlock">
+      <div class="startBlock" id="modusFeld">
         <h2>Spielart</h2>
         <div class="wahl" id="modusWahl" role="group" aria-label="Spielart">
           <button type="button" data-modus="solo" aria-pressed="true">Einzelspieler</button>
           <button type="button" data-modus="zwei" aria-pressed="false">Zweispieler lokal</button>
         </div>
         <p class="hinweis" id="startHinweis">Eine Karte, ein Ziel. Die Ziehung läuft alle 7,5 Sekunden automatisch.</p>
+      </div>
+
+      <div class="startBlock" id="kartenFeld">
+        <h2>Anzahl der Karten</h2>
+        <div class="wahl" id="kartenWahl" role="group" aria-label="Anzahl der Karten">
+          <button type="button" data-karten="1" aria-pressed="true">1 Karte</button>
+          <button type="button" data-karten="2" aria-pressed="false">2 Karten</button>
+        </div>
+        <p class="hinweis" id="kartenHinweis">Eine Karte mit 25 Zahlen. Das Ziel gilt für diese Karte.</p>
       </div>
 
       <div class="startBlock" id="zielFeld">
@@ -68,34 +75,35 @@
 
       <button type="button" class="startKnopf" id="btnStart">Neue Karten &amp; los</button>
       <p class="startFehler" id="startFehler" role="alert"></p>
-      <p class="onlineStartHinweis">Zweispieler online: Bingo im Connector öffnen und dort eine Runde eröffnen.</p>
+      <p class="onlineStartHinweis" id="onlineStartHinweis">Online-Mehrspieler: Bingo im Connector öffnen und dort eine Runde eröffnen.</p>
+
+      <div class="onlineBox" id="onlineLeer" hidden>
+        <h2>Noch keine Runde</h2>
+        <p>Wähle oben deine Kartenzahl und eröffne im Raum eine neue Bingo-Runde. Mitspieler treten im Connector bei.</p>
+        <button type="button" class="aktion haupt" id="btnErstellen">Runde eröffnen</button>
+      </div>
+
+      <div class="onlineBox" id="onlineWarte" hidden>
+        <h2>Warte auf Mitspieler</h2>
+        <p id="onlineWarteText">Bingo braucht mindestens zwei Spieler.</p>
+        <button type="button" class="aktion haupt" id="btnLos" hidden>Runde starten</button>
+      </div>
 
       <details>
         <summary>So wird gespielt</summary>
         <ul>
           <li>Jede Karte hat 25 verschiedene Zahlen von 1 bis 75 – ohne Buchstaben und ohne Freifeld.</li>
           <li>Alle 7,5 Sekunden wird automatisch eine noch nicht gezogene Zahl aufgerufen.</li>
-          <li>Markiere nur gezogene Zahlen auf deiner Karte. Ein weiterer Tipp entfernt die Markierung wieder.</li>
-          <li>Eine volle waagerechte, senkrechte oder diagonale Reihe gewinnt. Im Einzelspieler wählst du auch zwei Reihen oder die volle Karte als Ziel.</li>
-          <li>Die Ziehung lässt sich jederzeit pausieren und fortsetzen. Nach der 75. Zahl hast du noch 7,5 Sekunden zum Fertigmarkieren, danach endet die Runde.</li>
+          <li>Du spielst mit einer oder mit zwei Karten. Jede Karte hat eigene Markierungen und eine eigene Gewinnprüfung; alle Karten nutzen dieselben gezogenen Zahlen.</li>
+          <li>Markiere nur gezogene Zahlen auf deinen Karten. Ein weiterer Tipp entfernt die Markierung wieder.</li>
+          <li>Das gewählte Ziel – eine Reihe, zwei Reihen oder die volle Karte – gilt für jede Karte einzeln. Sobald eine Karte das Ziel erreicht, ist die Runde gewonnen.</li>
+          <li>Online stellt jeder Spieler seine Kartenzahl selbst ein. Die Ziehung lässt sich jederzeit pausieren und fortsetzen. Nach der 75. Zahl hast du noch 7,5 Sekunden zum Fertigmarkieren, danach endet die Runde.</li>
         </ul>
       </details>
     </div>
   </section>
 
   <section class="spiel" id="spiel" hidden aria-label="Bingospiel">
-
-    <div class="onlineBox" id="onlineLeer" hidden>
-      <h2>Noch keine Runde</h2>
-      <p>Eröffne im Raum eine neue Bingo-Runde. Mitspieler treten im Connector bei.</p>
-      <button type="button" class="aktion haupt" id="btnErstellen">Runde eröffnen</button>
-    </div>
-
-    <div class="onlineBox" id="onlineWarte" hidden>
-      <h2>Warte auf Mitspieler</h2>
-      <p id="onlineWarteText">Bingo braucht mindestens zwei Spieler.</p>
-      <button type="button" class="aktion haupt" id="btnLos" hidden>Runde starten</button>
-    </div>
 
     <div class="spielLayout" id="spielLayout">
       <div class="haupt">
@@ -107,15 +115,6 @@
           </div>
           <div class="bingoHistorie" id="bingoHistorie" aria-label="Die letzten zehn Zahlen"></div>
           <div class="ziehZeit" aria-hidden="true"><i id="ziehZeit"></i></div>
-          <div class="ziehInfo leisteInfo">
-            <span class="fortschrittText"><b id="gezogenAnzahl">0</b> gezogen</span>
-            <span class="fortschrittText"><b id="restAnzahl">75</b> übrig</span>
-            <div class="balken" hidden><i id="balken"></i></div>
-            <span class="taktZeile" id="taktText" aria-live="polite"></span>
-            <span class="zielBadge" id="zielBadge">Ziel: Eine Reihe</span>
-            <span class="rundeText" id="rundeText">Runde 1</span>
-            <span class="notiz" id="notiz"></span>
-          </div>
         </div>
 
         <div class="pausenBanner" id="pausenBanner" hidden>Pause – die Ziehung steht. Markierungen sind weiter möglich.</div>

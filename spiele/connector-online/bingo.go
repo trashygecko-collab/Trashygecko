@@ -54,14 +54,15 @@ var bingoGewinnlinien = func() [][]int {
 }()
 
 type BingoSpieler struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Gewonnen bool   `json:"gewonnen"`
-	Karte    []int  `json:"karte,omitempty"`    // nur die eigene Karte geht hinaus
-	Markiert []int  `json:"markiert,omitempty"` // nur die eigenen Marken gehen hinaus
-	Marken   []bool `json:"-"`                  // ein Eintrag je Feld
-	Anzahl   int    `json:"anzahl"`             // markierte Felder, für alle sichtbar
-	Linien   int    `json:"linien"`             // volle Reihen/Spalten/Diagonalen
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Gewonnen     bool     `json:"gewonnen"`
+	KartenAnzahl int      `json:"kartenAnzahl"`       // 1 oder 2, für alle sichtbar
+	Karten       [][]int  `json:"karten,omitempty"`   // nur die eigenen Karten gehen hinaus
+	Markiert     [][]int  `json:"markiert,omitempty"` // je Karte: nur die eigenen Marken gehen hinaus
+	Marken       [][]bool `json:"-"`                  // je Karte ein Eintrag je Feld
+	Anzahl       []int    `json:"anzahl"`             // je Karte markierte Felder, für alle sichtbar
+	Linien       []int    `json:"linien"`             // je Karte volle Reihen/Spalten/Diagonalen
 }
 
 type BingoGame struct {
@@ -107,8 +108,21 @@ func bingoKartenGleich(a, b []int) bool {
 	return true
 }
 
-func bingoNeueMarken() []bool {
-	return make([]bool, bingoFeld)
+// bingoKartenZahl begrenzt die persönliche Kartenzahl auf 1 oder 2.
+func bingoKartenZahl(anzahl int) int {
+	if anzahl == 2 {
+		return 2
+	}
+	return 1
+}
+
+func bingoNeueMarken(kartenAnzahl int) [][]bool {
+	n := bingoKartenZahl(kartenAnzahl)
+	marken := make([][]bool, n)
+	for i := range marken {
+		marken[i] = make([]bool, bingoFeld)
+	}
+	return marken
 }
 
 func bingoLinien(marken []bool) int {
@@ -162,22 +176,29 @@ func bingoZielErreicht(marken []bool, ziel string) bool {
 	}
 }
 
-// bingoAuffrischen hält Anzahl, Linien und Markenliste je Spieler aktuell.
+// bingoAuffrischen hält Anzahl, Linien und Markenliste je Karte aktuell.
+// Karten werden nie vermischt: jede Karte hat eigene Marken und Zähler.
 func (g *BingoGame) bingoAuffrischen() {
 	for i := range g.Spieler {
 		s := &g.Spieler[i]
-		s.Anzahl = 0
-		s.Markiert = make([]int, 0)
-		for feld, marke := range s.Marken {
-			if !marke {
-				continue
+		s.KartenAnzahl = bingoKartenZahl(s.KartenAnzahl)
+		n := len(s.Marken)
+		s.Anzahl = make([]int, n)
+		s.Linien = make([]int, n)
+		s.Markiert = make([][]int, n)
+		for k := 0; k < n; k++ {
+			s.Markiert[k] = make([]int, 0)
+			for feld, marke := range s.Marken[k] {
+				if !marke {
+					continue
+				}
+				s.Anzahl[k]++
+				if k < len(s.Karten) && feld < len(s.Karten[k]) && s.Karten[k][feld] > 0 {
+					s.Markiert[k] = append(s.Markiert[k], s.Karten[k][feld])
+				}
 			}
-			s.Anzahl++
-			if feld < len(s.Karte) && s.Karte[feld] > 0 {
-				s.Markiert = append(s.Markiert, s.Karte[feld])
-			}
+			s.Linien[k] = bingoLinien(s.Marken[k])
 		}
-		s.Linien = bingoLinien(s.Marken)
 	}
 	g.Rest = bingoMaxZahl - len(g.Gezogen)
 }
@@ -187,37 +208,48 @@ func bingoNeuesSpiel(hostID, hostName, id string) *BingoGame {
 		ID: id, HostID: hostID, Status: "invited", Ziel: "eins",
 		// Leere Listen statt null: die Seiten rechnen mit ihnen.
 		Gezogen: []int{}, Rest: bingoMaxZahl,
-		Spieler: []BingoSpieler{{ID: hostID, Name: hostName}},
+		Spieler: []BingoSpieler{{
+			ID: hostID, Name: hostName, KartenAnzahl: 1,
+			Anzahl: []int{}, Linien: []int{},
+		}},
 	}
 }
 
 // bingoKarten verteilt neue, unterschiedliche Karten und setzt die Runde
-// vollständig zurück (Ziehungen, Markierungen, Pause, Sieger, Takt).
+// vollständig zurück (Ziehungen, Markierungen, Pause, Sieger, Takt). Jeder
+// Spieler erhält seine eigene Kartenzahl (1 oder 2); alle Karten am Tisch
+// unterscheiden sich.
 func (g *BingoGame) bingoKarten() {
 	rng := bingoZufall()
-	vergeben := make([][]int, 0, len(g.Spieler))
+	vergeben := make([][]int, 0, len(g.Spieler)*2)
 	for i := range g.Spieler {
-		var karte []int
-		for versuch := 0; versuch < 10000; versuch++ {
-			karte = bingoKarteBauenMit(rng)
-			doppelt := false
-			for _, alte := range vergeben {
-				if bingoKartenGleich(alte, karte) {
-					doppelt = true
+		anzahl := bingoKartenZahl(g.Spieler[i].KartenAnzahl)
+		g.Spieler[i].KartenAnzahl = anzahl
+		karten := make([][]int, 0, anzahl)
+		for k := 0; k < anzahl; k++ {
+			var karte []int
+			for versuch := 0; versuch < 10000; versuch++ {
+				karte = bingoKarteBauenMit(rng)
+				doppelt := false
+				for _, alte := range vergeben {
+					if bingoKartenGleich(alte, karte) {
+						doppelt = true
+						break
+					}
+				}
+				if !doppelt {
 					break
 				}
 			}
-			if !doppelt {
-				break
-			}
+			vergeben = append(vergeben, karte)
+			karten = append(karten, karte)
 		}
-		vergeben = append(vergeben, karte)
-		g.Spieler[i].Karte = karte
-		g.Spieler[i].Marken = bingoNeueMarken()
+		g.Spieler[i].Karten = karten
+		g.Spieler[i].Marken = bingoNeueMarken(anzahl)
 		g.Spieler[i].Gewonnen = false
-		g.Spieler[i].Anzahl = 0
-		g.Spieler[i].Linien = 0
-		g.Spieler[i].Markiert = make([]int, 0)
+		g.Spieler[i].Anzahl = make([]int, anzahl)
+		g.Spieler[i].Linien = make([]int, anzahl)
+		g.Spieler[i].Markiert = make([][]int, anzahl)
 	}
 	g.Gezogen = []int{}
 	g.Sieger = ""
@@ -327,10 +359,11 @@ func (g *BingoGame) bingoFortschreiben() {
 	}
 }
 
-// bingoMarkieren setzt oder entfernt eine Marke auf der eigenen Karte.
+// bingoMarkieren setzt oder entfernt eine Marke auf genau einer eigenen Karte.
 // Markiert werden dürfen nur bereits gezogene Zahlen. Wird dadurch das Ziel
-// erreicht, endet die Runde sofort mit diesem Spieler als Sieger.
-func (g *BingoGame) bingoMarkieren(sitz, zahl int) string {
+// auf dieser Karte erreicht, endet die Runde sofort mit diesem Spieler als
+// Sieger. Marken und Gewinnprüfung bleiben je Karte getrennt.
+func (g *BingoGame) bingoMarkieren(sitz, karte, zahl int) string {
 	if g.Status != "spiel" {
 		return "Gerade läuft keine Runde."
 	}
@@ -338,8 +371,11 @@ func (g *BingoGame) bingoMarkieren(sitz, zahl int) string {
 		return "Du spielst nicht mit."
 	}
 	s := &g.Spieler[sitz]
+	if karte < 0 || karte >= len(s.Karten) || karte >= len(s.Marken) {
+		return "Diese Karte gibt es nicht."
+	}
 	feld := -1
-	for i, wert := range s.Karte {
+	for i, wert := range s.Karten[karte] {
 		if wert == zahl {
 			feld = i
 			break
@@ -351,9 +387,9 @@ func (g *BingoGame) bingoMarkieren(sitz, zahl int) string {
 	if !enthaeltZahl(g.Gezogen, zahl) {
 		return "Diese Zahl wurde noch nicht gezogen."
 	}
-	s.Marken[feld] = !s.Marken[feld]
+	s.Marken[karte][feld] = !s.Marken[karte][feld]
 	g.bingoAuffrischen()
-	if s.Marken[feld] && bingoZielErreicht(s.Marken, g.Ziel) {
+	if s.Marken[karte][feld] && bingoZielErreicht(s.Marken[karte], g.Ziel) {
 		g.bingoBeenden(sitz, s.Name+" hat Bingo und gewinnt die Runde.")
 	}
 	return ""
@@ -417,15 +453,24 @@ func bingoAnzeige(g *BingoGame, id string) *BingoGame {
 	}
 	c := *g
 	c.Gezogen = append([]int{}, g.Gezogen...)
-	c.Spieler = append([]BingoSpieler(nil), g.Spieler...)
-	for i := range c.Spieler {
-		quelle := &g.Spieler[i]
+	c.Spieler = make([]BingoSpieler, len(g.Spieler))
+	for i := range g.Spieler {
+		quelle := g.Spieler[i]
+		c.Spieler[i] = quelle
 		c.Spieler[i].Marken = nil
+		c.Spieler[i].Anzahl = append([]int{}, quelle.Anzahl...)
+		c.Spieler[i].Linien = append([]int{}, quelle.Linien...)
 		if quelle.ID == id {
-			c.Spieler[i].Karte = append([]int{}, quelle.Karte...)
-			c.Spieler[i].Markiert = append([]int{}, quelle.Markiert...)
+			c.Spieler[i].Karten = make([][]int, len(quelle.Karten))
+			for k := range quelle.Karten {
+				c.Spieler[i].Karten[k] = append([]int{}, quelle.Karten[k]...)
+			}
+			c.Spieler[i].Markiert = make([][]int, len(quelle.Markiert))
+			for k := range quelle.Markiert {
+				c.Spieler[i].Markiert[k] = append([]int{}, quelle.Markiert[k]...)
+			}
 		} else {
-			c.Spieler[i].Karte = nil
+			c.Spieler[i].Karten = nil
 			c.Spieler[i].Markiert = nil
 		}
 	}
@@ -466,8 +511,10 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var input struct {
-		ID   string `json:"id"`
-		Zahl int    `json:"zahl"`
+		ID     string `json:"id"`
+		Zahl   int    `json:"zahl"`
+		Karte  int    `json:"karte"`  // 0 oder 1: welche eigene Karte markiert wird
+		Karten int    `json:"karten"` // 1 oder 2: persönliche Kartenzahl
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -520,6 +567,7 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		room.Bingo = bingoNeuesSpiel(input.ID, player.Name, randomCode())
+		room.Bingo.Spieler[0].KartenAnzahl = bingoKartenZahl(input.Karten)
 		room.Bingo.Note = player.Name + " eröffnet eine Runde Bingo."
 	case "join":
 		g := room.Bingo
@@ -535,7 +583,10 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 			fail("Der Tisch ist voll (höchstens "+strconv.Itoa(bingoMaxSpieler)+" Spieler).", http.StatusConflict)
 			return
 		}
-		g.Spieler = append(g.Spieler, BingoSpieler{ID: input.ID, Name: player.Name})
+		g.Spieler = append(g.Spieler, BingoSpieler{
+			ID: input.ID, Name: player.Name, KartenAnzahl: bingoKartenZahl(input.Karten),
+			Anzahl: []int{}, Linien: []int{},
+		})
 	case "start":
 		g, _, problem, code := amTisch("invited", "Es gibt keine offene Runde.", "Du sitzt nicht an diesem Tisch.")
 		if problem != "" {
@@ -575,10 +626,22 @@ func bingoHandler(w http.ResponseWriter, r *http.Request) {
 			fail(problem, code)
 			return
 		}
-		if text := g.bingoMarkieren(sitz, input.Zahl); text != "" {
+		if text := g.bingoMarkieren(sitz, input.Karte, input.Zahl); text != "" {
 			fail(text, http.StatusConflict)
 			return
 		}
+	case "karten":
+		g := room.Bingo
+		if g == nil || g.sitz(input.ID) < 0 {
+			fail("Du spielst nicht mit.", http.StatusForbidden)
+			return
+		}
+		if g.Status != "invited" && g.Status != "ende" {
+			fail("Die Kartenzahl lässt sich nur vor der Runde ändern.", http.StatusConflict)
+			return
+		}
+		g.Spieler[g.sitz(input.ID)].KartenAnzahl = bingoKartenZahl(input.Karten)
+		g.bingoAuffrischen()
 	case "naechste":
 		g, _, problem, code := amTisch("ende", "Es läuft keine beendete Runde.", "Du spielst nicht mit.")
 		if problem != "" {

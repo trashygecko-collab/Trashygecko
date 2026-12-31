@@ -52,6 +52,9 @@ type Angebot struct {
 	Sitze []string `json:"sitze"`
 	// Angenommen ist dieselbe Liste fuer die Anzeige in der Vorbereitung.
 	Angenommen []string `json:"angenommen,omitempty"`
+	// Karten hält fuer Bingo die persönliche Kartenzahl (1 oder 2) je
+	// Teilnehmer fest, bis die Runde automatisch startet.
+	Karten map[string]int `json:"-"`
 }
 
 // angebotFrist: So lange wartet eine direkte Einladung auf Antwort. Danach
@@ -658,6 +661,9 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 		Variante string `json:"variante"`
 		Anzahl   int    `json:"anzahl"`
 		Runden   int    `json:"runden"`
+		// Bingo: persönliche Kartenzahl (1 oder 2) des Spielers, der bietet
+		// oder annimmt. Jeder Spieler bringt seine eigene Zahl mit.
+		Karten int `json:"karten"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		http.Error(w, "Ungültige Daten", http.StatusBadRequest)
@@ -835,6 +841,9 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 			MaxPlayers: input.MaxPlayers,
 			Zeit:       time.Now(),
 		}
+		if spiel == "bingo" {
+			neu.Karten = map[string]int{input.ID: bingoKartenZahl(input.Karten)}
+		}
 		if vorbereitet {
 			neu.Spielerzahl = input.Spielerzahl
 			neu.Einstellungen = gewaehlt
@@ -949,6 +958,9 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 				felder["menschen"] = input.Menschen
 				felder["stufe"] = input.Stufe
 			}
+			if spiel == "bingo" {
+				felder["karten"] = bingoKartenZahl(input.Karten)
+			}
 			if nr, text := spielAufruf(api, code, "create", felder); nr >= 300 {
 				mu.Lock()
 				if room := rooms[code]; room != nil {
@@ -1045,6 +1057,12 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 				http.Error(w, "Die Partie ist bereits voll.", http.StatusConflict)
 				return
 			}
+			if tisch.Game == "bingo" {
+				if tisch.Karten == nil {
+					tisch.Karten = map[string]int{}
+				}
+				tisch.Karten[input.ID] = bingoKartenZahl(input.Karten)
+			}
 			tisch.Beigetreten = append(tisch.Beigetreten, input.ID)
 			voll := len(tisch.Beigetreten) >= tisch.Spielerzahl-1
 			if voll {
@@ -1116,7 +1134,11 @@ func angebotHandler(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		} else if istTisch(angebot.Game) {
-			if nr, text := spielAufruf(api, code, "join", map[string]any{"id": input.ID, "spiel": angebot.Game}); nr >= 300 {
+			felder := map[string]any{"id": input.ID, "spiel": angebot.Game}
+			if angebot.Game == "bingo" {
+				felder["karten"] = bingoKartenZahl(input.Karten)
+			}
+			if nr, text := spielAufruf(api, code, "join", felder); nr >= 300 {
 				http.Error(w, text, http.StatusConflict)
 				return
 			}

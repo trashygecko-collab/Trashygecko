@@ -5136,7 +5136,7 @@ const TGBruecke = (function () {
 
 /* Lobby-Knöpfe: beitreten, danach startet der Gastgeber. */
 function lobbyKnoepfe(id, ich) {
- if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await ueberTischBeitreten(id, () => gameApiAction(id, "join"))) await refreshPlayers(); } }];
+ if (!ich) return [{ text: "Mitspielen", ausfuehren: async () => { if (await ueberTischBeitreten(id, () => gameApiAction(id, "join", id === "bingo" ? { karten: bingoKartenWunsch() } : {}))) await refreshPlayers(); } }];
  return [{ text: "Los", start: true, ausfuehren: async () => { if (await gameApiAction(id, "start")) openGame(gamePath(id), null, "online"); } }];
 }
 
@@ -7829,21 +7829,28 @@ const BRUECKE_GO = TGBruecke.anmelden({
 /* Bingo über die generische Brücke: Regeln, Startbildschirm und lokale Runde
    liegen im Spiel; der Connector hält Raum, Kennung, Lobby und Serverstand.
    Der Server zieht alle 7,5 Sekunden automatisch; Absichten kommen als
-   bingo:markieren / :pause / :weiter / :naechste / :reset und die
+   bingo:markieren / :karten / :pause / :weiter / :naechste / :reset und die
    Lobby-Absichten als bingo:create / :beitreten / :start. Eine Marke zählt
-   nur zwischen 1 und 75. */
+   nur zwischen 1 und 75 und nennt ihre Karte (0 oder 1). Jeder Spieler bringt
+   seine persönliche Kartenzahl (1 oder 2) aus dem lokalen Speicher mit. */
 const BRUECKE_BINGO = TGBruecke.anmelden({
  id: "bingo", api: "/api/bingo", spielName: "Bingo", praefix: "bingo", statusId: "bingo",
  takt: { spiel: 1000 },
  aktionen: {
-  create: "create", beitreten: "join", start: "start",
+  create: { aktion: "create", daten: () => ({ karten: bingoKartenWunsch() }) },
+  beitreten: { aktion: "join", daten: () => ({ karten: bingoKartenWunsch() }) },
+  start: "start",
   markieren: {
    dynamisch: d => {
     const z = Number(d && d.zahl);
     return Number.isInteger(z) && z >= 1 && z <= 75 ? "markieren" : "";
    },
-   daten: d => ({ zahl: Number(d.zahl) })
+   daten: d => {
+    const k = Number(d && d.karte);
+    return { zahl: Number(d.zahl), karte: Number.isInteger(k) && k >= 0 ? k : 0 };
+   }
   },
+  karten: { aktion: "karten", daten: d => ({ karten: Number(d && d.karten) === 2 ? 2 : 1 }) },
   pause: "pause", weiter: "weiter", naechste: "naechste", reset: "reset"
  },
  start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName(), marke: "" } }),
@@ -7860,7 +7867,7 @@ const BRUECKE_BINGO = TGBruecke.anmelden({
  stand: game => { currentBingoGame = game; return { spiel: game, hinweis: "" }; },
  ohneStand: () => ({
   text: "Bingo: noch keine Runde im Raum.",
-  knoepfe: [{ text: "Runde eröffnen", ausfuehren: () => BRUECKE_BINGO.senden("create", {}) }]
+  knoepfe: [{ text: "Runde eröffnen", ausfuehren: () => BRUECKE_BINGO.senden("create", { karten: bingoKartenWunsch() }) }]
  }),
  status: (game, ich, liste) => {
   if (game.status === "spiel") {
@@ -9415,6 +9422,12 @@ function spielParameter(spielId){
  return p;
 }
 
+// Persönliche Bingo-Kartenzahl (1 oder 2) aus der Startseite der Bingo-Seite.
+// Jeder Spieler bringt so seine eigene Zahl in Einladung oder Annahme mit.
+function bingoKartenWunsch(){
+ try{return localStorage.getItem("bingo-karten")==="2"?2:1;}catch(e){return 1;}
+}
+
 // Bieten, beitreten, ablehnen oder zurückziehen. tischId nennt den Tisch;
 // zielId macht aus dem Bieten eine direkte Einladung an genau diesen Spieler.
 // extra traegt die gewaehlte Spielerzahl und Einstellungen der Vorbereitung.
@@ -9430,6 +9443,7 @@ async function angebotAktion(action,spiel,tischId,zielId,extra){
     tischId?{angebotId:tischId}:{},
     zielId?{zielId}:{},
     vorbereitet?{}:spielParameter(spielId),
+    spielId==="bingo"?{karten:bingoKartenWunsch()}:{},
     zusatz))
   });
   if(!r.ok){

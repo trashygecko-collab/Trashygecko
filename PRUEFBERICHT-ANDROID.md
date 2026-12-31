@@ -1000,3 +1000,8 @@ manipulation, auch bei Dingbat, Spielkarten und WLAN-Fernbedienung. Android-
 Profile erneut mit deaktiviertem Browsercache geprüft. Layout, Vollbild,
 lokale Partien und Mahjong-Zoom erneut bestanden. Der Chatknopf war in beiden
 Bingo-Online-Profilen im Element rechtsKopf angedockt.
+
+
+## Bingo · zwei Karten und aufgeräumte Spielansicht · 31.12.2026
+
+Lokal (Chromium/Playwright, Testuhr) alle 18 Kombinationen aus drei Grafikstilen, einer und zwei Karten sowie den Zielen eine Reihe, zwei Reihen und volle Karte durchgespielt: getrennte Markierungen, getrennte Zähler, Ziel je Karte, Sieg auf der richtigen Karte; Zweispieler lokal bestanden. Layout 12 Größen (320×568 bis 1920×1080, Handy/Tablet hoch und quer) ohne Querscrollen und ohne Überlappung; Karten 374×196 bei 390×844 (Zahl 23,9 px), 617×324 bei 768×1024 (39,5 px), 720×372 bei 820×1180 (42 px), nebeneinander 336×180 bei 1024×768 (18,1 px) und 784×396 bei 1920×1080. Startseite mit „ANZAHL DER KARTEN“, Auswahl bleibt gespeichert; entfernte Texte und Container nicht mehr vorhanden. Lokaler Connector 8772: Host 2 Karten, Gast 1 Karte, individuelle Kartenwahl über die Startseite (Server zog nach), gleiche Ziehungen, getrennte Marken `[[63],[9]]` und `[[33]]`, Chatknopf 42×42 bei (338, 5) ohne Überdeckung der Kartenfelder (y 257/456). `go vet` 0, `go test ./...` in beiden Fassungen beider Ablagen grün (Sperre bestanden). Nicht geprüft: physische Geräte, andere Browser als Chromium, Online-Sieg im echten Browser (online nur Ziel „eine Reihe“; Gewinnprüfung mit zwei Karten per Go-Test).

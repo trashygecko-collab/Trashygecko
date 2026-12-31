@@ -871,7 +871,7 @@ func mpZugKandidaten(t *testing.T, s RegisterSpiel, stand map[string]any, id str
 			{"x": 0, "y": 8, "laenge": 1, "waagerecht": true},
 		}})}
 	case "bingo":
-		// Bingo zieht selbst im Fünf-Sekunden-Takt; Pause ist ein gültiger Zug.
+		// Bingo zieht selbst im Siebeneinhalb-Sekunden-Takt; Pause ist ein gültiger Zug.
 		return []mpKandidat{k("pause", nil)}
 	case "mau":
 		return nil
@@ -1171,6 +1171,15 @@ func mpSichtbar(spiel map[string]any, id, spielID string) map[string]any {
 		delete(kopie, "hochzeiter")
 		delete(kopie, "rePartner")
 		delete(kopie, "klaerung")
+	case "bingo":
+		// Karten und Marken sind je Spieler privat und werden nur dem
+		// eigenen Abruf mitgegeben; Anzahl und Linien je Karte sind öffentlich.
+		for _, p := range mpListe(kopie["spieler"]) {
+			if m, ok := p.(map[string]any); ok {
+				delete(m, "karten")
+				delete(m, "markiert")
+			}
+		}
 	case "ssp":
 		// Die eigene Wahl ist bis zur Aufdeckung privat; Ergebnis und
 		// Gewählt-Kennzeichen sehen beide gleich.

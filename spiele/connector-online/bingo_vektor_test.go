@@ -49,7 +49,9 @@ type bingoVektor struct {
 
 func bingoVektorSpiel(karte []int, marken []bool, gezogen []int) *BingoGame {
 	g := &BingoGame{Status: "spiel", Ziel: "eins", Gezogen: append([]int{}, gezogen...)}
-	g.Spieler = []BingoSpieler{{ID: "a", Name: "Anna", Karte: karte, Marken: marken}}
+	g.Spieler = []BingoSpieler{{ID: "a", Name: "Anna", KartenAnzahl: 1,
+		Karten: [][]int{karte}, Marken: [][]bool{marken},
+		Anzahl: []int{0}, Linien: []int{0}, Markiert: [][]int{{}}}}
 	return g
 }
 
@@ -103,9 +105,9 @@ func TestBingoVektorStimmt(t *testing.T) {
 	}
 
 	// Zwei Karten am selben Tisch müssen sich unterscheiden.
-	spiel := &BingoGame{Spieler: []BingoSpieler{{ID: "a"}, {ID: "b"}}}
+	spiel := &BingoGame{Spieler: []BingoSpieler{{ID: "a", KartenAnzahl: 1}, {ID: "b", KartenAnzahl: 1}}}
 	spiel.bingoKarten()
-	if bingoKartenGleich(spiel.Spieler[0].Karte, spiel.Spieler[1].Karte) {
+	if bingoKartenGleich(spiel.Spieler[0].Karten[0], spiel.Spieler[1].Karten[0]) {
 		t.Fatal("zwei Spieler haben dieselbe Karte")
 	}
 
@@ -117,7 +119,7 @@ func TestBingoVektorStimmt(t *testing.T) {
 
 	for i, f := range v.Markieren {
 		g := bingoVektorSpiel(f.Karte, append([]bool{}, f.Marken...), f.Gezogen)
-		fehler := g.bingoMarkieren(0, f.Zahl)
+		fehler := g.bingoMarkieren(0, 0, f.Zahl)
 		erwartet := ""
 		switch f.Erwartet.Fehler {
 		case "":
@@ -131,10 +133,10 @@ func TestBingoVektorStimmt(t *testing.T) {
 		if fehler != erwartet {
 			t.Errorf("markieren[%d] %s: Fehler %q, erwartet %q", i, f.Titel, fehler, erwartet)
 		}
-		if !reflect.DeepEqual(g.Spieler[0].Marken, f.Nach) {
-			t.Errorf("markieren[%d] %s: Marken stimmen nicht: %v, erwartet %v", i, f.Titel, g.Spieler[0].Marken, f.Nach)
+		if !reflect.DeepEqual(g.Spieler[0].Marken[0], f.Nach) {
+			t.Errorf("markieren[%d] %s: Marken stimmen nicht: %v, erwartet %v", i, f.Titel, g.Spieler[0].Marken[0], f.Nach)
 		}
-		if erwartet == "" && (g.Spieler[0].Markiert == nil || !reflect.DeepEqual(g.Spieler[0].Marken, f.Nach)) {
+		if erwartet == "" && (len(g.Spieler[0].Markiert) != 1 || !reflect.DeepEqual(g.Spieler[0].Marken[0], f.Nach)) {
 			t.Errorf("markieren[%d] %s: Markierung nicht übernommen", i, f.Titel)
 		}
 	}

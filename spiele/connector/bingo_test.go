@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"math/rand"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -143,13 +144,16 @@ func TestBingoRegeln(t *testing.T) {
 	for _, id := range []string{"a", "b", "c"} {
 		sicht := bingoSicht(t, room, id)
 		eigene := bingoEigener(sicht, id)
-		bingoKartePruefen(t, id, eigene.Karte)
-		karten[id] = eigene.Karte
-		if eigene.Anzahl != 0 || eigene.Linien != 0 || eigene.Gewonnen {
+		bingoKartePruefen(t, id, eigene.Karten[0])
+		if len(eigene.Karten) != 1 || eigene.KartenAnzahl != 1 {
+			t.Fatalf("%s: %d Karten bei KartenAnzahl %d", id, len(eigene.Karten), eigene.KartenAnzahl)
+		}
+		karten[id] = eigene.Karten[0]
+		if len(eigene.Anzahl) != 1 || eigene.Anzahl[0] != 0 || len(eigene.Linien) != 1 || eigene.Linien[0] != 0 || eigene.Gewonnen {
 			t.Fatalf("%s: frischer Stand falsch: %+v", id, eigene)
 		}
 		for _, s := range sicht.Spieler {
-			if s.ID != id && len(s.Karte) != 0 {
+			if s.ID != id && len(s.Karten) != 0 {
 				t.Fatalf("%s sieht fremde Karte von %s", id, s.ID)
 			}
 		}
@@ -197,7 +201,7 @@ func TestBingoRegeln(t *testing.T) {
 	// Markieren: nur eigene Karte, nur gezogene Zahlen.
 	ich := bingoEigener(g, "a")
 	aufKarte := map[int]bool{}
-	for _, z := range ich.Karte {
+	for _, z := range ich.Karten[0] {
 		aufKarte[z] = true
 	}
 	nichtAufKarte := 0
@@ -211,7 +215,7 @@ func TestBingoRegeln(t *testing.T) {
 		t.Fatalf("fremde Karten-Zahl markiert: %d %s", r.Code, r.Body.String())
 	}
 	nichtGezogen := 0
-	for _, z := range ich.Karte {
+	for _, z := range ich.Karten[0] {
 		if !enthaeltZahl(g.Gezogen, z) {
 			nichtGezogen = z
 			break
@@ -231,7 +235,7 @@ func TestBingoRegeln(t *testing.T) {
 		if g.Status != "spiel" {
 			break
 		}
-		for _, z := range ich.Karte {
+		for _, z := range ich.Karten[0] {
 			if enthaeltZahl(g.Gezogen, z) {
 				treffer = z
 				break
@@ -248,16 +252,16 @@ func TestBingoRegeln(t *testing.T) {
 	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": treffer}); r.Code != http.StatusOK {
 		t.Fatalf("eigene gezogene Zahl markieren: %d %s", r.Code, r.Body.String())
 	}
-	if sichtA, sichtB := bingoSicht(t, room, "a"), bingoSicht(t, room, "b"); bingoEigener(sichtA, "a").Anzahl != 1 ||
-		!reflectIntsEqual(bingoEigener(sichtA, "a").Markiert, []int{treffer}) ||
-		bingoEigener(sichtB, "b").Anzahl != 0 || len(bingoEigener(sichtB, "a").Markiert) != 0 {
+	if sichtA, sichtB := bingoSicht(t, room, "a"), bingoSicht(t, room, "b"); bingoEigener(sichtA, "a").Anzahl[0] != 1 ||
+		len(bingoEigener(sichtA, "a").Markiert) != 1 || !reflectIntsEqual(bingoEigener(sichtA, "a").Markiert[0], []int{treffer}) ||
+		bingoEigener(sichtB, "b").Anzahl[0] != 0 || len(bingoEigener(sichtB, "a").Markiert) != 0 {
 		t.Fatalf("Markierung nicht getrennt: a=%+v b=%+v", bingoEigener(sichtA, "a"), bingoEigener(sichtB, "b"))
 	}
 	// Nochmal tippen entfernt die Markierung wieder.
 	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": treffer}); r.Code != http.StatusOK {
 		t.Fatalf("Markierung entfernen: %d %s", r.Code, r.Body.String())
 	}
-	if sicht := bingoSicht(t, room, "a"); bingoEigener(sicht, "a").Anzahl != 0 {
+	if sicht := bingoSicht(t, room, "a"); bingoEigener(sicht, "a").Anzahl[0] != 0 {
 		t.Fatal("Markierung blieb stehen")
 	}
 
@@ -278,7 +282,7 @@ func TestBingoRegeln(t *testing.T) {
 	}
 	// Während der Pause kann A weiter markieren (gezogene Zahl auf eigener Karte).
 	markeWaehrendPause := 0
-	for _, z := range ich.Karte {
+	for _, z := range ich.Karten[0] {
 		if enthaeltZahl(g.Gezogen, z) {
 			markeWaehrendPause = z
 			break
@@ -364,8 +368,8 @@ func TestBingoGewinnArtenUndNeueRunden(t *testing.T) {
 				t.Fatalf("start: %d %s", r.Code, r.Body.String())
 			}
 			vorher := bingoSicht(t, room, "a")
-			karteA := bingoEigener(vorher, "a").Karte
-			karteB := bingoEigener(bingoSicht(t, room, "b"), "b").Karte
+			karteA := bingoEigener(vorher, "a").Karten[0]
+			karteB := bingoEigener(bingoSicht(t, room, "b"), "b").Karten[0]
 			ziele := make([]int, len(art.linie))
 			for i, feld := range art.linie {
 				ziele[i] = karteA[feld]
@@ -447,20 +451,20 @@ func TestBingoGewinnArtenUndNeueRunden(t *testing.T) {
 			for _, id := range []string{"a", "b"} {
 				sicht := bingoSicht(t, room, id)
 				eigene := bingoEigener(sicht, id)
-				bingoKartePruefen(t, id+" Runde 2", eigene.Karte)
-				if eigene.Anzahl != 0 || eigene.Linien != 0 || eigene.Gewonnen || len(eigene.Markiert) != 0 {
+				bingoKartePruefen(t, id+" Runde 2", eigene.Karten[0])
+				if len(eigene.Anzahl) != 1 || eigene.Anzahl[0] != 0 || len(eigene.Linien) != 1 || eigene.Linien[0] != 0 || eigene.Gewonnen || len(eigene.Markiert) != 1 || len(eigene.Markiert[0]) != 0 {
 					t.Fatalf("%s Runde 2 nicht frisch: %+v", id, eigene)
 				}
 				alt := karteA
 				if id == "b" {
 					alt = karteB
 				}
-				if bingoKartenGleich(alt, eigene.Karte) {
+				if bingoKartenGleich(alt, eigene.Karten[0]) {
 					t.Fatalf("%s hat in Runde 2 dieselbe Karte wie vorher", id)
 				}
 			}
-			if bingoKartenGleich(bingoEigener(bingoSicht(t, room, "a"), "a").Karte,
-				bingoEigener(bingoSicht(t, room, "b"), "b").Karte) {
+			if bingoKartenGleich(bingoEigener(bingoSicht(t, room, "a"), "a").Karten[0],
+				bingoEigener(bingoSicht(t, room, "b"), "b").Karten[0]) {
 				t.Fatal("Runde 2: beide Spieler haben dieselbe Karte")
 			}
 
@@ -491,7 +495,7 @@ func TestBingoGewinnArtenUndNeueRunden(t *testing.T) {
 						t.Fatalf("B sieht 75. Ziehung anders: status=%s %v", b.Status, b.Gezogen)
 					}
 					// In der Gnadenfrist darf noch markiert werden.
-					marke := bingoEigener(gesehen, "a").Karte[0]
+					marke := bingoEigener(gesehen, "a").Karten[0][0]
 					if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": marke}); r.Code != http.StatusOK {
 						t.Fatalf("Markieren in Gnadenfrist: %d %s", r.Code, r.Body.String())
 					}
@@ -554,5 +558,256 @@ func TestBingoTisch(t *testing.T) {
 	mu.Unlock()
 	if name != "Berta" {
 		t.Fatalf("Name am Tisch: %q", name)
+	}
+}
+
+// bingoTestsKarte baut eine Karte, die zu allen Zahlen 1–75 passt.
+func bingoTestAlleGezogen() []int {
+	alle := make([]int, bingoMaxZahl)
+	for i := range alle {
+		alle[i] = i + 1
+	}
+	return alle
+}
+
+func bingoTestZweiKartenSpiel(ziel string) *BingoGame {
+	rng := rand.New(rand.NewSource(77))
+	kartenA := [][]int{bingoKarteBauenMit(rng), bingoKarteBauenMit(rng)}
+	kartenB := [][]int{bingoKarteBauenMit(rng)}
+	g := &BingoGame{
+		ID: "TG-BINZ", HostID: "a", Status: "spiel", Ziel: ziel, Runde: 1,
+		Gezogen: bingoTestAlleGezogen(), NaechsteZeit: bingoJetzt().Add(bingoTakt).UnixMilli(),
+		Spieler: []BingoSpieler{
+			{ID: "a", Name: "Anna", KartenAnzahl: 2, Karten: kartenA, Marken: bingoNeueMarken(2)},
+			{ID: "b", Name: "Ben", KartenAnzahl: 1, Karten: kartenB, Marken: bingoNeueMarken(1)},
+		},
+	}
+	g.bingoAuffrischen()
+	return g
+}
+
+func TestBingoZweiKartenGetrennteGewinnpruefung(t *testing.T) {
+	bingoTestUhr(t, 505)
+
+	// Ziel „Zwei Reihen“: je eine volle Reihe auf Karte 1 und Karte 2 ist
+	// zusammen noch kein Sieg – die Reihen werden nicht vermischt.
+	g := bingoTestZweiKartenSpiel("zwei")
+	a := &g.Spieler[0]
+	if len(a.Karten) != 2 || bingoKartenGleich(a.Karten[0], a.Karten[1]) {
+		t.Fatal("Spieler A hat nicht zwei unterschiedliche Karten")
+	}
+	if bingoKartenGleich(a.Karten[0], g.Spieler[1].Karten[0]) || bingoKartenGleich(a.Karten[1], g.Spieler[1].Karten[0]) {
+		t.Fatal("Karten verschiedener Spieler sind gleich")
+	}
+	for k := 0; k < 5; k++ {
+		if text := g.bingoMarkieren(0, 0, a.Karten[0][k]); text != "" {
+			t.Fatalf("Karte 1 Reihe 1: %s", text)
+		}
+	}
+	if g.Status != "spiel" {
+		t.Fatal("Eine Reihe mit Ziel Zwei Reihen beendet die Runde zu früh")
+	}
+	for k := 0; k < 5; k++ {
+		if text := g.bingoMarkieren(0, 1, a.Karten[1][k]); text != "" {
+			t.Fatalf("Karte 2 Reihe 1: %s", text)
+		}
+	}
+	if g.Status != "spiel" {
+		t.Fatal("Zwei Reihen auf verschiedenen Karten wurden als Sieg gewertet")
+	}
+	if a.Anzahl[0] != 5 || a.Anzahl[1] != 5 || a.Linien[0] != 1 || a.Linien[1] != 1 {
+		t.Fatalf("Zähler vermischt: anzahl=%v linien=%v", a.Anzahl, a.Linien)
+	}
+	if len(a.Markiert[0]) != 5 || len(a.Markiert[1]) != 5 {
+		t.Fatalf("Markenlisten vermischt: %v / %v", a.Markiert[0], a.Markiert[1])
+	}
+	// Ein Feld auf Karte 2 lässt sich nicht über Karte 1 markieren.
+	nurKarte2 := 0
+	for _, z := range a.Karten[1] {
+		if !enthaeltZahl(a.Karten[0], z) {
+			nurKarte2 = z
+			break
+		}
+	}
+	if nurKarte2 == 0 {
+		t.Fatal("Testannahme verletzt: Karten 1 und 2 haben dieselben Zahlen")
+	}
+	if text := g.bingoMarkieren(0, 0, nurKarte2); text == "" {
+		t.Fatal("Zahl von Karte 2 wurde auf Karte 1 markiert")
+	}
+	if a.Anzahl[0] != 5 || a.Anzahl[1] != 5 {
+		t.Fatalf("Fremde Karte verändert Zähler: %v", a.Anzahl)
+	}
+	// Zweite Reihe auf Karte 2: jetzt hat genau eine Karte zwei Reihen.
+	for k := 5; k < 10; k++ {
+		if text := g.bingoMarkieren(0, 1, a.Karten[1][k]); text != "" {
+			t.Fatalf("Karte 2 Reihe 2: %s", text)
+		}
+	}
+	if g.Status != "ende" || g.Sieger != "a" || !a.Gewonnen || g.Spieler[1].Gewonnen {
+		t.Fatalf("Sieg nach zwei Reihen auf einer Karte falsch: status=%s sieger=%q", g.Status, g.Sieger)
+	}
+	if a.Linien[0] != 1 || a.Linien[1] != 2 {
+		t.Fatalf("Linien nach Sieg: %v", a.Linien)
+	}
+
+	// Ziel „Volle Karte“: 24 Marken auf jeder Karte sind kein Sieg, die 25.
+	// Marke auf einer Karte gewinnt.
+	v := bingoTestZweiKartenSpiel("voll")
+	va := &v.Spieler[0]
+	for k := 0; k < 24; k++ {
+		if text := v.bingoMarkieren(0, 0, va.Karten[0][k]); text != "" {
+			t.Fatalf("volle Karte 1: %s", text)
+		}
+		if text := v.bingoMarkieren(0, 1, va.Karten[1][k]); text != "" {
+			t.Fatalf("volle Karte 2: %s", text)
+		}
+	}
+	if v.Status != "spiel" {
+		t.Fatal("48 Marken auf zwei Karten wurden als volle Karte gewertet")
+	}
+	if va.Anzahl[0] != 24 || va.Anzahl[1] != 24 {
+		t.Fatalf("Anzahl bei voll: %v", va.Anzahl)
+	}
+	if text := v.bingoMarkieren(0, 1, va.Karten[1][24]); text != "" {
+		t.Fatalf("letztes Feld Karte 2: %s", text)
+	}
+	if v.Status != "ende" || v.Sieger != "a" {
+		t.Fatalf("Volle Karte auf Karte 2 gewinnt nicht: status=%s sieger=%q", v.Status, v.Sieger)
+	}
+
+	// Ziel „Eine Reihe“: eine Reihe auf Karte 2 genügt, Karte 1 bleibt leer.
+	e := bingoTestZweiKartenSpiel("eins")
+	ea := &e.Spieler[0]
+	for k := 0; k < 5; k++ {
+		if text := e.bingoMarkieren(0, 1, ea.Karten[1][k*6]); text != "" {
+			t.Fatalf("Diagonale Karte 2: %s", text)
+		}
+	}
+	if e.Status != "ende" || e.Sieger != "a" || ea.Linien[0] != 0 || ea.Linien[1] != 1 {
+		t.Fatalf("Diagonale auf Karte 2: status=%s linien=%v", e.Status, ea.Linien)
+	}
+}
+
+func TestBingoKartenzahlUeberAPI(t *testing.T) {
+	jetzt := bingoTestUhr(t, 606)
+	room := bingoTestRaum(t, "TG-BIN4")
+	mu.Lock()
+	delete(room.Players, "c")
+	mu.Unlock()
+	if r := bingoRuf(t, room, "a", "create", map[string]any{"karten": 2}); r.Code != http.StatusOK {
+		t.Fatalf("create mit zwei Karten: %d %s", r.Code, r.Body.String())
+	}
+	if r := bingoRuf(t, room, "b", "join", map[string]any{"karten": 1}); r.Code != http.StatusOK {
+		t.Fatalf("join mit einer Karte: %d %s", r.Code, r.Body.String())
+	}
+	// Vor dem Austeilen: persönliche Zahl sichtbar, noch keine Karten.
+	vorA := bingoSicht(t, room, "a")
+	if bingoEigener(vorA, "a").KartenAnzahl != 2 || bingoEigener(vorA, "b").KartenAnzahl != 1 {
+		t.Fatalf("Kartenzahlen vor Start: a=%d b=%d", bingoEigener(vorA, "a").KartenAnzahl, bingoEigener(vorA, "b").KartenAnzahl)
+	}
+	if len(bingoEigener(vorA, "a").Karten) != 0 {
+		t.Fatal("Karten wurden schon vor dem Start ausgeteilt")
+	}
+	// Jeder darf nur die eigene Kartenzahl ändern; B stellt auf 2 um.
+	if r := bingoRuf(t, room, "b", "karten", map[string]any{"karten": 2}); r.Code != http.StatusOK {
+		t.Fatalf("karten ändern: %d %s", r.Code, r.Body.String())
+	}
+	if r := bingoRuf(t, room, "a", "start", nil); r.Code != http.StatusOK {
+		t.Fatalf("start: %d %s", r.Code, r.Body.String())
+	}
+	ga := bingoSicht(t, room, "a")
+	gb := bingoSicht(t, room, "b")
+	a, b := bingoEigener(ga, "a"), bingoEigener(gb, "b")
+	if len(a.Karten) != 2 || len(b.Karten) != 2 || a.KartenAnzahl != 2 || b.KartenAnzahl != 2 {
+		t.Fatalf("Karten nach Start: a=%d b=%d", len(a.Karten), len(b.Karten))
+	}
+	for _, karte := range append(append([][]int{}, a.Karten...), b.Karten...) {
+		bingoKartePruefen(t, "zwei Karten", karte)
+	}
+	alleKarten := append(append([][]int{}, a.Karten...), b.Karten...)
+	for x := 0; x < len(alleKarten); x++ {
+		for y := x + 1; y < len(alleKarten); y++ {
+			if bingoKartenGleich(alleKarten[x], alleKarten[y]) {
+				t.Fatalf("Karten %d und %d am Tisch sind gleich", x, y)
+			}
+		}
+	}
+	// Fremde Karten bleiben geheim; eigene Karten beider Spieler kommen an.
+	aSiehtB := bingoEigener(ga, "b")
+	if len(aSiehtB.Karten) != 0 || len(aSiehtB.Markiert) != 0 || len(aSiehtB.Anzahl) != 2 || len(aSiehtB.Linien) != 2 {
+		t.Fatalf("fremde Sicht falsch: %+v", aSiehtB)
+	}
+	if len(a.Anzahl) != 2 || len(b.Anzahl) != 2 {
+		t.Fatalf("Zählerlisten je Karte fehlen: a=%v b=%v", a.Anzahl, b.Anzahl)
+	}
+	// Während der Runde lässt sich die Kartenzahl nicht mehr ändern.
+	if r := bingoRuf(t, room, "a", "karten", map[string]any{"karten": 1}); r.Code != http.StatusConflict {
+		t.Fatalf("karten während der Runde: %d %s", r.Code, r.Body.String())
+	}
+	// Markieren auf beiden eigenen Karten getrennt; fremde Kartenzahl wird abgewiesen.
+	*jetzt = jetzt.Add(bingoTakt * 10)
+	g := bingoSicht(t, room, "a")
+	ia := bingoEigener(g, "a")
+	zahl0, zahl1 := ia.Karten[0][0], ia.Karten[1][0]
+	for {
+		if enthaeltZahl(g.Gezogen, zahl0) && enthaeltZahl(g.Gezogen, zahl1) {
+			break
+		}
+		*jetzt = jetzt.Add(bingoTakt)
+		g = bingoSicht(t, room, "a")
+	}
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": zahl0, "karte": 0}); r.Code != http.StatusOK {
+		t.Fatalf("Karte 1 markieren: %d %s", r.Code, r.Body.String())
+	}
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": zahl1, "karte": 1}); r.Code != http.StatusOK {
+		t.Fatalf("Karte 2 markieren: %d %s", r.Code, r.Body.String())
+	}
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": zahl0, "karte": 2}); r.Code != http.StatusConflict {
+		t.Fatalf("nicht vorhandene Karte 3: %d %s", r.Code, r.Body.String())
+	}
+	stand := bingoEigener(bingoSicht(t, room, "a"), "a")
+	if stand.Anzahl[0] != 1 || stand.Anzahl[1] != 1 || len(stand.Markiert[0]) != 1 || len(stand.Markiert[1]) != 1 {
+		t.Fatalf("Marken je Karte: anzahl=%v markiert=%v", stand.Anzahl, stand.Markiert)
+	}
+	// Entfernen auf Karte 1 lässt Karte 2 unberührt.
+	if r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": zahl0, "karte": 0}); r.Code != http.StatusOK {
+		t.Fatalf("Karte 1 entmarkieren: %d %s", r.Code, r.Body.String())
+	}
+	stand = bingoEigener(bingoSicht(t, room, "a"), "a")
+	if stand.Anzahl[0] != 0 || stand.Anzahl[1] != 1 {
+		t.Fatalf("Entmarkieren wirkte auf andere Karte: %v", stand.Anzahl)
+	}
+	// Ziel „Eine Reihe“ über die API: volle erste Reihe auf Karte 2 gewinnt,
+	// Karte 1 bleibt dabei unberührt.
+	for _, z := range stand.Karten[1][:5] {
+		for {
+			gesehen := bingoSicht(t, room, "a")
+			if enthaeltZahl(gesehen.Gezogen, z) {
+				break
+			}
+			if geseheStatus := bingoSicht(t, room, "a").Status; geseheStatus != "spiel" {
+				t.Fatalf("Runde endete vor der Reihe: %s", geseheStatus)
+			}
+			*jetzt = jetzt.Add(bingoTakt)
+		}
+		if enthaeltZahl(stand.Markiert[1], z) {
+			continue
+		}
+		r := bingoRuf(t, room, "a", "markieren", map[string]any{"zahl": z, "karte": 1})
+		if r.Code != http.StatusOK {
+			t.Fatalf("Reihe auf Karte 2 markieren (%d): %d %s", z, r.Code, r.Body.String())
+		}
+	}
+	ende := bingoSicht(t, room, "a")
+	if ende.Status != "ende" || ende.Sieger != "a" {
+		t.Fatalf("Reihe auf Karte 2 gewinnt nicht: status=%s sieger=%q", ende.Status, ende.Sieger)
+	}
+	fertig := bingoEigener(ende, "a")
+	if fertig.Linien[0] != 0 || fertig.Linien[1] != 1 || fertig.Anzahl[0] != 0 || fertig.Anzahl[1] != 5 {
+		t.Fatalf("Gewinnpruefung vermischt: anzahl=%v linien=%v", fertig.Anzahl, fertig.Linien)
+	}
+	if ende.Spieler[1].Gewonnen {
+		t.Fatal("fremder Spieler als Sieger markiert")
 	}
 }

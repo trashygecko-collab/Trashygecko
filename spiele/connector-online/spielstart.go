@@ -111,6 +111,12 @@ func angebotStarten(code, angebotID string) string {
 	for k, w := range a.Einstellungen {
 		gewaehlt[k] = w
 	}
+	kartenWerte := map[string]int{}
+	if spiel == "bingo" {
+		for id, k := range a.Karten {
+			kartenWerte[id] = bingoKartenZahl(k)
+		}
+	}
 	anzahl := a.Spielerzahl
 	mu.Unlock()
 
@@ -132,6 +138,11 @@ func angebotStarten(code, angebotID string) string {
 		f["maxPlayers"] = anzahl
 		f["spielerzahl"] = anzahl
 		f["spieler"] = anzahl
+		if spiel == "bingo" {
+			if k, da := kartenWerte[id]; da {
+				f["karten"] = k
+			}
+		}
 		return f
 	}
 	ruf := func(aktion, id string, zusatz map[string]any) string {
