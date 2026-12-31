@@ -11522,3 +11522,12 @@ Chat im Connector für Bingo und Kniffel angedockt. Bingo mit Kreuzmarkierung,
 größeren Zahlen, beschnittenen Bildrändern, kompakterer Anzeige und Vollbildfarbe.
 Kniffel nutzt sechs WebP-Motive, dieselbe W6-Bibliothek und responsive Punkteansichten.
 Die lokale alte Connector-EXE verwendete noch 5 s. Neubau aus den Quellen liefert 7,5 s.
+
+## 31.12.2026 – Mahjong und responsive Spiele
+Mahjong wählt Motive nach der Brettgenerierung, teilt Objekt-URLs und
+gibt unbenutzte Ressourcen frei. Die Oberfläche wird vor den Bildern bereit,
+der Spieltimer startet erst nach dem Laden. Einstellungen und Farben folgen
+dem gewählten Tisch. Würfel-Mahjong hält nur den aktiven Motivsatz.
+1×1-Rennen mit vier Tastenspalten und Querformataufteilung. Gemeinsame Größen
+in schrift.css und spiel-ui.css für Menüs, Dialoge und Connector. Messwerte
+und Grenzen der Abdeckung stehen im Android-Prüfbericht vom 31.12.2026.

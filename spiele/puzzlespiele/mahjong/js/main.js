@@ -280,7 +280,14 @@ function weiterSpielen(satz = FORMEN_SATZ, stufe = laufendeStufe) {
     return true;
 }
 
-function startGame() {
+async function startGame() {
+    const generation = ++ladeGeneration;
+    mahjongBilderBereit = false;
+    const container = getElement("board");
+    container.replaceChildren();
+    boardStage = boardViewport = null;
+    steinElemente.clear();
+    container.setAttribute("aria-busy","true");
     stopGameTimer();
 
     // Ein noch laufender Wechsel ins nächste Level ist damit erledigt.
@@ -338,6 +345,10 @@ function startGame() {
             throw new Error("Das Spielbrett enthält nicht genau 144 Steine.");
         }
 
+        await ladeBrett(currentBoard, generation);
+        if (generation !== ladeGeneration || amStart) return;
+        mahjongBilderBereit = true;
+        container.removeAttribute("aria-busy");
         gameRunning = true;
 
         renderBoard(currentBoard, null, handleTileClick);
@@ -350,12 +361,14 @@ function startGame() {
         // Spruch aus der gemeinsamen Liste - wie nach einem Treffer.
         setMessage(rundeStartHinweis(currentLevel) || lobText(true));
 
-        startGameTimer();
+        if (!pausiert) startGameTimer();
         Klang.spiele("minensuche-neustart", 200);
 
     } catch (error) {
+        if (generation !== ladeGeneration) return;
         gameRunning = false;
-
+        startbildschirmZeigen();
+        getElement("startFehler").textContent = "Das Brett konnte nicht geladen werden. Bitte erneut starten.";
         console.error("Mahjong-Startfehler:", error);
 
         setMessage("Das Spielbrett konnte nicht erstellt werden.");
@@ -868,23 +881,6 @@ function zeigeSiegWerte() {
 // --------------------------------------------------
 
 function initializeGame() {
-
-    // Alle Steinmotive und Alterungstexturen sofort beim Oeffnen der
-    // Startseite im Hintergrund laden und vollstaendig dekodieren. Das
-    // Spielfeld erscheint erst, wenn alles darstellungsbereit ist.
-    if (typeof mahjongBilderVorladen === "function") {
-        mahjongBilderVorladen(
-            typeof TGStil !== "undefined" ? TGStil.hole() : "klassisch"
-        );
-    }
-
-    if (window.TGStil && typeof TGStil.beiWechsel === "function") {
-        TGStil.beiWechsel(function (neuerStil) {
-            if (typeof mahjongBilderVorladen === "function") {
-                mahjongBilderVorladen(neuerStil);
-            }
-        });
-    }
 
     try {
         gameData = loadStorage();

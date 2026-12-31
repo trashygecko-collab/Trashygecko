@@ -10,219 +10,89 @@ const STEP_X = 52;
 const STEP_Y = 62;
 const LAYER_OFFSET = 8;
 
-// Bilder, die das Spiel fuer Steine und Alterung braucht. Alle drei
-// Grafikstile (klassisch, maedchen, buben) nutzen dieselben Motivdateien;
-// die Stile aendern nur Farben und Formen per CSS.
-const MAHJONG_MOTIV_ANZAHL = 72;
-const MAHJONG_ALT_TEXTUREN = [
-    "stein-alt-dunkel.png",
-    "stein-alt-hell.png",
-    "stein-alt-kanten-hell.png",
-    "stein-alt-kanten-kuehl.png",
-    "stein-alt-kanten.png",
-    "stein-alt-korn.png"
-];
+// Genau ein Bild pro eindeutiger URL des aktuellen Bretts. Die CSS-Flächen
+// referenzieren dieselbe Ressource, auch bei vier gleichen Steinen.
+const mahjongBildVorrat = new Map();
+let mahjongBilderBereit = true;
+let ladeGeneration = 0;
+const steinElemente = new Map();
 
-const MAHJONG_POOL_KOPIEN = 4;          // hoechstens vier Steine je Motiv (Schwer)
-const mahjongBildCache = new Map();     // URL -> Promise auf das dekodierte Bild
-const mahjongBildVorrat = new Map();    // URL -> fertig dekodiertes Bild
-const mahjongBildPool = new Map();      // Motiv-URL -> fertig dekodierte DOM-Bilder
-let mahjongBilderBereit = false;
-let mahjongBilderFehler = null;
-let mahjongBildVersprechen = null;
-let mahjongBildStil = "klassisch";
-let mahjongLadeTimer = null;
-let mahjongLadeSichtbar = false;
-
-function mahjongMotivQuelle(nummer) {
-    return `assets/stein (${nummer}).webp`;
+function motivURL(stein) {
+    return 'assets/stein (' + Number(stein.symbolId.split('-').pop()) + ').webp';
 }
 
-function mahjongBildQuellen(stil) {
-    // stil wird mitgefuehrt, damit spaetere stileigene Dateien hier ohne
-    // Aenderung an der Startseite ergaenzt werden koennen.
-    mahjongBildStil = stil || mahjongBildStil;
-
-    const quellen = [];
-
-    for (let nummer = 1; nummer <= MAHJONG_MOTIV_ANZAHL; nummer++) {
-        quellen.push(mahjongMotivQuelle(nummer));
-    }
-
-    for (const datei of MAHJONG_ALT_TEXTUREN) {
-        quellen.push(`assets/${datei}`);
-    }
-
-    return quellen;
+let ladeAbbruch;
+function motivFreigeben(url) {
+    const bild = mahjongBildVorrat.get(url);
+    if (bild?.src.startsWith("blob:")) URL.revokeObjectURL(bild.src);
+    mahjongBildVorrat.delete(url);
 }
 
-function mahjongBildDekodieren(url) {
-    if (mahjongBildCache.has(url)) return mahjongBildCache.get(url);
+function brettFreigeben() {
+    ladeAbbruch?.abort();
+    ladeGeneration++;
+    mahjongBilderBereit = true;
+    document.getElementById("board").removeAttribute("aria-busy");
+    boardStage = boardViewport = null;
+    steinElemente.clear();
+    document.getElementById("board").replaceChildren();
+    for (const url of mahjongBildVorrat.keys()) motivFreigeben(url);
+}
 
-    const versprechen = new Promise((resolve, reject) => {
-        const img = new Image();
-        let gestartet = false;
-        let fertig = false;
-
-        function fehlschlag() {
-            if (fertig) return;
-            fertig = true;
-            reject(new Error("Bild nicht geladen: " + url));
-        }
-
-        function geladen() {
-            if (gestartet) return;
-            gestartet = true;
-
-            function abschluss() {
-                if (fertig) return;
-
-                if (!img.complete || img.naturalWidth <= 0) {
-                    fehlschlag();
-                    return;
+async function ladeBrett(board, generation) {
+    const gebraucht = new Set(board.filter(s => !s.removed).map(motivURL));
+    if (gebraucht.size > 72) throw new Error("Zu viele Motive");
+    for (const url of mahjongBildVorrat.keys()) {
+        if (!gebraucht.has(url)) motivFreigeben(url);
+    }
+    const offen = [...gebraucht].filter(url => !mahjongBildVorrat.has(url));
+    ladeAbbruch?.abort();
+    ladeAbbruch = new AbortController();
+    const signal = ladeAbbruch.signal;
+    async function lade() {
+        while (!signal.aborted && offen.length) {
+            const url = offen.pop();
+            const bild = new Image();
+            bild.decoding = "async";
+            // Android kann selbst bei dekodierten HTTP-Bildern für den
+            // CSS-Hintergrund neu anfragen. Die lokale URL hält nur die
+            // komprimierten Daten und gilt bis zum letzten Stein.
+            let quelle = url;
+            if (location.protocol !== "file:") {
+                const antwort = await fetch(url, {signal});
+                if (!antwort.ok) throw new Error(url);
+                quelle = URL.createObjectURL(await antwort.blob());
+            }
+            try {
+                if (bild.decode) {
+                    bild.src = quelle;
+                    await bild.decode();
+                } else {
+                    await new Promise((ok, fehler) => {
+                        bild.onload = ok;
+                        bild.onerror = fehler;
+                        bild.src = quelle;
+                    });
                 }
-
-                fertig = true;
-                mahjongBildVorrat.set(url, img);
-                resolve(img);
-            }
-
-            if (typeof img.decode === "function") {
-                img.decode().then(abschluss, fehlschlag);
-            } else {
-                abschluss();
+                if (generation !== ladeGeneration) return;
+                if (!bild.naturalWidth) throw new Error(url);
+                mahjongBildVorrat.set(url, bild);
+            } finally {
+                if (quelle !== url && mahjongBildVorrat.get(url) !== bild) URL.revokeObjectURL(quelle);
             }
         }
-
-        img.decoding = "async";
-        img.onload = geladen;
-        img.onerror = fehlschlag;
-        img.src = url;
-
-        if (img.complete && img.naturalWidth > 0) geladen();
-    });
-
-    mahjongBildCache.set(url, versprechen);
-    versprechen.catch(() => mahjongBildCache.delete(url));
-
-    return versprechen;
+    }
+    await Promise.all(Array.from({length: Math.min(10, offen.length)}, lade));
 }
 
-function mahjongBildKopieDekodieren(url) {
-    const img = new Image();
-    img.decoding = "async";
-    img.src = url;
-
-    const pruefen = () => {
-        if (!img.complete || img.naturalWidth <= 0) {
-            throw new Error("Bild nicht geladen: " + url);
-        }
-        return img;
-    };
-
-    if (typeof img.decode === "function") {
-        return img.decode().then(pruefen);
+function zeigeMotiv(button, tile) {
+    const bild = mahjongBildVorrat.get(motivURL(tile));
+    button.dataset.symbol = tile.symbolId;
+    button.setAttribute("aria-label", "Mahjong-Stein " + tile.symbolId);
+    button.firstElementChild.style.backgroundImage = 'url("' + bild.src + '")';
+    if (document.body.dataset.regenbogen === "ja") {
+        button.dataset.farbe = String((Number(tile.symbolId.split('-').pop()) - 1) % 9 + 1);
     }
-
-    return new Promise((resolve, reject) => {
-        img.onload = () => resolve(pruefen());
-        img.onerror = () => reject(new Error("Bild nicht geladen: " + url));
-    });
-}
-
-function mahjongLadeAnzeigeAktualisieren() {
-    const knopf = document.getElementById("btnStart");
-
-    if (knopf) knopf.disabled = !mahjongBilderBereit;
-
-    const lade = document.getElementById("bildLade");
-
-    if (!lade) return;
-
-    if (mahjongBilderBereit || mahjongBilderFehler) {
-        clearTimeout(mahjongLadeTimer);
-        mahjongLadeTimer = null;
-        mahjongLadeSichtbar = false;
-        lade.hidden = true;
-        return;
-    }
-
-    // Erst nach kurzer Zeit zeigen: bei warmem Cache blitzt nichts auf.
-    if (!mahjongLadeSichtbar && !mahjongLadeTimer) {
-        mahjongLadeTimer = setTimeout(() => {
-            mahjongLadeTimer = null;
-
-            if (mahjongBilderBereit || mahjongBilderFehler) return;
-
-            lade.hidden = false;
-            mahjongLadeSichtbar = true;
-        }, 140);
-    }
-}
-
-function mahjongBilderVorladen(stil) {
-    const quellen = mahjongBildQuellen(stil);
-
-    if (mahjongBilderBereit) {
-        mahjongLadeAnzeigeAktualisieren();
-        return Promise.resolve(true);
-    }
-
-    if (mahjongBildVersprechen) {
-        mahjongLadeAnzeigeAktualisieren();
-        return mahjongBildVersprechen;
-    }
-
-    mahjongLadeAnzeigeAktualisieren();
-
-    mahjongBildVersprechen = Promise.all(quellen.map(url => {
-        return mahjongBildDekodieren(url).then(basis => {
-            const istMotiv = /^assets\/stein \(\d+\)\.webp$/.test(url);
-
-            if (!istMotiv) return basis;
-
-            // Fuer jeden Stein ein eigenes, bereits vollstaendig dekodiertes
-            // Bildelement bereithalten: So muss beim Aufbau des Bretts kein
-            // neues Bild mehr geladen oder dekodiert werden.
-            const weitere = [];
-
-            for (let k = 1; k < MAHJONG_POOL_KOPIEN; k++) {
-                weitere.push(mahjongBildKopieDekodieren(url));
-            }
-
-            return Promise.all(weitere).then(kopien => {
-                mahjongBildPool.set(url, [basis].concat(kopien));
-                return basis;
-            });
-        });
-    })).then(
-        () => {
-            mahjongBilderBereit = true;
-            mahjongLadeAnzeigeAktualisieren();
-            return true;
-        },
-        fehler => {
-            mahjongBilderFehler = fehler || new Error("Grafiken fehlen");
-            mahjongLadeAnzeigeAktualisieren();
-
-            const feld = document.getElementById("startFehler");
-
-            if (feld) feld.textContent = "Die Grafiken konnten nicht geladen werden.";
-
-            console.error("Mahjong-Grafiken konnten nicht geladen werden:", fehler);
-            return false;
-        }
-    );
-
-    return mahjongBildVersprechen;
-}
-
-function warteAufMahjongBilder() {
-    if (!mahjongBildVersprechen && !mahjongBilderBereit) {
-        return mahjongBilderVorladen(typeof TGStil !== "undefined" ? TGStil.hole() : "klassisch");
-    }
-
-    return mahjongBildVersprechen || Promise.resolve(mahjongBilderBereit);
 }
 
 let boardZoom = 1;
@@ -239,11 +109,19 @@ let boardPinch = null;
 let letzteBreite = 0;
 let letzteHoehe = 0;
 
+let transformFrame = 0;
 function updateBoardTransform() {
+    if (transformFrame) return;
+    transformFrame = requestAnimationFrame(() => {
+        transformFrame = 0;
+        schreibeTransform();
+    });
+}
+function schreibeTransform() {
     if (!boardStage) return;
 
     boardStage.style.transform =
-        `translate(${boardOffsetX}px, ${boardOffsetY}px) scale(${boardZoom})`;
+        `translate3d(${boardOffsetX}px, ${boardOffsetY}px, 0) scale(${boardZoom})`;
 }
 
 // Ein Grenzbereich fuer alle Wege - Einpassen, Mausrad und zwei Finger.
@@ -624,6 +502,7 @@ function renderBoard(board, selectedId = null, onTileClick = null, hinweisIds = 
 
     // Sind alle Steine weg (Sieg), bleibt nur die Meldung stehen.
     if (!board.some(tile => !tile.removed)) {
+        brettFreigeben();
         container.style.display = "none";
         setzeFeldGroesse(false);
         return;
@@ -654,7 +533,7 @@ function renderBoard(board, selectedId = null, onTileClick = null, hinweisIds = 
     stage.style.width = boardWidth + "px";
     stage.style.height = boardHeight + "px";
 
-    const poolStand = new Map();
+    steinElemente.clear();
 
     board.forEach(tile => {
         if (tile.removed) return;
@@ -689,41 +568,11 @@ function renderBoard(board, selectedId = null, onTileClick = null, hinweisIds = 
 
         button.disabled = !free;
 
-        // Regenbogen-Runde: Farbe aus dem Motiv, damit jedes Paar eine hat.
-        if (document.body.dataset.regenbogen === "ja") {
-            // symbolId ist "motiv-07" - die Zahl daraus zaehlt.
-            const nummer =
-                parseInt(String(tile.symbolId).replace(/\D/g, ""), 10) || 1;
-            const farbe = ((nummer - 1) % 9) + 1;
-
-            button.dataset.farbe = String(farbe);
-        }
-
-        const motivNummer =
-            parseInt(String(tile.symbolId).replace(/\D/g, ""), 10);
-        const motivQuelle = mahjongMotivQuelle(motivNummer);
-        const pool = mahjongBildPool.get(motivQuelle);
-        let image = null;
-
-        if (pool && pool.length) {
-            const stelle = poolStand.get(motivQuelle) || 0;
-            image = pool[stelle % pool.length];
-            poolStand.set(motivQuelle, stelle + 1);
-        } else {
-            image = document.createElement("img");
-            image.decoding = "sync";
-            image.loading = "eager";
-            image.src = motivQuelle;
-            image.onerror = () => {
-                image.replaceWith(document.createTextNode("?"));
-            };
-        }
-
-        image.className = "tile-symbol";
-        image.alt = `Mahjong-Stein ${tile.symbolId}`;
-        image.draggable = false;
-
-        button.appendChild(image);
+        const symbol = document.createElement("span");
+        symbol.className = "tile-symbol";
+        button.appendChild(symbol);
+        zeigeMotiv(button, tile);
+        steinElemente.set(tile.id, button);
 
         // Alterung: Ausbrueche (deckend) und Risse (geblendet). Beide liegen
         // ueber dem Motiv und tauchen nur bei body[data-zustand="alt"] auf.
@@ -800,6 +649,7 @@ function setzeFeldGroesse(gross) {
 function updateBoardView(board, selectedId = null, hinweisIds = [], onTileClick = null) {
     const container = document.getElementById("board");
 
+    if (!mahjongBilderBereit || amStart) return;
     if (!container || !boardStage) {
         renderBoard(board, selectedId, onTileClick, hinweisIds);
         return;
@@ -807,6 +657,7 @@ function updateBoardView(board, selectedId = null, hinweisIds = [], onTileClick 
 
     // Sind alle Steine weg (Sieg), bleibt nur die Meldung stehen.
     if (!board || !board.some(tile => !tile.removed)) {
+        brettFreigeben();
         container.style.display = "none";
         setzeFeldGroesse(false);
         return;
@@ -815,30 +666,30 @@ function updateBoardView(board, selectedId = null, hinweisIds = [], onTileClick 
     container.style.display = "";
     setzeFeldGroesse(true);
 
-    const elemente = new Map();
-
-    boardStage.querySelectorAll(".mahjong-tile").forEach(element => {
-        elemente.set(Number(element.dataset.tileId), element);
-    });
-
+    const geaendert = board.some(tile => tile.removed && steinElemente.has(tile.id));
+    if (geaendert) {
+        const aktiv = new Set(board.filter(tile => !tile.removed).map(motivURL));
+        for (const url of mahjongBildVorrat.keys()) if (!aktiv.has(url)) motivFreigeben(url);
+    }
     board.forEach(tile => {
-        const element = elemente.get(tile.id);
-
+        const element = steinElemente.get(tile.id);
         if (!element) return;
-
         if (tile.removed) {
             element.remove();
+            steinElemente.delete(tile.id);
             return;
         }
-
-        const frei = isTileFree(tile, board);
-
-        element.disabled = !frei;
-        element.setAttribute(
-            "aria-pressed",
-            tile.id === selectedId ? "true" : "false"
-        );
-        element.classList.toggle("blocked", !frei);
+        if (element.dataset.symbol !== tile.symbolId) zeigeMotiv(element, tile);
+        if (geaendert) {
+            const frei = isTileFree(tile, board);
+            if (element.disabled === frei) {
+                element.disabled = !frei;
+                element.classList.toggle("blocked", !frei);
+            }
+        }
+        if (element.classList.contains("selected") !== (tile.id === selectedId)) {
+            element.setAttribute("aria-pressed", String(tile.id === selectedId));
+        }
         element.classList.toggle("selected", tile.id === selectedId);
         element.classList.toggle("hinweis", hinweisIds.includes(tile.id));
     });

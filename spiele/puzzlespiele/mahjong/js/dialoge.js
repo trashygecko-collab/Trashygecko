@@ -354,19 +354,14 @@ function hintergrundWert() {
 function setzeHintergrund(wert, speichern = true) {
     const thema = HINTERGRUENDE.find(eintrag => eintrag.wert === wert) || HINTERGRUENDE[0];
 
-    // Der Standard steht im Stylesheet; alles andere liegt direkt am Element.
-    // Die Spielflaeche hat einen eigenen Verlauf und wird mitgefaerbt.
-    const standard = thema.wert === "gruen";
-    const flaeche = getElement("boardArea");
-
-    document.body.style.background = standard
-        ? ""
-        : `radial-gradient(ellipse at center, ${thema.mitte} 0%, ${thema.rand} 78%)`;
-
-    if (flaeche) {
-        flaeche.style.background = standard
-            ? ""
-            : `radial-gradient(ellipse at center, ${thema.mitte}, ${thema.rand} 80%)`;
+    // Nur die Leiste und die Dialoge erben die Farbvariablen. Der Brettbaum
+    // bleibt beim Farbwechsel unverändert.
+    const verlauf = 'radial-gradient(ellipse at center,' + thema.mitte + ',' + thema.rand + ' 80%)';
+    document.body.style.background = verlauf;
+    getElement("boardArea").style.background = verlauf;
+    for (const ziel of document.querySelectorAll(".topbar,.dialog-panel,#gameStatus")) {
+        ziel.style.setProperty("--tisch", thema.mitte);
+        ziel.style.setProperty("--rand", thema.rand);
     }
 
     document.querySelectorAll("#hintergrundLeiste button").forEach(knopf => {
@@ -400,8 +395,8 @@ function baueHintergrundwahl() {
         feld.dataset.wert = thema.wert;
         feld.title = thema.name;
         feld.setAttribute("aria-label", thema.name);
-        feld.style.background =
-            `radial-gradient(circle at 50% 40%, ${thema.mitte} 0%, ${thema.rand} 100%)`;
+        feld.style.setProperty("--probe", 'radial-gradient(circle at 50% 40%,' +
+            thema.mitte + ' 35%,' + thema.rand + ' 100%)');
 
         feld.addEventListener("click", () => setzeHintergrund(thema.wert));
 
@@ -421,8 +416,8 @@ function setzeStil(form, zustand, speichern = true) {
     const formWert = STIL_FORMEN.includes(form) ? form : "rund";
     const zustandWert = STIL_ZUSTAENDE.includes(zustand) ? zustand : "neu";
 
-    document.body.dataset.form = formWert;
-    document.body.dataset.zustand = zustandWert;
+    if (document.body.dataset.form !== formWert) document.body.dataset.form = formWert;
+    if (document.body.dataset.zustand !== zustandWert) document.body.dataset.zustand = zustandWert;
 
     document.querySelectorAll(".stil-gruppe").forEach(gruppe => {
         const aktiv =

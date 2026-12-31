@@ -1019,3 +1019,67 @@ Kein Android-Gerät beteiligt; alle Prüfungen mit Chromium/Playwright über den
 **Nicht geprüft:** physische Android-Geräte, andere Browser als Chromium, vollständiger Online-Durchlauf bis zum Ergebnisblatt.
 
 **Spiegel und Veröffentlichung:** Commit `9eec57caecc9abb7c7df6585170d03a706143e3a` auf `origin/main`; Pages und Render liefern Gecko-Reborn-HTML, CSS, `js/spiel.js` und README bytegleich (HTTP 200), Render `/api/status` 200 und `/connector` bytegleich. Live in Chromium auf beiden Seiten 32/32 Prüfpunkte (Fassung 3, Käufe in Zelt/Schmied/Magier, Neuladen erhält Gold 110/Glut 160/Drachenschuppe+1/Leben 3/Buffer 2, Pause → Ins Lager → Weiterkämpfen ohne Positionsänderung, Handy 390×844 ohne Überlauf, keine JS-Fehler).
+
+## 31.12.2026 – Mahjong und responsive Spielansichten
+
+Vergleich der gesicherten Mahjong-Dateien mit dem neuen Stand am lokalen Connector.
+Chrome auf Android 14 im Emulator tg34 in Tablet-Konfiguration und Chromium mit
+vierfacher CPU-Drosselung. Browsercache deaktiviert. Je ein Lauf pro Profil und
+Schwierigkeit. Gemeinsame Stylesheets in beiden Messungen gleich. Kein Test auf
+physischer Hardware. Die Zeit bis zum Brett enthält den Seitenaufruf und zwei
+Animationsframes. 60 Zoomschritte und 16 kombinierte Farb-, Form- und
+Zustandswechsel. Zeit bis zum nächsten Animationsframe als Mittel und P95,
+keine GPU-Zeit. TaskDuration misst die belegte Hauptthreadzeit während der
+Interaktionen, keine geräteweite CPU-Auslastung. JS-Heap nach Garbage Collection.
+RGBA ist eine Schätzung aus den Abmessungen eindeutiger Bilder im JS-Vorrat
+bei vier Byte je Pixel. Keine Aussage über den gesamten Prozessspeicher,
+CSS-Texturen, komprimierte Blobs oder GPU-Speicher.
+
+| Profil | Stufe | Stand | decode-Aufrufe | RGBA MiB | Heap MiB | Brett ms | Zoom Ø/P95 ms | Wechsel Ø/P95 ms | Hauptthread ms |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| android | leicht | vorher | 294 | 9.41 | 4.01 | 1838 | 17.8/18.3 | 94.7/171.6 | 1144 |
+| android | leicht | nachher | 72 | 7.03 | 4.00 | 2371 | 17.5/19.5 | 73.2/107.3 | 1187 |
+| android | schwer | vorher | 294 | 9.41 | 4.01 | 1903 | 17.3/18.4 | 91.7/181.1 | 1086 |
+| android | schwer | nachher | 36 | 3.52 | 3.99 | 1563 | 16.7/18.2 | 64.7/88.6 | 1127 |
+| cpu | leicht | vorher | 294 | 9.41 | 4.19 | 741 | 16.7/18.3 | 126.9/185.9 | 2373 |
+| cpu | leicht | nachher | 72 | 7.03 | 4.20 | 843 | 16.7/18.2 | 126.2/180.2 | 2288 |
+| cpu | schwer | vorher | 294 | 9.41 | 4.19 | 1018 | 16.7/18.4 | 137.5/219.9 | 2566 |
+| cpu | schwer | nachher | 36 | 3.52 | 4.19 | 955 | 16.7/17.8 | 125.0/178.0 | 2230 |
+
+Der alte Pool hielt vier Bildobjekte je Motiv und sechs Alterungstexturen.
+Browser können Pixeldaten intern teilen. Eine Vervierfachung des RAM-Verbrauchs
+ist nicht belegt. Ein Zwischenstand mit direkten CSS-URLs erzeugte auf Android
+bei abgeschaltetem Cache 147 Motivabrufe einschließlich Startdekoration.
+Mit Objekt-URLs waren es 36 bzw. 72. Die mittleren Wechselzeiten auf Android
+sanken. Der Kaltstart in Leicht und die Hauptthreadzeiten auf Android lagen
+im Vergleichslauf höher. Der Zoom-Mittelwert änderte sich nur geringfügig.
+
+Drei Partien mit je 72 Paaren gewonnen, leerer Cache nach Sieg und Abbruch.
+Drei Durchläufe mit je 96 Kombinationen aus Stil, Hintergrund, Form und Zustand
+ohne neue Motivdekodierung. Würfel-Mahjong vier Stilwahlen mit jeweils acht
+Zoomzyklen, nur ein Stil im Cache. Gecko Reborn und Verrücktes Labyrinth
+verwenden eigene Lader, kein Vierfachpool. Letzteres lädt weiterhin alle
+Schätze und Ritter. Diese beiden Lader wurden nur im Quellcode untersucht.
+
+Katalogprüfung in Chromium mit Touch, 118 Ziele inklusive Connector, sechs Größen
+und drei Stilanforderungen, soweit unterstützt. 2124 Startproben, 1926 Proben
+nach Startversuch und 288 Menüproben. Kein horizontaler Seitenüberlauf über
+zwei Pixel. Vollbildprüfung bei 107 Zielen inklusive Nachtest Durst und VoigtZone.
+Ergänzende isolierte Layoutproben an vorhandenen Auswahl- und Ergebniscontainern
+(59 bzw. 20 Seiten) durch Sichtbarmachen im Testbrowser. Das ersetzt keine
+vollständigen Spielverläufe. Dynamische Dialoge, alle Ergebnisvarianten,
+Überlappungen und sämtliche Spielzustände der Sammlung sind nicht lückenlos belegt.
+1×1-Rennen separat mit vier Spielarten, drei Stilen und acht Größen einschließlich
+Auswahl und aufgerufener Ergebnisansicht. Im Connector zusätzlich 1×1, Mahjong
+und Würfel-Mahjong in sechs Größen und drei Stilen. Gecko Wars und Gecko Shooter
+nach Korrektur der Beschriftungen bei 800, 900, 1100 und 1366 Pixeln geprüft.
+
+Zusätzlich 2394 Desktop-Proben mit Mausbedienung einschließlich 225 Anzeigen
+der gemeinsamen Ergebnismeldung auf 25 Seiten. Nachprüfung der Arcade-Texte
+bei 800, 900, 929, 1100 und 1366 Pixeln ohne gemessenen Breitenüberlauf.
+Der SOS-Treffer betrifft die absichtlich überstehende gestreifte Dekoration.
+Mahjong mit simuliertem Bildfehler und erneutem Start, Einstellungen während
+des Ladens bedienbar, anschließend 144 Steine. Android mit acht Zwei-Finger-
+Gesten, unverändert 36 Motivabrufe. Erster Test mit schnellen Tipps auf
+Steinmitten zeigte einen Fehlgriff, zwei Wiederholungen mit geprüften sichtbaren
+Trefferpunkten ergaben jeweils zehn richtige Paare ohne Fehlgriff.

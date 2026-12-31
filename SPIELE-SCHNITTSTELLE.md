@@ -1434,3 +1434,11 @@ Einzeldateien betten die Regel html:root { touch-action: manipulation; } ein.
 Kein globales Abfangen von Touch- oder Doppelklickereignissen. Eigene Gesten
 nur am Spielfeld einschränken. Chat, Eingaben, Menüs und bewussten Zoom
 erhalten. Schnelle Tipps im Hoch- und Querformat auf Android prüfen.
+
+## Responsive Spielflächen
+Die tatsächlich verfügbare Breite und Höhe im iframe bestimmen das Layout.
+schrift.css bietet --tg-dialogbreite, --tg-ziel und --tg-luft für Menüs und Dialoge.
+Auf kleinen Flächen kompakte Bedienelemente, auf Touch-Tablets größere Schrift
+und Ziele, bei Mausbedienung begrenzte Dialogbreite. Brett und Canvas proportional
+einpassen. Keine allgemeine Zoomstufe. Start, Auswahl, Spiel, Einstellungen und
+Ergebnis in beiden Ausrichtungen und im Vollbild je Stil prüfen.

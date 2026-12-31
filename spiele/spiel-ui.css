@@ -377,3 +377,26 @@ html body .tg-einstieg .tg-stil-sichtbar:has(>button[data-stil]){display:flex!im
     .kontinentZeile, .kontinentZeile span
   ) { font-size: 18px !important; line-height: 1.3 !important; }
 }
+
+html:root body dialog.tg-spieldialog{
+ width:var(--tg-dialogbreite,min(92vw,600px))!important;
+ max-width:calc(100vw - 24px);max-height:90dvh;overflow:auto;box-sizing:border-box
+}
+html:root body dialog.tg-spieldialog button.tg-dialogaktion{
+ min-height:var(--tg-ziel,44px);white-space:normal;overflow-wrap:anywhere
+}
+
+html:root body .buehne-knopf :is(.buehne-name,span){max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@media(min-width:701px){
+ html:root body #steuerungWaffen .waffe-knopf{padding:3px!important;column-gap:2px;min-width:0}
+ html:root body #steuerungWaffen .waffe-knopf :is(.waffe-knopf__name,.waffe-knopf__mun){min-width:0;font-size:13px!important;line-height:1.1!important}
+ html:root body #steuerungWaffen .waffe-knopf .waffe-knopf__nr{font-size:11px!important}
+}
+
+#styleCards .style-card-text :is(strong,span){overflow-wrap:anywhere;letter-spacing:normal}
+@media(min-width:701px){
+ #steuerungWaffen button.waffe-knopf{grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto}
+ #steuerungWaffen .waffe-knopf img{width:24px}
+ #steuerungWaffen .waffe-knopf .waffe-knopf__name{grid-column:1/-1;grid-row:1;overflow-wrap:anywhere;white-space:normal!important;text-align:center;padding-top:8px}
+ #steuerungWaffen .waffe-knopf img,#steuerungWaffen .waffe-knopf .waffe-knopf__mun{grid-row:2}
+}

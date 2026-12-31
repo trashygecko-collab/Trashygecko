@@ -106,3 +106,37 @@ pre *,code *,kbd *,samp *,tt *,.ascii *{font-family:inherit}
   .tg-stil { font-size: var(--tg-hinweis) !important; }
   .tg-stil button { font-size: var(--tg-knopf-klein) !important; min-height: 46px; padding: 9px 15px !important; }
 }
+
+/* Maße beziehen sich auf das aktuelle Fenster, auch im Connector-iframe.
+   Keine Mindestgrößen für Steine, Karten, Canvas oder andere Spielfiguren. */
+:root{--tg-dialogbreite:min(94vw,600px);--tg-ziel:44px;--tg-luft:10px}
+@media(min-width:600px) and (min-height:500px) and (pointer:coarse){
+ :root{--tg-dialogbreite:min(92vw,780px);--tg-ziel:50px;--tg-luft:16px;
+  --tg-knopf:clamp(17px,2.4vmin,21px);--tg-text:clamp(18px,2.5vmin,22px)}
+ html body #start.tg-einstieg:has(>.startSeite),
+ html body .tg-einstieg :is(.startraster,.startKarte:has(.startWahl)),
+ html body #start>.startKarte,html body #start>.start-karte,
+ html body .gewonnen-karte,html body #start.start:has(>.start-block),
+ html body main.app:has(>.glass){
+    width:min(100%,var(--tg-dialogbreite));max-width:var(--tg-dialogbreite);
+    margin-inline:auto;box-sizing:border-box
+ }
+ html body main.app .glass{width:min(36vw,30vh);height:auto;aspect-ratio:21/31}
+ html body :is(.tg-einstieg,.gewonnen-karte,#endScreen,.end-screen) :is(.back,.restart,.change-level,.start-knopf){
+    min-height:var(--tg-ziel);white-space:normal;overflow-wrap:anywhere
+ }
+ html body :is(.tg-einstieg,.gewonnen-karte,.end-screen) :is(.final-text,.final-score,.level-description){
+    line-height:1.35;overflow-wrap:anywhere
+ }
+ html body #spielRahmen{min-width:0;min-height:0}
+ html body #rechtsKopf :is(button,select),html body .chat-compose :is(input,button){min-height:var(--tg-ziel)}
+ html body #message{font-size:18px}
+ html body #sv-overlay .sv-panel{width:var(--tg-dialogbreite);max-width:94vw;max-height:92dvh;overflow:auto}
+}
+@media(max-width:599px),(max-height:499px){
+ html body :is(.tg-einstieg,.end-screen,.gewonnen-karte) :is(.back,.restart,.change-level,.start-knopf){min-height:44px;white-space:normal}
+ html body #message{font-size:16px}
+}
+@media(min-width:1024px) and (pointer:fine){
+ :root{--tg-dialogbreite:min(84vw,680px)}
+}

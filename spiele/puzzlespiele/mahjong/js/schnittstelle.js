@@ -88,6 +88,7 @@ function startInfoAktualisieren() {
 // --------------------------------------------------
 
 function startbildschirmZeigen() {
+    brettFreigeben();
     amStart = true;
     pausiert = false;
     spielEnde = null;
@@ -330,6 +331,7 @@ function resume() {
 // --------------------------------------------------
 
 function aktion(name, daten) {
+    if (!mahjongBilderBereit) return abweisung("bilder-werden-geladen");
     if (!mahjongBereit) return abweisung("spiel-nicht-bereit");
     if (typeof name !== "string" || !name) return abweisung("unbekannte-aktion");
 
@@ -481,20 +483,12 @@ function meldeBereit() {
 
     meldeBereit.laeuft = true;
 
-    // Erst bereit melden, wenn alle Grafiken geladen und dekodiert sind.
-    // So startet auch ein Aufruf ueber window.Mahjong.start() nie vor der
-    // vollstaendigen Bildvorbereitung.
-    const warten = typeof warteAufMahjongBilder === "function"
-        ? warteAufMahjongBilder()
-        : Promise.resolve(true);
-
-    warten.then(function (ok) {
+    // Die Oberfläche ist bereit. Die Motive stehen erst nach der Brettwahl fest.
+    queueMicrotask(function () {
         meldeBereit.laeuft = false;
-
-        if (!ok || mahjongBereit) return;
-
+        if (mahjongBereit) return;
         mahjongBereit = true;
-
+        getElement("btnStart").disabled = false;
         emit("bereit", { version: MAHJONG_VERSION });
 
         if (bereitLoeser) {

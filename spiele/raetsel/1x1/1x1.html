@@ -908,6 +908,61 @@ html[data-stil="normal"] .submit:active, html:not([data-stil]) body:not([data-st
   <link rel="stylesheet" href="../../spiel-start.css?v=2.0.6" data-tg-start-mobil="1">
 <link rel="stylesheet" href="../../spiel-ui.css">
 <script defer src="../../spiel-ui.js" data-api="EinsMalEins"></script>
+<style>
+/* Die Breite des Spielrahmens bestimmt die Aufteilung, auch im Connector. */
+body:has(#gameScreen[data-aktiv]){align-items:safe center}
+#spielFeld,.start#startbildschirm{max-width:min(100%,620px)}
+#spielFeld .keypad{grid-template-columns:repeat(4,minmax(0,1fr))}
+#spielFeld .key{min-height:44px}
+#spielFeld :is(.question,.feedback,.final-text,.level-description){overflow-wrap:anywhere}
+@media(min-width:600px) and (min-height:500px){
+ #spielFeld,.start#startbildschirm{max-width:min(94vw,800px)}
+ #spielFeld :is(.intro,.level-description,.feedback,.final-text),#startbildschirm .art-text{font-size:clamp(17px,2.3vw,21px);line-height:1.35}
+ #spielFeld :is(.level-title,.stat strong,.submit,.restart,.change-level){font-size:clamp(19px,2.8vw,25px)}
+ #spielFeld .key{font-size:clamp(24px,3vw,32px);min-height:clamp(48px,6.6dvh,76px)}
+ #spielFeld .stat{font-size:16px}
+ #spielFeld .question{font-size:clamp(30px,5vw,52px)}
+ #spielFeld .levels{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+}
+@media(min-width:680px) and (orientation:landscape){
+ #spielFeld:has(#gameScreen[data-aktiv]){max-width:min(96vw,1100px);padding:clamp(8px,2vh,20px)}
+ #gameScreen[data-aktiv]{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:18px;align-items:center}
+ #gameScreen>*{grid-column:1;min-width:0}
+ #gameScreen .keypad{grid-area:1/2/6/3}
+ #gameScreen .submit{grid-area:6/2}
+ #gameScreen .feedback{grid-row:6}
+ #gameScreen .back{grid-column:1/-1}
+ #gameScreen .question-panel{padding:10px;margin:0}
+ #gameScreen .key{height:clamp(44px,11dvh,78px)}
+}
+@media(max-height:500px){
+ body{padding:5px}
+ #spielFeld .stat,#spielFeld .back,#spielFeld .submit{padding:5px;margin:2px}
+ #gameScreen .feedback{font-size:15px;margin:3px}
+ #gameScreen .question{font-size:26px;margin:4px}
+}
+@media(max-height:900px){
+ #spielFeld:has(#gameScreen[data-aktiv]){padding:9px}
+ #gameScreen :is(.stat,.question-panel,.display,.submit,.back){padding:6px;margin-block:3px}
+ #gameScreen :is(.question,.operation,.answer-label,.feedback,.progress,.stats,.stat strong,.keypad){margin-block:3px;min-height:0}
+ #gameScreen .keypad{gap:6px}
+ #gameScreen .display{min-height:40px;height:auto;line-height:1.1}
+ #gameScreen .feedback{line-height:1.25}
+ #gameScreen .question{gap:3px;line-height:1.15}
+ #gameScreen .equation-line{font-size:clamp(18px,4.6vmin,27px)}
+ #gameScreen :is(.submit,.back){min-height:44px}
+}
+@media(max-height:610px){
+ #gameScreen :is(.stat,.stat strong){display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;padding:2px}
+ #gameScreen .question-panel{padding:4px}
+ #gameScreen .question{font-size:23px}
+ #gameScreen .feedback{font-size:14px}
+ #gameScreen :is(.operation,.answer-label){font-size:11px;letter-spacing:1px}
+ #gameScreen .key{height:44px}
+ #gameScreen .answer-label{margin:0}
+ #gameScreen .display{font-size:23px;min-height:32px;padding:2px}
+}
+</style>
 </head>
 
 <body>
@@ -2303,6 +2358,7 @@ function ganzzahl(wert) {
 function bildschirm(name) {
 
     const start = name === "startbildschirm";
+    document.getElementById("gameScreen").toggleAttribute("data-aktiv", name === "gameScreen");
 
     document.getElementById("startbildschirm").hidden = !start;
     document.getElementById("spielFeld").hidden = start;

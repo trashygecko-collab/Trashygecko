@@ -517,6 +517,7 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.generateMipmap(gl.TEXTURE_2D);
+    c.width = c.height = 0;
     var alt = atlas;
     atlas = { textur: tex, stil: stilName, akzent: THEMEN[stilName].akzent };
     if (alt && alt.textur && alt.textur !== tex) gl.deleteTexture(alt.textur);
@@ -605,13 +606,16 @@
     }
     if (motivVersprechen[name]) return motivVersprechen[name];
     var ordner = MOTIVORDNER[name] || name;
-    var liste = [];
-    for (var nr = 1; nr <= MOTIVE; nr++) {
-      var datei = (nr < 10 ? "0" + nr : String(nr)) + ".png";
-      liste.push(ladeEinMotiv("motive/" + encodeURIComponent(ordner) + "/" + datei));
+    var bilder = new Array(MOTIVE), folgend = 1;
+    async function arbeiter() {
+      while (folgend <= MOTIVE) {
+        var nr = folgend++;
+        var datei = (nr < 10 ? "0" + nr : String(nr)) + ".png";
+        bilder[nr - 1] = await ladeEinMotiv("motive/" + encodeURIComponent(ordner) + "/" + datei);
+      }
     }
-    var versprechen = Promise.all(liste).then(function (bilder) {
-      motivCache[name] = bilder;
+    var versprechen = Promise.all(Array.from({length:6}, arbeiter)).then(function () {
+      // Nur der erfolgreich übernommene Stil bleibt im Speicher.
       delete motivVersprechen[name];
       return bilder;
     }, function (fehler) {
@@ -637,6 +641,8 @@
         setzeStartKnopf();
         return false;
       }
+      motivCache = {};
+      motivCache[name] = bilder;
       bilderAktiv = bilder;
       geladenerStil = name;
       ladeAktiv = false;

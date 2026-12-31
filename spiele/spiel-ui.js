@@ -184,6 +184,7 @@
     d.showModal();
   }
   function startRegeln() {
+    if (name === "Mahjong") return;
     const eigene = $("[data-tg-regeln]");
     if (eigene) { eigene.addEventListener("click",regeln); return; }
     const vorhanden = alle("button,summary").filter(el=>sichtbar(el) && !el.closest("[hidden],.hidden") && /^(?:\?\s*)?(?:spiel)?regeln\b|^so wird gespielt|^anleitung/i.test(text(el)));

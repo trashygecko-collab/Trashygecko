@@ -2715,3 +2715,77 @@ body[data-stil="normal"] .start-knopf:active,
 html:not([data-stil]) body:not([data-stil="maedchen"]):not([data-stil="buben"]) .start-knopf:active {
   filter:brightness(.86);box-shadow:inset 0 3px 7px #4d2f05cc,inset 0 -1px 0 #d8a94a33;text-shadow:none;
 }
+
+#board .tile-symbol{width:100%;height:100%;background:center/contain no-repeat;pointer-events:none}
+#board .tile-wear,#board .tile-risse{filter:none;mix-blend-mode:normal}
+#board .mahjong-tile.blocked{filter:none}
+#board .mahjong-tile.blocked::before{inset:0;background:#09162173;z-index:4;pointer-events:none}
+#startbildschirm .tg-regelknopf{display:none!important}
+
+/* Nur die Mahjong-Bedienflächen. Keine Farbregel greift auf die Steine über. */
+#spielFeld{--fassung:#ffdc89;--ecke:12px}
+html[data-stil=maedchen] #spielFeld{--fassung:#ffd2eb;--ecke:22px}
+html[data-stil=buben] #spielFeld{--fassung:#c7ff75;--ecke:5px}
+#spielFeld :is(.topbar,.dialog-panel,#gameStatus){
+    --wahl:color-mix(in srgb,var(--fassung) 70%,var(--tisch));
+    background:linear-gradient(145deg,var(--tisch),var(--rand));
+    color:#fff;border-color:var(--wahl)
+}
+#spielFeld .dialog-panel{border:2px solid var(--wahl);border-radius:var(--ecke);max-height:94dvh;overflow:auto}
+#spielFeld :is(.dialog-kopf,.dialog-koerper,.einstell-gruppe,.stil-gruppe){border-color:var(--wahl)}
+#spielFeld :is(.stat-box,.stat-box strong,.stat-box span,.dialog-kopf h2,.stil-titel,.einstell-titel,.runde-anzeige,#gameStatus,.level-satz){color:white;text-shadow:none}
+#spielFeld .stat-box{background:var(--rand);border-color:var(--wahl)}
+#spielFeld :is(.topbar,.dialog-panel) button:not(.hintergrund-feld,.level-feld,.farbe-feld){
+    background:var(--rand);color:white;border-color:var(--wahl);border-radius:var(--ecke);text-shadow:none
+}
+#spielFeld :is(#stilLeiste,#modusLeiste,.satz-umschalter) button[aria-pressed=true],
+#spielFeld .dialog-panel button.aktiv:not(.hintergrund-feld,.farbe-feld,.level-feld){
+    background:var(--wahl);color:#101518;border:2px solid #fff;box-shadow:0 0 0 1px var(--rand);font-weight:800
+}
+#spielFeld :is(#stilLeiste,#modusLeiste) button[aria-pressed=true]::before{content:"✓ ";font-family:system-ui}
+#spielFeld #hintergrundLeiste{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;justify-items:center}
+#spielFeld #hintergrundLeiste button.hintergrund-feld{
+    width:clamp(42px,6vmin,58px)!important;height:auto!important;min-height:0!important;
+    aspect-ratio:1;border-radius:50%!important;padding:0!important;background:var(--probe)!important;
+    border:2px solid #fff9;box-shadow:0 2px 6px #0006;color:white
+}
+#spielFeld #hintergrundLeiste .aktiv{outline:3px solid var(--wahl);outline-offset:2px}
+#spielFeld #hintergrundLeiste .aktiv::after{content:"✓";font:700 22px system-ui;color:white}
+#spielFeld #einstellungen button{height:auto;min-height:44px;line-height:1.25;white-space:normal;letter-spacing:normal}
+#spielFeld .dialog-kopf h2{font-size:clamp(16px,3vw,24px);overflow-wrap:anywhere}
+#spielFeld #einstellungen .dialog-panel{width:min(94vw,680px);max-width:94vw}
+#spielFeld #einstellungen .dialog-koerper{overflow:auto;min-height:0}
+#spielFeld .stil-leiste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+#spielFeld .stil-gruppe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#spielFeld .stil-titel{grid-column:1/-1}
+#spielFeld #gameStatus.fehler{color:#ffd2c9}
+#spielFeld .game-buttons button{letter-spacing:normal;white-space:normal}
+#spielFeld .mahjong-tile{font-size:0!important;min-width:0!important;min-height:0!important}
+body[data-form=eckig] #board .mahjong-tile{border-radius:2px}
+@media(min-width:650px){
+ #spielFeld #einstellungen button{font-size:18px;min-height:50px}
+ #spielFeld :is(.stil-titel,.einstell-titel){font-size:17px}
+}
+
+#spielFeld #einstellungen button{transition:none}
+#spielFeld .stat-box{padding:3px 6px;border-radius:6px}
+#spielFeld .stat-box strong{font-variant-numeric:tabular-nums}
+#spielFeld #boardArea{border-color:var(--fassung)}
+@media(max-width:550px){
+ #spielFeld #einstellungen button{font-size:15px!important;padding-inline:5px}
+ #spielFeld .stat-box{padding:2px}
+ #spielFeld .game-buttons button{font-size:clamp(11px,3.2vw,16px)!important;padding-inline:4px}
+}
+
+#board .board-stage{contain:layout style}
+#board .mahjong-tile{transition:transform .12s}
+#board .mahjong-tile::after{mix-blend-mode:normal}
+#spielFeld :is(.stil-titel,.einstell-titel){opacity:1}
+#spielFeld .game-buttons button{min-height:44px}
+#spielFeld #hintButton{min-width:44px}
+#spielFeld .dialog-panel button:focus-visible{outline:3px solid white;outline-offset:2px}
+
+/* Ein scharfer Sockel statt mehrerer weichgezeichneter Schatten je Stein. */
+@media(pointer:coarse){
+ #board .mahjong-tile:not(.selected,.hinweis,.falsch){box-shadow:0 4px var(--stein-sockel)}
+}
