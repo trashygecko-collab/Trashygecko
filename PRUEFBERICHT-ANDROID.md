@@ -1123,3 +1123,20 @@ beider Ablagen bestanden; Commit `10f1118` auf `origin/main`. GitHub Pages und
 Render liefern alle 25 geprüften Spieldateien bytegleich, Render `/api/status`
 200 und `/connector` bytegleich; Chromium auf Pages lud die Seite (HTTP 200),
 zeigte 6 Würfel und die Pech-Karte ohne JS- oder HTTP-Fehler.
+
+## 31.12.2026 – Spielübersicht im Connector kompakter
+
+Playwright/Chromium, keine physischen Geräte. Geprüft wurde die Spieleübersicht
+des Connectors (`#uebersicht`) gegen einen lokalen Connector (Port 8796,
+Test-EXE danach entfernt) im Vergleich zur Live-Fassung auf Render in fünf
+Größen: PC 1280×800, Handy 390×844 und 320×640, Tablet hoch 820×1180 und
+Tablet quer 1180×820 mit Touch. In allen Größen 0 Beschreibungsabsätze
+(vorher 112), 112 Karten, 206 gleich beschriftete Modusknöpfe, 7 Kategorien
+mit gleichen Namen und Zahlen, 6 Favoriten mit geladenen Bildern, 0
+Überläufe, 0 JavaScript- und 0 HTTP-Fehler. Spielnamen 15 px/700 an PC und
+Handy (vorher 12,5 px/600), Tablet 24 px/700 (vorher 20 px/600). Mittlere
+Kartenhöhe PC 103 px statt 163 px, Handy 390 110 statt 160 px, Handy 320
+105 statt 136 px, Tablet hoch 157 statt 251 px, Tablet quer 157 statt 257 px;
+vollständig sichtbare Karten PC 21 statt 15, Handy 390 6 statt 4, Handy 320
+3 statt 2, Tablet je 6 statt 3. Bildschirmfotos gesichtet. Kein physisches
+Gerät und kein anderer Browser als Chromium geprüft.
