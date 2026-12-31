@@ -7,7 +7,9 @@
    Aktionen: angriff, spezial, ausweichen, richtung, pause, weiter,
              onlineEingabe, onlineStand, onlinePartnerWeg, lager, begleiter,
              tick, umgebung (die letzten beiden nur für Prüfungen).
-   Nur persönliche Einstellungen überleben das Schließen des Spiels.
+   Gold, Ausrüstung, Talente, Schmiedekünste, Begleiter und Freischaltungen
+   werden dauerhaft im Speicherstand gehalten. Im Lager gilt: kämpfen,
+   sammeln, sterben, verbessern und stärker erneut starten.
    ========================================================================= */
 (function () {
   "use strict";
@@ -17,8 +19,11 @@
   var GRAFIK = window.TGGeckoRebornGrafik;
   try { delete window.TGGeckoRebornGrafik; } catch (e) { /* nur aufräumen */ }
 
-  var VERSION = "2.4.0";
+  var VERSION = "2.5.0";
   var BAU = 2;
+  var SPEICHER = "gecko-reborn-spielstand";
+  var META_VERSION = 3;
+  var metaSchmutzig = false;
 
   var STUFEN_XP = [0, 40, 110, 220, 380, 600, 900, 1300, 1800, 2400, 3100, 3900, 4800];
   var STUFEN = {
@@ -50,22 +55,39 @@
 
   var GEFAHRTEN = [
     { id: "buffer", name: "Buffer", symbol: "✦", stufe: 3, sprite: "buffer",
-      text: "Stärkt alle 9 Sekunden deinen Angriff und deine Verteidigung für kurze Zeit." },
+      kosten: [50, 110, 200], max: 3,
+      text: "Stärkt dich kurz: mehr Schaden, weniger erlittener Schaden." },
     { id: "heiler", name: "Heiler", symbol: "♥", stufe: 4, sprite: "heiler",
-      text: "Heilt dich alle 7 Sekunden ein Stück – auch mitten im Getümmel." },
+      kosten: [50, 110, 200], max: 3,
+      text: "Heilt dich regelmäßig – auch mitten im Getümmel." },
     { id: "schuetzer", name: "Beschützer", symbol: "⬡", stufe: 5, sprite: "schuetzer",
-      text: "Lenkt Gegner in deiner Nähe alle 8 Sekunden von dir ab." }
+      kosten: [50, 110, 200], max: 3,
+      text: "Lenkt Gegner in deiner Nähe von dir ab." }
   ];
 
   var WAFFEN = [
-    { name: "Holzschwert", art: "holzschwert", schaden: 1, takt: 0.38, reichweite: 74, beschreibung: "Solide und schnell." },
-    { name: "Dornenklinge", art: "dornenklinge", schaden: 1.55, takt: 0.46, reichweite: 82, beschreibung: "Mehr Schaden, etwas langsamer." },
-    { name: "Kristallaxt", art: "kristallaxt", schaden: 2.25, takt: 0.62, reichweite: 92, beschreibung: "Schwer, weit und wuchtig." }
+    { id: "holzschwert", name: "Holzschwert", art: "holzschwert", schaden: 1, takt: 0.38, reichweite: 74, beschreibung: "Solide und schnell.",
+      bild: "schwert.webp", preis: 0, kosten: [35, 70, 130], max: 3, verbesserung: 0.15 },
+    { id: "dornenklinge", name: "Dornenklinge", art: "dornenklinge", schaden: 1.55, takt: 0.46, reichweite: 82, beschreibung: "Mehr Schaden, etwas langsamer.",
+      bild: "schwert.webp", preis: 90, kosten: [35, 70, 130], max: 3, verbesserung: 0.15 },
+    { id: "kristallaxt", name: "Kristallaxt", art: "kristallaxt", schaden: 2.25, takt: 0.62, reichweite: 92, beschreibung: "Schwer, weit und wuchtig.",
+      bild: "schwert.webp", preis: 220, kosten: [35, 70, 130], max: 3, verbesserung: 0.15 }
   ];
   var RUESTUNG = [
-    { name: "Blattweste", schutz: 0 },
-    { name: "Moosmantel", schutz: 0.12 },
-    { name: "Drachenschuppe", schutz: 0.23 }
+    { id: "blattweste", name: "Blattweste", schutz: 0, bild: "ruestung.webp", preis: 0, kosten: [30, 65, 120], max: 3, verbesserung: 0.035 },
+    { id: "moosmantel", name: "Moosmantel", schutz: 0.12, bild: "ruestung.webp", preis: 80, kosten: [30, 65, 120], max: 3, verbesserung: 0.035 },
+    { id: "drachenschuppe", name: "Drachenschuppe", schutz: 0.23, bild: "ruestung.webp", preis: 200, kosten: [30, 65, 120], max: 3, verbesserung: 0.035 }
+  ];
+  var GEGENSTAENDE = [
+    { id: "gluecksring", name: "Glücksring", bild: "ring.webp", preis: 70, kosten: [40, 85, 150], max: 3,
+      text: "Mehr Gold aus jeder Beute.",
+      wert: function (n) { return "+" + (n * 6) + " % Gold"; } },
+    { id: "lebenselixier", name: "Lebenselixier", bild: "elixier.webp", preis: 100, kosten: [40, 85, 150], max: 3,
+      text: "Stärkere Heilung durch Tränke, Begleiter und Lagerfeuer.",
+      wert: function (n) { return "+" + (n * 12) + " % Heilung"; } },
+    { id: "runenschriftrolle", name: "Runenschriftrolle", bild: "schriftrolle.webp", preis: 140, kosten: [40, 85, 150], max: 3,
+      text: "Schockwelle und Ausweichen sind schneller wieder bereit.",
+      wert: function (n) { return "−" + (n * 8) + " % Abklingzeit"; } }
   ];
 
   /* Glut ist die zweite Währung: Schmiedearbeit statt Talenten.
@@ -266,6 +288,7 @@
   var AUSWAHL = { modus: "solo", stufe: "normal", stil: "normal", begleiter: "" };
   var lagerKontext = "start";
   var campTab = "talente";
+  var lagerTitelOverride = "";
   var TOUCH_MODUS = "direkt";
   var touchHinweisTimer = 0;
   try { if (localStorage.getItem("gecko-reborn-touch") === "tasten") TOUCH_MODUS = "tasten"; } catch (e) { /* optional */ }
@@ -329,6 +352,7 @@
       autoHalten: false,
       autoHaltenZeit: 0,
       wegZeiger: null,
+      gebaeudeZiel: null,
       online: {
         aktiv: false, rolle: "", partnerName: "", partnerBegleiter: "",
         seed: 0, remote: { x: 0, y: 0 }, ausgang: { angriff: false, spezial: false, ausweichen: false },
@@ -340,13 +364,14 @@
 
   function zuruecksetzen() {
     timerLeeren();
-    meta = standardMeta();
-    AUSWAHL.begleiter = "";
+    // Der dauerhafte Fortschritt bleibt erhalten. Zurückgesetzt wird nur der
+    // laufende Durchlauf (Welt, Gegner, Position, Effekte).
     S = leererZustand();
     S.stil = AUSWAHL.stil;
     S.stufe = AUSWAHL.stufe;
     lagerKontext = "start";
     campTab = "talente";
+    lagerTitelOverride = "";
   }
 
   /* ------------------------------------------------------------- Kleinkram */
@@ -420,10 +445,34 @@
   }
 
   /* ---------------------------------------------------------- Fortschritt */
+  function standardAusruestung() {
+    var g = {};
+    GEGENSTAENDE.forEach(function (s) { g[s.id] = false; });
+    var gs = {};
+    GEGENSTAENDE.forEach(function (s) { gs[s.id] = 0; });
+    return {
+      waffe: 0, ruestung: 0, gegenstand: "",
+      besitz: {
+        waffe: [true, false, false],
+        ruestung: [true, false, false],
+        gegenstand: g
+      },
+      stufe: {
+        waffe: [0, 0, 0],
+        ruestung: [0, 0, 0],
+        gegenstand: gs
+      }
+    };
+  }
+
   function standardMeta() {
     var schmiede = {};
     SCHMIEDE.forEach(function (s) { schmiede[s.id] = 0; });
+    var bFrei = {};
+    var bStufe = {};
+    GEFAHRTEN.forEach(function (g) { bFrei[g.id] = false; bStufe[g.id] = 0; });
     return {
+      v: META_VERSION,
       glut: 0,
       erfahrung: 0,
       gold: 0,
@@ -434,8 +483,114 @@
       geheimnisse: 0,
       skills: { leben: 0, angriff: 0, verteidigung: 0, bewegung: 0, beute: 0 },
       schmiede: schmiede,
-      begleiter: ""
+      ausruestung: standardAusruestung(),
+      begleiter: "",
+      begleiterFrei: bFrei,
+      begleiterStufe: bStufe,
+      stufe: "normal",
+      stil: "normal"
     };
+  }
+
+  /* Lädt Spielstände der Fassungen 1, 2 und 3. Fehlende Felder werden nur
+     ergänzt; Vorhandenes wird nie verworfen oder zurückgesetzt. */
+  function metaLaden() {
+    var m = standardMeta();
+    try {
+      var roh = localStorage.getItem(SPEICHER);
+      if (!roh) return m;
+      var d = JSON.parse(roh);
+      if (!d || typeof d !== "object" || Array.isArray(d)) return m;
+      m.glut = Math.max(0, Math.floor(Number(d.glut) || 0));
+      m.gold = Math.max(0, Math.floor(Number(d.gold) || 0));
+      m.siege = Math.max(0, Math.floor(Number(d.siege) || 0));
+      m.laeufe = Math.max(0, Math.floor(Number(d.laeufe) || 0));
+      m.besteKills = Math.max(0, Math.floor(Number(d.besteKills) || 0));
+      m.bestesGebiet = Math.max(0, Math.floor(Number(d.bestesGebiet) || 0));
+      m.geheimnisse = Math.max(0, Math.floor(Number(d.geheimnisse) || 0));
+      // Fassung 1 hatte Glut nur als Erfahrung. Sie bleibt als Erfahrung
+      // erhalten und wird zusätzlich als Startguthaben ausgegeben, damit
+      // alte Spielstände weder Stufen noch gesammelte Glut verlieren.
+      m.erfahrung = (d.v >= 2 || typeof d.erfahrung === "number")
+        ? Math.max(0, Math.floor(Number(d.erfahrung) || 0))
+        : m.glut;
+      if (d.skills && typeof d.skills === "object") {
+        SKILLS.forEach(function (s) {
+          m.skills[s.id] = clamp(Math.floor(Number(d.skills[s.id]) || 0), 0, 4);
+        });
+      }
+      if (d.schmiede && typeof d.schmiede === "object") {
+        SCHMIEDE.forEach(function (s) {
+          m.schmiede[s.id] = clamp(Math.floor(Number(d.schmiede[s.id]) || 0), 0, s.max);
+        });
+      }
+      if (STUFEN[d.stufe]) m.stufe = d.stufe;
+      if (STIL_NAMEN[d.stil]) m.stil = d.stil;
+      if (typeof d.begleiter === "string") m.begleiter = d.begleiter;
+      if (d.begleiterFrei && typeof d.begleiterFrei === "object") {
+        GEFAHRTEN.forEach(function (g) { if (d.begleiterFrei[g.id]) m.begleiterFrei[g.id] = true; });
+      }
+      if (d.begleiterStufe && typeof d.begleiterStufe === "object") {
+        GEFAHRTEN.forEach(function (g) {
+          m.begleiterStufe[g.id] = clamp(Math.floor(Number(d.begleiterStufe[g.id]) || 0), 0, g.max);
+        });
+      }
+      // Ausrüstung (ab Fassung 3). Alte Stände starten mit Holzschwert und
+      // Blattweste; alle übrigen Werte bleiben unverändert erhalten.
+      var a = d.ausruestung && typeof d.ausruestung === "object" ? d.ausruestung : null;
+      var eigene = standardAusruestung();
+      if (a) {
+        var b = a.besitz && typeof a.besitz === "object" ? a.besitz : {};
+        var st = a.stufe && typeof a.stufe === "object" ? a.stufe : {};
+        ["waffe", "ruestung"].forEach(function (art) {
+          var arten = art === "waffe" ? WAFFEN : RUESTUNG;
+          if (Array.isArray(b[art])) {
+            for (var i = 0; i < arten.length; i++) if (b[art][i]) eigene.besitz[art][i] = true;
+          }
+          if (Array.isArray(st[art])) {
+            for (var j = 0; j < arten.length; j++) {
+              eigene.stufe[art][j] = clamp(Math.floor(Number(st[art][j]) || 0), 0, arten[j].max);
+            }
+          }
+        });
+        GEGENSTAENDE.forEach(function (s) {
+          if (b.gegenstand && typeof b.gegenstand === "object" && b.gegenstand[s.id]) eigene.besitz.gegenstand[s.id] = true;
+          if (st.gegenstand && typeof st.gegenstand === "object") {
+            eigene.stufe.gegenstand[s.id] = clamp(Math.floor(Number(st.gegenstand[s.id]) || 0), 0, s.max);
+          }
+        });
+        var wi = clamp(Math.floor(Number(a.waffe) || 0), 0, WAFFEN.length - 1);
+        if (!eigene.besitz.waffe[wi]) wi = 0;
+        eigene.waffe = wi;
+        var ri = clamp(Math.floor(Number(a.ruestung) || 0), 0, RUESTUNG.length - 1);
+        if (!eigene.besitz.ruestung[ri]) ri = 0;
+        eigene.ruestung = ri;
+        var gi = typeof a.gegenstand === "string" ? a.gegenstand : "";
+        eigene.gegenstand = (gi && eigene.besitz.gegenstand[gi]) ? gi : "";
+      }
+      // Ein alt gespeicherter oder ausgewählter Begleiter gilt als freigeschaltet.
+      var level = stufeVonGlut(m.erfahrung);
+      GEFAHRTEN.forEach(function (g) { if (level >= g.stufe) m.begleiterFrei[g.id] = true; });
+      if (m.begleiter && !GEFAHRTEN.some(function (g) { return g.id === m.begleiter; })) m.begleiter = "";
+      if (m.begleiter) m.begleiterFrei[m.begleiter] = true;
+      m.ausruestung = eigene;
+    } catch (e) { /* beschädigter Speicher: im Speicher unverändert lassen */ }
+    return m;
+  }
+
+  function metaSpeichern() {
+    try {
+      meta.v = META_VERSION;
+      meta.stufe = AUSWAHL.stufe;
+      meta.stil = AUSWAHL.stil;
+      localStorage.setItem(SPEICHER, JSON.stringify(meta));
+      metaSchmutzig = false;
+    } catch (e) { /* ohne Speicher bleibt der Lauf spielbar */ }
+  }
+
+  function sichern() {
+    metaSchmutzig = true;
+    metaSpeichern();
   }
 
   function stufeVonGlut(glut) {
@@ -469,10 +624,14 @@
 
   function gefaehrteFrei(id) {
     var g = GEFAHRTEN.find(function (x) { return x.id === id; });
-    return Boolean(g && stufeVonGlut(meta.erfahrung) >= g.stufe);
+    return Boolean(g && (meta.begleiterFrei[id] || stufeVonGlut(meta.erfahrung) >= g.stufe));
   }
 
-  // Talente gelten innerhalb des aktuellen Durchlaufs.
+  function zahlText(v, stellen) {
+    return Number(v).toFixed(stellen == null ? 2 : stellen).replace(".", ",");
+  }
+
+  // Talente, Schmiedekünste und Ausrüstung wirken dauerhaft über alle Läufe.
   function spielerSkills(p) {
     return p && p.skills ? p.skills : meta.skills;
   }
@@ -485,8 +644,65 @@
   function abwehrFaktor(p) { return (1 - (spielerSkills(p).verteidigung || 0) * 0.07) * (1 - schmiedeWert("haut") * 0.05); }
   function tempoFaktor(p) { return 1 + (spielerSkills(p).bewegung || 0) * 0.07; }
   function beuteFaktor() { return 1 + (meta.skills.beute || 0) * 0.12; }
-  function ausweichZeit(p) { return Math.max(0.9, 2.2 - (spielerSkills(p).bewegung || 0) * 0.14 - schmiedeWert("wind") * 0.24); }
+  function ausweichZeit(p) {
+    return Math.max(0.9, (2.2 - (spielerSkills(p).bewegung || 0) * 0.14 - schmiedeWert("wind") * 0.24) * abklingFaktor(p));
+  }
   function kritChance() { return 0.08 + schmiedeWert("krit") * 0.05; }
+
+  function gegenstandRang(p, id) {
+    if (!p || p.gegenstand !== id) return 0;
+    return clamp(Math.floor(Number(p.gegenstandStufe) || 0), 0, 3);
+  }
+  function heilungsFaktor(p) { return 1 + gegenstandRang(p, "lebenselixier") * 0.12; }
+  function abklingFaktor(p) { return Math.max(0.5, 1 - gegenstandRang(p, "runenschriftrolle") * 0.08); }
+
+  function eigeneAusrueestung() {
+    var a = meta.ausruestung;
+    return {
+      waffe: a.waffe, ruestung: a.ruestung, gegenstand: a.gegenstand || "",
+      waffenStufe: a.stufe.waffe[a.waffe] || 0,
+      ruestungStufe: a.stufe.ruestung[a.ruestung] || 0,
+      gegenstandStufe: a.gegenstand ? (a.stufe.gegenstand[a.gegenstand] || 0) : 0
+    };
+  }
+
+  function begleiterRang(p, id) {
+    return p === S.spieler ? clamp(Math.floor(Number(meta.begleiterStufe[id]) || 0), 0, 3) : 0;
+  }
+  function gefaehrtenWert(g, n) {
+    n = clamp(Math.floor(Number(n) || 0), 0, 3);
+    if (g.id === "buffer") {
+      var schaden = 24 + n * 5, schutz = 14 + n * 3;
+      var takt = 9 - n * 0.5, dauer = 8 + n * 0.5;
+      return {
+        kurz: "+" + schaden + " % Schaden · −" + schutz + " % erlitten · " + zahlText(takt, 1) + " s Takt · " + zahlText(dauer, 1) + " s",
+        jetzt: "Stärkung: +" + schaden + " % Schaden, −" + schutz + " % erlitten, " + zahlText(dauer, 1) + " s alle " + zahlText(takt, 1) + " s"
+      };
+    }
+    if (g.id === "heiler") {
+      var heil = 13 + n * 2.5, htakt = 7 - n * 0.4;
+      return {
+        kurz: "Heilt " + zahlText(heil, 0) + " % max. Leben alle " + zahlText(htakt, 1) + " s",
+        jetzt: "Heilung: " + zahlText(heil, 0) + " % max. Leben alle " + zahlText(htakt, 1) + " s"
+      };
+    }
+    var radius = 330 + n * 20, taunt = 3.6 + n * 0.5, stakt = 8 - n * 0.5;
+    return {
+      kurz: "Lenkt Gegner (" + zahlText(taunt, 1) + " s) im Umkreis von " + radius + " alle " + zahlText(stakt, 1) + " s ab",
+      jetzt: "Ablenkung: " + zahlText(taunt, 1) + " s, Umkreis " + radius + " alle " + zahlText(stakt, 1) + " s"
+    };
+  }
+
+  function ausruestungWertText(art, index, stufe) {
+    if (art === "waffe") {
+      var w = WAFFEN[index];
+      var wert = w.schaden * (1 + w.verbesserung * stufe);
+      return "Schaden ×" + zahlText(wert) + " · " + w.beschreibung;
+    }
+    var r = RUESTUNG[index];
+    var schutz = r.schutz + r.verbesserung * stufe;
+    return schutz > 0 ? "Schutz " + Math.round(schutz * 100) + " % weniger Schaden" : "Grundschutz ohne Bonus";
+  }
   function lebensraub(p, schaden) {
     var anteil = schmiedeWert("raub") * 0.035;
     if (anteil <= 0 || !p || p.down || p.hp >= p.maxHp) return;
@@ -511,6 +727,7 @@
   function stilSetzen(wert, vonAussen) {
     if (!STIL_NAMEN[wert]) return;
     stilUebernehmen(wert);
+    sichern();
     sharedStilAktiv = Boolean(vonAussen);
     if (!vonAussen && window.TGStil) {
       try { TGStil.setze(STIL_SHARED[wert]); } catch (e) { /* optional */ }
@@ -913,17 +1130,15 @@
     ["kochkessel",-95,56,75,15],["lagerfeuer",0,36,77,0]
   ];
   function richteLagerEin(w) {
-    // Die Schmiede ist nur im Startgebiet. Der Lagerhalter bleibt separat.
-    let plan=lagerPlan;
-    if(w.gebiet===0) {
-      w.schmiede={x:w.lager.x+59,y:w.lager.y+153,blick:"rechts",
-        phase:1,naechster:3,besuch:0,anzahl:0};
-      plan=lagerPlan.concat([
-        ["schmied-unten",59,153,56,0],["amboss",82,165,39,13],
-        ["schmiedeofen",-4,164,76,26],["werkbank",155,182,55,22],
-        ["waffenstaender",218,133,61,19]
-      ]);
-    }
+    // Jedes Gebiet hat ein vollständiges Lager mit Zelt, Schmied und Magier.
+    // So sind alle Verbesserungen auch nach einer freiwilligen Rückkehr nutzbar.
+    w.schmiede={x:w.lager.x+59,y:w.lager.y+153,blick:"rechts",
+      phase:1,naechster:3,besuch:0,anzahl:0};
+    const plan=lagerPlan.concat([
+      ["schmied-unten",59,153,56,0],["amboss",82,165,39,13],
+      ["schmiedeofen",-4,164,76,26],["werkbank",155,182,55,22],
+      ["waffenstaender",218,133,61,19]
+    ]);
     w.lagerDeko=plan.map(([name,dx,dy,h,r])=>{
       const x=w.lager.x+dx,y=w.lager.y+dy;
       if(r) w.objekte.push({art:"lager",x,y:y-h*.14,r,kollision:r,fest:true});
@@ -1269,15 +1484,19 @@
   }
 
   /* --------------------------------------------------------------- Spieler */
-  function neuerSpieler(x, y, name, begleiter, skills) {
+  function neuerSpieler(x, y, name, begleiter, skills, ausr) {
     var sk = skills && typeof skills === "object" ? skills : meta.skills;
     var hp = maxLebenMit(sk);
+    var a = ausr && typeof ausr === "object" ? ausr : null;
     return {
       x: x, y: y, r: 15, name: name || "Gecko",
       hp: hp, maxHp: hp, skills: { leben: sk.leben || 0, angriff: sk.angriff || 0, verteidigung: sk.verteidigung || 0, bewegung: sk.bewegung || 0, beute: sk.beute || 0 },
       richtung: 1, schauWinkel: 0, bewegung: 0, laufFrame: 0, laufBlend: 0,
       trefferT: 0, trefferWinkel: 0,
-      waffe: 0, ruestung: 0, begleiter: begleiter || "",
+      waffe: a ? a.waffe : 0, ruestung: a ? a.ruestung : 0,
+      waffenStufe: a ? a.waffenStufe || 0 : 0, ruestungStufe: a ? a.ruestungStufe || 0 : 0,
+      gegenstand: a ? a.gegenstand || "" : "", gegenstandStufe: a ? a.gegenstandStufe || 0 : 0,
+      begleiter: begleiter || "",
       angriffCd: 0, angriffAnim: 0, angriffWinkel: 0,
       ausweichCd: 0, ausweichZeit: 0,
       spezialCd: 0, spezialAnim: 0,
@@ -1288,8 +1507,9 @@
 
   function spielerWerte(p) {
     var waffe = WAFFEN[p.waffe] || WAFFEN[0];
+    var waffenStufe = clamp(Math.floor(Number(p.waffenStufe) || 0), 0, waffe.max || 3);
     return {
-      schaden: 11 * schadensFaktor(p) * waffe.schaden * (p.buff > 0 ? 1.24 : 1),
+      schaden: 11 * schadensFaktor(p) * waffe.schaden * (1 + waffe.verbesserung * waffenStufe) * (p.buff > 0 ? (p.buffStark || 1.24) : 1),
       reichweite: waffe.reichweite * (1 + schmiedeWert("wucht") * 0.12),
       takt: waffe.takt * (1 - schmiedeWert("tempo") * 0.07)
     };
@@ -1334,6 +1554,7 @@
     S.autoHalten = false;
     S.autoHaltenZeit = 0;
     S.wegZeiger = null;
+    S.gebaeudeZiel = null;
   }
   function gegnerAmPunkt(z) {
     if (!S.welt) return null;
@@ -1351,6 +1572,7 @@
   }
   function setzeWeg(ziel) {
     if (!S.welt) return;
+    S.gebaeudeZiel = null;
     S.weg = {
       x: clamp(ziel.x, 26, S.welt.breite - 26),
       y: clamp(ziel.y, 26, S.welt.hoehe - 26)
@@ -1568,7 +1790,20 @@
     p.vorX = p.x; p.vorY = p.y;
     // Im Lager heilt das Feuer.
     if (p.x < 565) {
-      p.hp = Math.min(p.maxHp, p.hp + dt * 11 * stufeWerte().heilung);
+      p.hp = Math.min(p.maxHp, p.hp + dt * 11 * stufeWerte().heilung * heilungsFaktor(p));
+    }
+    // Wer ein Lagergebäude angetippt hat, läuft hin und es öffnet sich dort.
+    if (p === S.spieler && S.gebaeudeZiel && S.phase === "spiel") {
+      var zielGeb = null;
+      var gebListe = lagerGebaeude();
+      for (var gi = 0; gi < gebListe.length; gi++) if (gebListe[gi].id === S.gebaeudeZiel) zielGeb = gebListe[gi];
+      if (!zielGeb) S.gebaeudeZiel = null;
+      else if (Math.hypot(p.x - zielGeb.inter.x, p.y - zielGeb.inter.y) <= 158) {
+        S.gebaeudeZiel = null;
+        stoppeDirekt();
+        oeffneLager("camp", zielGeb.tab, zielGeb.titel);
+        return;
+      }
     }
     var w = S.welt;
     if (w && w.arena) {
@@ -1639,7 +1874,7 @@
 
   function spielerSpezial(p) {
     if (!p || p.down || p.spezialCd > 0) return false;
-    p.spezialCd = Math.max(4.5, 9 - schmiedeWert("schock") * 0.7);
+    p.spezialCd = Math.max(4.5, (9 - schmiedeWert("schock") * 0.7) * abklingFaktor(p));
     p.spezialAnim = 0.45;
     p.invuln = Math.max(p.invuln, 0.3);
     Klang.spiele("reborn-magie", 180);
@@ -2513,6 +2748,8 @@
     S.belohnung.glut += bonusGlut;
     texte(b.x, b.y - 140, "+" + bonusGlut + " Glut", "#ffe29a");
     meta.bestesGebiet = Math.max(meta.bestesGebiet, S.gebiet);
+    pruefeStufe(null);
+    sichern();
     if (letzter) {
       S.siegTimer = 1.9;
       toast((b.name || "Der Wächter") + " ist gefallen!");
@@ -2566,6 +2803,8 @@
     S.abschnittIdx = -1;
     S.torUebergang = 1.6;
     meta.bestesGebiet = Math.max(meta.bestesGebiet, S.gebiet);
+    pruefeStufe(null);
+    sichern();
     toast("Neues Gebiet: " + S.welt.name + ". " + GEBIETE[S.gebiet].ziel + ".", 3600);
     return true;
   }
@@ -2574,7 +2813,8 @@
   function schadeSpieler(p, menge, quelle) {
     if (!p || p.down || p.invuln > 0) return;
     var ruestung = RUESTUNG[p.ruestung] || RUESTUNG[0];
-    var wert = Math.max(1, menge * stufeWerte().dmg * abwehrFaktor(p) * (1 - ruestung.schutz) * (p.buff > 0 ? 0.86 : 1));
+    var schutz = clamp(ruestung.schutz + clamp(Math.floor(Number(p.ruestungStufe) || 0), 0, ruestung.max || 3) * ruestung.verbesserung, 0, 0.75);
+    var wert = Math.max(1, menge * stufeWerte().dmg * abwehrFaktor(p) * (1 - schutz) * (p.buff > 0 ? (p.buffSchutz == null ? 0.86 : p.buffSchutz) : 1));
     p.hp -= wert;
     p.invuln = 0.62;
     p.flash = 0.2;
@@ -2589,6 +2829,12 @@
     if (p.hp > 0) Klang.spiele("schaden", 70);
     if (p.hp <= 0) {
       p.hp = 0;
+      // Im Solo-Spiel führt der Tod direkt zur Wiedergeburt im Lager. Gold,
+      // Ausrüstung, Talente, Schmiedekünste und Begleiter bleiben vollständig.
+      if (!S.online.aktiv) {
+        wiedergeburtImLager();
+        return;
+      }
       var hatPartner = S.online.aktiv && S.partner && !S.partner.down;
       if (hatPartner) {
         p.down = true;
@@ -2681,27 +2927,58 @@
       texte(p.x, p.y - 66, "+" + menge + " Glut", "#ffe29a");
       funken(p.x, p.y - 24, "#ffe29a", 4, "feder");
       pruefeStufe(alt);
+      sichern();
     } else if (l.art === "gold") {
       Klang.spiele("muenze", 90);
-      meta.gold += l.wert;
-      S.belohnung.gold += l.wert;
-      texte(p.x, p.y - 58, "+" + l.wert + " Gold", "#f4d478");
+      var betrag = Math.max(1, Math.round(l.wert * (1 + gegenstandRang(p, "gluecksring") * 0.06)));
+      meta.gold += betrag;
+      S.belohnung.gold += betrag;
+      texte(p.x, p.y - 58, "+" + betrag + " Gold", "#f4d478");
       funken(p.x, p.y - 22, "#f4d478", 4, "span");
+      sichern();
     } else if (l.art === "heilung") {
       Klang.spiele("power", 120);
-      var heil = Math.round(p.maxHp * 0.3 * stufeWerte().heilung);
+      var heil = Math.round(p.maxHp * 0.3 * stufeWerte().heilung * heilungsFaktor(p));
       p.hp = Math.min(p.maxHp, p.hp + heil);
       texte(p.x, p.y - 60, "+" + heil + " Leben", "#a9e59b");
       funken(p.x, p.y - 22, "#a9e59b", 10, "feder");
-    } else if (l.art === "waffe" && l.stufe > p.waffe) {
+    } else if (l.art === "waffe" || l.art === "ruestung") {
+      beuteAusr(l, p);
+    }
+  }
+
+  /* Gefundene Waffen und Rüstungen werden dauerhaft freigeschaltet und, wenn
+     sie stärker sind, sofort ausgerüstet. Im Online-Koop darf nur die eigene
+     Figur den lokalen Spielstand verändern. */
+  function beuteAusr(l, p) {
+    var art = l.art;
+    var idx = clamp(Math.floor(Number(l.stufe) || 0), 0, 2);
+    var daten = art === "waffe" ? WAFFEN : RUESTUNG;
+    var def = daten[idx];
+    var eigenerChar = p === S.spieler && (!S.online.aktiv || S.online.rolle === "host");
+    var aktuell = art === "waffe" ? p.waffe : p.ruestung;
+    if (eigenerChar) {
+      var a = meta.ausruestung;
+      var vorherFrei = !a.besitz[art][idx];
+      var geaendert = false;
+      if (vorherFrei) { a.besitz[art][idx] = true; geaendert = true; }
+      if (idx > aktuell) {
+        if (art === "waffe") { p.waffe = idx; p.waffenStufe = a.stufe.waffe[idx] || 0; }
+        else { p.ruestung = idx; p.ruestungStufe = a.stufe.ruestung[idx] || 0; }
+        a[art] = idx;
+        geaendert = true;
+        Klang.spiele("power", 120);
+        toast(def.name + " gefunden und ausgerüstet – " + def.beschreibung);
+        funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
+      } else if (vorherFrei) {
+        toast(def.name + " gefunden – im Lager ausrüstbar.");
+        funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
+      }
+      if (geaendert) sichern();
+    } else if (idx > aktuell) {
       Klang.spiele("power", 120);
-      p.waffe = Math.min(2, l.stufe);
-      toast(WAFFEN[p.waffe].name + " gefunden – " + WAFFEN[p.waffe].beschreibung);
-      funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
-    } else if (l.art === "ruestung" && l.stufe > p.ruestung) {
-      Klang.spiele("power", 120);
-      p.ruestung = Math.min(2, l.stufe);
-      toast(RUESTUNG[p.ruestung].name + " gefunden – weniger Schaden.");
+      if (art === "waffe") { p.waffe = idx; p.waffenStufe = 0; toast(WAFFEN[idx].name + " gefunden – " + WAFFEN[idx].beschreibung); }
+      else { p.ruestung = idx; p.ruestungStufe = 0; toast(RUESTUNG[idx].name + " gefunden – weniger Schaden."); }
       funken(p.x, p.y - 26, "#bce7ff", 12, "feder");
     }
   }
@@ -2721,6 +2998,7 @@
             meta.glut += 25;
             meta.erfahrung += 25;
             S.belohnung.glut += 25;
+            sichern();
             toast("Geheimnis gefunden: +25 Glut und seltene Beute.");
             werfeBeute(c.x, c.y, "waffe", 0, 2, 0, -110);
             werfeBeute(c.x, c.y, "ruestung", 0, 2, 24, -100);
@@ -2783,16 +3061,20 @@
       g.cd -= dt;
       if (g.cd > 0) return;
       if (g.id === "buffer") {
-        g.cd = 9;
+        var bRang = begleiterRang(p, "buffer");
+        g.cd = 9 - bRang * 0.5;
         g.zauber=.55;
-        p.buff = 8;
+        p.buff = 8 + bRang * 0.5;
+        p.buffStark = 1.24 + bRang * 0.05;
+        p.buffSchutz = 0.86 - bRang * 0.03;
         effekt(p.x, p.y - 18, "ring", 1, { farbe: "#ffe29a", radius: 18, ziel: 74 });
         texte(p.x, p.y - 70, "Buffer stärkt!", "#ffe29a");
       } else if (g.id === "heiler") {
         if (p.hp < p.maxHp * 0.94) {
+          var hRang = begleiterRang(p, "heiler");
           g.zauber=.55;
-          g.cd = 7;
-          var heil = Math.round(p.maxHp * 0.13);
+          g.cd = 7 - hRang * 0.4;
+          var heil = Math.round(p.maxHp * (0.13 + hRang * 0.025) * heilungsFaktor(p));
           p.hp = Math.min(p.maxHp, p.hp + heil);
           texte(p.x, p.y - 64, "+" + heil, "#a9e59b");
           funken(p.x, p.y - 24, "#a9e59b", 10, "feder");
@@ -2800,11 +3082,14 @@
           g.cd = 3;
         }
       } else if (g.id === "schuetzer") {
-        g.cd = 8;
+        var sRang = begleiterRang(p, "schuetzer");
+        g.cd = 8 - sRang * 0.5;
+        var sRadius = 330 + sRang * 20;
+        var sTaunt = 3.6 + sRang * 0.5;
         var betroffen = 0;
         S.gegner.forEach(function (e) {
-          if (!e.tot && Math.hypot(e.x - p.x, e.y - p.y) < 330) {
-            e.taunt = 3.6;
+          if (!e.tot && Math.hypot(e.x - p.x, e.y - p.y) < sRadius) {
+            e.taunt = sTaunt;
             betroffen++;
           }
         });
@@ -2948,11 +3233,17 @@
 
   function pruefeStufe(alt) {
     var neu = stufeVonGlut(meta.erfahrung);
+    // Erreichte Freischaltungen werden dauerhaft vermerkt und bleiben auch
+    // dann erhalten, wenn sich die Anzeige oder ein alter Stand ändert.
+    GEFAHRTEN.forEach(function (x) {
+      if (neu >= x.stufe) meta.begleiterFrei[x.id] = true;
+    });
     if (alt != null && neu > alt) {
       Klang.spiele("level", 180);
       toast("Gecko-Stufe " + neu + " erreicht!");
       var g = GEFAHRTEN.find(function (x) { return x.stufe === neu; });
       if (g) {
+        meta.begleiterFrei[g.id] = true;
         toast("Begleiter freigeschaltet: " + g.name + " – im Lager auswählen.");
         funken(S.spieler.x, S.spieler.y - 30, "#ffe29a", 24, "feder");
       }
@@ -2960,13 +3251,15 @@
     return neu;
   }
 
-  function beginneLauf(online) {
+  function beginneLauf(online, optionen) {
     zuruecksetzen();
     var onlineDaten = online && typeof online === "object" ? online : null;
     S.online = {
       aktiv: Boolean(onlineDaten && (onlineDaten.rolle === "host" || onlineDaten.rolle === "guest")),
       rolle: onlineDaten ? String(onlineDaten.rolle || "") : "",
       partnerName: onlineDaten ? String(onlineDaten.partnerName || "") : "",
+      partnerBegleiter: onlineDaten ? String(onlineDaten.partnerBegleiter || "") : "",
+      partnerSkills: onlineDaten && onlineDaten.partnerSkills && typeof onlineDaten.partnerSkills === "object" ? onlineDaten.partnerSkills : null,
       seed: onlineDaten && Number(onlineDaten.seed) ? Number(onlineDaten.seed) >>> 0 : (Date.now() >>> 0),
       remote: { x: 0, y: 0 },
       ausgang: { angriff: false, spezial: false, ausweichen: false },
@@ -2987,16 +3280,23 @@
     // an 125 px auseinander und liefen nie sauber zusammen.
     var startX = (S.online.aktiv && S.online.rolle === "guest") ? 600 : 475;
     var startY = 900;
-    S.spieler = neuerSpieler(startX, startY, "Gecko", "", meta.skills);
+    var startBegleiter = meta.begleiter && gefaehrteFrei(meta.begleiter) ? meta.begleiter : "";
+    // Der Host und das Solospiel nutzen die eigene dauerhafte Ausrüstung.
+    // Der Gast bekommt seine Werte vom Host; lokal bleibt er bei der Basis.
+    var eigeneAusr = (!S.online.aktiv || S.online.rolle === "host") ? eigeneAusrueestung() : null;
+    S.spieler = neuerSpieler(startX, startY, "Gecko", startBegleiter, meta.skills, eigeneAusr);
     S.spieler.begleiterStil=S.online.aktiv?begleiterStil():S.stil;
     S.spieler.schauWinkel = 0;
     S.partner = null;
     if (S.online.aktiv) {
-      // Beide Rollen starten mit der Grundausstattung.
-      const partnerSkills = standardMeta().skills;
+      // Jeder bringt seine Werte und seinen Begleiter mit; der Gast bekommt
+      // die Werte des Hosts für die Anzeige, sobald der erste Stand ankommt.
+      var partnerSkills = S.online.partnerSkills || standardMeta().skills;
+      var partnerBegleiter = S.online.partnerBegleiter;
+      if (!GEFAHRTEN.some(function (g) { return g.id === partnerBegleiter; })) partnerBegleiter = "";
       var partnerX = startX === 600 ? 475 : 600;
       var partnerY = 900;
-      S.partner = neuerSpieler(partnerX, partnerY, S.online.partnerName, "", partnerSkills);
+      S.partner = neuerSpieler(partnerX, partnerY, S.online.partnerName, partnerBegleiter, partnerSkills);
     }
     S.boss = neuerBoss(gebietStart);
     S.bossAktiv = false;
@@ -3049,7 +3349,24 @@
     if (S.online.aktiv && S.online.rolle === "guest") {
       dom.wartenText.textContent = "Verbinde mit " + S.online.partnerName + " …";
     }
+    if (optionen && optionen.wiedergeburt) {
+      S.wiedergeburt = true;
+      S.effekte.push({ art: "ring", x: S.spieler.x, y: S.spieler.y - 18, radius: 12, zielRadius: 120, leben: 0.9, max: 0.9, farbe: S.stil === "buben" ? "#ff5560" : S.stil === "maedchen" ? "#ffc6dc" : "#ffe29a" });
+      funken(S.spieler.x, S.spieler.y - 24, S.stil === "buben" ? "#ff5560" : "#ffe29a", 22, "feder");
+    }
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    return true;
+  }
+
+  /* Solo-Tod: Der Spieler erwacht automatisch im Flüsterwald-Lager, mit vollen
+     Lebenspunkten und unverändertem dauerhaftem Fortschritt. */
+  function wiedergeburtImLager() {
+    if (S.online.aktiv) return false;
+    if (S.spieler) meta.besteKills = Math.max(meta.besteKills, S.kills);
+    meta.laeufe++;
+    sichern();
+    beginneLauf(null, { wiedergeburt: true });
+    toast("Im Lager wiedergeboren – vollständig geheilt. Dein Fortschritt bleibt.", 3600);
     return true;
   }
 
@@ -3063,6 +3380,7 @@
     meta.laeufe++;
     meta.besteKills = Math.max(meta.besteKills, S.kills);
     if (grund === "gewonnen") meta.siege++;
+    sichern();
     S.ergebnis = {
       grund: grund,
       punkte: meta.glut + meta.gold,
@@ -3109,8 +3427,9 @@
       online: true
     };
     S.ergebnis = ergebnis;
-    zeigeErgebnis(ergebnis);
     pruefeStufe(alt);
+    sichern();
+    zeigeErgebnis(ergebnis);
     if (!S.endeGesendet) {
       S.endeGesendet = true;
       dispatch("geckoreborn:ende", kopie(ergebnis));
@@ -3568,6 +3887,7 @@
     zeichneEffekte();
     zeichnePartikel();
     zeichneTexte();
+    zeichneLagerHinweise(zeit);
     zeichneDirektZiele(zeit);
     ctx.restore();
 
@@ -3615,6 +3935,115 @@
       S.spieler.x > p.x + 45 ? "magier-rechts" : "magier-unten";
     GRAFIK.zeichneSchatten(ctx,p.x,p.y+1,17,4,{alpha:.25});
     GRAFIK.gegenstand(ctx,bild,p.x,p.y,51);
+  }
+
+  /* Die drei interaktiven Lagerorte. Die Trefferflächen liegen über den
+     vorhandenen Grafiken: grünes Zelt, Schmied und Magier. */
+  function lagerGebaeude() {
+    if (!S.welt || !S.welt.lager) return [];
+    var l = S.welt.lager;
+    return [
+      { id: "zelt", tab: "talente", titel: "Zelt",
+        x: l.x + 136, y: l.y - 72, b: 96, h: 132,
+        inter: { x: l.x + 136, y: l.y - 36 }, ziel: { x: l.x + 136, y: l.y + 2 } },
+      { id: "magier", tab: "begleiter", titel: "Magier",
+        x: l.x + 105, y: l.y - 15, b: 38, h: 62,
+        inter: { x: l.x + 105, y: l.y - 15 }, ziel: { x: l.x + 184, y: l.y + 2 } },
+      { id: "schmied", tab: "schmiede", titel: "Schmied",
+        x: l.x + 59, y: l.y + 153, b: 44, h: 64,
+        inter: { x: l.x + 59, y: l.y + 153 }, ziel: { x: l.x + 59, y: l.y + 198 } }
+    ];
+  }
+
+  function naeheGebaeude(g) {
+    return Boolean(S.spieler && g && Math.hypot(S.spieler.x - g.inter.x, S.spieler.y - g.inter.y) <= 158);
+  }
+
+  function gebaeudeImBild(clientX, clientY) {
+    if (!S.welt || !S.welt.lager || !S.spieler) return null;
+    var z = zielImBild(clientX, clientY);
+    var liste = lagerGebaeude(), best = null, bd = Infinity;
+    for (var i = 0; i < liste.length; i++) {
+      var g = liste[i];
+      if (z.x < g.x - g.b - 6 || z.x > g.x + g.b + 6) continue;
+      if (z.y < g.y - g.h - 8 || z.y > g.y + 8) continue;
+      var dx = (z.x - g.x) / g.b;
+      var dy = z.y < g.y - g.h ? (g.y - g.h - z.y) / g.h : z.y > g.y ? (z.y - g.y) / g.h : 0;
+      var d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = g; }
+    }
+    return best;
+  }
+
+  // Klick/Tipp auf ein Lagergebäude: in der Nähe öffnet es sich sofort,
+  // aus der Ferne läuft die Figur erst hin und öffnet es dann automatisch.
+  function versucheGebaeude(clientX, clientY) {
+    if (S.online.aktiv || S.phase !== "spiel" || !S.laeuft || S.pausiert) return false;
+    var g = gebaeudeImBild(clientX, clientY);
+    if (!g) return false;
+    if (naeheGebaeude(g)) {
+      stoppeDirekt();
+      oeffneLager("camp", g.tab, g.titel);
+    } else {
+      stoppeDirekt();
+      setzeWeg(g.ziel);
+      S.gebaeudeZiel = g.id;
+    }
+    return true;
+  }
+
+  function rundeFlaeche(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // Dezente Hervorhebung nur bei Annäherung (und für ein anvisiertes Ziel).
+  function zeichneLagerHinweise(zeit) {
+    if (S.phase !== "spiel" || !S.spieler || !S.welt) return;
+    var normal = S.stil === "buben" ? "#ff7a82" : S.stil === "maedchen" ? "#d76994" : "#ffe29a";
+    var textFarbe = S.stil === "maedchen" ? "#9f3a61" : normal;
+    var dunkel = S.stil === "maedchen" ? "#fff8fb" : S.stil === "buben" ? "#14171c" : "#0c1f18";
+    lagerGebaeude().forEach(function (g) {
+      var nah = naeheGebaeude(g);
+      var ziel = S.gebaeudeZiel === g.id;
+      if (!nah && !ziel) return;
+      ctx.save();
+      var puls = 0.5 + 0.18 * Math.sin(zeit * 3.2 + g.x * 0.011);
+      ctx.globalAlpha = nah ? puls : 0.32;
+      ctx.strokeStyle = normal;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(g.x, g.y + 2, g.b > 60 ? 58 : 30, g.b > 60 ? 15 : 9, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      var w = ctx.measureText(g.titel).width;
+      ctx.font = "bold 12px Atkinson Hyperlegible, sans-serif";
+      w = ctx.measureText(g.titel).width + 16;
+      var lx = g.x, ly = g.y - g.h - 12;
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = dunkel;
+      rundeFlaeche(lx - w / 2, ly - 11, w, 22, 11);
+      ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = normal;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = textFarbe;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(g.titel, lx, ly + 0.5);
+      ctx.restore();
+    });
   }
 
   function zeichneTor() {
@@ -4343,10 +4772,108 @@
       return;
     }
     meta.begleiter = id || "";
+    if (meta.begleiter) meta.begleiterFrei[meta.begleiter] = true;
     AUSWAHL.begleiter = meta.begleiter;
+    sichern();
     alleWahlenBauen();
-    renderLager();
     toast(id ? GEFAHRTEN.find(function (g) { return g.id === id; }).name + " begleitet dich." : "Du gehst allein.");
+  }
+
+  function begleiterVerbessern(id) {
+    var g = GEFAHRTEN.find(function (x) { return x.id === id; });
+    if (!g || !gefaehrteFrei(id)) return;
+    meta.begleiterFrei[id] = true;
+    var n = clamp(Math.floor(Number(meta.begleiterStufe[id]) || 0), 0, g.max);
+    if (n >= g.max) return;
+    var kosten = g.kosten[n];
+    if (meta.glut < kosten) { toast("Dafür fehlt Glut. Kämpfe dich weiter durch die Gebiete."); return; }
+    meta.glut -= kosten;
+    meta.begleiterStufe[id] = n + 1;
+    sichern();
+    alleWahlenBauen();
+    toast(g.name + " verbessert: " + gefaehrtenWert(g, n + 1).kurz);
+  }
+
+  function ausruestungAnwenden() {
+    var p = S.spieler;
+    if (!p || !meta.ausruestung) return;
+    var e = eigeneAusrueestung();
+    p.waffe = e.waffe; p.waffenStufe = e.waffenStufe;
+    p.ruestung = e.ruestung; p.ruestungStufe = e.ruestungStufe;
+    p.gegenstand = e.gegenstand; p.gegenstandStufe = e.gegenstandStufe;
+  }
+
+  function ausruestungAktion(typ, aktion, wert) {
+    var a = meta.ausruestung;
+    if (!a) return;
+    var neu = "";
+    if (typ === "waffe" || typ === "ruestung") {
+      var idx = clamp(Math.floor(Number(wert) || 0), 0, (typ === "waffe" ? WAFFEN : RUESTUNG).length - 1);
+      var daten = typ === "waffe" ? WAFFEN : RUESTUNG;
+      var def = daten[idx];
+      if (!def) return;
+      if (aktion === "kaufen") {
+        if (a.besitz[typ][idx]) return;
+        if (meta.gold < def.preis) { toast("Dafür fehlt Gold. Sammle mehr im Gebiet."); return; }
+        meta.gold -= def.preis;
+        a.besitz[typ][idx] = true;
+        // Nur eine stärkere Waffe/Rüstung wird sofort angelegt. Eine bereits
+        // getragene bessere Ausrüstung wird durch einen Kauf nicht herabgestuft.
+        if (idx > a[typ]) {
+          a[typ] = idx;
+          neu = def.name + " gekauft und ausgerüstet.";
+        } else {
+          neu = def.name + " gekauft – im Besitz.";
+        }
+      } else if (aktion === "ausruesten") {
+        if (!a.besitz[typ][idx] || a[typ] === idx) return;
+        a[typ] = idx;
+        neu = def.name + " ausgerüstet.";
+      } else if (aktion === "verbessern") {
+        if (!a.besitz[typ][idx]) return;
+        var st = clamp(Math.floor(Number(a.stufe[typ][idx]) || 0), 0, def.max);
+        if (st >= def.max) return;
+        var kosten = def.kosten[st];
+        if (meta.glut < kosten) { toast("Dafür fehlt Glut. Kämpfe dich weiter durch die Gebiete."); return; }
+        meta.glut -= kosten;
+        a.stufe[typ][idx] = st + 1;
+        neu = def.name + " verbessert: Stufe " + (st + 1) + ".";
+      } else return;
+    } else if (typ === "gegenstand") {
+      var id = String(wert || "");
+      var g = GEGENSTAENDE.find(function (x) { return x.id === id; });
+      if (!g) return;
+      if (aktion === "kaufen") {
+        if (a.besitz.gegenstand[id]) return;
+        if (meta.gold < g.preis) { toast("Dafür fehlt Gold. Sammle mehr im Gebiet."); return; }
+        meta.gold -= g.preis;
+        a.besitz.gegenstand[id] = true;
+        a.gegenstand = id;
+        neu = g.name + " gekauft und ausgerüstet.";
+      } else if (aktion === "ausruesten") {
+        if (!a.besitz.gegenstand[id] || a.gegenstand === id) return;
+        a.gegenstand = id;
+        neu = g.name + " ausgerüstet.";
+      } else if (aktion === "ablegen") {
+        if (a.gegenstand !== id) return;
+        a.gegenstand = "";
+        neu = g.name + " abgelegt.";
+      } else if (aktion === "verbessern") {
+        if (!a.besitz.gegenstand[id]) return;
+        var gs = clamp(Math.floor(Number(a.stufe.gegenstand[id]) || 0), 0, g.max);
+        if (gs >= g.max) return;
+        var gk = g.kosten[gs];
+        if (meta.glut < gk) { toast("Dafür fehlt Glut. Kämpfe dich weiter durch die Gebiete."); return; }
+        meta.glut -= gk;
+        a.stufe.gegenstand[id] = gs + 1;
+        neu = g.name + " verbessert: Stufe " + (gs + 1) + ".";
+      } else return;
+    } else return;
+    ausruestungAnwenden();
+    sichern();
+    renderLager();
+    renderStartWerte();
+    if (neu) toast(neu);
   }
 
   function setzeTouchModus(wert) {
@@ -4398,6 +4925,7 @@
     if (!STUFEN[wert]) return;
     AUSWAHL.stufe = wert;
     S.stufe = wert;
+    sichern();
     alleWahlenBauen();
     if (dom.lagerStufenHinweis) dom.lagerStufenHinweis.textContent = STUFEN[wert].name + ": " + STUFEN[wert].kurz + ". Gilt ab dem nächsten Gegnerkontakt.";
     if (imLauf) toast("Schwierigkeit: " + STUFEN[wert].name + ". Neue Treffer richten sich danach.");
@@ -4436,14 +4964,14 @@
     if (dom.lagerStufe) dom.lagerStufe.textContent = "Stufe " + level;
     if (dom.lagerGlut) dom.lagerGlut.textContent = String(meta.glut);
     if (dom.lagerGold) dom.lagerGold.textContent = String(meta.gold);
-    if (dom.lagerText) dom.lagerText.textContent = "Talente kosten Gold, die Schmiede nimmt Glut. Verbesserungen gelten für diesen Durchlauf.";
+    if (dom.lagerTitel) dom.lagerTitel.textContent = lagerTitelOverride || ({
+      talente: "Zelt", schmiede: "Schmiede", begleiter: "Magier", einstellungen: "Einstellungen"
+    }[campTab] || "Lager");
+    renderCharWerte();
     renderSkillBaum();
+    renderAusruestung();
     renderSchmiede();
     renderLagerGefaehrten();
-    if (lagerKontext === "ergebnis") {
-      dom.lagerText.textContent = "Dieser Durchlauf ist beendet.";
-      dom.lagerBlatt.querySelectorAll(".skill-kauf").forEach(button => { button.disabled = true; });
-    }
     if (dom.lagerStufenHinweis) dom.lagerStufenHinweis.textContent = STUFEN[AUSWAHL.stufe].name + ": " + STUFEN[AUSWAHL.stufe].kurz + ".";
     dom.lagerTalente.hidden = campTab !== "talente";
     dom.lagerSchmiede.hidden = campTab !== "schmiede";
@@ -4454,6 +4982,33 @@
       b.classList.toggle("aktiv", an);
       b.setAttribute("aria-selected", an ? "true" : "false");
     });
+  }
+
+  function renderCharWerte() {
+    if (!dom.charWerte) return;
+    var a = meta.ausruestung;
+    var w = WAFFEN[a.waffe] || WAFFEN[0];
+    var wSt = a.stufe.waffe[a.waffe] || 0;
+    var r = RUESTUNG[a.ruestung] || RUESTUNG[0];
+    var rSt = a.stufe.ruestung[a.ruestung] || 0;
+    var gId = a.gegenstand || "";
+    var gSt = gId ? (a.stufe.gegenstand[gId] || 0) : 0;
+    var gDef = GEGENSTAENDE.find(function (x) { return x.id === gId; });
+    var schaden = 11 * (1 + meta.skills.angriff * 0.12 + schmiedeWert("klinge") * 0.10) * w.schaden * (1 + w.verbesserung * wSt);
+    var abwehr = Math.round((1 - (1 - meta.skills.verteidigung * 0.07) * (1 - schmiedeWert("haut") * 0.05) * (1 - (r.schutz + r.verbesserung * rSt))) * 100);
+    var tempo = Math.round((1 + meta.skills.bewegung * 0.07) * 100);
+    var beute = Math.round((1 + meta.skills.beute * 0.12 + (gId === "gluecksring" ? gSt * 0.06 : 0)) * 100);
+    var heil = Math.round((1 + (gId === "lebenselixier" ? gSt * 0.12 : 0)) * 100);
+    var krit = Math.round((0.08 + schmiedeWert("krit") * 0.05) * 100);
+    dom.charWerte.innerHTML =
+      '<span data-wert="leben"><b>' + Math.round(maxLeben()) + '</b> Leben</span>' +
+      '<span data-wert="schaden"><b>' + zahlText(schaden, 1) + '</b> Schaden</span>' +
+      '<span data-wert="abwehr"><b>' + abwehr + ' %</b> Abwehr</span>' +
+      '<span data-wert="tempo"><b>' + tempo + ' %</b> Tempo</span>' +
+      '<span data-wert="beute"><b>' + beute + ' %</b> Beute</span>' +
+      '<span data-wert="heilung"><b>' + heil + ' %</b> Heilung</span>' +
+      '<span data-wert="krit"><b>' + krit + ' %</b> Krit</span>' +
+      '<span class="char-werte__aus">' + w.name + ' · ' + r.name + ' · ' + (gDef ? gDef.name : "kein Gegenstand") + '</span>';
   }
 
   const lagerSymbole={
@@ -4480,10 +5035,11 @@
       for (var i = 0; i < 4; i++) punkte += '<i class="' + (i < n ? "an" : "") + '"></i>';
       karte.innerHTML =
         '<div class="skill-kopf"><span class="symbol">' + lagerSymbol(s) + '</span><div><strong>' + s.name + '</strong><span>' + n + ' / 4</span></div></div>' +
-        '<p class="skill-text">' + (n ? s.wert(n) : s.text) + '</p>' +
+        '<p class="skill-text"><span>Jetzt: <b>' + s.wert(n) + '</b></span>' +
+        (max ? '<span>Maximal erreicht</span>' : '<span>Danach: <b>' + s.wert(n + 1) + '</b></span>') + '</p>' +
         '<div class="skill-punkte">' + punkte + '</div>' +
         '<button type="button" class="skill-kauf' + (max ? " max" : "") + '" data-skill="' + s.id + '"' + (max || meta.gold < kosten ? " disabled" : "") + '>' +
-        (max ? "Maximal" : 'Verbessern<b>' + kosten + ' ◈</b>') + '</button>';
+        (max ? "Maximal" : 'Verbessern<b>' + kosten + ' Gold</b>') + '</button>';
       dom.skillBaum.appendChild(karte);
     });
   }
@@ -4499,13 +5055,78 @@
       karte.className = "skill-zweig";
       var punkte = "";
       for (var i = 0; i < s.max; i++) punkte += '<i class="' + (i < n ? "an" : "") + '"></i>';
+      var jetzt = n ? s.wert(n) : (s.id === "aufladung" ? "Noch nicht freigeschaltet" : s.wert(0));
       karte.innerHTML =
         '<div class="skill-kopf"><span class="symbol">' + lagerSymbol(s) + '</span><div><strong>' + s.name + '</strong><span>' + n + " / " + s.max + '</span></div></div>' +
-        '<p class="skill-text">' + (n ? s.wert(n) : s.text) + '</p>' +
+        '<p class="skill-text"><span>Jetzt: <b>' + jetzt + '</b></span>' +
+        (max ? '<span>Maximal erreicht</span>' : '<span>Danach: <b>' + s.wert(n + 1) + '</b></span>') + '</p>' +
         '<div class="skill-punkte">' + punkte + '</div>' +
         '<button type="button" class="skill-kauf' + (max ? " max" : "") + '" data-schmiede="' + s.id + '"' + (max || meta.glut < kosten ? " disabled" : "") + '>' +
-        (max ? "Maximal" : 'Schmieden<b>✦ ' + kosten + '</b>') + '</button>';
+        (max ? "Maximal" : 'Verbessern<b>' + kosten + ' Glut</b>') + '</button>';
       dom.schmiedeListe.appendChild(karte);
+    });
+  }
+
+  function renderAusruestung() {
+    if (!dom.ausruestungListe) return;
+    var a = meta.ausruestung;
+    dom.ausruestungListe.innerHTML = "";
+    [
+      { titel: "Waffen", art: "waffe", liste: WAFFEN },
+      { titel: "Rüstungen", art: "ruestung", liste: RUESTUNG },
+      { titel: "Gegenstände", art: "gegenstand", liste: GEGENSTAENDE }
+    ].forEach(function (gruppe) {
+      var box = document.createElement("div");
+      box.className = "aus-gruppe";
+      box.innerHTML = '<h3>' + gruppe.titel + '</h3><div class="ausruestung-grid"></div>';
+      var grid = box.querySelector(".ausruestung-grid");
+      gruppe.liste.forEach(function (def, idx) {
+        var karte = document.createElement("div");
+        var wert = String(idx);
+        var besitz, ausgeruestet, st, max, kostenUp, jetztText, danachText, bild;
+        if (gruppe.art === "gegenstand") {
+          wert = def.id;
+          besitz = Boolean(a.besitz.gegenstand[def.id]);
+          ausgeruestet = a.gegenstand === def.id;
+          st = clamp(Math.floor(Number(a.stufe.gegenstand[def.id]) || 0), 0, def.max);
+          max = st >= def.max;
+          kostenUp = max ? 0 : def.kosten[st];
+          jetztText = def.wert(st);
+          danachText = max ? "" : def.wert(st + 1);
+          bild = def.bild;
+        } else {
+          besitz = Boolean(a.besitz[gruppe.art][idx]);
+          ausgeruestet = a[gruppe.art] === idx;
+          st = clamp(Math.floor(Number(a.stufe[gruppe.art][idx]) || 0), 0, def.max);
+          max = st >= def.max;
+          kostenUp = max ? 0 : def.kosten[st];
+          jetztText = ausruestungWertText(gruppe.art, idx, st);
+          danachText = max ? "" : ausruestungWertText(gruppe.art, idx, st + 1);
+          bild = def.bild;
+        }
+        karte.className = "aus-karte" + (ausgeruestet ? " ausgeruestet" : "");
+        karte.dataset.ausArt = gruppe.art;
+        karte.dataset.ausWert = wert;
+        var knopf = "";
+        if (!besitz) {
+          knopf += '<button type="button" class="skill-kauf" data-ausruestung="' + gruppe.art + '" data-aktion="kaufen" data-wert="' + wert + '"' +
+            (meta.gold < def.preis ? " disabled" : "") + '>Kaufen<b>' + def.preis + ' Gold</b></button>';
+        } else {
+          if (ausgeruestet) knopf += '<span class="aus-marke">Ausgerüstet</span>';
+          else knopf += '<button type="button" class="skill-kauf" data-ausruestung="' + gruppe.art + '" data-aktion="ausruesten" data-wert="' + wert + '">Ausrüsten</button>';
+          if (gruppe.art === "gegenstand" && ausgeruestet) knopf += '<button type="button" class="skill-kauf" data-ausruestung="gegenstand" data-aktion="ablegen" data-wert="' + wert + '">Ablegen</button>';
+          knopf += '<button type="button" class="skill-kauf' + (max ? " max" : "") + '" data-ausruestung="' + gruppe.art + '" data-aktion="verbessern" data-wert="' + wert + '"' +
+            (max || meta.glut < kostenUp ? " disabled" : "") + '>' + (max ? "Maximal" : 'Verbessern<b>' + kostenUp + ' Glut</b>') + '</button>';
+        }
+        karte.innerHTML =
+          '<div class="aus-kopf"><img src="' + bild + '" width="34" height="34" alt=""><div><strong>' + def.name + '</strong>' +
+          '<small>Stufe ' + st + ' / ' + def.max + (ausgeruestet ? " · ausgerüstet" : besitz ? " · im Besitz" : " · " + def.preis + ' Gold') + '</small></div></div>' +
+          '<p class="aus-text"><span>Jetzt: <b>' + jetztText + '</b></span>' +
+          (danachText ? '<span>Danach: <b>' + danachText + '</b></span>' : '') + '</p>' +
+          '<div class="aus-knoepfe">' + knopf + '</div>';
+        grid.appendChild(karte);
+      });
+      dom.ausruestungListe.appendChild(box);
     });
   }
 
@@ -4518,6 +5139,7 @@
     if (meta.glut < kosten) { toast("Dafür fehlt Glut. Kämpfe dich weiter durch die Gebiete."); return; }
     meta.glut -= kosten;
     meta.schmiede[id] = n + 1;
+    sichern();
     renderLager();
     alleWahlenBauen();
     toast(s.name + " verbessert: " + s.wert(n + 1) + ".");
@@ -4527,16 +5149,28 @@
   function renderLagerGefaehrten() {
     if (!dom.lagerGefaehrten) return;
     dom.lagerGefaehrten.innerHTML = "";
-    var level = stufeVonGlut(meta.erfahrung);
     GEFAHRTEN.forEach(function (g) {
-      var frei = level >= g.stufe;
+      var frei = gefaehrteFrei(g.id);
       var gewaehlt = meta.begleiter === g.id;
+      var n = clamp(Math.floor(Number(meta.begleiterStufe[g.id]) || 0), 0, g.max);
+      var max = n >= g.max;
+      var kosten = max ? 0 : g.kosten[n];
+      var jetzt = gefaehrtenWert(g, n).jetzt;
+      var danach = max ? "" : gefaehrtenWert(g, n + 1).jetzt;
       var karte = document.createElement("div");
       karte.className = "gefaehrte" + (frei ? "" : " gesperrt") + (gewaehlt ? " gewaehlt" : "");
       karte.innerHTML =
-        '<div class="gefaehrte__kopf"><span class="gefaehrte__symbol">' + g.symbol + '</span><div><strong>' + g.name + '</strong><small>' + (frei ? (gewaehlt ? "unterwegs" : "freigeschaltet") : "ab Stufe " + g.stufe) + '</small></div></div>' +
+        '<div class="gefaehrte__kopf"><span class="gefaehrte__symbol">' + g.symbol + '</span><div><strong>' + g.name + '</strong><small>' +
+        (frei ? (gewaehlt ? "unterwegs" : "freigeschaltet") : "ab Stufe " + g.stufe) + ' · Stufe ' + n + ' / ' + g.max + '</small></div></div>' +
         '<p>' + g.text + '</p>' +
-        '<button type="button" class="skill-kauf" data-gefaehrte="' + g.id + '"' + (!frei ? " disabled" : "") + '>' + (frei ? (gewaehlt ? "Ausgewählt" : "Mitnehmen") : "Noch gesperrt") + '</button>';
+        '<p class="gefaehrte__wert"><span>Jetzt: <b>' + jetzt + '</b></span>' +
+        (max ? '<span>Maximal erreicht</span>' : '<span>Danach: <b>' + danach + '</b></span>') + '</p>' +
+        '<div class="gefaehrte__knoepfe">' +
+        '<button type="button" class="skill-kauf" data-gefaehrte="' + g.id + '"' + (!frei ? " disabled" : "") + '>' +
+        (frei ? (gewaehlt ? "Ausgewählt" : "Mitnehmen") : "Ab Stufe " + g.stufe) + '</button>' +
+        '<button type="button" class="skill-kauf' + (max ? " max" : "") + '" data-gefaehrte-verbessern="' + g.id + '"' +
+        ((!frei || max || meta.glut < kosten) ? " disabled" : "") + '>' +
+        (max ? "Maximal" : 'Verbessern<b>' + (frei ? kosten + ' Glut' : 'ab Stufe ' + g.stufe) + '</b>') + '</button></div>';
       dom.lagerGefaehrten.appendChild(karte);
     });
     var ohne = document.createElement("div");
@@ -4545,15 +5179,18 @@
     dom.lagerGefaehrten.appendChild(ohne);
   }
 
-  function oeffneLager(kontext) {
+  function oeffneLager(kontext, tab, titel) {
     if (S.phase === "lager") return;
     lagerKontext = kontext || "start";
-    dom.lagerStartKnopf.hidden = kontext === "pause";
-    dom.lagerSchliessen.textContent = kontext === "pause" ? "Lager schließen" :
-      kontext === "ergebnis" ? "Zum Ergebnis" : "Zum Startbildschirm";
-    campTab = "talente";
+    campTab = (tab && ["talente", "schmiede", "begleiter", "einstellungen"].indexOf(tab) >= 0) ? tab : "talente";
+    lagerTitelOverride = titel || "";
+    dom.lagerStartKnopf.hidden = lagerKontext === "pause" || lagerKontext === "camp";
+    dom.lagerStartKnopf.textContent = "Neuer Versuch";
+    dom.lagerSchliessen.textContent = lagerKontext === "pause" ? "Lager schließen" :
+      lagerKontext === "camp" ? "Weiterkämpfen" :
+      lagerKontext === "ergebnis" ? "Zum Ergebnis" : "Zum Startbildschirm";
     stoppeDirekt();
-    if (S.laeuft) {
+    if (S.laeuft || S.pausiert) {
       S.laeuft = false;
       S.phase = "lager";
       S.pausiert = false;
@@ -4577,24 +5214,35 @@
 
   function lagerSchliessen() {
     dom.lagerBlatt.hidden = true;
-    if (lagerKontext === "pause" && S.spieler) {
-      const p = S.spieler;
+    if ((lagerKontext === "camp" || lagerKontext === "pause") && S.spieler) {
+      // Rückkehr in dasselbe laufende Level: Welt, Gegner, Position und
+      // Fortschritt werden nicht zurückgesetzt. Nur die Verbesserungen wirken.
+      var p = S.spieler;
       p.skills = { ...meta.skills };
-      const maximum = maxLeben();
-      p.hp = Math.min(maximum, p.hp + maximum - p.maxHp);
+      var maximum = maxLeben();
+      p.hp = Math.min(maximum, p.hp + Math.max(0, maximum - p.maxHp));
       p.maxHp = maximum;
-      p.begleiter = meta.begleiter;
+      p.begleiter = (meta.begleiter && gefaehrteFrei(meta.begleiter)) ? meta.begleiter : "";
+      ausruestungAnwenden();
       baueGefaehrten(true);
       S.phase = "spiel";
-      S.laeuft = S.pausiert = true;
+      S.laeuft = true;
+      S.pausiert = true;
       dom.hud.hidden = false;
       dom.lagerKnopfOben.hidden = true;
       dom.pauseKnopf.hidden = false;
+      dom.pauseBlatt.hidden = true;
+      // pauseBeenden räumt den Pausenzustand auf und zeigt die Steuerung.
       pauseBeenden();
+      S.pausiert = false;
       aktualisiereHud(true);
+      if (canvas && canvas.focus) {
+        try { canvas.focus({ preventScroll: true }); } catch (e) { canvas.focus(); }
+      }
     } else if (lagerKontext === "ergebnis") {
       dom.ergebnisBlatt.hidden = false;
       S.phase = "ergebnis";
+      dom.lagerKnopfOben.hidden = false;
     } else {
       zeigeStart();
     }
@@ -4648,11 +5296,11 @@
     dom.pauseKnopf.hidden = true;
     dom.lagerKnopfOben.hidden = false;
     var gewonnen = e.grund === "gewonnen";
-    dom.ergebnisMarke.textContent = gewonnen ? "SECHS GEBIETE FREI" : "DER STURM HAT GEWONNEN";
+    dom.ergebnisMarke.textContent = gewonnen ? "SECHS GEBIETE FREI" : "DER LAUF IST VORBEI";
     dom.ergebnisTitel.textContent = gewonnen ? "Der letzte Wächter fällt" : "Zurück ins Lager";
     dom.ergebnisText.textContent = gewonnen
-      ? "Alle sechs Gebiete sind befreit."
-      : "Ein neuer Versuch beginnt im Flüsterwald.";
+      ? "Alle sechs Gebiete sind befreit. Dein Fortschritt bleibt erhalten."
+      : "Dein Fortschritt bleibt erhalten. Im Lager kannst du dich verstärken.";
     dom.ergebnisWerte.innerHTML =
       '<div><b>' + e.kills + '</b><span>Gegner</span></div>' +
       '<div><b>' + e.glut + '</b><span>Glut</span></div>' +
@@ -4774,6 +5422,7 @@
       if (e.button !== 0) return;
       S.mausWelt = zielImBild(e.clientX, e.clientY);
       S.mausAktiv = true;
+      if (versucheGebaeude(e.clientX, e.clientY)) { e.preventDefault(); return; }
       var gestartet = aktionLokal("angriff");
       if (gestartet && schmiedeWert("aufladung") > 0) { S.ladeAktiv = true; S.lade = 0; }
       e.preventDefault();
@@ -4825,6 +5474,7 @@
     [].forEach.call(dom.lagerBlatt.querySelectorAll("[data-lager-tab]"), function (b) {
       b.addEventListener("click", function () {
         campTab = b.dataset.lagerTab;
+        lagerTitelOverride = "";
         renderLager();
       });
     });
@@ -4839,15 +5489,29 @@
       kaufeSchmiede(b.dataset.schmiede);
     });
     dom.lagerGefaehrten.addEventListener("click", function (e) {
+      var v = e.target.closest("[data-gefaehrte-verbessern]");
+      if (v) {
+        if (v.disabled) return;
+        begleiterVerbessern(v.dataset.gefaehrteVerbessern);
+        return;
+      }
       var b = e.target.closest("[data-gefaehrte]");
       if (!b || b.disabled) return;
       waehleBegleiter(b.dataset.gefaehrte);
+    });
+    if (dom.ausruestungListe) dom.ausruestungListe.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ausruestung]");
+      if (!b || b.disabled) return;
+      ausruestungAktion(b.dataset.ausruestung, b.dataset.aktion, b.dataset.wert);
     });
 
     bindeTouch();
     window.addEventListener("pageshow", function (event) {
       if (event.persisted) zeigeStart();
     });
+    window.addEventListener("pagehide", function () { if (metaSchmutzig) metaSpeichern(); });
+    window.addEventListener("beforeunload", function () { if (metaSchmutzig) metaSpeichern(); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden && metaSchmutzig) metaSpeichern(); });
     if (window.TGStil && TGStil.beiWechsel) {
       TGStil.beiWechsel(function (wert) {
         var lokal = SHARED_STIL[wert] || "normal";
@@ -4868,6 +5532,7 @@
     if (meta.gold < kosten) { toast("Dafür fehlt Gold. Sammle mehr im Gebiet."); return; }
     meta.gold -= kosten;
     meta.skills[id] = n + 1;
+    sichern();
     renderLager();
     alleWahlenBauen();
     toast(s.name + " verbessert: " + s.wert(n + 1) + ".");
@@ -4881,6 +5546,7 @@
     canvas.addEventListener("pointerdown", function (e) {
       if (e.pointerType !== "touch" || !direkteSteuerungAktiv()) return;
       e.preventDefault();
+      if (versucheGebaeude(e.clientX, e.clientY)) return;
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
       feldRect = canvas.getBoundingClientRect();
       beruehreFeld(e.clientX, e.clientY, e.pointerId);
@@ -5006,10 +5672,15 @@
       if (!STIL_NAMEN[k.stil]) return fehler("unbekannter-stil");
       neuerStil = k.stil;
     }
+    var begleiterGesetzt = false;
     if (Object.prototype.hasOwnProperty.call(k, "begleiter")) {
       if (typeof k.begleiter !== "string") return fehler("begleiter-muss-text-sein");
       if (k.begleiter && !GEFAHRTEN.some(function (g) { return g.id === k.begleiter; })) return fehler("unbekannter-begleiter");
-      if (k.begleiter) return fehler("begleiter-nicht-freigeschaltet");
+      if (k.begleiter && !gefaehrteFrei(k.begleiter)) return fehler("begleiter-nicht-freigeschaltet");
+      meta.begleiter = k.begleiter;
+      if (k.begleiter) meta.begleiterFrei[k.begleiter] = true;
+      AUSWAHL.begleiter = meta.begleiter;
+      begleiterGesetzt = true;
     }
     if (Object.prototype.hasOwnProperty.call(k, "gebiet")) {
       if (k.gebiet !== 0) return fehler("unbekanntes-gebiet");
@@ -5017,15 +5688,25 @@
     if (Object.prototype.hasOwnProperty.call(k, "online")) {
       if (!k.online || typeof k.online !== "object" || Array.isArray(k.online)) return fehler("online-konfiguration-ungueltig");
       if (k.online.rolle !== "host" && k.online.rolle !== "guest") return fehler("online-konfiguration-ungueltig");
+      var partnerSkills = null;
+      if (k.online.partnerSkills && typeof k.online.partnerSkills === "object") {
+        partnerSkills = {};
+        ["leben", "angriff", "verteidigung", "bewegung", "beute"].forEach(function (id) {
+          partnerSkills[id] = clamp(Math.floor(Number(k.online.partnerSkills[id]) || 0), 0, 4);
+        });
+      }
       online = {
         rolle: k.online.rolle,
         partnerName: typeof k.online.partnerName === "string" ? k.online.partnerName.slice(0, 40) : "",
+        partnerBegleiter: typeof k.online.partnerBegleiter === "string" ? k.online.partnerBegleiter.slice(0, 40) : "",
+        partnerSkills: partnerSkills,
         seed: Number(k.online.seed) ? Number(k.online.seed) >>> 0 : 0
       };
     }
     AUSWAHL.stufe = neueStufe;
     AUSWAHL.stil = neuerStil;
     if (online) AUSWAHL.modus = "online";
+    if (begleiterGesetzt) sichern();
     stilUebernehmen(AUSWAHL.stil);
     if (nurStil) {
       return { ok: true, gestartet: false, stufe: AUSWAHL.stufe, stil: AUSWAHL.stil, begleiter: AUSWAHL.begleiter };
@@ -5063,6 +5744,9 @@
       erfahrung: meta.erfahrung,
       glut: meta.glut,
       schmiede: kopie(meta.schmiede),
+      ausruestung: kopie(meta.ausruestung),
+      begleiterStufe: kopie(meta.begleiterStufe),
+      begleiterFrei: kopie(meta.begleiterFrei),
       gebiete: GEBIETE.map(function (g) { return g.name; }),
       stufeMax: 20,
       version: VERSION
@@ -5094,9 +5778,11 @@
       stufe: AUSWAHL.stufe,
       stil: AUSWAHL.stil,
       zone: S.welt && p ? zoneVon(p.x, p.y) : "Lager",
-      spieler: p ? { x: Math.round(p.x), y: Math.round(p.y), hp: Math.ceil(p.hp), maxHp: Math.ceil(p.maxHp), down: p.down } : null,
-      partner: S.partner ? { x: Math.round(S.partner.x), y: Math.round(S.partner.y), hp: Math.ceil(S.partner.hp), down: S.partner.down, name: S.partner.name } : null,
-      meta: { glut: meta.glut, erfahrung: meta.erfahrung, gold: meta.gold, stufe: stufeVonGlut(meta.erfahrung), siege: meta.siege, begleiter: meta.begleiter || "", skills: einstellungenFuerBruecke().skills, schmiede: kopie(meta.schmiede) },
+      spieler: p ? { x: Math.round(p.x), y: Math.round(p.y), hp: Math.ceil(p.hp), maxHp: Math.ceil(p.maxHp), down: p.down,
+        waffe: p.waffe, ruestung: p.ruestung, waffenStufe: p.waffenStufe || 0, ruestungStufe: p.ruestungStufe || 0,
+        gegenstand: p.gegenstand || "", gegenstandStufe: p.gegenstandStufe || 0, begleiter: p.begleiter || "" } : null,
+      partner: S.partner ? { x: Math.round(S.partner.x), y: Math.round(S.partner.y), hp: Math.ceil(S.partner.hp), down: S.partner.down, name: S.partner.name, begleiter: S.partner.begleiter || "", waffe: S.partner.waffe, ruestung: S.partner.ruestung } : null,
+      meta: { glut: meta.glut, erfahrung: meta.erfahrung, gold: meta.gold, stufe: stufeVonGlut(meta.erfahrung), siege: meta.siege, laeufe: meta.laeufe, begleiter: meta.begleiter || "", skills: einstellungenFuerBruecke().skills, schmiede: kopie(meta.schmiede), ausruestung: kopie(meta.ausruestung), begleiterStufe: kopie(meta.begleiterStufe), begleiterFrei: kopie(meta.begleiterFrei), wiedergeburt: Boolean(S.wiedergeburt) },
       kills: S.kills,
       bossAktiv: Boolean(S.boss && S.boss.aktiv && !S.boss.tot),
       boss: S.boss && S.boss.aktiv && !S.boss.tot ? {
@@ -5239,6 +5925,10 @@
         },
         sicht: { b: sicht.b, h: sicht.h },
         kamera: S.kamera ? { x: Math.round(S.kamera.x), y: Math.round(S.kamera.y) } : null,
+        gebaeude: lagerGebaeude().map(function (g) {
+          return { id: g.id, tab: g.tab, titel: g.titel, x: g.x, y: g.y, b: g.b, h: g.h,
+            inter: g.inter, naehe: naeheGebaeude(g) };
+        }),
         abschnitte: (S.welt.abschnitte || []).map(function (a) {
           return { name: a.name, t0: a.t0, t1: a.t1, x: Math.round(a.x), y: Math.round(a.y) };
         }),
@@ -5362,11 +6052,13 @@
       onlineHinweis: $("onlineHinweis"), hinweis: $("hinweis"),
       pauseBlatt: $("pauseBlatt"), pauseSchliessen: $("pauseSchliessen"),
       pauseLagerKnopf: $("pauseLagerKnopf"), pauseStopKnopf: $("pauseStopKnopf"),
-      lagerBlatt: $("lagerBlatt"), lagerText: $("lagerText"), lagerStufe: $("lagerStufe"),
+      lagerBlatt: $("lagerBlatt"), lagerText: $("lagerText"), lagerTitel: $("lagerTitel"),
+      lagerStufe: $("lagerStufe"),
       lagerGlut: $("lagerGlut"), lagerGold: $("lagerGold"),
       lagerTalente: $("lagerTalente"), lagerSchmiede: $("lagerSchmiede"),
       lagerBegleiter: $("lagerBegleiter"),
       lagerEinstellungen: $("lagerEinstellungen"), skillBaum: $("skillBaum"),
+      charWerte: $("charWerte"), ausruestungListe: $("ausruestungListe"),
       schmiedeListe: $("schmiedeListe"),
       lagerGefaehrten: $("lagerGefaehrten"), lagerStufenHinweis: $("lagerStufenHinweis"),
       lagerStartKnopf: $("lagerStartKnopf"), lagerSchliessen: $("lagerSchliessen"),
@@ -5387,7 +6079,13 @@
     ctx = canvas.getContext("2d");
     passeCanvasAn();
     startVorschau = $("startVorschau");
-    try { localStorage.removeItem("gecko-reborn-spielstand"); } catch (e) { /* Speicher gesperrt */ }
+    // Bestehende Spielstände (Fassung 1, 2 oder 3) werden geladen und nie
+    // gelöscht. Nur der laufende Durchlauf beginnt bei jedem Start neu.
+    meta = metaLaden();
+    if (STUFEN[meta.stufe]) AUSWAHL.stufe = meta.stufe;
+    if (STIL_NAMEN[meta.stil]) AUSWAHL.stil = meta.stil;
+    AUSWAHL.begleiter = (meta.begleiter && gefaehrteFrei(meta.begleiter)) ? meta.begleiter : "";
+    if (!AUSWAHL.begleiter) meta.begleiter = "";
     GRAFIK.ladeBegleiter("normal");
     try {
       if ((new URLSearchParams(location.search).get("modus") || "").toLowerCase() === "online") AUSWAHL.modus = "online";

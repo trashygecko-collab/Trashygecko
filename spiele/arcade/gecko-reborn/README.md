@@ -1,6 +1,6 @@
 # Gecko Reborn
 
-Ein Durchlauf führt vom Flüsterwald bis zu den Sturmklippen. Jeder Versuch beginnt mit 80 Lebenspunkten und der Grundausrüstung.
+Ein Durchlauf führt vom Flüsterwald bis zu den Sturmklippen. Jeder neue Lauf beginnt im Flüsterwald mit vollständigen Lebenspunkten und der Grundausrüstung; Gold, Ausrüstung, Talente, Schmiedekünste, Begleiter und Freischaltungen bleiben dauerhaft erhalten – auch über Tod und Wiedergeburten hinweg.
 
 - Einzelspieler läuft vollständig offline, ohne Connector und ohne CDN.
 - Online-Koop für genau zwei Geräte über den Connector (Schnittstelle 2.0).
@@ -25,9 +25,29 @@ Steuerung:
 
 ## Fortschritt
 
-Gold, Glut, Erfahrung, Talente, Begleiter und Ausrüstung gelten nur für den laufenden Versuch. Beim Öffnen wird der alte Spielstand gelöscht. Stil, Klang, Qualität und Touchsteuerung sind davon unabhängig. Im Solospiel werden Käufe beim Schließen des Lagers aus der Pause übernommen.
+Das Spiel speichert dauerhaft unter `localStorage["gecko-reborn-spielstand"]` (Fassung 3, `v: 3`). Der Speicher wird beim Öffnen geladen und nie gelöscht. Ältere Stände werden vollständig übernommen: Fassung 1 (`glut`) setzt `erfahrung = glut`, Fassung 2 (`erfahrung`) bleibt erhalten; fehlende neue Felder starten mit der Grundausstattung (Holzschwert, Blattweste, kein Gegenstand, keine Begleiterstufe). Ungültige Zahlen werden begrenzt, unbekannte Werte ignoriert. Gespeichert wird nach Gold, Glut, Erfahrung, Ausrüstung, Talenten, Schmiedekünsten, Begleiterwahl und -verbesserung, Stil/Stufe, beim Tod und beim Verlassen der Seite.
 
-Skilltree (jeweils vier Stufen):
+Dauerhaft gehalten werden: Gold, Glut, Erfahrung, Gecko-Stufe, Talente, Schmiedekünste, Ausrüstung samt Besitz und Verbesserungsstufen, freigeschaltete Begleiter, Begleiterwahl und Begleiterstufen, Siege, Läufe, beste Kills, bestes Gebiet und Geheimnisse.
+
+### Tod und Wiedergeburt
+
+- Im Solospiel führt der Tod direkt zur Wiedergeburt im Flüsterwald-Lager: vollständige Lebenspunkte, Position (475, 900), neuer Lauf im Flüsterwald, `laeufe` steigt um 1. Ein Ergebnisblatt gibt es solo nicht mehr; es erscheint nur noch online oder nach einem Sieg über alle sechs Gebiete.
+- Der Spielkreislauf bleibt so erhalten: kämpfen, Gold und Glut sammeln, sterben, im Lager verbessern und stärker erneut starten.
+- Im Online-Koop bleibt das bisherige Verhalten: Am Boden liegende Spieler werden vom Mitspieler wiederbelebt; sind beide unten, endet die Runde. Eine automatische Solo-Wiedergeburt findet online nicht statt.
+
+### Interaktives Lager
+
+Im Flüsterwald-Lager stehen das grüne Zelt (Zelt, links), der Magier (rechts vom Zelt) und der Schmied (unter dem Zelt) mit den vorhandenen Figuren und Grafiken. Alle drei sind anklickbar bzw. antippbar:
+
+- **Zelt** öffnet das Talentemenü. Es zeigt die aktuellen Charakterwerte (Leben, Schaden, Abwehr, Tempo, Beute, Heilung, Krit) sowie je Talent „Jetzt: …“, „Danach: …“, Stufe und Kosten.
+- **Magier** öffnet das Begleitermenü mit Freischaltung, Auswahl, Rang, Fähigkeiten, aktueller Stärke und nächster Stufe.
+- **Schmied** öffnet das Ausrüstungsmenü mit Waffen, Rüstungen, Gegenständen und Schmiedekünsten.
+
+Ein Klick/tap in der Nähe öffnet das Menü sofort. Aus der Ferne läuft die Spielfigur automatisch dorthin und öffnet es bei Ankunft. Nur in der Nähe (bis 158 px um den Eingang) oder beim anvisierten Gebäude erscheinen eine dezente pulsierende Ellipse und ein kleines Namensschild; dauerhafte Erklärungstexte gibt es nicht. Der Knopf „Lager“ oben, der Pausenbildschirm („Ins Lager“) und der Ergebnisbildschirm führen jederzeit in dasselbe Lager; alle Verbesserungsfunktionen sind dort verfügbar. „Weiterkämpfen“ bzw. Schließen im laufenden Level lässt Welt, Gegner, Position und Fortschritt unverändert und setzt den Kampf fort. Im Online-Koop sind die Gebäudeklicks gesperrt.
+
+### Talente (Zelt, Gold)
+
+Skilltree (jeweils vier Stufen, Kosten steigen je Stufe; Anzeige mit aktuellem Wert, nächstem Wert und Kosten):
 
 - ❤️ Leben: +18 max. Leben pro Stufe
 - ⚔️ Angriff: +12 % Schaden pro Stufe
@@ -35,9 +55,36 @@ Skilltree (jeweils vier Stufen):
 - 👟 Bewegung: +7 % Tempo pro Stufe
 - 🍀 Beute: +12 % Beuteglück pro Stufe
 
-Begleiter werden über die Gecko-Stufe freigeschaltet: Buffer ab Stufe 3,
-Heiler ab Stufe 4, Beschützer ab Stufe 5. Sie helfen automatisch und haben
-keine eigene Steuerung.
+### Ausrüstung (Schmied, Gold und Glut)
+
+| Art | Gegenstand | Kauf | Wirkung | Verbesserung |
+| --- | --- | --- | --- | --- |
+| Waffe | Holzschwert | Start | Schaden ×1,00 | +15 % je Stufe (Glut 35/70/130) |
+| Waffe | Dornenklinge | 90 Gold | Schaden ×1,55 | +15 % je Stufe (Glut 35/70/130) |
+| Waffe | Kristallaxt | 220 Gold | Schaden ×2,25 | +15 % je Stufe (Glut 35/70/130) |
+| Rüstung | Blattweste | Start | kein Schutzbonus | +3,5 % Schutz je Stufe (Glut 30/65/120) |
+| Rüstung | Moosmantel | 80 Gold | 12 % weniger Schaden | +3,5 % Schutz je Stufe (Glut 30/65/120) |
+| Rüstung | Drachenschuppe | 200 Gold | 23 % weniger Schaden | +3,5 % Schutz je Stufe (Glut 30/65/120) |
+| Gegenstand | Glücksring | 70 Gold | +6 % Gold je Stufe | +6 % je Stufe (Glut 40/85/150) |
+| Gegenstand | Lebenselixier | 100 Gold | +12 % Heilung je Stufe | +12 % je Stufe (Glut 40/85/150) |
+| Gegenstand | Runenschriftrolle | 140 Gold | −8 % Abklingzeit Schock/Ausweichen je Stufe | −8 % je Stufe (Glut 40/85/150) |
+
+- Waffen und Rüstungen haben je drei Verbesserungsstufen, Gegenstände ebenfalls drei; ein Gegenstand ist gleichzeitig ausgerüstet.
+- Beim Kauf werden Waffen/Rüstungen nur automatisch ausgerüstet, wenn sie stärker als die getragene sind (keine Herabstufung); Gegenstände werden beim Kauf automatisch ausgerüstet. Besessene Teile lassen sich jederzeit ausrüsten, Gegenstände auch ablegen („Ablegen“).
+- Drops von Waffen/Rüstungen schalten das Teil dauerhaft frei und rüsten es sofort aus, wenn es stärker ist. Im Online-Koop darf nur die eigene Host-Figur den lokalen Spielstand ändern.
+- Die zehn Schmiedekünste (Klinge, Wucht, Tempo, Herz, Haut, Krit, Raub, Aufladung, Schock, Wind) bleiben dauerhaft mit Glut verbesserbar und zeigen „Jetzt: …“, „Danach: …“ und Kosten.
+
+### Begleiter (Magier, Glut)
+
+Begleiter werden über die Gecko-Stufe freigeschaltet: Buffer ab Stufe 3, Heiler ab Stufe 4, Beschützer ab Stufe 5. Freischaltungen bleiben dauerhaft erhalten. Im Magier-Menü lassen sich Begleiter auswählen und mit Glut verbessern (Kosten 50/110/200 Glut, Höchststufe 3):
+
+- **Buffer:** stärkt kurze Zeit (Takt 9 − 0,5·Rang s, Dauer 8 + 0,5·Rang s) um +24 % Schaden + 5 % je Rang und −14 % erlittenen Schaden − 3 % je Rang.
+- **Heiler:** heilt automatisch 13 % + 2,5 % je Rang der maximalen Lebenspunkte (Takt 7 − 0,4·Rang s).
+- **Beschützer:** lenkt Gegner in einem Umkreis von 330 + 20·Rang px für 3,6 + 0,5·Rang s ab (Takt 8 − 0,5·Rang s).
+
+Die Karten zeigen Zustand (ausgewählt, unterwegs, freigeschaltet, gesperrt), Rang, Fähigkeit, aktuellen Wert und nächsten Wert. Begleiter helfen automatisch und haben keine eigene Steuerung.
+
+Im Online-Koop bringt jeder Spieler seine eigenen Talente und seinen eigenen freigeschalteten Begleiter mit; der Host simuliert den Gast mit dessen Talenten und Begleiter auf Rang 0. Ausrüstung und Begleiter-Verbesserungen werden nicht übertragen und wirken nur an der eigenen Host-Figur; der lokale Spielstand des Gastes bleibt unverändert.
 
 ## Grafik austauschen
 
@@ -55,7 +102,7 @@ Das Spiel stellt ausschließlich `window.GeckoReborn` bereit (eingefroren):
 GeckoReborn.whenReady()        // Promise<{ok, version}>
 GeckoReborn.start({ stufe, stil, begleiter, online? })
 GeckoReborn.einstellungen()    // Stufen, Stile, Begleiter, Level, Modus
-GeckoReborn.zustand()          // laeuft, phase, hp, partner, kills, boss, ...
+GeckoReborn.zustand()          // laeuft, phase, spieler, partner, meta, online, ... (Host zusätzlich stand)
 GeckoReborn.startbildschirm()
 GeckoReborn.stop()
 GeckoReborn.pause()
@@ -71,6 +118,8 @@ Prüfskripte: `tick({sekunden})` rechnet Bilder nach, ohne auf
 Objekte und Gegner in der Nähe zurück (nur lesend). Ereignisse: `geckoreborn:bereit`, `geckoreborn:ende`,
 `geckoreborn:onlineStarten`, `geckoreborn:onlineEingabe`,
 `geckoreborn:pausiert`, `geckoreborn:weiter`.
+
+Abwärtskompatible Erweiterungen: `zustand().meta` enthält `ausruestung`, `begleiterFrei`, `begleiterStufe`, `laeufe` und `wiedergeburt`; `zustand().spieler` nennt Ausrüstung und Begleiter; `zustand().partner` nennt Begleiter, Waffe und Rüstung; `umgebung()` liefert unter `gebaeude` die drei Lagergebäude samt Nähe; `einstellungen()` liefert `ausruestung`, `begleiterStufe`, `begleiterFrei` und `begleiterListe`. Die Speicherfassung ist `v: 3`.
 
 Die Mechanik liegt vollständig im Spiel. Der Connector liefert nur Raum,
 Identität und Transport.
@@ -191,8 +240,9 @@ einen goldenen Ring am Boden. Die Wächter selbst skalieren mit
   0 = zusätzlich weniger Partikel und kleinere Innenauflösung). Auf schwachen
   Geräten sinkt sie nach etwa einer Sekunde Dauerlast, auf schnellen steigt sie
   wieder. Ein einzelner Ausreißer schaltet nichts herunter.
-- Beide Spieler laden dieselbe Skriptfassung (`js/spiel.js?v=2.4.0`). Eine im
-  Browser zwischengespeicherte alte Fassung wird dadurch nicht mehr verwendet.
+- Beide Spieler laden dieselbe Skriptfassung; die Seite setzt Fassungsmarken
+  (`js/spiel.js?v=spielprinzip1`, `gecko-reborn.css?v=spielprinzip1`), damit eine
+  im Browser zwischengespeicherte alte Fassung nicht mehr verwendet wird.
 
 ## Messungen 4. Dezember 2026 (2.2.0)
 
@@ -303,8 +353,10 @@ Das Spiel erkennt `?modus=online`; der Host startet über den Connector.
   auf eine Antwort; jede Anfrage hat eine Frist von 2,5 s (Snapshots 1,2 s).
   Auf den Snapshot-POST wartet der Host **nicht**: Hängt er, laufen Takt und
   Eingabeabholung weiter, die Eingabe kommt über den GET-Abruf an.
-- Jeder bringt eigene Skills und einen eigenen freigeschalteten Begleiter mit;
-  der Host simuliert den Gast mit dessen Werten.
+- Jeder bringt eigene Talente und einen eigenen freigeschalteten Begleiter mit;
+  der Host simuliert den Gast mit dessen Talenten und Begleiter (Rang 0).
+  Ausrüstung und Begleiter-Verbesserungen gelten nur für die eigene Host-Figur.
+  Im Online-Koop gibt es keine automatische Solo-Wiedergeburt im Lager.
 - Stirbt ein Spieler, bleibt er am Boden und wird vom anderen durch Nähe
   wiederbelebt. Sind beide unten, endet der Lauf für beide.
 - „Nochmal“ und der Start im Lager laufen im Online-Modus über die Brücke:

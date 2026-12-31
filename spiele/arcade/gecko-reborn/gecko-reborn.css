@@ -109,6 +109,12 @@ body:has(#startBildschirm:not([hidden])) .reborn-kopf__name{display:none}
 .start-titel{margin:0;font-size:clamp(48px,13vh,120px);line-height:.9;letter-spacing:.04em;font-weight:700;color:var(--rb-text);text-shadow:0 5px 0 var(--rb-shadow);text-wrap:balance}
 .start-titel em{font-style:normal;color:var(--rb-gold);display:inline-block}
 html[data-reborn-stil="buben"] .start-titel em{color:var(--rb-gold);text-shadow:0 0 32px #e0242f66}
+.start-werte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 5px;width:min(360px,100%);align-items:center}
+.start-werte .wert{display:flex;flex-direction:column;align-items:center;line-height:1.05;padding:4px 3px;border:1px solid var(--rb-line-soft);border-radius:7px;background:color-mix(in srgb,var(--rb-panel) 82%,transparent)}
+.start-werte .wert b{font-size:13px;color:var(--rb-gold);font-variant-numeric:tabular-nums}
+.start-werte .wert span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--rb-muted)}
+.start-werte .fortschritt{grid-column:1/-1;height:5px;border-radius:3px;overflow:hidden;background:var(--rb-panel2);border:1px solid var(--rb-line-soft)}
+.start-werte .fortschritt i{display:block;height:100%;background:var(--rb-gold)}
 .start-aktionen{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(360px,100%)}
 #startKnopf{width:100%;font-size:clamp(22px,3.4vh,28px);letter-spacing:.08em;padding:17px 24px;min-height:60px}
 #einstellungenKnopf{width:100%;letter-spacing:.05em}
@@ -269,7 +275,7 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
 .blatt-knoepfe{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .blatt-knoepfe .arcade-knopf{flex:1 1 auto;min-width:110px;font-size:12px;padding:9px 12px}
 .reborn-blatt .arcade-knopf{--gold:var(--rb-gold);--gold-hell:var(--rb-gold);--gold-2:var(--rb-gold2);--panel:var(--rb-panel);--rand:var(--rb-line);--hell:var(--rb-text);--text:var(--rb-text);--muted:var(--rb-muted);--knopf-text:var(--rb-knopftext);--schatten-tief:var(--rb-shadow)}
-.reborn-blatt--lager{width:min(960px,100%);text-align:left;max-height:calc(100dvh - 24px)}
+.reborn-blatt--lager{width:min(960px,100%);text-align:left;max-height:calc(100dvh - 24px);padding:clamp(10px,2vh,16px)}
 .reborn-blatt--lager h2{margin-bottom:2px}
 .lager-kopf{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
 .lager-kopf .blatt-text{margin:3px 0 0;max-width:52ch}
@@ -279,15 +285,21 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
 .lager-tabs{display:flex;gap:4px;margin:10px 0 8px;border-bottom:1px solid var(--rb-line-soft);padding-bottom:5px}
 .lager-tab{border:0;background:transparent;color:var(--rb-muted);font:inherit;font-size:12px;padding:6px 12px;border-radius:6px 6px 0 0;cursor:pointer}
 .lager-tab.aktiv{background:var(--rb-panel);color:var(--rb-gold);border:1px solid var(--rb-line-soft);border-bottom-color:transparent;font-weight:700}
-.lager-hinweis{margin:2px 0 8px;font-size:11px;line-height:1.4;color:var(--rb-muted)}
-.skill-baum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.schmiede-liste{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.lager-hinweis{margin:0 0 6px;font-size:11px;line-height:1.35;color:var(--rb-muted)}
+.lager-hinweis--abstand{margin-top:10px;padding-top:7px;border-top:1px solid var(--rb-line-soft)}
+.skill-baum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.schmiede-liste{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.char-werte{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 7px}
+.char-werte span{padding:3px 7px;border-radius:999px;border:1px solid var(--rb-line-soft);background:var(--rb-panel);font-size:10px;line-height:1.2;color:var(--rb-muted);white-space:nowrap}
+.char-werte b{color:var(--rb-stark);font-size:11px;font-variant-numeric:tabular-nums}
+.char-werte .char-werte__aus{border-color:var(--rb-gold2);color:var(--rb-gold)}
 .skill-zweig{border:1px solid var(--rb-line-soft);border-radius:9px;background:var(--rb-panel);padding:8px;min-width:0}
 .skill-kopf{display:flex;align-items:center;gap:5px;margin-bottom:3px;min-width:0}
 .skill-kopf .symbol{font-size:17px;flex:0 0 auto}
 .skill-kopf strong{font-size:11px;line-height:1.1;color:var(--rb-stark);overflow-wrap:anywhere}
 .skill-kopf span{display:block;font-size:12px;color:var(--rb-muted);letter-spacing:.05em}
-.skill-text{margin:0 0 6px;font-size:12px;line-height:1.35;color:var(--rb-muted);min-height:3.7em}
+.skill-text{margin:0 0 5px;font-size:11px;line-height:1.3;color:var(--rb-muted);min-height:0;display:flex;flex-direction:column;gap:2px}
+.skill-text b{color:var(--rb-stark);font-weight:700}
 .skill-punkte{display:flex;gap:2px;margin:0 0 6px}
 .skill-punkte i{flex:1;height:4px;border-radius:2px;background:var(--rb-panel2);border:1px solid var(--rb-line-soft)}
 .skill-punkte i.an{background:var(--rb-gold);border-color:var(--rb-gold)}
@@ -305,14 +317,33 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
 .gefaehrte__symbol{font-size:26px;line-height:1}
 .gefaehrte__kopf strong{display:block;font-size:13px;color:var(--rb-gold)}
 .gefaehrte__kopf small{font-size:12px;color:var(--rb-muted)}
-.gefaehrte p{margin:0;font-size:12px;line-height:1.4;color:var(--rb-text);min-height:3.9em}
-.gefaehrte .skill-kauf{margin-top:auto}
+.gefaehrte p{margin:0;font-size:11px;line-height:1.35;color:var(--rb-text)}
+.gefaehrte .gefaehrte__wert{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--rb-muted)}
+.gefaehrte__wert b{color:var(--rb-stark)}
+.gefaehrte__knoepfe{display:flex;gap:4px;margin-top:auto;flex-wrap:wrap}
+.gefaehrte__knoepfe .skill-kauf{flex:1 1 96px}
 .gefaehrte.gesperrt{opacity:.72}
 .gefaehrte.gewaehlt{border-color:var(--rb-gold);box-shadow:inset 0 0 0 1px var(--rb-gold)}
 .lager-einstellung{margin:0 0 12px;border:1px solid var(--rb-line-soft);border-radius:8px;padding:9px;background:var(--rb-panel)}
 .lager-einstellung .reborn-wahl{margin-top:6px}
-.lager-knoepfe{justify-content:flex-end;margin-top:12px}
+.lager-knoepfe{justify-content:flex-end;margin-top:8px;padding-top:7px;border-top:1px solid var(--rb-line-soft);position:sticky;bottom:-2px;background:var(--rb-panel);z-index:2}
 .lager-knoepfe .arcade-knopf{flex:0 1 auto}
+
+/* Ausrüstung im Schmiedemenü */
+.ausruestung-liste{display:flex;flex-direction:column;gap:7px}
+.aus-gruppe h3{margin:0 0 4px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--rb-gold)}
+.ausruestung-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.aus-karte{border:1px solid var(--rb-line-soft);border-radius:9px;background:var(--rb-panel);padding:7px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.aus-karte.ausgeruestet{border-color:var(--rb-gold);box-shadow:inset 0 0 0 1px var(--rb-gold2)}
+.aus-kopf{display:flex;align-items:center;gap:6px;min-width:0}
+.aus-kopf img{width:32px;height:32px;object-fit:contain;flex:0 0 auto}
+.aus-kopf strong{display:block;font-size:12px;line-height:1.15;color:var(--rb-stark)}
+.aus-kopf small{display:block;font-size:10px;line-height:1.2;color:var(--rb-muted)}
+.aus-text{margin:0;font-size:10.5px;line-height:1.25;color:var(--rb-muted);display:flex;flex-direction:column;gap:1px}
+.aus-text b{color:var(--rb-stark);font-weight:700}
+.aus-knoepfe{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+.aus-knoepfe .skill-kauf{flex:1 1 84px;padding:4px 3px;font-size:11px}
+.aus-marke{flex:1 1 84px;display:flex;align-items:center;justify-content:center;padding:4px 5px;border-radius:6px;border:1px solid var(--rb-gold);color:var(--rb-gold);font-size:10.5px;line-height:1.1;text-align:center}
 
 .ergebnis-werte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 9px}
 .ergebnis-werte div{padding:6px;border-radius:7px;border:1px solid var(--rb-line-soft);background:var(--rb-panel)}
@@ -335,6 +366,13 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
 @keyframes rb-toast{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
 
 /* ------------------------------------------------------------- responsive */
+@media (max-width:900px){
+  .skill-baum,.schmiede-liste{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ausruestung-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  .ausruestung-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media (max-width:760px){
   .reborn-seite{padding:5px 7px 4px;gap:5px}
   .reborn-kopf__marke{display:none}
@@ -373,9 +411,11 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
   .lager-kopf{flex-direction:column;gap:6px}
   .lager-werte{justify-content:flex-start}
   .skill-baum,.schmiede-liste{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ausruestung-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .gefaehrten-liste{grid-template-columns:1fr}
   .lager-tab{flex:1;padding:6px 4px;font-size:11px}
-  .lager-blatt .blatt-knoepfe{position:sticky;bottom:0;background:var(--rb-bg2);padding-top:7px}
+  .reborn-blatt--lager{max-height:100%;padding:10px}
+  .reborn-blatt--lager .lager-knoepfe{background:var(--rb-panel)}
   .reborn-schleier{padding:7px;align-items:flex-start}
   .wartenBlatt{align-items:center}
 }
@@ -409,8 +449,14 @@ body[data-touch="direkt"] .touch-knopf--spezial,body[data-touch="direkt"] .touch
   #startKnopf{min-height:42px;padding:9px 18px;font-size:18px}
   .start-einstellungen__blatt{width:min(520px,100%);gap:8px;padding:9px}
   .reborn-hinweis{font-size:12px}
-  .buehne{height:calc(100dvh - 38px)}
-  .reborn-blatt--lager{width:min(900px,100%)}
+  .buehne{height:calc(100dvh - 38px);min-height:0}
+  .reborn-blatt--lager{width:min(900px,100%);max-height:100%;padding:8px 10px}
+  .reborn-blatt--lager .lager-kopf{align-items:center}
+  .reborn-blatt--lager .blatt-marke{display:none}
+  .reborn-blatt--lager h2{font-size:18px;margin-bottom:0}
+  .reborn-blatt--lager .lager-tabs{margin:5px 0 5px;padding-bottom:4px}
+  .reborn-blatt--lager .lager-hinweis{display:none}
+  .reborn-blatt--lager .lager-hinweis--abstand{display:block;margin-top:6px;padding-top:5px}
   .touch{display:flex;padding-bottom:6px}
   .stick-feld{width:90px}
   .touch-knopf--angriff{width:66px}
