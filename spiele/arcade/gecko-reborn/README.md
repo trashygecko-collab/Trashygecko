@@ -444,3 +444,13 @@ Der zusätzliche Grafikbedarf ist durch transparente WebP-Dateien gedeckt.
   Basaltfeld, Wurzelthron, Kristallhalle, Tempel, Sturmklippe.
 - tempelbecken, 512 × 512 px, Draufsicht mit freigestelltem Steinrand.
 Die statischen Motive werden mit vorhandenen Texturen im Gebietscache kombiniert.
+
+## Startfehler und grüne Fläche (1. Januar 2027)
+
+Zwei Fehler im Hintergrundaufbau konnten das Spielfeld dauerhaft grün lassen, obwohl Lager und Bedienung liefen:
+
+- `bereiteBoden` in `js/grafik.js`: Lehnte der Browser `decode()` eines Texturbilds ab (Netzfehler, Speicherdruck), blieb `laden` gesetzt; `b.bereit` wurde nie wahr und das Gebiet zeichnete dauerhaft die grüne Ersatzfläche (`#538338`). Jetzt fordert `ladeBild` fehlgeschlagene Bilder bis zu fünfmal erneut an (`?w=n`), `bereiteBoden` setzt `laden` zurück und versucht es nach 0,8–5 s erneut.
+- `baeueHintergrund`: Lieferte `createPattern` null, fehlte `DOMMatrix` oder `CanvasPattern.setTransform`, fehlte der 2D-Kontext des Weltcanvas oder ein Bild, warf die Funktion; die Ausnahme beendete die rAF-Schleife, und das Canvas blieb auf der grünen Grundfüllung (`#2e5b3d` / `#7fbd8a` / `#20251f`) stehen. Jetzt prüft `musterFuer` Bild, Muster und Matrix und gibt notfalls `null` zurück; `landschaft`, `naturPfad` und `lagerBoden` fallen auf Ersatzfarbe bzw. unskaliertes Kacheln zurück. `baeueHintergrund` prüft den Kontext, meldet einen Aufbaufehler einmal und versucht höchstens einmal je Sekunde einen neuen Aufbau. `schleife` in `js/spiel.js` fängt Ausnahmen ab und fordert immer das nächste Bild an.
+- `Object.hasOwn` heißt jetzt `Object.prototype.hasOwnProperty.call` (Safari < 15.4, WebView < 93). Keine Änderung an Mechanik, Grafik, Bedienung, Speicherformat oder frischem Lauf.
+
+Nachgestellt und geprüft mit Playwright (1. Januar 2027): Netzabbruch, abgelehntes `decode()`, `createPattern` null, fehlender Kontext und fehlendes `DOMMatrix` heilen innerhalb von 1–8 s auf 7974–8220 Farben; ohne Weltkontext läuft die Schleife mit Figuren auf grüner Fläche weiter (2383 Farben, Tick 124→365, 0 Seitenfehler). Normallauf 8037–8048 Farben; drei Stile × PC/Tablet/Handy in Chromium, Firefox und WebKit 6913–10715 Farben, 0 Fehler; drei Stile × sechs Gebiete × PC/Handy 5307–10767 Farben; Lager mit Käufen, Pause→Lager, Sieg→„Neuer Lauf“ 8199–10328 Farben; alte Spielstände 7779–8282 Farben.

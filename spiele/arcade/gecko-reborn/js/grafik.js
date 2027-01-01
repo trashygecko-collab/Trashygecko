@@ -105,6 +105,9 @@
 
   var hintergrundCache = {};
   var letzteHintergrundPruefung = 0;
+  var hintergrundFehler = false;
+  var letzterHintergrundVersuch = 0;
+  var letzteHintergrundMeldung = "";
 
   /* Nur das aktuelle Gebiet halten. Drei weltgroße Bilder gleichzeitig waren
      rund 41 MB; auf schwachen Handys verwirft der Browser solche Flächen, und
@@ -143,7 +146,7 @@
   }
 
   function zeichneFigur(ctx,name,stil,x,y,hoehe,opt) {
-    if (Object.hasOwn(gesichter,name)) monster(ctx,name,stil,x,y,hoehe,opt || {});
+    if (Object.prototype.hasOwnProperty.call(gesichter,name)) monster(ctx,name,stil,x,y,hoehe,opt || {});
   }
 
   function zeichneSchatten(ctx, x, y, breite, hoehe, opt) {
@@ -165,7 +168,19 @@
   function ladeBild(name) {
     if (vorlagen[name]) return vorlagen[name];
     const bild = new Image();
+    let versuch = 0, wartet = false;
     bild.decoding = "async";
+    // Ein einzelner Netzfehler ließ das Motiv bisher für die ganze Sitzung
+    // leer. Jetzt wird es nach kurzer Pause erneut angefordert.
+    bild.addEventListener("error", function () {
+      if (wartet || versuch >= 5) return;
+      wartet = true;
+      versuch++;
+      setTimeout(function () {
+        wartet = false;
+        bild.src = name + ".webp?w=" + versuch;
+      }, 1000 * versuch);
+    });
     bild.src = name + ".webp";
     vorlagen[name] = bild;
     return bild;
@@ -184,16 +199,29 @@
   ];
   function bereiteBoden(gebiet) {
     const b=bodenArten[gebiet];
-    if (!b || b.laden) return;
+    if (!b || b.laden || b.bereit) return;
     b.laden = true;
     ladeBild("gefahr-"+gebiet);
     const bilder=[b.grund,b.pfad,b.moos,"arena-"+gebiet,"erdpfad",gebiet===4?"tempelbecken":null].filter(Boolean).map(ladeBild);
     Promise.all(bilder.map(bild => bild.decode())).then(() => {
+      b.laden = false;
       b.bereit = true;
       // Eine eventuell bereits gezeichnete Ersatzfläche nur für dieses
       // Gebiet verwerfen. Ein späterer Gebietswechsel bleibt unberührt.
       if (aktuellesGebiet === gebiet) hintergrundCache = {};
-    }).catch(() => { /* Auch offline mit fehlenden Bildern spielbar. */ });
+    }).catch(() => {
+      // Lehnte der Browser ein Bild ab (Netzfehler, Speicherdruck), blieb das
+      // Gebiet bisher dauerhaft auf der grünen Ersatzfläche stehen, weil
+      // "laden" gesetzt blieb. Jetzt wird es nach kurzer Pause erneut versucht.
+      b.versuche = (b.versuche || 0) + 1;
+      if (b.wartet) return;
+      b.wartet = true;
+      setTimeout(function () {
+        b.wartet = false;
+        b.laden = false;
+        if (!b.bereit) bereiteBoden(gebiet);
+      }, Math.min(5000, 800 * b.versuche));
+    });
   }
   let aktuellesGebiet = 0;
   bereiteBoden(0);
@@ -203,9 +231,12 @@
     const w=welt.breite,h=welt.hoehe;
     g.save();
     g.imageSmoothingEnabled=true;
-    g.fillStyle=art.bereit ? musterFuer(g,art.grund,art.mass) : ersatz;
+    // musterFuer gibt null zurück, wenn das Bild (noch) nicht nutzbar ist.
+    const grundMuster=art.bereit ? musterFuer(g,art.grund,art.mass) : null;
+    g.fillStyle = grundMuster || ersatz;
     g.fillRect(0,0,w,h);
-    if(art.bereit){
+    if(art.bereit && !grundMuster){ g.restore(); return false; }
+    if(grundMuster){
       // Sanft auslaufende, versetzte Ausschnitte brechen auffällige Wiederholungen.
       // Für den Wald liegen die Moosinseln vor allem unter den Baumkronen.
       const r=rngVon(welt.seed ^ 0x54f014);
@@ -218,9 +249,10 @@
       maske.addColorStop(1,"rgba(255,255,255,0)");
       const wald=!!art.moos;
       const orte=wald ? welt.objekte.filter(o=>o.art==="baum") : [];
-      for(let typ=0;typ<3;typ++){
+      const quelle=vorlagen[art.moos] && vorlagen[art.moos].naturalWidth ? vorlagen[art.moos] : vorlagen[art.grund];
+      for(let typ=0;typ<3 && quelle && quelle.naturalWidth;typ++){
         m.globalCompositeOperation="source-over";
-        m.drawImage(vorlagen[art.moos||art.grund],r()*155,r()*155,350,350,0,0,240,240);
+        m.drawImage(quelle,r()*155,r()*155,350,350,0,0,240,240);
         m.globalCompositeOperation="destination-in";
         m.fillStyle=maske; m.fillRect(0,0,240,240);
         for(let i=typ;i<(wald?orte.length:Math.ceil(w*h/53000));i+=3){
@@ -236,6 +268,7 @@
       fleck.width=fleck.height=1;
     }
     g.restore();
+    return true;
   }
 
   function gebietsWeg(g,welt,punkte) {
@@ -578,14 +611,26 @@
   }
 
   function musterFuer(g, name, mass) {
-    const muster = g.createPattern(vorlagen[name], "repeat");
-    muster.setTransform(new DOMMatrix().scale(mass));
+    const bild = vorlagen[name];
+    if (!g || !bild || !bild.naturalWidth) return null;
+    let muster = null;
+    try { muster = g.createPattern(bild, "repeat"); } catch (e) { muster = null; }
+    // createPattern liefert null, wenn das Bild nicht nutzbar ist. Ein Aufruf
+    // auf null beendete bisher die ganze Zeichenschleife (grüne Fläche).
+    if (!muster) return null;
+    // CanvasPattern.setTransform und DOMMatrix fehlen in alten WebViews; die
+    // Textur wird dann unskaliert gekachelt, statt den Aufbau abzubrechen.
+    if (typeof muster.setTransform === "function" && typeof DOMMatrix === "function") {
+      try { muster.setTransform(new DOMMatrix().scale(mass)); } catch (e) { /* unskaliert kacheln */ }
+    }
     return muster;
   }
 
   // Die Kontur wird nur beim Aufbau des Gebietscanvas berechnet. Überlappende
   // Kreise im selben Pfad bilden auch in engen Kurven eine gemeinsame Maske.
   function naturPfad(g, punkte, boden, seed) {
+    const pfadMuster = musterFuer(g, boden.pfad, .48);
+    if (!pfadMuster) return;
     const zufall = rngVon(seed ^ 0x514f);
     const laenge = wegLaengeG(punkte);
     const proben = [];
@@ -601,7 +646,7 @@
     }
     g.save();
     g.imageSmoothingEnabled = true;
-    g.fillStyle = musterFuer(g,boden.pfad,.48);
+    g.fillStyle = pfadMuster;
     for(let k=7;k>=0;k--){
       g.beginPath();
       for(const p of proben){
@@ -660,32 +705,58 @@
     aktuellesGebiet=id;
     bereiteBoden(id);
     if(hintergrundCache[key]) return hintergrundCache[key];
+    const jetzt = typeof performance !== "undefined" ? performance.now() : Date.now();
+    // Nach einem gescheiterten Aufbau höchstens einmal je Sekunde erneut
+    // versuchen, statt im Bildtakt immer neue große Flächen anzulegen.
+    if (hintergrundFehler && jetzt - letzterHintergrundVersuch < 1000) return null;
+    letzterHintergrundVersuch = jetzt;
     const c=document.createElement("canvas");
     c.width=welt.breite; c.height=welt.hoehe;
-    const g=c.getContext("2d"), boden=bodenArten[id], r=rngVon(welt.seed^0x21ae);
-    landschaft(g,welt,["#538338","#443b37","#344023","#334659","#65694e","#526065"][id]);
-    if(id) gebietsWeg(g,welt,welt.wegPunkte);
-    else if(boden.bereit) naturPfad(g,welt.wegPunkte,boden,welt.seed);
-    // Die Becken bremsen genau innerhalb ihrer Wasserlinie.
-    for(const b of welt.water||[]) {
-      const wasser=vorlagen.tempelbecken;
-      if(wasser?.naturalWidth) g.drawImage(wasser,b.x-b.rx*1.13,b.y-b.ry*1.13,b.rx*2.26,b.ry*2.26);
+    const g=c.getContext("2d");
+    if(!g) {
+      // Speicherdruck oder erschöpfte Kontextzahl: Figuren und Gelände
+      // werden weitergezeichnet; der Aufbau wird später erneut versucht.
+      hintergrundFehler = true;
+      return null;
     }
-    for(const z of welt.wind||[]){
-      g.save();g.strokeStyle="#d7f6ff";
-      for(let i=0;i<38;i++){
-        const x=z.x+(r()-.5)*z.rx*1.6,y=z.y+(r()-.5)*z.ry*1.6;
-        if(Math.hypot((x-z.x)/z.rx,(y-z.y)/z.ry)>.72)continue;
-        g.lineWidth=1+r();g.globalAlpha=.16+r()*.36;
-        g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+12,y+z.dy*.36,x+z.dx*.76,y+z.dy*.76);g.stroke();
+    try {
+      const boden=bodenArten[id], r=rngVon(welt.seed^0x21ae);
+      if(!landschaft(g,welt,["#538338","#443b37","#344023","#334659","#65694e","#526065"][id])) {
+        hintergrundFehler = true;
+        return null;
       }
-      g.restore();
+      if(id) gebietsWeg(g,welt,welt.wegPunkte);
+      else if(boden.bereit) naturPfad(g,welt.wegPunkte,boden,welt.seed);
+      // Die Becken bremsen genau innerhalb ihrer Wasserlinie.
+      for(const b of welt.water||[]) {
+        const wasser=vorlagen.tempelbecken;
+        if(wasser?.naturalWidth) g.drawImage(wasser,b.x-b.rx*1.13,b.y-b.ry*1.13,b.rx*2.26,b.ry*2.26);
+      }
+      for(const z of welt.wind||[]){
+        g.save();g.strokeStyle="#d7f6ff";
+        for(let i=0;i<38;i++){
+          const x=z.x+(r()-.5)*z.rx*1.6,y=z.y+(r()-.5)*z.ry*1.6;
+          if(Math.hypot((x-z.x)/z.rx,(y-z.y)/z.ry)>.72)continue;
+          g.lineWidth=1+r();g.globalAlpha=.16+r()*.36;
+          g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+12,y+z.dy*.36,x+z.dx*.76,y+z.dy*.76);g.stroke();
+        }
+        g.restore();
+      }
+      lagerBoden(g,welt);
+      const a=welt.arena, bild=vorlagen["arena-"+id];
+      if(bild && bild.naturalWidth) g.drawImage(bild,a.x-310,a.y-266,600,526);
+      hintergrundFehler = false;
+      merkeHintergrund(key,c);
+      return c;
+    } catch (e) {
+      hintergrundFehler = true;
+      const meldung = String(e && e.message || e);
+      if (meldung !== letzteHintergrundMeldung) {
+        letzteHintergrundMeldung = meldung;
+        console.error("Gecko Reborn: Hintergrund nicht aufgebaut:", e);
+      }
+      return null;
     }
-    lagerBoden(g,welt);
-    const a=welt.arena, bild=vorlagen["arena-"+id];
-    if(bild.naturalWidth) g.drawImage(bild,a.x-310,a.y-266,600,526);
-    merkeHintergrund(key,c);
-    return c;
   }
 
   function gefahr(g,id,x,y,r,alpha) {
@@ -732,7 +803,7 @@
     for(const o of welt.lagerDeko) fleck(o.dx,o.dy,o.h*.65+35,o.h*.42+27);
     const erde=vorlagen.erdpfad;
     c.globalCompositeOperation="source-in";
-    c.fillStyle=erde && erde.naturalWidth ? musterFuer(c,"erdpfad",.52) : "#996840";
+    c.fillStyle=(erde && erde.naturalWidth ? musterFuer(c,"erdpfad",.52) : null) || "#996840";
     c.fillRect(-300,-220,m.width,m.height);
     g.save();
     g.globalAlpha=welt.gebiet===0 ? .95 : .53;
@@ -1035,7 +1106,7 @@
     // Selbstheilung: Ist das Bild verworfen (transparent), wird es neu
     // aufgebaut. Die Probe kostet höchstens einmal je Sekunde ein Pixel.
     var jetzt = typeof performance !== "undefined" ? performance.now() : Date.now();
-    if (!bild || jetzt - letzteHintergrundPruefung > 1000) {
+    if (bild && jetzt - letzteHintergrundPruefung > 1000) {
       letzteHintergrundPruefung = jetzt;
       if (!hintergrundGesund(bild)) {
         hintergrundCache = {};

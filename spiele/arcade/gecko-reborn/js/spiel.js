@@ -303,6 +303,7 @@
   var bereitVersprechen = new Promise(function (auf) { loeseBereit = auf; });
   var timer = new Set();
   var letzteZeit = 0;
+  var letzterSchleifenfehler = "";
   var letzteHudZeit = 0;
   var meta = standardMeta();
   var AUSWAHL = { modus: "solo", stufe: "normal", stil: "normal", begleiter: "" };
@@ -3552,7 +3553,7 @@
     if (!isFinite(y)) y = 0;
     var l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
-    if(!S.online.gastProfil && Object.hasOwn(STIL_NAMEN,d.stil)) {
+    if(!S.online.gastProfil && Object.prototype.hasOwnProperty.call(STIL_NAMEN,d.stil)) {
       S.online.gastProfil=true;
       S.partner.begleiterStil=d.stil;
       baueGefaehrten(true);
@@ -6022,13 +6023,23 @@
   function schleife(jetzt) {
     var dt = letzteZeit ? Math.min(0.033, (jetzt - letzteZeit) / 1000) : 0.016;
     letzteZeit = jetzt;
-    if (S.phase === "spiel" && S.laeuft && !S.pausiert) {
-      aktualisieren(dt);
-      messeBildzeit(dt);
-      zeichne(jetzt / 1000);
-      aktualisiereHud(false);
-    } else if (S.phase !== "spiel") {
-      zeichne(jetzt / 1000);
+    try {
+      if (S.phase === "spiel" && S.laeuft && !S.pausiert) {
+        aktualisieren(dt);
+        messeBildzeit(dt);
+        zeichne(jetzt / 1000);
+        aktualisiereHud(false);
+      } else if (S.phase !== "spiel") {
+        zeichne(jetzt / 1000);
+      }
+    } catch (fehler) {
+      // Ein einzelner Zeichenfehler darf die Schleife nicht beenden; sonst
+      // bleibt die Spielfläche dauerhaft auf der zuletzt gefüllten Farbe stehen.
+      var meldung = String(fehler && fehler.message || fehler);
+      if (meldung !== letzterSchleifenfehler) {
+        letzterSchleifenfehler = meldung;
+        console.error("Gecko Reborn: Bildschleife:", fehler);
+      }
     }
     // Pausiert bleibt das letzte Bild stehen; das DOM-Blatt liegt darüber.
     window.requestAnimationFrame(schleife);
