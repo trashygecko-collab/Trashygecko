@@ -2225,11 +2225,8 @@
       teile.push('<div class="vm-hinweis">Kondome: <b>' + lage.kondome + '</b> · Handjob: <b>' +
         (lage.hand.rest <= 0 ? "bereit" : "noch " + fmtDauer(lage.hand.rest)) + '</b> · Zusatzgeschäft: <b>' +
         (lage.kondome < 1 ? "ohne Kondom gesperrt" : (lage.extra.rest <= 0 ? "bereit" : "noch " + fmtDauer(lage.extra.rest))) + '</b></div>');
-      var handText = lage.hand.rest > 0 ? "Bereit in " + fmtDauer(lage.hand.rest)
-        : "Sofort · +" + geldText(lage.hand.betrag) + " · danach " + fmtDauer(lage.hand.cd) + " Pause";
-      var extraText = lage.kondome < 1 ? "Kondom fehlt – erst im Sexshop nachkaufen"
-        : (lage.extra.rest > 0 ? "Bereit in " + fmtDauer(lage.extra.rest)
-          : "Sofort · +" + geldText(lage.extra.betrag) + " · danach " + fmtDauer(lage.extra.cd) + " Pause");
+      var handText = arbeitStatusText(lage, "hand");
+      var extraText = arbeitStatusText(lage, "extra");
       teile.push('<div class="wd-optionen">');
       teile.push('<button type="button" class="wd-opt haupt" data-welt-arbeit="hand"' + (lage.hand.rest > 0 ? " disabled" : "") +
         '><b>Handjob anbieten</b><small data-welt-arbeit-info="hand">' + esc(handText) + '</small></button>');
@@ -2305,6 +2302,18 @@
     return teile.join("");
   }
 
+  function arbeitStatusText(lage, art) {
+    var teil = art === "extra" ? lage.extra : lage.hand;
+    if (art === "extra" && lage.kondome < 1) return "Kondom fehlt – erst im Sexshop nachkaufen";
+    if (teil.rest > 0) return "Bereit in " + fmtDauer(teil.rest);
+    return "Sofort · +" + geldText(teil.betrag) + " · danach " + fmtDauer(teil.cd) + " Pause";
+  }
+  function arbeitGesperrt(lage, art) {
+    var teil = art === "extra" ? lage.extra : lage.hand;
+    if (art === "extra" && lage.kondome < 1) return true;
+    return teil.rest > 0;
+  }
+
   function panelSignatur() {
     if (!panel) return "";
     if (panel.art === "studio" && bruecke && bruecke.studioInfo) {
@@ -2340,18 +2349,101 @@
       var lage = bruecke.strassenAktionLage();
       for (var k = 0; k < infoKnoten.length; k++) {
         var art = infoKnoten[k].getAttribute("data-welt-arbeit-info");
-        var teil = art === "extra" ? lage.extra : lage.hand;
-        var text = "";
-        if (art === "extra" && lage.kondome < 1) text = "Kondom fehlt – erst im Sexshop nachkaufen";
-        else if (teil.rest > 0) text = "Bereit in " + fmtDauer(teil.rest);
-        else text = "Sofort · +" + geldText(teil.betrag) + " · danach " + fmtDauer(teil.cd) + " Pause";
+        var text = arbeitStatusText(lage, art);
         if (infoKnoten[k].textContent !== text) infoKnoten[k].textContent = text;
+        var arbeitBtn = infoKnoten[k].closest ? infoKnoten[k].closest("button") : null;
+        if (arbeitBtn) {
+          var aus = arbeitGesperrt(lage, art);
+          if (arbeitBtn.disabled !== aus) arbeitBtn.disabled = aus;
+          arbeitBtn.classList.toggle("gesperrt", aus);
+        }
       }
     }
     if (offen) {
       var sig = panelSignatur();
       if (sig !== panelSig) { panelSig = sig; render(); }
     }
+  }
+
+  function oeffneAbend() {
+    var r = bruecke && bruecke.abendRunde ? bruecke.abendRunde() : { ok: false, text: "Das geht gerade nicht." };
+    if (r && r.ok === false) {
+      panel = { art: "abend", hinweis: r.text || "Das geht gerade nicht." };
+      invHinweis = "";
+      render();
+      return;
+    }
+    panel = { art: "abend", hinweis: "" };
+    invHinweis = "";
+    render();
+  }
+
+  function abendCharBtn(p, gi, passt) {
+    return '<button type="button" class="abend-chip' + (passt ? ' passt' : '') + '" data-abend-bedienen="' + gi + '|' + esc(p.id) + '">' +
+      '<b>' + esc(p.name) + '</b><small>' + esc(p.tagName) + (passt ? ' ✓' : '') + '</small></button>';
+  }
+
+  function abendPanelHtml() {
+    var info = bruecke && bruecke.abendInfo ? bruecke.abendInfo() : null;
+    if (!info) return "";
+    var teile = [];
+    teile.push('<div class="wd-kopf"><span class="wd-name">Gästeabend' +
+      (info.runde ? ' · Runde ' + info.runde : '') + '</span>' +
+      '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>');
+    if (panel && panel.hinweis) teile.push('<p class="wd-hinweis">' + esc(panel.hinweis) + '</p>');
+    if (!info.gaeste.length) {
+      teile.push('<p class="wd-text">Heute wartet niemand. Baue ein Zimmer aus und stell Personal ein – dann kommen die Gäste.</p>');
+      return teile.join("");
+    }
+    teile.push('<p class="wd-text abend-summe"><b>' + (info.fertig ? 'Abend beendet' : info.offen + ' von ' + info.gaeste.length + ' Gästen warten') + '</b>' +
+      (info.perfekt ? ' · Perfekter Abend!' : '') + '</p>');
+    for (var i = 0; i < info.gaeste.length; i++) {
+      var g = info.gaeste[i];
+      teile.push('<article class="abend-gast' + (g.erledigt ? ' erledigt' : '') + ' q-' + esc(g.qualitaet) + '">');
+      teile.push('<div class="abend-gast-kopf">');
+      if (g.portrait) teile.push('<img class="abend-portrait" src="' + esc(g.portrait) + '" alt="" width="46" height="60" loading="lazy" decoding="async">');
+      teile.push('<div class="abend-gast-info"><div class="abend-gast-name">' + esc(g.name) +
+        ' <small>' + esc(g.rolle) + '</small><span class="abend-q q-' + esc(g.qualitaet) + '">' + esc(g.qualitaetName) + '</span></div>' +
+        '<div class="abend-wunsch"><b>' + esc(g.tagName) + '</b> · ' + esc(g.raumName) + '</div>' +
+        (g.produktName ? '<div class="abend-produkt' + (g.produktDa ? '' : ' fehlt') + '">Wunsch: ' + esc(g.produktName) +
+          (g.produktArt === 'schwarz' ? ' (Schwarzmarkt)' : '') + (g.produktDa ? '' : ' – nicht vorrätig') + '</div>' : '') +
+        '</div></div>');
+      if (g.erledigt && g.ergebnis) {
+        teile.push('<p class="abend-ergebnis' + (g.ergebnis.match ? ' gut' : '') + '">' + esc(g.ergebnis.text) + '</p>');
+      } else {
+        var passend = [], andere = [], j;
+        for (j = 0; j < info.personal.length; j++) {
+          var p = info.personal[j];
+          if (!p.verfuegbar) continue;
+          if (p.tags.indexOf(g.tag) >= 0) passend.push(p); else andere.push(p);
+        }
+        passend.sort(function (a, b) { return (b.stunde || 0) - (a.stunde || 0); });
+        andere.sort(function (a, b) { return (b.stunde || 0) - (a.stunde || 0); });
+        teile.push('<div class="abend-chars">');
+        if (passend.length) {
+          teile.push('<div class="abend-chars-label">Passt:</div><div class="abend-chips">');
+          for (j = 0; j < passend.length; j++) teile.push(abendCharBtn(passend[j], i, true));
+          teile.push('</div>');
+        }
+        if (andere.length) {
+          var zeigen = andere.slice(0, 4);
+          teile.push('<div class="abend-chars-label">Zur Not:</div><div class="abend-chips">');
+          for (j = 0; j < zeigen.length; j++) teile.push(abendCharBtn(zeigen[j], i, false));
+          teile.push('</div>');
+        }
+        if (!passend.length && !andere.length) teile.push('<p class="abend-leer">Niemand frei – alle im Dreh oder schon dran.</p>');
+        teile.push('</div>');
+        teile.push('<div class="wd-optionen"><button type="button" class="wd-opt abend-skip" data-abend-weg="' + i + '">Vorbeigehen lassen</button></div>');
+      }
+      teile.push('</article>');
+    }
+    if (info.fertig) {
+      teile.push('<div class="wd-optionen"><button type="button" class="wd-opt haupt" data-abend-neu="1">' +
+        (info.warte > 0 ? 'Nächste Runde in ' + info.warte + ' s' : 'Nächste Runde starten') + '</button></div>');
+    } else {
+      teile.push('<p class="abend-tipp">Pro Abend arbeitet jede Person einmal. Reibereien kosten, eingespielte Paare bringen mehr.</p>');
+    }
+    return teile.join("");
   }
 
   function panelHtml() {
@@ -2389,6 +2481,7 @@
     if (panel && panel.art === "toilette") return toiletteMenuHtml();
     if (panel && panel.art === "anwerbung") return anwerbungHtml();
     if (panel && panel.art === "gaeste") return gaesteHtml();
+    if (panel && panel.art === "abend") return abendPanelHtml();
     if (panel) {
       var html2 = '<div class="wd-kopf"><span class="wd-name">' + esc(panel.titel || "Interaktion") + '</span>' +
         '<button type="button" class="wd-zu" data-welt-zu="1">‹ Zurück</button></div>' +
@@ -2400,9 +2493,16 @@
           var a = panel.aktionen[j];
           if (a.einmal && flag(a.einmal)) continue;
           var ok2 = bedarfOk(a.bedarf);
-          var cls2 = "wd-opt" + (a.typ === "kauf" || a.typ === "kondome" ? " kauf" : "") + (a.haupt ? " haupt" : "") + (!ok2 ? " gesperrt" : "");
-          html2 += '<button type="button" class="' + cls2 + '" data-hotspot-aktion="' + j + '"' + (ok2 ? "" : " disabled") + '>' +
-            esc(wert(a.text, sJetzt())) + (!ok2 ? ' <small>fehlt: ' + esc(bedarfText(a.bedarf)) + '</small>' : '') + '</button>';
+          var arbeitInfo = "", arbeitAus = !ok2;
+          if (a.typ === "arbeit" && bruecke && bruecke.strassenAktionLage) {
+            var lageA = bruecke.strassenAktionLage();
+            var artA = a.art === "extra" ? "extra" : "hand";
+            arbeitInfo = '<small data-welt-arbeit-info="' + artA + '">' + esc(arbeitStatusText(lageA, artA)) + '</small>';
+            if (arbeitGesperrt(lageA, artA)) arbeitAus = true;
+          }
+          var cls2 = "wd-opt" + (a.typ === "kauf" || a.typ === "kondome" ? " kauf" : "") + (a.haupt ? " haupt" : "") + (arbeitAus ? " gesperrt" : "");
+          html2 += '<button type="button" class="' + cls2 + '" data-hotspot-aktion="' + j + '"' + (arbeitAus ? " disabled" : "") + '>' +
+            esc(wert(a.text, sJetzt())) + (!ok2 ? ' <small>fehlt: ' + esc(bedarfText(a.bedarf)) + '</small>' : arbeitInfo) + '</button>';
         }
         html2 += '</div>';
       }
@@ -2414,11 +2514,15 @@
   function aktionenDerSzene() {
     var sz = SZENEN[aktuellerOrt()];
     var roh = sz ? wert(sz.aktionen, sJetzt()) : [];
-    return Array.isArray(roh) ? roh : [];
+    var liste = Array.isArray(roh) ? roh.slice() : [];
+    var abend = bruecke && bruecke.abendAktion ? bruecke.abendAktion() : null;
+    if (abend && abend.text) liste.unshift({ typ: "abend", text: "🍸 " + abend.text });
+    return liste;
   }
 
   function fuehreAktionAus(a) {
     if (!a) return;
+    if (a.typ === "abend") { oeffneAbend(); return; }
     if (a.typ === "hotspot") { oeffneHotspot(a.hotspot); return; }
     if (a.typ === "anwerben") { oeffneAnwerbung(a.ort, a.wahl || ""); return; }
     if (a.typ === "gaeste") { oeffneGaeste(a.ort); return; }
@@ -2438,11 +2542,12 @@
   }
 
   function aktionenHtml(sz, s, invCount) {
-    var roh = wert(sz.aktionen, s) || [], teile = [];
+    var roh = aktionenDerSzene(), teile = [];
     for (var i = 0; i < roh.length; i++) {
       var a = roh[i];
       if (!a || !a.text || (a.einmal && flag(a.einmal))) continue;
-      teile.push('<button type="button" class="welt-aktion" data-welt-aktion="' + i + '">' + esc(a.text) + '</button>');
+      teile.push('<button type="button" class="welt-aktion' + (a.typ === 'abend' ? ' welt-aktion-abend' : '') +
+        '" data-welt-aktion="' + i + '">' + esc(a.text) + '</button>');
     }
     if (invCount > 0 || invOffen) {
       teile.push('<button type="button" class="welt-aktion welt-aktion-inv" data-welt-inv="1" aria-expanded="' + (invOffen ? 'true' : 'false') + '">Tasche <b data-welt-inv-anzahl="1">' + invCount + '</b></button>');
@@ -2551,6 +2656,14 @@
     if (dbg) { dbg.classList.toggle("aktiv", !!debug); dbg.setAttribute("aria-pressed", debug ? "true" : "false"); dbg.textContent = "Hotspots " + (debug ? "an" : "aus"); }
     var awGeld = host.querySelector("[data-anwerbe-geld]");
     if (awGeld) awGeld.textContent = geldText(s.geld);
+    var abBtn = host.querySelector(".welt-aktion-abend");
+    if (abBtn && bruecke && bruecke.abendAktion) {
+      var abAkt = bruecke.abendAktion();
+      if (abAkt && abAkt.text) {
+        var abTxt = "🍸 " + abAkt.text;
+        if (abBtn.textContent !== abTxt) abBtn.textContent = abTxt;
+      }
+    }
     aktualisiereVermittlung();
     aktualisiereStudioUndKlo();
   }
@@ -2565,6 +2678,22 @@
       fuehreAktionAus(aktListe[parseInt(aktIdx, 10)]);
       return;
     }
+    var abendB = el.getAttribute("data-abend-bedienen");
+    if (abendB) {
+      var abTeile = String(abendB).split("|");
+      var abr = bruecke && bruecke.abendBedienen ? bruecke.abendBedienen(parseInt(abTeile[0], 10), abTeile[1]) : null;
+      if (abr && abr.ok) toast(abr.text, abr.match ? "gut" : "");
+      else if (abr && abr.text) toast(abr.text, "");
+      render();
+      return;
+    }
+    var abendW = el.getAttribute("data-abend-weg");
+    if (abendW !== null) {
+      if (bruecke && bruecke.abendVerstreichen) bruecke.abendVerstreichen(parseInt(abendW, 10));
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-abend-neu")) { oeffneAbend(); return; }
     var anwerbeFigur = el.getAttribute("data-anwerben-figur");
     if (anwerbeFigur) { oeffneAnwerbung("party", anwerbeFigur); return; }
     var ziel = el.getAttribute("data-welt-gehe");

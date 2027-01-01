@@ -373,7 +373,10 @@
 .geld{font-size:clamp(17px,2.6vw,22px);line-height:1}
 .geld-neben{font-size:10.5px;gap:4px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kopf-orte{display:flex;align-items:center;gap:5px;flex:0 0 auto}
-.orte-knopf{min-height:38px;padding:6px 12px;border:2.5px solid var(--linie);border-radius:12px;background:linear-gradient(180deg,#ffd3e5,#ff8fb8);color:var(--ink);font:inherit;font-size:13px;font-weight:900;cursor:pointer;box-shadow:2px 2px 0 var(--schatten-soft)}
+.orte-knopf{position:relative;min-height:38px;padding:6px 12px;border:2.5px solid var(--linie);border-radius:12px;background:linear-gradient(180deg,#ffd3e5,#ff8fb8);color:var(--ink);font:inherit;font-size:13px;font-weight:900;cursor:pointer;box-shadow:2px 2px 0 var(--schatten-soft)}
+.orte-knopf .zahl-reiter{display:inline-block;margin-left:5px;padding:0 6px;border-radius:8px;background:#ffe27a;color:var(--ink);font-size:11px;border:1px solid var(--linie)}
+.orte-knopf .zahl-reiter.wichtig{background:var(--gelb);font-weight:900;animation:zahl-puls 1.2s ease-in-out infinite}
+@keyframes zahl-puls{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
 .orte-knopf:hover,.orte-knopf:focus-visible{background:var(--gelb);transform:translate(-1px,-1px)}
 .kopf-neu{min-height:34px;padding:4px 8px;border:2px solid var(--linie-soft);border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:10.5px;font-weight:800;cursor:pointer}
 .kopf-neu:hover{background:var(--gelb-hell);color:var(--ink)}
@@ -477,3 +480,39 @@
   .ort-zurueck{min-height:42px}
   .orte-liste{grid-template-columns:1fr 1fr}
 }
+
+/* Gästeabend */
+.welt-aktion-abend,.welt-aktionen .welt-aktion-abend:first-child{background:linear-gradient(180deg,#ffe9a8,#ffc94a)}
+.abend-summe{margin:2px 0 8px}
+.abend-gast{border:2px solid var(--linie-soft);border-radius:13px;background:#fff;padding:8px 9px;margin-bottom:8px;box-shadow:2px 2px 0 var(--schatten-soft)}
+.abend-gast.erledigt{background:#fffaf3}
+.abend-gast.q-vip{border-color:var(--gold-tief,#b86e0a);background:linear-gradient(180deg,#fffdf2,#fff3cf)}
+.abend-gast-kopf{display:flex;gap:8px;align-items:flex-start}
+.abend-portrait{width:46px;height:60px;object-fit:cover;border-radius:9px;border:2px solid var(--linie);flex:0 0 auto;background:#ffe9c9}
+.abend-gast-info{min-width:0;flex:1 1 auto}
+.abend-gast-name{font-size:13.5px;font-weight:900;line-height:1.25}
+.abend-gast-name small{font-weight:700;color:var(--muted);font-size:11px}
+.abend-q{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:900;border:1.5px solid var(--linie-soft);background:#f4ece2;color:var(--ink);vertical-align:middle}
+.abend-q.q-gut{background:#d9f7ee;border-color:#0f9a86}
+.abend-q.q-vip{background:var(--gelb);border-color:var(--gold-tief,#b86e0a)}
+.abend-wunsch{margin-top:2px;font-size:12px;color:var(--ink)}
+.abend-produkt{margin-top:1px;font-size:11.5px;font-weight:700;color:#7c46d9}
+.abend-produkt.fehlt{color:#b3261e}
+.abend-chars{margin-top:6px}
+.abend-chars-label{font-size:10.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:4px 0 3px}
+.abend-chips{display:flex;flex-wrap:wrap;gap:5px}
+.abend-chip{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:38px;padding:5px 8px;border:2px solid var(--linie-soft);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:12px;cursor:pointer;line-height:1.2}
+.abend-chip b{font-weight:900}
+.abend-chip small{font-size:10.5px;font-weight:700;color:var(--muted)}
+.abend-chip.passt{border-color:#0f9a86;background:linear-gradient(180deg,#e9fbf4,#c9f3e2)}
+.abend-chip.passt small{color:#0b6b5d}
+.abend-chip:hover,.abend-chip:focus-visible{background:var(--gelb-hell);transform:translate(-1px,-1px)}
+.abend-skip{min-height:34px;padding:4px 9px;font-size:11.5px;font-weight:800;background:transparent;box-shadow:none}
+.abend-gast .wd-optionen{margin-top:5px;grid-template-columns:1fr}
+.abend-ergebnis{margin:6px 0 0;font-size:12px;line-height:1.35;font-weight:700;color:var(--muted)}
+.abend-ergebnis.gut{color:#0b6b5d}
+.abend-leer,.abend-tipp{margin:5px 0 0;font-size:11px;color:var(--muted)}
+.abend-tipp{margin-top:8px}
+.char-tag{display:block;margin-top:1px;font-size:11px;font-weight:800;color:#7c1d55}
+.bez-paar em{font-style:normal;font-size:11px;font-weight:800;color:var(--ink);opacity:.8}
+.hr-effekt{margin:6px 0 0;padding:7px 10px;border:1.5px solid #0f9a86;border-radius:10px;background:#e9fbf4;font-size:12px;font-weight:700;color:#0b6b5d}

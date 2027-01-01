@@ -160,6 +160,7 @@
       ortZurueck: document.getElementById("ortZurueck"),
       ortSchleier: document.getElementById("ortSchleier"),
       orteKnopf: document.getElementById("orteKnopf"),
+      tagebuchKnopf: document.getElementById("tagebuchKnopf"),
       orteMenue: document.getElementById("orteMenue"),
       orteSchleier: document.getElementById("orteSchleier"),
       orteListe: document.getElementById("orteListe"),
@@ -267,7 +268,7 @@
     if (ereignis) {
       /* Pop-ups nur für Chefsachen und die seltenen Ausreißer. Alles andere
          landet in der Chronik – der Zähler am Reiter sagt, dass etwas da ist. */
-      if (ereignis.entscheidung) toast("Chefsache: " + ereignis.text, "gold");
+      if (ereignis.entscheidung) toast("Chefsache: " + ereignis.text + " – entscheide im Tagebuch.", "gold");
       else if (ereignis.selten) toast(ereignis.text, "gold");
       else if (ereignis.art === "schwarz") toast(ereignis.text, "");
       else if (ereignis.art === "szene") toast(ereignis.text, "");
@@ -324,25 +325,30 @@
   /* Kleiner Zähler am Chronik-Reiter: ungelesene Meldungen, bei einer offenen
      Chefsache ein Ausrufezeichen. Kostet nur ein Attribut, kein Neuzeichnen. */
   function aktualisiereReiter() {
-    if (!s || !e.archivKnopf) return;
+    if (!s) return;
     var text = "";
     if (s.entscheidung) text = "!";
     else {
       var n = Math.max(0, Math.round(zahl(s.chronikNeu, 0)));
       text = n > 9 ? "9+" : (n > 0 ? String(n) : "");
     }
-    var span = e.archivKnopf.querySelector(".zahl-reiter");
-    if (!text) {
-      if (span && span.parentNode) span.parentNode.removeChild(span);
-      return;
+    var ziele = [e.archivKnopf, e.tagebuchKnopf];
+    for (var z = 0; z < ziele.length; z++) {
+      var knopf = ziele[z];
+      if (!knopf) continue;
+      var span = knopf.querySelector(".zahl-reiter");
+      if (!text) {
+        if (span && span.parentNode) span.parentNode.removeChild(span);
+        continue;
+      }
+      if (!span) {
+        span = document.createElement("span");
+        span.className = "zahl-reiter";
+        knopf.appendChild(span);
+      }
+      span.classList.toggle("wichtig", text === "!");
+      if (span.textContent !== text) span.textContent = text;
     }
-    if (!span) {
-      span = document.createElement("span");
-      span.className = "zahl-reiter";
-      e.archivKnopf.appendChild(span);
-    }
-    span.classList.toggle("wichtig", text === "!");
-    if (span.textContent !== text) span.textContent = text;
   }
 
   function zeichneAktionen(jetzt) {
@@ -877,6 +883,17 @@
         speichern(); zeichneKopf(); neuZeichnen();
         return;
       }
+      var charTausch = knopf.getAttribute("data-char-tausch");
+      if (charTausch) {
+        var rt = RL.charakterEinstellenMitTausch(s, charTausch, Date.now());
+        if (!rt.ok) { kaufFehler(rt); return; }
+        teamFilter = "alle";
+        toast(rt.name + " ist an Bord – " + (rt.ersetzt ? rt.ersetzt.name + " arbeitet jetzt auf der Straße" : (rt.imHaus ? "eigenes Bett" : "erstmal Straße")) +
+          " · −" + RL.formatGeld(rt.preis), "gold");
+        speichern(); zeichneKopf(); neuZeichnen();
+        springeZuCharakter(charTausch);
+        return;
+      }
       var charHire = knopf.getAttribute("data-char-hire");
       if (charHire) {
         var rh = RL.charakterEinstellen(s, charHire, Date.now());
@@ -1018,6 +1035,7 @@
     else if (r.grund === "raum-belegt") toast("Dieser Raum ist schon belegt. Wähle einen freien Platz im Grundriss.", "");
     else if (r.grund === "raum") toast("Diesen Raum gibt es nicht mehr – der Grundriss wurde geändert.", "");
     else if (r.grund === "eingestellt") toast(r.name + " arbeitet schon hier. Doppelt gibt es nicht.", "");
+    else if (r.grund === "kein-besser") toast((r.alt || "Die schwächste Kraft") + " verdient bereits mehr als " + (r.name || "die Neue") + " – ein Tausch bringt nichts.", "");
     else if (r.grund === "level") toast("Dafür fehlt Level " + r.ab + " bei diesem Mitarbeiter.", "");
     else if (r.grund === "gekauft") toast("Hast du schon. Doppelt hält nicht besser.", "");
     else if (r.grund === "voll") toast("Regal voll – Bernd passt selbst kaum noch rein.", "");
@@ -1264,6 +1282,11 @@
   }
 
   function bindeOrte() {
+    if (e.tagebuchKnopf) e.tagebuchKnopf.addEventListener("click", function () {
+      if (archivOffen) { zeigeArchiv(false); return; }
+      orteMenueSchliessen();
+      zeigeArchiv(true, s.entscheidung ? "entscheidungen" : "chronik");
+    });
     if (e.orteKnopf) e.orteKnopf.addEventListener("click", function () { orteMenueOeffnen(); });
     var orteZu = document.getElementById("orteZu");
     if (orteZu) orteZu.addEventListener("click", orteMenueSchliessen);
@@ -1349,6 +1372,7 @@
     archivOffen = !!offen;
     if (unter) archivTab = unter;
     if (offen && sheetOffen) ortSheetSchliessen();
+    if (e.tagebuchKnopf) e.tagebuchKnopf.setAttribute("aria-expanded", offen ? "true" : "false");
     if (!offen) {
       if (e.archiv) e.archiv.hidden = true;
       if (e.archivSchleier) e.archivSchleier.hidden = true;
@@ -1616,6 +1640,7 @@
       "<div class='p-ident'><div class='k-name'>" + esc(def.name) +
       (e.rang > 0 ? " <span class='p-rang'>" + esc(e.rangName) + "</span>" : "") + "</div>" +
       "<span class='k-rolle'>" + esc(def.rolle) + " · " + esc(kategorieName(charKategorie(def))) + "</span>" +
+      "<span class='char-tag'>Gäste: " + esc(RL.charakterTagText(def)) + "</span>" +
       "<div class='char-badges'><span class='p-level'>LV " + lvl + "</span>" +
       (e.rolle ? "<span class='p-rolle-pill'>" + esc(e.rolle) + "</span>" : "") +
       (def.eigName ? "<span class='eig-pill'>" + esc(def.eigName) + "</span>" : "") + "</div></div>" +
@@ -1677,17 +1702,20 @@
     return teile.join("");
   }
 
-  function charMarktKarte(e, freiBettName) {
+  function charMarktKarte(e, freiBettName, tausch) {
     var def = e.def, id = def.id;
+    var gesperrt = !e.hired && e.fehlt && e.fehlt.length > 0;
+    var tauschMoeglich = !gesperrt && !freiBettName && tausch && e.stunde > tausch.stunde;
     var eigDef = RL.eigenschaftDef(def);
     var mw = marktWert(e);
     var strasseSatz = Math.round(zahl(e.stunde, 0) * RL.STRASSE_ANTEIL * 100) / 100;
     var bereichName = e.bereich ? RL.anlageDef(e.bereich).name : "";
     var teile = [];
-    teile.push("<article class='karte char-karte markt-karte' data-char-karte='" + esc(id) + "'>");
+    teile.push("<article class='karte char-karte markt-karte" + (gesperrt ? " gesperrt" : "") + "' data-char-karte='" + esc(id) + "'>");
     teile.push("<div class='team-kopf'>" + portraitHtmlFuer(def, "p-avatar-gross") +
       "<div class='p-ident'><div class='k-name'>" + esc(def.name) + "</div>" +
       "<span class='k-rolle'>" + esc(def.rolle) + " · " + esc(kategorieName(charKategorie(def))) + "</span>" +
+      "<span class='char-tag'>Gäste: " + esc(RL.charakterTagText(def)) + "</span>" +
       "<div class='char-badges'>" +
       (bereichName ? "<span class='stufe-pill'>" + esc(bereichName) + "</span>" : "") +
       (def.eigName ? "<span class='eig-pill'>" + esc(def.eigName) + "</span>" : "") + "</div></div>" +
@@ -1703,12 +1731,25 @@
     }
     teile.push("<div class='markt-meta'><span>Filmtalent <b>" + mw.film + "</b></span>" +
       "<span>Amortisation <b>" + (isFinite(mw.amort) ? RL.formatDauer(mw.amort * 3600) : "—") + "</b></span></div>");
-    var einstieg = freiBettName
-      ? "Zimmer frei: zieht direkt in " + esc(freiBettName) + " ein."
-      : "Kein Bett frei: arbeitet zuerst auf der Straße.";
-    teile.push("<div class='markt-einstieg'>" + einstieg + "</div>");
-    teile.push("<div class='k-kauf'><button class='knopf kauf gross' type='button' data-char-hire='" + id +
-      "' data-kosten='" + e.preis + "'>Einstellen · " + RL.formatGeld(e.preis) + "</button></div>");
+    if (gesperrt) {
+      teile.push("<div class='k-sperre'><b>Noch gesperrt:</b> " + esc(e.fehlt.join(" · ")) + "</div>");
+      teile.push("<div class='k-kauf'><button class='knopf kauf gross' type='button' disabled>Gesperrt</button></div>");
+    } else {
+      var einstieg = freiBettName
+        ? "Zimmer frei: zieht direkt in " + esc(freiBettName) + " ein."
+        : (tauschMoeglich ? "Kein Bett frei: " + esc(tausch.name) + " wechselt auf die Straße, die Neue übernimmt das Bett."
+          : "Kein Bett frei: arbeitet zuerst auf der Straße.");
+      teile.push("<div class='markt-einstieg'>" + einstieg + "</div>");
+      if (tauschMoeglich) {
+        teile.push("<div class='k-kauf'><button class='knopf kauf gross' type='button' data-char-tausch='" + id +
+          "' data-kosten='" + e.preis + "'>Tauschen gegen " + esc(tausch.name) + " · " + RL.formatGeld(e.preis) + "</button>" +
+          "<button class='knopf klein' type='button' data-char-hire='" + id + "' data-kosten='" + e.preis +
+          "'>Nur auf die Straße einstellen · " + RL.formatGeld(e.preis) + "</button></div>");
+      } else {
+        teile.push("<div class='k-kauf'><button class='knopf kauf gross' type='button' data-char-hire='" + id +
+          "' data-kosten='" + e.preis + "'>Einstellen · " + RL.formatGeld(e.preis) + "</button></div>");
+      }
+    }
     teile.push("<details class='akte' data-akte='char:" + esc(id) + "'><summary>Personalakte · Beschreibung &amp; Eigenschaften</summary>");
     teile.push("<p class='k-text'>" + esc(def.text) + "</p>");
     if (def.eigName) {
@@ -1837,7 +1878,8 @@
     var html = "";
     if (frei) {
       html += "<p class='hr-marke frei'>FREIGESCHALTET</p><h2 id='hausRaumTitel'>" + esc(def.name) + "</h2>" +
-        "<p class='hr-text'>" + esc(def.text || "") + "</p>";
+        "<p class='hr-text'>" + esc(def.text || "") + "</p>" +
+        (def.effekt ? "<p class='hr-effekt'><b>Im Gästeabend:</b> " + esc(def.effekt) + "</p>" : "");
       if (def.id === "zimmer-1") html += "<button type='button' class='knopf kauf' data-haus-raum-ziel='raum-zimmer-1'>Zum Zimmer im Grundriss</button>";
       else if (def.id === "buero") html += "<button type='button' class='knopf kauf' data-haus-raum-ziel='anlage-buero'>Zum Büro im Grundriss</button>";
       html += "<button type='button' class='knopf klein' data-haus-raum-zu='1'>Schließen</button>";
@@ -1846,6 +1888,7 @@
       var zuWenig = s.geld + 1e-9 < def.kosten;
       html += "<p class='hr-marke gesperrt'>GESPERRT</p><h2 id='hausRaumTitel'>" + esc(def.name) + "</h2>" +
         "<p class='hr-text'>" + esc(def.text || "") + "</p>" +
+        (def.effekt ? "<p class='hr-effekt'><b>Im Gästeabend:</b> " + esc(def.effekt) + "</p>" : "") +
         "<p class='hr-kosten'><span>Kosten</span><b>" + RL.formatGeld(def.kosten) + "</b></p>";
       if (fehlt.length) html += "<p class='hr-fehlt'><b>Es fehlt noch:</b> " + esc(fehlt.join(" · ")) + "</p>";
       if (zuWenig) html += "<p class='hr-fehlt'>In der Kasse fehlen <b>" + RL.formatGeld(def.kosten - s.geld) + "</b>.</p>";
@@ -2132,7 +2175,8 @@
     if (!bez.length) teile.push("<div class='abschnitt'><h2>Zwischenmenschliches</h2><span>noch keine bekannten Paarungen</span></div><p class='film-leer'>Noch keine bekannten Paarungen. Das Haus redet trotzdem – bisher nur über Bernds Kaffeebecher.</p>");
     else {
       teile.push("<div class='abschnitt'><h2>Zwischenmenschliches</h2><span>" + bez.length + " bekämpfte und geliebte Paare</span></div><div class='bez-liste'>");
-      for (i = 0; i < bez.length; i++) teile.push("<article class='bez-paar " + esc(bez[i].ton) + "'><b>" + esc(bez[i].name) + "</b><span>" + esc(bez[i].text) + "</span></article>");
+      for (i = 0; i < bez.length; i++) teile.push("<article class='bez-paar " + esc(bez[i].ton) + "'><b>" + esc(bez[i].name) + "</b><span>" + esc(bez[i].text) + "</span><em>" +
+        (bez[i].ton === "warm" ? "Zusammen im Haus: +1 % Einnahmen · im selben Gästeabend: eingespielt (+12 %)" : "Zusammen im Haus: +1,5 % Einnahmen · im selben Gästeabend: Reiberei (−28 %)") + "</em></article>");
       teile.push("</div>");
     }
     teile.push("</div></div></details></section>");
@@ -2155,8 +2199,9 @@
       if (!liste[i].imDreh && liste[i].wartet) waiting++;
     }
     var kapFreiRaum = RL.raumName(RL.freierRaum(s));
-    var marktGesamt = 0;
-    for (i = 0; i < markt.length; i++) if (!markt[i].hired) marktGesamt++;
+    var marktGesamt = 0, marktFrei = 0;
+    for (i = 0; i < markt.length; i++) if (!markt[i].hired) { marktGesamt++; if (markt[i].frei) marktFrei++; }
+    var tauschKandidat = RL.charakterTauschKandidat ? RL.charakterTauschKandidat(s) : null;
     var nettoTeam = w.charakterLohn - w.gehaltStunde;
     var teile = [];
     teile.push("<div class='ux-sec' data-ux-sec='personal'>");
@@ -2218,10 +2263,15 @@
     /* Markt */
     teile.push("<section id='personal-markt' class='personal-sektion'>");
     teile.push("<div class='sektions-kopf'><div><span class='eyebrow'>PERSONALMARKT</span><h2>Leute einstellen</h2></div>" +
-      "<div class='sektions-summe'><b>" + marktGesamt + "</b> offen</div></div>");
+      "<div class='sektions-summe'><b>" + marktFrei + "</b> verfügbar" +
+      (marktGesamt > marktFrei ? " · <b>" + (marktGesamt - marktFrei) + "</b> gesperrt" : "") + "</div></div>");
     teile.push("<p class='markt-hinweis'>" + (frei > 0
-      ? "<b>" + frei + (frei === 1 ? " Zimmer ist frei:" : " Zimmer sind frei:") + "</b> Neue Leute ziehen direkt in " + esc(kapFreiRaum || "ein Zimmer") + " ein. Wer kein Bett bekommt, arbeitet zuerst auf der Straße."
-      : "<b>Kein Bett frei:</b> Neue Leute arbeiten zuerst auf der Straße und ziehen später in ein Zimmer, sobald eines frei ist. Für die Einstellung zählt nur dein Geld.") + "</p>");
+      ? "<b>" + frei + (frei === 1 ? " Zimmer ist frei:" : " Zimmer sind frei:") + "</b> Neue Leute ziehen direkt in " + esc(kapFreiRaum || "ein Zimmer") + " ein."
+      : (tauschKandidat
+        ? "<b>Kein Bett frei:</b> Eine stärkere Neue kann " + esc(tauschKandidat.name) + " direkt auf die Straße ablösen."
+        : "<b>Kein Bett frei:</b> Neue Leute arbeiten zuerst auf der Straße und ziehen später in ein Zimmer, sobald eines frei ist.")) +
+      " Jede Gebäudestufe und jeder eingerichtete Bereich öffnet neue Leute." +
+      (marktGesamt > marktFrei ? " Gesperrte Karten zeigen, was fehlt." : "") + "</p>");
     /* Kategorien zählen nur offene, nicht eingestellte Charaktere. */
     var offenM = [];
     for (i = 0; i < markt.length; i++) {
@@ -2247,7 +2297,7 @@
       if (!listeM.length) return "";
       var t = ["<div class='karten char-karten markt-karten'>"];
       var ende = Math.min(listeM.length, marktLimit);
-      for (var k = 0; k < ende; k++) t.push(charMarktKarte(listeM[k], hinweisBett));
+      for (var k = 0; k < ende; k++) t.push(charMarktKarte(listeM[k], hinweisBett, tauschKandidat));
       t.push("</div>");
       return t.join("");
     }
@@ -4136,6 +4186,30 @@
       },
       ortPanel: function (bereich, unter) { ortPanelOeffnen(bereich, unter || ""); },
       archiv: function (unter) { zeigeArchiv(true, unter || "zahlen"); },
+      abendAktion: function () { return RL.abendAktion(s); },
+      abendInfo: function () { return RL.abendInfo(s, Date.now()); },
+      abendRunde: function () {
+        if (!gestartet) return { ok: false, text: "Das Spiel läuft noch nicht." };
+        var a = RL.abendAktion(s);
+        if (!a) return { ok: false, text: "Für einen Gästeabend fehlen Zimmer und Personal." };
+        var r = { ok: true };
+        if (a.modus === "start" || a.modus === "weiter") r = RL.abendStarten(s, Date.now());
+        else if (a.modus === "pause") r = { ok: false, grund: "pause", rest: a.rest, text: "Die nächsten Gäste kommen in " + a.rest + " s." };
+        if (r && r.ok) { speichern(); zeichneKopf(); zeichneAktionen(Date.now()); }
+        return r;
+      },
+      abendBedienen: function (gastIndex, charId) {
+        if (!gestartet) return { ok: false, text: "Das Spiel läuft noch nicht." };
+        var r = RL.abendBedienen(s, gastIndex, charId, Date.now());
+        if (r && r.ok) { speichern(); zeichneKopf(); zeichneAktionen(Date.now()); }
+        return r;
+      },
+      abendVerstreichen: function (gastIndex) {
+        if (!gestartet) return { ok: false };
+        var r = RL.abendVerstreichen(s, gastIndex, Date.now());
+        if (r && r.ok) { speichern(); zeichneKopf(); zeichneAktionen(Date.now()); }
+        return r;
+      },
       anlageGebaut: function (id) { return RL.anlageGebaut(s, id); },
       anwerbePool: function () {
         var pool = RL.charakterAnwerbePool(s), out = [];

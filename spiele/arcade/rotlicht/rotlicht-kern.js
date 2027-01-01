@@ -17,6 +17,7 @@
 
   var VERSION = 6;
   var STUNDE_SEK = 60;              /* eine Spielstunde in Echtzeitsekunden */
+  var AKTION_SEK = 20;              /* Grundtakt der Straßenarbeit in Sekunden */
   var KONDOM = { anzahl: 4, preis: 5 };
   /* Zwei Stunden Abwesenheit zählen voll, jede Buchhaltungs-Stufe gibt eine
      Stunde dazu. Länger als vier Stunden sammelt niemand – sonst würde eine
@@ -485,19 +486,19 @@
       text: "Aus der Straßenecke wird eine Adresse. Eine kleine private Unterkunft ist deine erste eigene Tür – Zimmer und Betten richtest du erst danach ein." },
     { nr: 3, name: "Erste eigene Geschäftsräume", kosten: 21500, faktor: 1.94,
       text: "Schaufenster, Neonherz, Kopierer. Die Nachbarschaft nennt es „Studio“, die Kundschaft „endlich diskret“." },
-    { nr: 4, name: "Kleines Freudenhaus", kosten: 924500, faktor: 2.16,
+    { nr: 4, name: "Kleines Freudenhaus", kosten: 300000, faktor: 2.16,
       text: "Drei Zimmer, ein Wartebereich und ein Staubsauger, der mehr Saugkraft hat als die meisten Gäste." },
-    { nr: 5, name: "Größeres Etablissement", kosten: 39753500, faktor: 2.38,
+    { nr: 5, name: "Größeres Etablissement", kosten: 2500000, faktor: 2.38,
       text: "Bar, Musik, Kaffeemaschine. Die Kaffeemaschine ist der einzige Star, der nicht nach Trinkgeld fragt." },
-    { nr: 6, name: "Mehrstöckiges Rotlichtgebäude", kosten: 1709400500, faktor: 2.6,
+    { nr: 6, name: "Mehrstöckiges Rotlichtgebäude", kosten: 25000000, faktor: 2.6,
       text: "Aufzug, Etagenklingel, Sicherheitsdienst. Der Aufzug fährt jetzt rund um die Uhr – meistens mit Begleitung." },
-    { nr: 7, name: "Luxus-Freudenhaus", kosten: 73504221500, faktor: 2.82,
+    { nr: 7, name: "Luxus-Freudenhaus", kosten: 250000000, faktor: 2.82,
       text: "Marmor, Samt und ein Pissoir mit Beleuchtung. Der Hausmeister weint vor Glück – oder weil er putzen muss." },
-    { nr: 8, name: "Großes Stundenhotel", kosten: 3160681524500, faktor: 3.04,
+    { nr: 8, name: "Großes Stundenhotel", kosten: 3000000000, faktor: 3.04,
       text: "Zimmerkarten, Zimmerservice und Zimmer mit Aussicht auf den Parkplatz. Mehr Romantik geht immer." },
-    { nr: 9, name: "Luxushotel in der Großstadt", kosten: 135909305535000, faktor: 3.26,
+    { nr: 9, name: "Luxushotel in der Großstadt", kosten: 40000000000, faktor: 3.26,
       text: "Die Skyline kennt euren Namen. Der Concierge kennt ihn schon lange – und die Zimmernummer dazu." },
-    { nr: 10, name: "Internationales Luxusimperium", kosten: 5844100138005000, faktor: 3.48,
+    { nr: 10, name: "Internationales Luxusimperium", kosten: 600000000000, faktor: 3.48,
       text: "Von der Straße an die Börse. Die erste Laterne steht jetzt im Foyer – als Mahnmal für gute Haltung." }
   ];
 
@@ -514,25 +515,25 @@
     { id: "geschaeftshaus", name: "Geschäftshaus", kurz: "Geschäftshaus", kosten: 21500, faktor: 1.94,
       maxRaeume: 8, stufe: 3, bild: 1, bereiche: ["buero"],
       text: "Ein richtiges Geschäftshaus mit Schaufensterfront und Platz für acht Räume. Hier lässt sich ein Büro einrichten – die Voraussetzung für Verwaltung, Sexshop und weitere Geschäfte." },
-    { id: "freudenhaus", name: "Freudenhaus", kurz: "Freudenhaus", kosten: 924500, faktor: 2.16,
+    { id: "freudenhaus", name: "Freudenhaus", kurz: "Freudenhaus", kosten: 300000, faktor: 2.16,
       maxRaeume: 12, stufe: 4, bild: 2, bereiche: ["buero", "fotostudio"],
       text: "Ein Freudenhaus mit zwölf Räumen und Platz für ein Fotostudio. Hier entstehen die ersten richtigen Aufnahmen und die Basis für ROSA Pictures." },
-    { id: "etablissement", name: "Etablissement", kurz: "Etablissement", kosten: 39753500, faktor: 2.38,
+    { id: "etablissement", name: "Etablissement", kurz: "Etablissement", kosten: 2500000, faktor: 2.38,
       maxRaeume: 18, stufe: 5, bild: 2, bereiche: ["buero", "fotostudio", "filmstudio"],
       text: "Ein Etablissement mit achtzehn Räumen und einem eigenen Filmstudio. Mit Kamera, Licht und Kulisse werden aus Aufnahmen richtige Filmproduktionen." },
-    { id: "rotlichtgebaeude", name: "Mehrstöckiges Rotlichtgebäude", kurz: "Rotlichtgebäude", kosten: 1709400500, faktor: 2.60,
+    { id: "rotlichtgebaeude", name: "Mehrstöckiges Rotlichtgebäude", kurz: "Rotlichtgebäude", kosten: 25000000, faktor: 2.60,
       maxRaeume: 26, stufe: 6, bild: 2, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum"],
       text: "Mehrere Etagen, Aufzug und ein eigener Gastraum mit Bar. Hier können Gäste bleiben, feiern und mehr ausgeben – und das Personal hat endlich Platz." },
-    { id: "luxus-freudenhaus", name: "Luxus-Freudenhaus", kurz: "Luxus-Freudenhaus", kosten: 73504221500, faktor: 2.82,
+    { id: "luxus-freudenhaus", name: "Luxus-Freudenhaus", kurz: "Luxus-Freudenhaus", kosten: 250000000, faktor: 2.82,
       maxRaeume: 34, stufe: 7, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
       text: "Marmor, Samt und ein eigener Hotelbereich mit Gästezimmern. Wer hier arbeitet, braucht keine Ausreden mehr – nur noch einen freien Termin." },
-    { id: "stundenhotel", name: "Großes Stundenhotel", kurz: "Stundenhotel", kosten: 3160681524500, faktor: 3.04,
+    { id: "stundenhotel", name: "Großes Stundenhotel", kurz: "Stundenhotel", kosten: 2000000000, faktor: 3.04,
       maxRaeume: 44, stufe: 8, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
       text: "Ein großes Stundenhotel mit 44 Räumen, Zimmerservice und eigenem Hotelbereich. Die Gäste kommen für eine Nacht und bleiben für die Rechnung." },
-    { id: "luxushotel", name: "Luxushotel in der Großstadt", kurz: "Luxushotel", kosten: 135909305535000, faktor: 3.26,
+    { id: "luxushotel", name: "Luxushotel in der Großstadt", kurz: "Luxushotel", kosten: 12000000000, faktor: 3.26,
       maxRaeume: 56, stufe: 9, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
       text: "Ein Luxushotel mit 56 Räumen, Concierge und Blick auf die Skyline. Die Zimmernummer kennt hier jeder, den Namen nur die Kasse." },
-    { id: "imperium", name: "Internationales Luxusimperium", kurz: "Luxusimperium", kosten: 5844100138005000, faktor: 3.48,
+    { id: "imperium", name: "Internationales Luxusimperium", kurz: "Luxusimperium", kosten: 80000000000, faktor: 3.48,
       maxRaeume: 72, stufe: 10, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
       text: "Das internationale Luxusimperium mit 72 Räumen und allen Bereichen. Die erste Laterne steht im Foyer – als Mahnmal für gute Haltung." }
   ];
@@ -1178,28 +1179,28 @@
       text: "Statt Wartezimmer jetzt Wartebereich mit Sitzsack und Bildschirm. Wer länger wartet, bekommt mehr Fantasie." },
     { id: "etage", name: "Zusätzliche Etage", art: "einnahme", faktor: 1.12, preis: 6e+07, ab: 5, bed: { gebaeude: 3 },
       text: "Eine Treppe mehr, ein Aufzug weniger. Beschwerden: zwei – beide aus dem Treppenhaus." },
-    { id: "organisation", name: "Bessere Organisation", art: "tempo", faktor: 0.94, preis: 2e+08, ab: 6, bed: { gebaeude: 4 },
+    { id: "organisation", name: "Bessere Organisation", art: "tempo", faktor: 0.94, preis: 8e+07, ab: 6, bed: { gebaeude: 4 },
       text: "Schichtplan aus der Cloud. Der Kalender hat jetzt einen Kalender – und der hat schon einen Termin mit dir." },
-    { id: "neon", name: "Neonfassade", art: "einnahme", faktor: 1.14, preis: 8e+08, ab: 6, bed: { gebaeude: 4 },
+    { id: "neon", name: "Neonfassade", art: "einnahme", faktor: 1.14, preis: 2.5e+08, ab: 6, bed: { gebaeude: 4 },
       text: "Von drei Autobahnen aus sichtbar. Die Nachbarn haben aufgehört zu zählen, aber nicht aufzuhören." },
-    { id: "vip", name: "VIP-Bereich", art: "einnahme", faktor: 1.2, preis: 4e+09, ab: 7, bed: { gastraum: true },
+    { id: "vip", name: "VIP-Bereich", art: "einnahme", faktor: 1.2, preis: 1e+09, ab: 7, bed: { gastraum: true },
       text: "Samt, Sekt und eine Tür, die nur nach oben aufgeht. Unten bleibt, wer nicht diskret genug war." },
-    { id: "waescherei", name: "Eigene Wäscherei", art: "einnahme", faktor: 1.08, preis: 2.4e+10, ab: 7, bed: { hotel: true },
+    { id: "waescherei", name: "Eigene Wäscherei", art: "einnahme", faktor: 1.08, preis: 3e+09, ab: 7, bed: { hotel: true },
       text: "Drei Maschinen, ein Trockner und ein Mitarbeiter mit starkem Rücken. Was da rauskommt, ist wieder sauber – offiziell." },
-    { id: "chauffeur", name: "Chauffeur-Service", art: "einnahme", faktor: 1.16, preis: 1.6e+11, ab: 8, bed: { hotel: true },
+    { id: "chauffeur", name: "Chauffeur-Service", art: "einnahme", faktor: 1.16, preis: 9e+09, ab: 8, bed: { hotel: true },
       text: "Abholung an der Haustür, Rückweg ohne Umwege, Scheiben undurchsichtig. Der Chauffeur sieht nichts, der Gast alles." },
-    { id: "interieur", name: "Designer-Interieur", art: "einnahme", faktor: 1.2, preis: 1.2e+12, ab: 8, bed: { gebaeude: 6 },
+    { id: "interieur", name: "Designer-Interieur", art: "einnahme", faktor: 1.2, preis: 2.5e+10, ab: 8, bed: { gebaeude: 6 },
       text: "Alles in Roségold. Sogar der Aschenbecher hat einen Namen – und der ist teurer als dein erster Kunde." },
-    { id: "pr", name: "Eigene PR-Abteilung", art: "einnahme", faktor: 1.24, preis: 8e+12, ab: 9, bed: { gebaeude: 7 },
+    { id: "pr", name: "Eigene PR-Abteilung", art: "einnahme", faktor: 1.24, preis: 6e+10, ab: 9, bed: { gebaeude: 7 },
       text: "Schreibt die Schlagzeilen selbst, bevor es jemand anders tut. Aus „Skandal“ wird „Szene“, aus „Sexshop“ ein „Wohlfühlort“." },
-    { id: "lounge", name: "Luxus-Lounge", art: "tempo", faktor: 0.92, preis: 8e+13, ab: 9, bed: { gastraum: true },
+    { id: "lounge", name: "Luxus-Lounge", art: "tempo", faktor: 0.92, preis: 1.2e+11, ab: 9, bed: { gastraum: true },
       text: "Wer wartet, wartet jetzt auf einer Ledercouch mit Blick auf die Stadt – und auf die, die schon drinnen sind." },
     { id: "buchung", name: "Globales Buchungssystem", art: "offline", faktor: 1.12, stunden: 1,
-      preis: 1.2e+15, ab: 10, bed: { gebaeude: 8 },
+      preis: 2.5e+11, ab: 10, bed: { gebaeude: 8 },
       text: "Bucht rund um die Uhr, in jeder Zeitzone, ohne ein einziges Telefonat. Die Bettkante kennt keine Feiertage." },
-    { id: "jet", name: "Privatjet-Flotte", art: "einnahme", faktor: 1.32, preis: 2e+16, ab: 10, bed: { gebaeude: 8 },
+    { id: "jet", name: "Privatjet-Flotte", art: "einnahme", faktor: 1.32, preis: 5e+11, ab: 10, bed: { gebaeude: 8 },
       text: "Zwei Jets, eine Crew, sehr viele rote Koffer. Keiner fragt, was drin ist – nur, ob es warm bleibt." },
-    { id: "steuern", name: "Steueroptimierung Deluxe", art: "einnahme", faktor: 1.28, preis: 3.2e+17, ab: 10, bed: { gebaeude: 8 },
+    { id: "steuern", name: "Steueroptimierung Deluxe", art: "einnahme", faktor: 1.28, preis: 1.2e+12, ab: 10, bed: { gebaeude: 8 },
       text: "Der Firmensitz ist jetzt ein Briefkasten mit Meerblick. Das Finanzamt schickt Postkarten." },
     { id: "regalflaeche", name: "Zusätzliche Regalfläche", art: "lager", plaetze: 6, preis: 2400, ab: 2, bed: { sexshop: true },
       text: "Zwei Meter mehr Regal, sechs Flaschen mehr Luft. Bernd hat endlich Platz für seine Würde – fast." },
@@ -1209,7 +1210,7 @@
       text: "Eine Theke statt einer Kiste, ein Kartenleser statt eines Schuhkartons. Bernd zählt jetzt, statt zu schätzen." },
     { id: "schaufenster", name: "Schaufenster mit Neonherz", art: "verkauf", faktor: 1.18, preis: 210000, ab: 4, bed: { sexshop: true },
       text: "Von der Straße sieht man nur Herz, Licht und Andeutungen. Das reicht für eine Fußgängerzone." },
-    { id: "kassensystem", name: "Kassensystem mit Treueprogramm", art: "verkauf", faktor: 1.22, preis: 9e8, ab: 6, bed: { sexshop: true },
+    { id: "kassensystem", name: "Kassensystem mit Treueprogramm", art: "verkauf", faktor: 1.22, preis: 1.2e8, ab: 6, bed: { sexshop: true },
       text: "Jeder Einkauf wird erfasst, jeder Stammkunde erkannt, jeder Rabatt berechnet. Bernd hat jetzt eine PIN." },
     { id: "studio-kamera", name: "Studio-Kamera „Rosa 4K“", art: "studio", qualitaet: 4, preis: 12000, ab: 2, bed: { fotostudio: true },
       text: "Eine echte Kamera statt Handy auf Stativ. Der Autofokus findet jetzt auch Gesichter, nicht nur Haut." },
@@ -1381,7 +1382,7 @@
     { id: "c01", art: "chef", ab: 1, text: "Ein Kunde bietet eine Jahres-Flatrate: unbegrenzt, jederzeit, ohne Termin. Er hat das Geld in einem Schuhkarton dabei.",
       wahl: { frage: "Flatrate für einen Stammkunden?",
         optionen: [
-          { text: "Annehmen und den Karton nehmen", geldStunden: 14, wirkung: { laune: -5, kunden: -2, ruf: -2 }, folge: "Der Kunde kommt jeden Tag. Auch sonntags. Auch wenn geschlossen ist. Er hat jetzt einen Schlüssel." },
+          { text: "Annehmen und den Karton nehmen", geldStunden: 14, flag: "flatrate", wirkung: { laune: -5, kunden: -2, ruf: -2 }, folge: "Der Kunde kommt jeden Tag. Auch sonntags. Auch wenn geschlossen ist. Er hat jetzt einen Schlüssel. Dauerhaft: +8 % Gästeerlös." },
           { text: "Ablehnen, aber höflich", wirkung: { laune: 2 }, folge: "Der Kunde geht. Zwei Tage später kommt er mit einem Freund und einem Zettel. Auf dem Zettel steht ein Preis pro Person." },
           { text: "Versteigern", wirkung: { laune: -2, kunden: 4, geldStunden: 7 }, folge: "Drei Bieter, ein Sieger, ein Anwalt. Der Anwalt hat nicht geboten, sondern nur mitgeschrieben." }
         ] } },
@@ -1390,7 +1391,7 @@
         optionen: [
           { text: "Zahlen und Ruhe kaufen", kosten: 2500, wirkung: { ruf: 1 }, folge: "Der Nachbar nimmt das Geld und hängt sich eine Verdunkelung ins Fenster. Die Straße bleibt rot." },
           { text: "Ignorieren", wirkung: { ruf: -3, kunden: -3 }, folge: "Der Nachbar ruft die Zeitung an. Die Zeitung ruft euch an. Jetzt seid ihr „umstritten“ – und ausgebucht." },
-          { text: "Ihn zum Essen einladen", wirkung: { laune: -4, kunden: 3, ruf: -1 }, folge: "Der Nachbar bleibt drei Stunden und will eine Dauerkarte. Seine Frau schickt Grüße und eine Rechnung." }
+          { text: "Ihn zum Essen einladen", flag: "nachbar", wirkung: { laune: -4, kunden: 3, ruf: -1 }, folge: "Der Nachbar bleibt drei Stunden und will eine Dauerkarte. Seine Frau schickt Grüße und eine Rechnung. Dauerhaft: ein Gast mehr pro Gästeabend." }
         ] } },
     { id: "c03", art: "chef", ab: 2, text: "Die Belegschaft will einen Betriebsrat. Oder wenigstens einen Kaffeeautomaten, der nicht nach Angst schmeckt.",
       wahl: { frage: "Betriebsrat, Kaffee oder beides ignorieren?",
@@ -1402,22 +1403,22 @@
     { id: "c04", art: "chef", ab: 2, text: "Ein Fernsehteam will eine Doku drehen: „Nachtschicht – ehrlicher als die Politik“. Sie haben schon einen Titel und kein Konzept.",
       wahl: { frage: "Vor die Kamera oder nicht?",
         optionen: [
-          { text: "Mitmachen, unverpixelt", wirkung: { kunden: 6, ruf: 2, laune: -3 }, folge: "Die Doku läuft um 23:40. Die Quote ist gut, die Kommentare besser. Zwei Kunden erkennen sich im Fernsehen." },
+          { text: "Mitmachen, unverpixelt", flag: "doku", wirkung: { kunden: 6, ruf: 2, laune: -3 }, folge: "Die Doku läuft um 23:40. Die Quote ist gut, die Kommentare besser. Zwei Kunden erkennen sich im Fernsehen. Dauerhaft: mehr VIP-Gäste." },
           { text: "Nur maskiert", wirkung: { kunden: 2, ruf: -1 }, folge: "Alles wird verpixelt, inklusive der Preise. Die Doku heißt jetzt „Ein Betrieb wie jeder andere“." },
           { text: "Abweisen", wirkung: { ruf: -2, laune: 2 }, folge: "Das Team zieht zur Konkurrenz. Die Konkurrenz hat jetzt eine Doku und einen Anwalt." }
         ] } },
     { id: "c05", art: "chef", ab: 3, text: "Die Stadt will euch eine Kulturplakette verleihen. Bedingung: Fassade in „dezentem Grau“.",
       wahl: { frage: "Plakette oder rotes Licht?",
         optionen: [
-          { text: "Annehmen und grau streichen", kosten: 6000, wirkung: { ruf: 4, kunden: 1 }, folge: "Die Fassade ist grau, die Plakette golden, die Stammkundschaft verwirrt. Ein Busfahrer fragt, ob hier jetzt ein Amt ist." },
-          { text: "Ablehnen", wirkung: { ruf: -2, kunden: 2, laune: 3 }, folge: "Die Plakette geht an die Wurstfabrik. Die Wurstfabrik hat jetzt Kultur. Ihr habt das rote Licht." },
-          { text: "Plakette kaufen, Fassade lassen", kosten: 12000, wirkung: { ruf: 2, laune: -2 }, folge: "Die Plakette hängt, die Fassade bleibt rot. Das Ordnungsamt schaut seitdem in eine andere Richtung." }
+          { text: "Annehmen und grau streichen", kosten: 6000, flag: "kultur", wirkung: { ruf: 4, kunden: 1 }, folge: "Die Fassade ist grau, die Plakette golden, die Stammkundschaft verwirrt. Ein Busfahrer fragt, ob hier jetzt ein Amt ist. Dauerhaft: Gäste verzeihen Fehlgriffe." },
+          { text: "Ablehnen", flag: "rotlicht", wirkung: { ruf: -2, kunden: 2, laune: 3 }, folge: "Die Plakette geht an die Wurstfabrik. Die Wurstfabrik hat jetzt Kultur. Ihr habt das rote Licht. Dauerhaft: +6 % Gästeerlös." },
+          { text: "Plakette kaufen, Fassade lassen", kosten: 12000, flag: "kultur", wirkung: { ruf: 2, laune: -2 }, folge: "Die Plakette hängt, die Fassade bleibt rot. Das Ordnungsamt schaut seitdem in eine andere Richtung. Dauerhaft: Gäste verzeihen Fehlgriffe." }
         ] } },
     { id: "c06", art: "chef", ab: 3, text: "Ein Anwalt bietet an, „die Rechtsform zu optimieren“. Er sagt „Stiftung“ und lächelt wie ein Mensch, der Steuern hasst.",
       wahl: { frage: "Stiftung, Broschüre oder Rückfragen?",
         optionen: [
-          { text: "Stiftung gründen", kosten: 4000, wirkung: { ruf: 2, laune: 1 }, folge: "Ihr seid jetzt eine „gemeinnützige Einrichtung für zwischenmenschliche Bildung“. Die Kasse merkt keinen Unterschied." },
-          { text: "Broschüre nehmen und gehen", wirkung: { laune: 2 }, folge: "Der Anwalt lässt eine Broschüre da: „Ihr gutes Recht auf Diskretion“. Sie liegt jetzt im Wartezimmer und wird gelesen." },
+          { text: "Stiftung gründen", kosten: 4000, flag: "stiftung", wirkung: { ruf: 2, laune: 1 }, folge: "Ihr seid jetzt eine „gemeinnützige Einrichtung für zwischenmenschliche Bildung“. Die Kasse merkt keinen Unterschied. Dauerhaft: +1 Stammpunkt bei passender Bedienung." },
+          { text: "Broschüre nehmen und gehen", flag: "broschuere", wirkung: { laune: 2 }, folge: "Der Anwalt lässt eine Broschüre da: „Ihr gutes Recht auf Diskretion“. Sie liegt jetzt im Wartezimmer und wird gelesen. Dauerhaft: mehr Produktwünsche." },
           { text: "Nachfragen, bis er geht", wirkung: { ruf: -1, kunden: 2 }, folge: "Der Anwalt erklärt 40 Minuten Abschreibungen. Zwei Kunden hören zu und wollen jetzt auch eine Stiftung." }
         ] } },
     { id: "c07", art: "chef", ab: 4, text: "Die Stadt bietet euch eine eigene Adresse an: „Rotlichtplatz 1“. Mit eigenem Schild und einer Postleitzahl, die niemand glaubt.",
@@ -2385,6 +2386,7 @@
       wunsch: null,
       stammkunden: [],
       stammpunkte: 0,
+      abend: { runde: 0, gaeste: [], start: 0, fertig: false, perfekt: false },
       film: filmNeuerStand(),
       studioAuftraege: [],
       filmErfahrung: {},
@@ -2971,19 +2973,21 @@
       (1 + pers.kundenFaktor) * (1 - schrecken(s) * 0.0004 + szene.kunden);
     var pb = produktBoni(s);
     var produktFaktor = 1 + pb.einnahme;
+    var paar = paarBoni(s);
     var gesamt = stufe.faktor * ein * standort * erfolg * regalFaktor * stimmungFaktor * kundenFaktor *
       produktFaktor * (1 + stamm.einnahmen) * rufFaktor * (1 + rollen.einnahmen) *
-      (1 + chefB.einnahmen) * (1 + einfluss(s) * 0.0008 + szene.einnahmen);
+      (1 + chefB.einnahmen) * (1 + einfluss(s) * 0.0008 + szene.einnahmen) * (1 + paar.einnahmen);
     /* Der Sexshop ist am Anfang Bernds Laden. Erst nach der Übernahme
        fließt sein Umsatz in die eigene Kasse. */
     var ladenBasis = sexshopBesitz(s) ? ladenStundenBasis(s, pb) : 0;
     var schwarzStunde = schwarzOffen(s) ? runde(schwarzStundenBasis(s) * gesamt) : 0;
     var proStunde = (lohn + ladenBasis) * gesamt + filmStunde + schwarzStunde;
-    var basisTempo = STUNDE_SEK * tempo;
+    /* Straßenarbeit ist die aktive Frühphase: kurze Takte statt langer Pausen. */
+    var basisTempo = AKTION_SEK * tempo;
     var reduktionHand = begrenze(pb.cooldown + pb.cooldownHand + pers.cooldown, 0, 0.45);
     var reduktionExtra = begrenze(pb.cooldown + pb.cooldownExtra + pers.cooldown, 0, 0.45);
-    var cooldownHand = Math.max(10, basisTempo * (1 - reduktionHand));
-    var cooldownExtra = Math.max(10, basisTempo * (1 - reduktionExtra));
+    var cooldownHand = Math.max(5, basisTempo * (1 - reduktionHand));
+    var cooldownExtra = Math.max(7, basisTempo * 1.5 * (1 - reduktionExtra));
     /* Was die eigene Hand theoretisch pro Stunde bringt (immer im Takt). */
     var aktionsProKlick = stufe.faktor * ein * standort * (1 + Math.min(0.55, pb.aktion + zahl(pers.aktion, 0)));
     var aktionsStunde = runde((20 / cooldownHand + 50 / cooldownExtra) * aktionsProKlick * 3600);
@@ -2993,6 +2997,7 @@
     return {
       personalStunde: lohn,
       personalBoni: pers,
+      paare: paar,
       stammkunden: stamm,
       mitarbeiter: anzahl,
       einnahmeFaktor: ein,
@@ -3037,7 +3042,7 @@
       cooldownExtra: cooldownExtra,
       cooldownBasis: basisTempo,
       cooldownErsparnisHand: basisTempo - cooldownHand,
-      cooldownErsparnisExtra: basisTempo - cooldownExtra,
+      cooldownErsparnisExtra: basisTempo * 1.5 - cooldownExtra,
       offlineBonus: offlineBonus,
       offlineStunden: offlineStunden,
       stufe: stufe
@@ -3997,28 +4002,28 @@
     { id: "tarik", name: "Tarik", rolle: "Sicherheitschef", g: "m", av: "🛡️", stufe: 6, ruf: 48, stunde: 270000, film: 0.9,
       art: "aktion", artName: "Ruhige Hand", artWert: 0.008,
       text: "Deeskaliert mit einem Blick und einem Satz. Beides sitzt, beides wirkt, beides wird nicht dokumentiert." },
-    { id: "gloria", name: "Gloria", rolle: "PR-Agentur", g: "n", av: "✨", stufe: 7, ruf: 58, stunde: 2100000, film: 1.1,
+    { id: "gloria", name: "Gloria", rolle: "PR-Agentur", g: "n", av: "✨", stufe: 7, ruf: 58, stunde: 620000, film: 1.1,
       art: "event", artName: "Skandal-Glanz", artWert: 0.008,
       text: "Macht aus jedem peinlichen Moment eine Schlagzeile und aus jeder Schlagzeile eine Zielgruppe." },
-    { id: "vivien", name: "Vivien", rolle: "Edelhostess", g: "w", av: "🥂", stufe: 7, ruf: 58, stunde: 2700000, film: 2.3,
+    { id: "vivien", name: "Vivien", rolle: "Edelhostess", g: "w", av: "🥂", stufe: 7, ruf: 58, stunde: 800000, film: 2.3,
       art: "trinkgeld", artName: "Champagner-Blick", artWert: 0.012,
       text: "Trinkt mit den Gästen, bis sie vergessen, warum sie eigentlich nur die Rechnung prüfen wollten." },
-    { id: "gerd", name: "Gerd", rolle: "Immobilienhai", g: "m", av: "🏢", stufe: 8, ruf: 68, stunde: 21000000, film: 0.3,
+    { id: "gerd", name: "Gerd", rolle: "Immobilienhai", g: "m", av: "🏢", stufe: 8, ruf: 68, stunde: 2400000, film: 0.3,
       art: "einkommen", artName: "Immobilien-Druck", artWert: 0.007,
       text: "Kauft die Straße, bevor die Laterne weiß, dass sie rot leuchten soll." },
-    { id: "sven", name: "Sven", rolle: "Filmproduzent", g: "m", av: "🎬", stufe: 8, ruf: 68, stunde: 29000000, film: 3.0,
+    { id: "sven", name: "Sven", rolle: "Filmproduzent", g: "m", av: "🎬", stufe: 8, ruf: 68, stunde: 3100000, film: 3.0,
       art: "wunsch", artName: "Schnitt mit Vision", artWert: 0.010,
       text: "Sieht in jedem Rohmaterial einen Film – notfalls in der Überwachungskamera. ROSA Pictures ruft schon an." },
-    { id: "family", name: "Family Office", rolle: "Vermögensverwaltung", g: "n", av: "💼", stufe: 9, ruf: 78, stunde: 110000000, film: 0.4,
+    { id: "family", name: "Family Office", rolle: "Vermögensverwaltung", g: "n", av: "💼", stufe: 9, ruf: 78, stunde: 9000000, film: 0.4,
       art: "einkommen", artName: "Diskretions-Dividende", artWert: 0.008,
       text: "Verwaltet Geld so diskret, dass selbst die Steuererklärung rot wird – vor Neugier." },
-    { id: "rouge", name: "Madame Rouge", rolle: "Grande Dame", g: "w", av: "🌹", stufe: 9, ruf: 78, stunde: 150000000, film: 2.5,
+    { id: "rouge", name: "Madame Rouge", rolle: "Grande Dame", g: "w", av: "🌹", stufe: 9, ruf: 78, stunde: 12000000, film: 2.5,
       art: "kunden", artName: "Roter Teppich", artWert: 0.020,
       text: "Empfängt Gäste wie Staatsbesuche: protokollarisch, teuer und mit einem Lächeln, das nichts verrät." },
-    { id: "jeanluc", name: "Jean-Luc", rolle: "Jet-Set-Concierge", g: "m", av: "🛎️", stufe: 10, ruf: 88, stunde: 1100000000, film: 1.6,
+    { id: "jeanluc", name: "Jean-Luc", rolle: "Jet-Set-Concierge", g: "m", av: "🛎️", stufe: 10, ruf: 88, stunde: 34000000, film: 1.6,
       art: "cooldown", artName: "Jetlag-Trick", artWert: 0.006,
       text: "Bucht Suite, Jet und Alibi – und ist schneller zurück als die Bettwäsche trocken." },
-    { id: "winkel", name: "Dr. Winkel", rolle: "Lobbyist", g: "m", av: "🤝", stufe: 10, ruf: 88, stunde: 1400000000, film: 0.6,
+    { id: "winkel", name: "Dr. Winkel", rolle: "Lobbyist", g: "m", av: "🤝", stufe: 10, ruf: 88, stunde: 42000000, film: 0.6,
       art: "wunsch", artName: "Lobby-Kunst", artWert: 0.008,
       text: "Macht aus einem Kundenwunsch eine Betriebsausgabe und aus dem Finanzamt einen Stammgast." },
 
@@ -4192,6 +4197,492 @@
       zitat: "Das ist kein Rock. Das ist eine Aussage." }
   ];
 
+  /* ------------------------------------------------------- Gästeabend
+     Kern der aktiven Spielschleife: Jeder Abend bringt eine kleine Runde
+     vorhandener Besucher aus der Welt. Jeder Gast hat einen Wunsch, einen
+     passenden Raum und manchmal einen Produktwunsch. Wer wen bedient,
+     entscheidet über Erlös, Laune, Stammpunkte und Ruf. Jede Person arbeitet
+     pro Runde höchstens einmal; wer im Dreh steht, fehlt. */
+  var GAST_TAGS = {
+    herz: { name: "Zuwendung", raum: "zimmer", text: "Sucht Nähe, ein offenes Ohr und eine ruhige Hand." },
+    kraft: { name: "Kraft", raum: "zimmer", text: "Will anpacken, nicht nur reden." },
+    show: { name: "Auftritt", raum: "gastraum", ersatz: "zimmer", text: "Will eine Bühne und jemanden, der sie füllt." },
+    bar: { name: "Bar", raum: "gastraum", text: "Will reden, trinken und großzügig sein." },
+    massage: { name: "Massage", raum: "zimmer", text: "Will Verspannung loswerden und danach gehen." },
+    studio: { name: "Studio", raum: "fotostudio", text: "Will vor die Kamera – oder direkt daneben stehen." },
+    hotel: { name: "Übernachtung", raum: "hotel", text: "Will ein Zimmer, Frühstück und Diskretion." },
+    buero: { name: "Diskretion", raum: "buero", ersatz: "zimmer", text: "Will reden, ohne dass es jemand aufschreibt." }
+  };
+  var GAST_REIHENFOLGE = ["herz", "kraft", "show", "bar", "massage", "studio", "hotel", "buero"];
+  var BESUCHER_WUNSCH = {
+    rudi: ["herz", "buero"], ole: ["bar", "herz"], marvin: ["herz", "kraft"],
+    dario: ["kraft", "buero"], sascha: ["show", "bar"], marek: ["show", "studio"],
+    uwe: ["hotel", "massage"], tobias: ["massage", "hotel"], timo: ["kraft", "herz"],
+    ralle: ["bar", "herz"], theo: ["show", "bar"], deniz: ["herz", "buero"],
+    alex: ["show", "studio"], mika: ["studio", "show"], luca: ["studio", "herz"]
+  };
+  var CHARAKTER_TAGS = {
+    mia: ["herz"], luna: ["herz", "buero"], robby: ["kraft"], kevin: ["kraft", "herz"],
+    gina: ["bar", "show"], kalle: ["kraft"], melanie: ["herz", "buero"], omi: ["buero", "herz"],
+    opi: ["kraft", "buero"], paule: ["kraft"], rita: ["bar", "show"], roxy: ["herz", "show"],
+    sandy: ["herz", "bar"], sina: ["massage"], amir: ["hotel", "kraft"], bella: ["studio", "herz"],
+    bo: ["kraft"], desiree: ["herz", "buero"], hilde: ["buero", "herz"], juergen: ["bar", "herz"],
+    knuth: ["buero"], nele: ["studio", "show"], nina: ["herz", "buero"], werner: ["kraft"],
+    enzo: ["bar", "herz"], kessler: ["buero"], marco: ["bar"], rico: ["studio", "show"],
+    yara: ["show", "massage"], amara: ["show", "herz"], brandt: ["buero"], chiara: ["hotel", "herz"],
+    helena: ["studio", "show"], kalt: ["buero"], lola: ["show", "herz"], mei: ["massage", "herz"],
+    stella: ["show", "buero"], carla: ["hotel", "buero"], tarik: ["kraft"], gloria: ["show", "buero"],
+    vivien: ["hotel", "herz"], gerd: ["buero"], sven: ["studio", "buero"], family: ["buero"],
+    rouge: ["hotel", "show"], jeanluc: ["hotel", "buero"], winkel: ["buero", "bar"]
+  };
+  var GAST_WERT = 0.38;
+  var GAST_RUNDE_MAX = 6;
+  var GAST_PAUSE = 18;
+
+  function weltFlag(s, name) {
+    return !!(s && s.welt && s.welt.flags && s.welt.flags[name]);
+  }
+  function hausRaumAktiv(s, id) {
+    return !!(s && s.hausRaeume && s.hausRaeume[id]);
+  }
+  function besucherDef(id) {
+    for (var i = 0; i < BESUCHER.length; i++) if (BESUCHER[i].id === id) return BESUCHER[i];
+    return null;
+  }
+  function charakterTags(def) {
+    if (!def) return [];
+    var roh = CHARAKTER_TAGS[def.id];
+    return roh && roh.length ? roh.slice() : [];
+  }
+  function charakterTagName(def) {
+    var t = charakterTags(def);
+    return t.length && GAST_TAGS[t[0]] ? GAST_TAGS[t[0]].name : "";
+  }
+  function charakterTagText(def) {
+    var t = charakterTags(def), namen = [];
+    for (var i = 0; i < t.length; i++) if (GAST_TAGS[t[i]]) namen.push(GAST_TAGS[t[i]].name);
+    return namen.join(" · ");
+  }
+  function gastTagName(tag) { return GAST_TAGS[tag] ? GAST_TAGS[tag].name : ""; }
+
+  /* Welcher Raum steht für diesen Wunsch bereit? */
+  function gastRaum(s, tag) {
+    var def = GAST_TAGS[tag];
+    if (!def) return "";
+    if (def.raum === "zimmer") return Math.max(0, ganz(s.zimmer)) >= 1 ? "zimmer" : "";
+    if (def.raum === "gastraum") {
+      if (anlageGebaut(s, "gastraum")) return "gastraum";
+      return def.ersatz === "zimmer" && Math.max(0, ganz(s.zimmer)) >= 1 ? "zimmer" : "";
+    }
+    if (def.raum === "buero") {
+      if (anlageGebaut(s, "buero")) return "buero";
+      return def.ersatz === "zimmer" && Math.max(0, ganz(s.zimmer)) >= 1 ? "zimmer" : "";
+    }
+    if (def.raum === "fotostudio") return anlageGebaut(s, "fotostudio") ? "fotostudio" : "";
+    if (def.raum === "hotel") return anlageGebaut(s, "hotel") ? "hotel" : "";
+    return "";
+  }
+  function gastBereit(s) {
+    for (var i = 0; i < GAST_REIHENFOLGE.length; i++) {
+      if (!gastRaum(s, GAST_REIHENFOLGE[i])) continue;
+      for (var b = 0; b < BESUCHER.length; b++) {
+        var w = BESUCHER_WUNSCH[BESUCHER[b].id] || [];
+        if (w.indexOf(GAST_REIHENFOLGE[i]) >= 0) return true;
+      }
+    }
+    return false;
+  }
+  function gastRaumName(raum) {
+    if (raum === "zimmer") return "Zimmer";
+    if (raum === "gastraum") return "Gastraum";
+    if (raum === "fotostudio") return "Fotostudio";
+    if (raum === "hotel") return "Hotel";
+    if (raum === "buero") return "Büro";
+    return raum || "";
+  }
+  function gastRundenGroesse(s) {
+    var n = 3;
+    if (anlageGebaut(s, "gastraum")) n++;
+    if (anlageGebaut(s, "hotel")) n++;
+    if (gebaeudeIndex(s) >= 8) n++;
+    if (weltFlag(s, "nachbar")) n++;
+    return Math.min(GAST_RUNDE_MAX, n);
+  }
+  function gastQualitaet(s, def) {
+    var q = def && def.qualitaet === "gut" ? "gut" : "schlecht";
+    var idx = gebaeudeIndex(s), ruf = firmenRuf(s);
+    if (q === "schlecht") {
+      if (idx >= 7 && ruf >= 65) q = "gut";
+      if (weltFlag(s, "stammkreis") && idx >= 4 && ruf >= 55) q = "gut";
+      return q;
+    }
+    /* Ein erfolgreicher Film (ROSA Pictures) macht die Adresse bekannt. */
+    var hatFilm = false;
+    if (s.film && Array.isArray(s.film.archiv)) {
+      for (var fi = 0; fi < s.film.archiv.length; fi++) {
+        var f = s.film.archiv[fi];
+        if (f && (f.modus === "lizenz" || f.modus === "verkauft") && zahl(f.qualitaet, 0) >= 55) { hatFilm = true; break; }
+      }
+    }
+    var vipAb = (weltFlag(s, "doku") || hatFilm) ? 5 : 6;
+    var vipRuf = weltFlag(s, "doku") ? 60 : (hatFilm ? 65 : 70);
+    if (idx >= vipAb && ruf >= vipRuf) q = "vip";
+    if (weltFlag(s, "stammkreis") && idx >= 5) q = "vip";
+    return q;
+  }
+  function gastQualitaetName(q) {
+    return q === "vip" ? "VIP" : (q === "gut" ? "Gut" : "Laufkunde");
+  }
+  function gastProduktWunsch(s, qual) {
+    var pool = [], i;
+    if (sexshopBesitz(s)) {
+      for (i = 0; i < SORTIMENT.length; i++) {
+        if (produktBestand(s, SORTIMENT[i].id) > 0) pool.push({ art: "shop", id: SORTIMENT[i].id });
+      }
+    }
+    if (s.schwarz && s.schwarz.bestand) {
+      for (i = 0; i < SCHWARZ.length; i++) {
+        if (schwarzBestand(s, SCHWARZ[i].id) > 0) pool.push({ art: "schwarz", id: SCHWARZ[i].id });
+      }
+    }
+    if (!pool.length) return null;
+    var chance = qual === "schlecht" ? 0.22 : (qual === "vip" ? 0.55 : 0.4);
+    if (weltFlag(s, "broschuere")) chance += 0.08;
+    if (Math.random() > chance) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function abendAktion(s, jetzt) {
+    if (!s) return null;
+    var jetztMs = typeof jetzt === "number" ? jetzt : Date.now();
+    if (!charakterListe(s).length) return null;
+    if (s.abend && Array.isArray(s.abend.gaeste) && s.abend.gaeste.length) {
+      var offen = 0, i;
+      for (i = 0; i < s.abend.gaeste.length; i++) if (!s.abend.gaeste[i].erledigt) offen++;
+      if (offen > 0) {
+        return { modus: "offen", text: "Gästeabend · " + offen + (offen === 1 ? " Gast wartet" : " Gäste warten"),
+          offen: offen, gesamt: s.abend.gaeste.length };
+      }
+      var rest = Math.max(0, Math.ceil((zahl(s.abend.naechste, 0) - jetztMs) / 1000));
+      if (rest > 0) return { modus: "pause", rest: rest, text: "Gästeabend · kurz Pause", offen: 0, gesamt: s.abend.gaeste.length };
+      return { modus: "weiter", text: "Gästeabend · nächste Runde", offen: 0, gesamt: s.abend.gaeste.length };
+    }
+    if (!gastBereit(s)) return null;
+    return { modus: "start", text: "Gästeabend starten", offen: 0, gesamt: 0 };
+  }
+
+  function abendStarten(s, jetzt) {
+    var t = zahl(jetzt, Date.now());
+    abrechnen(s, t);
+    if (!charakterListe(s).length) {
+      return { ok: false, grund: "personal", text: "Ohne Personal gibt es keinen Gästeabend. Stell zuerst jemanden ein." };
+    }
+    if (s.abend && Array.isArray(s.abend.gaeste) && s.abend.gaeste.length) {
+      for (var q = 0; q < s.abend.gaeste.length; q++) {
+        if (!s.abend.gaeste[q].erledigt) return { ok: false, grund: "offen", text: "Der laufende Abend ist noch nicht vorbei." };
+      }
+      var warte = Math.max(0, Math.ceil((zahl(s.abend.naechste, 0) - t) / 1000));
+      if (warte > 0) return { ok: false, grund: "pause", rest: warte, text: "Die nächsten Gäste kommen in " + warte + " s." };
+    }
+    if (!gastBereit(s)) return { ok: false, grund: "raum", text: "Für Gäste fehlt ein Zimmer. Baue zuerst eines aus." };
+    var idx = gebaeudeIndex(s);
+    var kandidaten = [], i;
+    for (i = 0; i < BESUCHER.length; i++) {
+      var b = BESUCHER[i];
+      var w = BESUCHER_WUNSCH[b.id] || [];
+      var raeume = [];
+      for (var k = 0; k < w.length; k++) if (gastRaum(s, w[k])) raeume.push(w[k]);
+      if (!raeume.length) continue;
+      var gewicht = 1;
+      if (b.qualitaet === "gut") gewicht *= idx >= 4 ? 1.3 : 0.9;
+      else gewicht *= idx >= 4 ? 0.75 : 1.15;
+      kandidaten.push({ def: b, raeume: raeume, gewicht: gewicht });
+    }
+    if (!kandidaten.length) return { ok: false, grund: "raum", text: "Kein Gast findet heute einen passenden Raum." };
+    var anzahl = Math.min(gastRundenGroesse(s), kandidaten.length);
+    var gaeste = [], benutzt = {}, benutzteTags = {};
+    while (gaeste.length < anzahl) {
+      var summe = 0, liste = [];
+      for (i = 0; i < kandidaten.length; i++) {
+        var kd = kandidaten[i];
+        if (benutzt[kd.def.id]) continue;
+        var g = kd.gewicht;
+        for (var ti = 0; ti < kd.raeume.length; ti++) if (benutzteTags[kd.raeume[ti]]) g *= 0.55;
+        liste.push({ k: kd, g: g });
+        summe += g;
+      }
+      if (!liste.length) break;
+      var r = Math.random() * summe, treffer = liste[0].k;
+      for (i = 0; i < liste.length; i++) { r -= liste[i].g; if (r <= 0) { treffer = liste[i].k; break; } }
+      benutzt[treffer.def.id] = true;
+      var tag = treffer.raeume[0];
+      if (treffer.raeume.length > 1 && Math.random() < 0.35) tag = treffer.raeume[Math.floor(Math.random() * treffer.raeume.length)];
+      benutzteTags[tag] = true;
+      var qual = gastQualitaet(s, treffer.def);
+      gaeste.push({
+        id: treffer.def.id, tag: tag, raum: gastRaum(s, tag), qualitaet: qual,
+        produkt: gastProduktWunsch(s, qual), erledigt: false, char: "", ergebnis: null
+      });
+    }
+    var runde = (s.abend && zahl(s.abend.runde, 0) ? ganz(s.abend.runde) : 0) + 1;
+    if (weltFlag(s, "stammkreis") && gaeste.length) {
+      var erster = gaeste[0];
+      if (erster.qualitaet === "schlecht") erster.qualitaet = "gut";
+      else if (erster.qualitaet === "gut") erster.qualitaet = "vip";
+      erster.stammkreis = true;
+    }
+    s.abend = { runde: runde, gaeste: gaeste, start: t, naechste: 0, fertig: false, perfekt: false };
+    return { ok: true, runde: runde, anzahl: gaeste.length };
+  }
+
+  function abendBedienen(s, gastIndex, charId, jetzt) {
+    var t = zahl(jetzt, Date.now());
+    abrechnen(s, t);
+    if (!s.abend || !Array.isArray(s.abend.gaeste)) return { ok: false, grund: "abend" };
+    var gaste = s.abend.gaeste[ganz(gastIndex)];
+    if (!gaste) return { ok: false, grund: "unbekannt" };
+    if (gaste.erledigt) return { ok: false, grund: "erledigt" };
+    var def = charakterDef(charId), eintrag = s.charaktere && s.charaktere[charId];
+    if (!def || !eintrag) return { ok: false, grund: "personal" };
+    if (charakterImDreh(s, charId)) return { ok: false, grund: "dreh", text: def.name + " ist gerade im Dreh." };
+    var i;
+    for (i = 0; i < s.abend.gaeste.length; i++) {
+      if (s.abend.gaeste[i].erledigt && s.abend.gaeste[i].char === charId) {
+        return { ok: false, grund: "belegt", text: def.name + " hat an diesem Abend schon gearbeitet." };
+      }
+    }
+    var bes = besucherDef(gaste.id);
+    var tagName = gastTagName(gaste.tag);
+    var match = charakterTags(def).indexOf(gaste.tag) >= 0;
+    var q = gaste.qualitaet === "vip" ? "vip" : (gaste.qualitaet === "gut" ? "gut" : "schlecht");
+    var qF = q === "vip" ? 1.8 : (q === "gut" ? 1.35 : 0.8);
+    var mF = match ? 1.55 : 0.6;
+    var eig = def.eig;
+    if (match) {
+      if (eig === "talent") mF += 0.25;
+      if (eig === "star") mF += 0.2;
+      if (eig === "azubi") mF -= 0.25;
+      if (eig === "drama") mF += 0.1;
+    } else if (eig === "drama") {
+      mF -= 0.1;
+    }
+    if (weltFlag(s, "kultur") && !match) mF += 0.2;
+    if (weltFlag(s, "rotlicht")) mF += 0.06;
+    if (weltFlag(s, "flatrate")) mF += 0.08;
+    /* Eingerichtete Hausräume wirken im Gästeabend. */
+    if (hausRaumAktiv(s, "sm-zimmer") && gaste.tag === "show") mF += 0.10;
+    if (hausRaumAktiv(s, "darkroom") && gaste.tag === "studio") mF += 0.12;
+    if (hausRaumAktiv(s, "aerztezimmer") && gaste.tag === "massage") mF += 0.15;
+    if (hausRaumAktiv(s, "luxuszimmer") && q === "vip") mF += 0.15;
+    if (hausRaumAktiv(s, "mitarbeiterzimmer")) mF += 0.03;
+    if (hausRaumAktiv(s, "angestelltenzimmer")) mF += 0.03;
+    var hinweise = [];
+    /* Beziehungen werden erst spürbar, wenn beide im selben Abend arbeiten. */
+    var streitMit = "";
+    for (i = 0; i < BEZIEHUNGEN.length; i++) {
+      var bz = BEZIEHUNGEN[i];
+      var partner = bz.a === charId ? bz.b : (bz.b === charId ? bz.a : "");
+      if (!partner) continue;
+      var partnerDabei = false;
+      for (var j = 0; j < s.abend.gaeste.length; j++) {
+        if (s.abend.gaeste[j].erledigt && s.abend.gaeste[j].char === partner) { partnerDabei = true; break; }
+      }
+      if (!partnerDabei) continue;
+      var pName = charakterDef(partner) ? charakterDef(partner).name : partner;
+      if (bz.ton === "warm") { mF += 0.12; hinweise.push("eingespielt mit " + pName); }
+      else { mF -= 0.28; streitMit = pName; hinweise.push("Reiberei mit " + pName); }
+    }
+    var pech = false;
+    if (eig === "pech" && Math.random() < 0.15) { mF *= 0.55; pech = true; }
+    /* Produktwunsch aus Laden oder Schwarzmarkt. */
+    var produktText = "", produktName = "", produktKat = "", produktFaktor = 1;
+    if (gaste.produkt && gaste.produkt.id) {
+      if (gaste.produkt.art === "schwarz") {
+        var sw = schwarzDef(gaste.produkt.id);
+        if (sw) {
+          if (schwarzBestand(s, sw.id) > 0) {
+            s.schwarz.bestand[sw.id] = schwarzBestand(s, sw.id) - 1;
+            produktFaktor = 1.65; produktName = sw.name; produktText = sw.name + " (Schwarzmarkt)";
+          } else produktText = sw.name + " nicht vorrätig";
+        }
+      } else {
+        var pd = sortimentDef(gaste.produkt.id);
+        if (pd) {
+          if (produktBestand(s, pd.id) > 0) {
+            s.sortiment[pd.id] = produktBestand(s, pd.id) - 1;
+            if (!s.verkauft) s.verkauft = {};
+            s.verkauft[pd.id] = ganz(s.verkauft[pd.id]) + 1;
+            produktFaktor = 1.4; produktName = pd.name; produktKat = pd.kategorie || "";
+            produktText = pd.name + " verkauft";
+          } else produktText = pd.name + " nicht vorrätig";
+        }
+      }
+    }
+    var w = werte(s);
+    var stunde = charakterStunde(s, def);
+    var betrag = runde(stunde * w.gesamtFaktor * GAST_WERT * qF * mF * produktFaktor);
+    if (!(betrag > 0)) betrag = 0;
+    s.geld += betrag;
+    s.gesamtEinnahmen += betrag;
+    var dLaune = match ? 0.5 : (weltFlag(s, "kultur") ? 0 : -0.5);
+    if (hausRaumAktiv(s, "angestelltenzimmer")) dLaune += 0.25;
+    if (streitMit) dLaune -= 1;
+    s.laune = begrenze(zahl(s.laune, 72) + dLaune, 0, 100);
+    s.kundenzufriedenheit = begrenze(zahl(s.kundenzufriedenheit, 68) + (match ? 1 : -0.5) * (q === "schlecht" ? 1 : 1.5), 0, 100);
+    var punkte = 0;
+    if (match) punkte += 1;
+    if (weltFlag(s, "stiftung") && match) punkte += 1;
+    if (produktName) punkte += 1;
+    var stammErg = punkte ? stammpunkteGeben(s, punkte, produktKat, t) : { neu: [], punkte: zahl(s.stammpunkte, 0) };
+    if (match && q === "vip") firmenRufAendern(s, 1);
+    if (!match && q === "vip") firmenRufAendern(s, -1);
+    var teile = [];
+    teile.push(gastQualitaetName(q));
+    teile.push(match ? "passt" : "passt nicht");
+    if (produktText) teile.push(produktText);
+    if (hinweise.length) teile.push(hinweise.join(", "));
+    if (pech) teile.push("Ausrutscher");
+    var text = def.name + " bedient " + (bes ? bes.name : gaste.id) + " (" + tagName + "): +" + formatGeld(betrag) +
+      " · " + teile.join(" · ");
+    if (stammErg.neu && stammErg.neu.length) {
+      text += " · Stammkunde: " + stammErg.neu[0].name;
+      hinweise.push("Stammkunde " + stammErg.neu[0].name);
+    }
+    gaste.erledigt = true;
+    gaste.char = charId;
+    gaste.ergebnis = { text: text, betrag: betrag, match: match, qualitaet: q, produkt: produktText,
+      hinweis: hinweise.join(" · "), charName: def.name, gastName: bes ? bes.name : gaste.id };
+    var offen = 0, perfekt = true;
+    for (i = 0; i < s.abend.gaeste.length; i++) {
+      var gg = s.abend.gaeste[i];
+      if (!gg.erledigt) offen++;
+      if (!gg.erledigt || !gg.ergebnis || !gg.ergebnis.match) perfekt = false;
+    }
+    if (offen === 0) {
+      s.abend.fertig = true;
+      s.abend.naechste = t + GAST_PAUSE * 1000;
+      if (perfekt && s.abend.gaeste.length >= 2) {
+        s.abend.perfekt = true;
+        firmenRufAendern(s, 1);
+        gaste.ergebnis.text += " · Perfekter Abend (Ruf +1)";
+        gaste.ergebnis.hinweis = (gaste.ergebnis.hinweis ? gaste.ergebnis.hinweis + " · " : "") + "Perfekter Abend";
+      }
+    }
+    erfolgePruefen(s, t);
+    return { ok: true, text: gaste.ergebnis.text, betrag: betrag, match: match, qualitaet: q,
+      produkt: produktText, hinweis: gaste.ergebnis.hinweis, stammNeu: stammErg.neu || [], perfekt: !!s.abend.perfekt };
+  }
+
+  function abendVerstreichen(s, gastIndex, jetzt) {
+    var t = zahl(jetzt, Date.now());
+    abrechnen(s, t);
+    if (!s.abend || !Array.isArray(s.abend.gaeste)) return { ok: false, grund: "abend" };
+    var gaste = s.abend.gaeste[ganz(gastIndex)];
+    if (!gaste || gaste.erledigt) return { ok: false, grund: "erledigt" };
+    var bes = besucherDef(gaste.id);
+    gaste.erledigt = true;
+    gaste.char = "";
+    gaste.ergebnis = { text: (bes ? bes.name : gaste.id) + " zieht weiter. Nichts verdient.", betrag: 0,
+      match: false, qualitaet: gaste.qualitaet, produkt: "", hinweis: "", charName: "", gastName: bes ? bes.name : gaste.id };
+    var offen = 0;
+    for (var i = 0; i < s.abend.gaeste.length; i++) if (!s.abend.gaeste[i].erledigt) offen++;
+    if (offen === 0) { s.abend.fertig = true; s.abend.naechste = t + GAST_PAUSE * 1000; }
+    return { ok: true, text: gaste.ergebnis.text };
+  }
+
+  function abendInfo(s, jetzt) {
+    var liste = charakterListe(s), personal = [], i;
+    var gaste = s.abend && Array.isArray(s.abend.gaeste) ? s.abend.gaeste : [];
+    var benutzt = {};
+    for (i = 0; i < gaste.length; i++) if (gaste[i].erledigt && gaste[i].char) benutzt[gaste[i].char] = true;
+    for (i = 0; i < liste.length; i++) {
+      var e = liste[i], def = e.def, grund = "";
+      if (e.imDreh) grund = "im Dreh";
+      else if (benutzt[e.def.id]) grund = "schon dran";
+      personal.push({ id: def.id, name: def.name, rolle: def.rolle, portrait: charakterPortrait(s, def.id),
+        tags: charakterTags(def), tagName: charakterTagName(def), tagText: charakterTagText(def),
+        verfuegbar: !grund, grund: grund, imHaus: !!e.imHaus, stunde: e.stunde });
+    }
+    var outG = [];
+    for (i = 0; i < gaste.length; i++) {
+      var g = gaste[i], bd = besucherDef(g.id);
+      if (!bd) continue;
+      var pname = "", part = "";
+      if (g.produkt && g.produkt.id) {
+        if (g.produkt.art === "schwarz") { var sd = schwarzDef(g.produkt.id); if (sd) { pname = sd.name; part = "schwarz"; } }
+        else { var pdd = sortimentDef(g.produkt.id); if (pdd) { pname = pdd.name; part = "shop"; } }
+      }
+      var da = false;
+      if (part === "schwarz" && g.produkt) da = schwarzBestand(s, g.produkt.id) > 0;
+      else if (part === "shop" && g.produkt) da = produktBestand(s, g.produkt.id) > 0;
+      outG.push({ index: i, id: g.id, name: bd.name, rolle: bd.rolle, text: bd.text, zitat: bd.zitat,
+        portrait: bd.portrait, qualitaet: g.qualitaet, qualitaetName: gastQualitaetName(g.qualitaet),
+        tag: g.tag, tagName: gastTagName(g.tag), raum: g.raum, raumName: gastRaumName(g.raum),
+        produktName: pname, produktArt: part, produktDa: da, erledigt: !!g.erledigt,
+        ergebnis: g.ergebnis || null, stammkreis: !!g.stammkreis });
+    }
+    var offen = 0;
+    for (i = 0; i < outG.length; i++) if (!outG[i].erledigt) offen++;
+    var paare = beziehungen(s).map(function (b) { return { name: b.name, ton: b.ton }; });
+    var warte = s.abend ? Math.max(0, Math.ceil((zahl(s.abend.naechste, 0) - zahl(jetzt, Date.now())) / 1000)) : 0;
+    return { runde: s.abend ? zahl(s.abend.runde, 0) : 0, groesse: gastRundenGroesse(s), warte: warte,
+      gastBereit: gastBereit(s), gaeste: outG, offen: offen, fertig: outG.length > 0 && offen === 0,
+      perfekt: !!(s.abend && s.abend.perfekt), personal: personal, paare: paare, raeume: {
+        gastraum: anlageGebaut(s, "gastraum"), hotel: anlageGebaut(s, "hotel"),
+        fotostudio: anlageGebaut(s, "fotostudio"), buero: anlageGebaut(s, "buero"),
+        zimmer: Math.max(0, ganz(s.zimmer)) } };
+  }
+
+  function abendSauber(roh, s) {
+    var out = { runde: 0, gaeste: [], start: 0, fertig: false, perfekt: false };
+    if (!roh || typeof roh !== "object") return out;
+    out.runde = begrenze(ganz(roh.runde), 0, 1e9);
+    out.start = zahl(roh.start, 0);
+    out.naechste = zahl(roh.naechste, 0);
+    if (!Array.isArray(roh.gaeste)) return out;
+    var namen = {};
+    for (var i = 0; i < roh.gaeste.length && out.gaeste.length < GAST_RUNDE_MAX; i++) {
+      var g = roh.gaeste[i];
+      if (!g || typeof g !== "object") continue;
+      var bd = typeof g.id === "string" ? besucherDef(g.id) : null;
+      if (!bd || namen[bd.id]) continue;
+      if (!GAST_TAGS[g.tag]) continue;
+      var raum = typeof g.raum === "string" && g.raum ? g.raum : gastRaum(s, g.tag);
+      if (!raum) continue;
+      var q = g.qualitaet === "vip" || g.qualitaet === "gut" || g.qualitaet === "schlecht" ? g.qualitaet : (bd.qualitaet === "gut" ? "gut" : "schlecht");
+      var prod = null;
+      if (g.produkt && typeof g.produkt === "object" && typeof g.produkt.id === "string") {
+        var art = g.produkt.art === "schwarz" ? "schwarz" : "shop";
+        if ((art === "shop" && sortimentDef(g.produkt.id)) || (art === "schwarz" && schwarzDef(g.produkt.id))) {
+          prod = { art: art, id: g.produkt.id };
+        }
+      }
+      var erledigt = g.erledigt === true, erg = null;
+      if (erledigt) {
+        var re = g.ergebnis && typeof g.ergebnis === "object" ? g.ergebnis : {};
+        erg = {
+          text: typeof re.text === "string" ? re.text.slice(0, 300) : (bd.name + " erledigt."),
+          betrag: Math.max(0, zahl(re.betrag, 0)),
+          match: re.match === true,
+          qualitaet: re.qualitaet === "vip" || re.qualitaet === "gut" || re.qualitaet === "schlecht" ? re.qualitaet : q,
+          produkt: typeof re.produkt === "string" ? re.produkt.slice(0, 80) : "",
+          hinweis: typeof re.hinweis === "string" ? re.hinweis.slice(0, 160) : "",
+          charName: typeof re.charName === "string" ? re.charName.slice(0, 60) : "",
+          gastName: typeof re.gastName === "string" ? re.gastName.slice(0, 60) : bd.name
+        };
+      }
+      namen[bd.id] = true;
+      out.gaeste.push({ id: bd.id, tag: g.tag, raum: raum, qualitaet: q, produkt: prod, erledigt: erledigt,
+        char: erledigt && typeof g.char === "string" && charakterDef(g.char) ? g.char : "",
+        ergebnis: erg, stammkreis: g.stammkreis === true });
+    }
+    var offen = 0;
+    for (var k = 0; k < out.gaeste.length; k++) if (!out.gaeste[k].erledigt) offen++;
+    out.fertig = out.gaeste.length > 0 && offen === 0;
+    out.perfekt = out.fertig && roh.perfekt === true;
+    return out;
+  }
+
   /* ------------------------------------------------------ Eigenschaften
      Jede Figur hat genau eine Macke. Sie wirkt auf Verdienst, Gage,
      Filmtalent, Laune oder Kunden – und hat immer auch einen Nachteil. */
@@ -4292,6 +4783,18 @@
       liste.push(b);
     }
     return liste;
+  }
+
+  /* Jede aktive Paarung wirkt: warme Paare stützen das Haus, streitende
+     Paare bringen Unruhe und Umsatz. Im Gästeabend zählt zusätzlich, wer
+     gemeinsam arbeitet – siehe abendBedienen. */
+  function paarBoni(s) {
+    var liste = beziehungen(s), o = { anzahl: liste.length, warm: 0, streit: 0, einnahmen: 0 };
+    for (var i = 0; i < liste.length; i++) {
+      if (liste[i].ton === "warm") { o.warm++; o.einnahmen += 0.01; }
+      else { o.streit++; o.einnahmen += 0.015; }
+    }
+    return o;
   }
 
   /* ---------------------------------------------------------- Karriere
@@ -5318,6 +5821,31 @@
     return !!(s && s.charaktere && s.charaktere[id]);
   }
 
+  /* Wer wo arbeiten kann: Die Stufe der Person muss zum Gebäude passen, und
+     wer einen festen Bereich hat (Büro, Fotostudio, Filmstudio, Gastraum,
+     Hotel), braucht genau diesen eingerichteten Raum. Bereits eingestellte
+     Personen aus alten Spielständen bleiben davon unberührt. */
+  function charakterHireFehlt(s, def) {
+    var fehlt = [], idx = gebaeudeIndex(s);
+    if (!def) return ["Unbekannt"];
+    var needIdx = Math.max(0, (ganz(def.stufe) || 1) - 2);
+    if (idx < needIdx) {
+      var g = GEBAEUDE[needIdx];
+      fehlt.push((g ? g.kurz : "Gebäude") + " nötig");
+    }
+    var area = charakterBereich(def.id);
+    if (area) {
+      var a = anlageDef(area);
+      if (!gebaeudeBietet(s, area)) {
+        var nb = gebaeudeNaechsteMit(s, area);
+        fehlt.push((a ? a.name : area) + (nb ? " ab " + nb.kurz : " nicht verfügbar"));
+      } else if (!anlageGebaut(s, area)) {
+        fehlt.push((a ? a.name : area) + " einrichten");
+      }
+    }
+    return fehlt;
+  }
+
   /* ------------------------------------------- Studioauftraege (Fotoshooting & Filmstudio)
      Zwei eigenstaendige Arbeitsmoeglichkeiten fuer Mitarbeiterinnen, von
      Spielbeginn an. Ein Auftrag bindet die Frau ueber die bestehende
@@ -5519,7 +6047,10 @@
 
   function zimmerKosten(s) {
     var z = Math.max(0, ganz(s && s.zimmer));
-    return runde(450 * Math.pow(2.1, z));
+    /* Die ersten zehn Betten wachsen spürbar, danach flacher: Ein Bett darf
+       im Luxussegment nicht teurer werden als das Gebäude, das es trägt. */
+    if (z <= 10) return runde(450 * Math.pow(1.75, z));
+    return runde(450 * Math.pow(1.75, 10) * Math.pow(1.22, z - 10));
   }
 
   function zimmerKaufen(s, jetzt) {
@@ -5549,26 +6080,32 @@
     { id: "luxuszimmer", name: "Luxuszimmer im Dachgeschoss", start: false,
       bereich: { x: 31.4, y: 9.6, w: 39.2, h: 21.8 },
       bedingung: { gebaeude: 5, zimmer: 8 }, kosten: 250000,
+      effekt: "VIP-Gäste zahlen 15 % mehr.",
       text: "Das große Bett unter dem Dach – der teuerste Raum im ganzen Haus." },
     { id: "sm-zimmer", name: "SM-Zimmer", start: false,
       bereich: { x: 9.0, y: 31.9, w: 30.2, h: 28.7 },
       bedingung: { zimmer: 2 }, kosten: 1500,
+      effekt: "Gäste mit Wunsch „Auftritt“ zahlen 10 % mehr.",
       text: "Käfig, Ketten und Kreuz: ein Raum für klare Ansagen." },
     { id: "darkroom", name: "Darkroom", start: false,
       bereich: { x: 39.5, y: 31.9, w: 26.0, h: 28.7 },
       bedingung: { anlage: "fotostudio" }, kosten: 8000,
+      effekt: "Gäste mit Wunsch „Studio“ zahlen 12 % mehr.",
       text: "Rotlicht, Bilder und Kamera – hier entstehen die Aufnahmen." },
     { id: "aerztezimmer", name: "Ärztezimmer", start: false,
       bereich: { x: 65.8, y: 31.9, w: 23.0, h: 28.7 },
       bedingung: { anlage: "hotel" }, kosten: 25000,
+      effekt: "Gäste mit Wunsch „Massage“ zahlen 15 % mehr.",
       text: "Liege, Lampe und Verbandszeug: ein Praxisraum mit Nebeneffekt." },
     { id: "mitarbeiterzimmer", name: "Mitarbeiterzimmer", start: false,
       bereich: { x: 9.0, y: 63.8, w: 14.9, h: 26.6 },
       bedingung: { zimmer: 3 }, kosten: 4500,
+      effekt: "+3 % Gästeerlös.",
       text: "Ein schmales Bett, ein Fernseher und ein eigener Schrank." },
     { id: "angestelltenzimmer", name: "Angestelltenzimmer", start: false,
       bereich: { x: 23.9, y: 63.8, w: 15.0, h: 26.6 },
       bedingung: { zimmer: 4 }, kosten: 9000,
+      effekt: "+3 % Gästeerlös und +0,25 Laune pro Bedienung.",
       text: "Fenster, Schrank und ein Platz für die Pause zwischen den Schichten." },
     { id: "zimmer-1", name: "Zimmer 1", start: true,
       bereich: { x: 39.2, y: 63.8, w: 26.3, h: 26.6 },
@@ -5928,16 +6465,18 @@
     return { ok: true, level: lvl + 1, preis: preis, stunde: charakterStunde(s, def), ruf: firmenRuf(s) };
   }
 
-  /* Keine kuenstlichen Personalsperren: Wer nicht eingestellt ist, steht im
-     Markt und ist sofort verfuegbar. Geld ist die einzige Voraussetzung;
-     fehlt ein freies Bett, arbeitet die Person zuerst auf der Strasse. */
+  /* Der Markt zeigt alle Charaktere. Wer noch nicht eingestellt ist, ist
+     entweder frei (Gebäude und Bereich passen) oder gesperrt mit dem
+     konkreten Grund. Fehlt ein Bett, arbeitet die Person zuerst auf der
+     Straße – oder sie tauscht mit der schwächsten Kraft im Haus. */
   function charakterMarkt(s) {
     var liste = [];
     for (var i = 0; i < CHARAKTERE.length; i++) {
       var def = CHARAKTERE[i];
       var hired = charakterHired(s, def.id);
+      var fehlt = hired ? [] : charakterHireFehlt(s, def);
       liste.push({
-        def: def, hired: hired, frei: !hired,
+        def: def, hired: hired, frei: !hired && !fehlt.length, fehlt: fehlt,
         bereich: charakterBereich(def.id), gebaeudeIndex: charakterGebaeudeIndex(def),
         preis: def.preis, gage: def.gage, stunde: def.stunde,
         level: charakterLevel(s, def.id)
@@ -5957,6 +6496,8 @@
     var def = charakterDef(id);
     if (!def) return { ok: false, grund: "unbekannt" };
     if (charakterHired(s, id)) return { ok: false, grund: "eingestellt", name: def.name };
+    var hireFehlt = charakterHireFehlt(s, def);
+    if (hireFehlt.length) return { ok: false, grund: "bedingung", fehlt: hireFehlt, name: def.name };
     if (s.geld + 1e-9 < def.preis) return { ok: false, grund: "geld", preis: def.preis, name: def.name };
     s.geld -= def.preis;
     s.gesamtAusgaben += def.preis;
@@ -5979,16 +6520,71 @@
       imHaus: imHaus, ruf: firmenRuf(s) };
   }
 
+  /* Schwächste Kraft im Haus, die für eine bessere Neue auf die Straße
+     wechseln würde. Nur bei vollem Haus und ohne laufenden Dreh. */
+  function charakterTauschKandidat(s) {
+    if (!s) return null;
+    if (personalKapazitaet(s) > personalImHaus(s)) return null;
+    var liste = charakterListe(s).filter(function (x) { return x.imHaus && !x.imDreh; });
+    liste.sort(function (a, b) { return (a.stunde - b.stunde) || (a.def.name < b.def.name ? -1 : 1); });
+    if (!liste.length) return null;
+    var w = liste[0];
+    return { id: w.def.id, name: w.def.name, stunde: w.stunde, raum: w.raum || "" };
+  }
+
+  /* Einstellen mit direktem Tausch: Die neue Kraft zieht in das Bett der
+     schwächsten Person, die ab sofort auf der Straße arbeitet. Gibt es ein
+     freies Bett, ist das ein normales Einstellen. */
+  function charakterEinstellenMitTausch(s, id, jetzt) {
+    var def = charakterDef(id);
+    if (!def) return { ok: false, grund: "unbekannt" };
+    if (charakterHired(s, id)) return { ok: false, grund: "eingestellt", name: def.name };
+    var hireFehlt = charakterHireFehlt(s, def);
+    if (hireFehlt.length) return { ok: false, grund: "bedingung", fehlt: hireFehlt, name: def.name };
+    if (personalKapazitaet(s) > personalImHaus(s)) return charakterEinstellen(s, id, jetzt);
+    var alt = charakterTauschKandidat(s);
+    if (!alt) return { ok: false, grund: "zimmer", name: def.name };
+    if (alt.stunde >= def.stunde) return { ok: false, grund: "kein-besser", name: def.name, alt: alt.name };
+    var t = zahl(jetzt, Date.now());
+    abrechnen(s, t);
+    if (s.geld + 1e-9 < def.preis) return { ok: false, grund: "geld", preis: def.preis, name: def.name };
+    var raum = raumVonCharakter(s, alt.id) || alt.raum || freierRaum(s);
+    s.geld -= def.preis;
+    s.gesamtAusgaben += def.preis;
+    var cAlt = s.charaktere[alt.id];
+    cAlt.haus = false;
+    cAlt.willStrasse = true;
+    cAlt.raum = "";
+    s.charaktere[id] = { lvl: 1, ups: {}, seit: t, haus: !!raum, willStrasse: false,
+      raum: raum || "", eig: String(def.eig || ""), rang: 0, rolle: "" };
+    if (!raum) bettenAuffuellen(s);
+    if (s.welt && Array.isArray(s.welt.anwerbeCafe)) {
+      s.welt.anwerbeCafe = s.welt.anwerbeCafe.filter(function (x) { return x !== id; });
+    }
+    var imHaus = !!s.charaktere[id].haus;
+    firmenRufAendern(s, def.stufe >= 6 ? 2 : 1);
+    chronik(s, "Eingestellt: " + def.name + " (" + def.rolle + ")" +
+      (imHaus ? " – eigenes Bett" : " – erstmal Straße") + " −" + def.preis + " €", t);
+    chronik(s, alt.name + " wechselt auf die Straße – " + def.name + " übernimmt " +
+      (raumName(raum) || "das Bett") + ".", t, "personal");
+    erfolgePruefen(s, t);
+    return { ok: true, name: def.name, preis: def.preis, gage: def.gage, stunde: def.stunde,
+      imHaus: imHaus, ruf: firmenRuf(s),
+      ersetzt: { id: alt.id, name: alt.name, stunde: alt.stunde, raum: raum || "" } };
+  }
+
   /* Anwerbung im Café und im Rotlichtviertel: dieselben Frauen wie im
      Personalmarkt (CHARAKTERE), keine neuen Personen. Eingestellte Frauen
      fallen ueberall aus dem Kandidatenpool; lehnt das Geld ab, bleibt die
-     Kandidatin verfuegbar. Bezahlt und eingetragen wird ueber die bestehende
-     Personalverwaltung (charakterEinstellen). */
+     Kandidatin verfuegbar. Wer im aktuellen Gebäude noch nicht arbeiten
+     kann, taucht auch nicht als Kandidatin auf. Bezahlt und eingetragen wird
+     ueber die bestehende Personalverwaltung (charakterEinstellen). */
   function charakterAnwerbePool(s) {
     var liste = [];
     for (var i = 0; i < CHARAKTERE.length; i++) {
       var def = CHARAKTERE[i];
       if (def.g !== "w" || charakterHired(s, def.id)) continue;
+      if (charakterHireFehlt(s, def).length) continue;
       liste.push(def);
     }
     liste.sort(function (a, b) { return (a.preis - b.preis) || (a.stufe - b.stufe) || (a.name < b.name ? -1 : 1); });
@@ -6004,6 +6600,7 @@
       for (j = 0; j < w.anwerbeCafe.length; j++) {
         var cid = w.anwerbeCafe[j], cdef = charakterDef(cid);
         if (!cdef || cdef.g !== "w" || gesehen[cid] || charakterHired(s, cid)) continue;
+        if (charakterHireFehlt(s, cdef).length) continue;
         gesehen[cid] = true; liste.push(cdef);
         if (liste.length >= 3) break;
       }
@@ -6375,6 +6972,15 @@
         teile.push("Werbewelle +" + Math.round((faktor - 1) * 100) + " % für " + minuten + " min");
       }
     }
+    /* Dauerhafte Entscheidung: gilt ab jetzt für alle künftigen Spielstände. */
+    if (typeof w.flag === "string" && /^[a-z0-9_-]{1,40}$/.test(w.flag)) {
+      if (!s.welt) s.welt = neuerWeltStand();
+      if (!s.welt.flags) s.welt.flags = {};
+      if (!s.welt.flags[w.flag]) {
+        s.welt.flags[w.flag] = true;
+        teile.push("dauerhaft");
+      }
+    }
     return { geld: geld, teile: teile };
   }
 
@@ -6473,7 +7079,7 @@
     var wirk = {
       geld: opt.geld, geldStunden: opt.geldStunden, laune: opt.laune, kunden: opt.kunden,
       ruf: opt.ruf, lager: opt.lager, bestand: opt.bestand, kondome: opt.kondome,
-      filmSchub: opt.filmSchub
+      filmSchub: opt.filmSchub, flag: opt.flag
     };
     var ow = opt.wirkung || {};
     for (var wk in ow) if (Object.prototype.hasOwnProperty.call(ow, wk)) wirk[wk] = ow[wk];
@@ -6578,6 +7184,8 @@
       wunsch: s.wunsch,
       stammkunden: s.stammkunden,
       stammpunkte: s.stammpunkte,
+      abend: s.abend,
+      abend: s.abend,
       film: filmSpeicher(s),
       studioAuftraege: studioSpeicher(s),
       filmErfahrung: s.filmErfahrung,
@@ -7033,6 +7641,7 @@
     s.auftraege = auftragStandSauber(o.auftraege, jetzt);
     auftragAngeboteFuellen(s, jetzt);
     s.welt = weltStandSauber(o.welt);
+    s.abend = abendSauber(o.abend, s);
     return s;
   }
 
@@ -7312,6 +7921,9 @@
     charakterListe: charakterListe,
     charakterMarkt: charakterMarkt,
     charakterEinstellen: charakterEinstellen,
+    charakterHireFehlt: charakterHireFehlt,
+    charakterTauschKandidat: charakterTauschKandidat,
+    charakterEinstellenMitTausch: charakterEinstellenMitTausch,
     charakterAnwerbePool: charakterAnwerbePool,
     charakterAnwerbeKandidaten: charakterAnwerbeKandidaten,
     charakterAnwerben: charakterAnwerben,
@@ -7375,6 +7987,22 @@
     stufeKaufen: stufeKaufen,
     erfolgePruefen: erfolgePruefen,
     ereignis: ereignis,
+    GAST_TAGS: GAST_TAGS,
+    CHARAKTER_TAGS: CHARAKTER_TAGS,
+    BESUCHER_WUNSCH: BESUCHER_WUNSCH,
+    charakterTags: charakterTags,
+    charakterTagName: charakterTagName,
+    charakterTagText: charakterTagText,
+    gastTagName: gastTagName,
+    abendAktion: abendAktion,
+    abendStarten: abendStarten,
+    abendBedienen: abendBedienen,
+    abendVerstreichen: abendVerstreichen,
+    abendInfo: abendInfo,
+    gastBereit: gastBereit,
+    gastQualitaet: gastQualitaet,
+    paarBoni: paarBoni,
+    weltFlag: weltFlag,
     anzahlPersonal: anzahlPersonal,
     anzahlUpgrades: anzahlUpgrades,
     speicherText: speicherText,
