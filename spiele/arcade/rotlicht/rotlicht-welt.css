@@ -454,6 +454,13 @@
 .upgrade-bild{display:block;width:104px;height:72px;margin:0 0 6px;border:2px solid var(--linie-soft);border-radius:10px;overflow:hidden;background:#2a1020}
 .upgrade-bild svg{display:block;width:100%;height:100%;object-fit:cover}
 
+/* Tablet: Kopf bricht sauber um, statt sich zu überlappen. */
+@media (min-width:641px) and (max-width:980px){
+  .kopf{flex-wrap:wrap}
+  .konto{flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0}
+  .geld-neben{max-width:100%;min-width:0}
+}
+
 /* Handy: Schauplatz bleibt im Vordergrund */
 @media (max-width:640px){
   body{padding:6px 8px calc(18px + env(safe-area-inset-bottom))}
@@ -506,11 +513,15 @@
 .abend-chip small{font-size:10.5px;font-weight:700;color:var(--muted)}
 .abend-chip.passt{border-color:#0f9a86;background:linear-gradient(180deg,#e9fbf4,#c9f3e2)}
 .abend-chip.passt small{color:#0b6b5d}
+.abend-chip.teil{border-color:#c98a0a;background:linear-gradient(180deg,#fff8e3,#ffe7ad)}
+.abend-chip.teil small{color:#7a5200}
 .abend-chip:hover,.abend-chip:focus-visible{background:var(--gelb-hell);transform:translate(-1px,-1px)}
 .abend-skip{min-height:34px;padding:4px 9px;font-size:11.5px;font-weight:800;background:transparent;box-shadow:none}
 .abend-gast .wd-optionen{margin-top:5px;grid-template-columns:1fr}
 .abend-ergebnis{margin:6px 0 0;font-size:12px;line-height:1.35;font-weight:700;color:var(--muted)}
 .abend-ergebnis.gut{color:#0b6b5d}
+.abend-ergebnis.teil{color:#7a5200}
+.abend-wunsch em{font-style:normal;font-weight:800;font-size:10.5px;color:#7a5200}
 .abend-leer,.abend-tipp{margin:5px 0 0;font-size:11px;color:var(--muted)}
 .abend-tipp{margin-top:8px}
 .char-tag{display:block;margin-top:1px;font-size:11px;font-weight:800;color:#7c1d55}

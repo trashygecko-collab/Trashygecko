@@ -529,12 +529,15 @@
       text: "Marmor, Samt und ein eigener Hotelbereich mit Gästezimmern. Wer hier arbeitet, braucht keine Ausreden mehr – nur noch einen freien Termin." },
     { id: "stundenhotel", name: "Großes Stundenhotel", kurz: "Stundenhotel", kosten: 2000000000, faktor: 3.04,
       maxRaeume: 44, stufe: 8, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
+      programm: "Zimmerservice", programmText: "Der Gästeabend läuft ohne Pause zwischen den Runden.",
       text: "Ein großes Stundenhotel mit 44 Räumen, Zimmerservice und eigenem Hotelbereich. Die Gäste kommen für eine Nacht und bleiben für die Rechnung." },
     { id: "luxushotel", name: "Luxushotel in der Großstadt", kurz: "Luxushotel", kosten: 12000000000, faktor: 3.26,
       maxRaeume: 56, stufe: 9, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
+      programm: "Concierge", programmText: "Jeden Abend ist mindestens ein VIP-Gast dabei.",
       text: "Ein Luxushotel mit 56 Räumen, Concierge und Blick auf die Skyline. Die Zimmernummer kennt hier jeder, den Namen nur die Kasse." },
     { id: "imperium", name: "Internationales Luxusimperium", kurz: "Luxusimperium", kosten: 80000000000, faktor: 3.48,
       maxRaeume: 72, stufe: 10, bild: 3, bereiche: ["buero", "fotostudio", "filmstudio", "gastraum", "hotel"],
+      programm: "Weltempfang", programmText: "Jeden Abend kommt ein Stargast mit doppeltem Honorar und zwei Wünschen, wenn dein Team beide abdeckt.",
       text: "Das internationale Luxusimperium mit 72 Räumen und allen Bereichen. Die erste Laterne steht im Foyer – als Mahnmal für gute Haltung." }
   ];
 
@@ -2386,7 +2389,7 @@
       wunsch: null,
       stammkunden: [],
       stammpunkte: 0,
-      abend: { runde: 0, gaeste: [], start: 0, fertig: false, perfekt: false },
+      abend: { runde: 0, gaeste: [], start: 0, fertig: false, perfekt: false, serie: 0 },
       film: filmNeuerStand(),
       studioAuftraege: [],
       filmErfahrung: {},
@@ -3431,19 +3434,19 @@
      Lizenzeinnahmen, `kosten` und `dauer` skalieren Aufwand und Drehzeit. */
   var FILM_GENRES = [
     { id: "amateur", name: "Amateur-Clip", titel: "Handkamera, Herzklopfen", genre: "Amateur-Erotik",
-      kosten: 300, dauer: 180, qualitaet: -8, faktor: 0.8, rufAb: 0, ab: 1,
+      kosten: 300, dauer: 90, qualitaet: -8, faktor: 0.8, rufAb: 0, ab: 1,
       text: "Eine Kamera, ein Zimmer, kein Stativ. Dafür ehrliche Geräusche und ein Nachbar, der klopft." },
     { id: "komoedie", name: "Erotikkomödie", titel: FILM_TITEL, genre: FILM_GENRE,
-      kosten: 500, dauer: 420, qualitaet: 0, faktor: 1, rufAb: 50, ab: 1,
+      kosten: 500, dauer: 210, qualitaet: 0, faktor: 1, rufAb: 50, ab: 1,
       text: "Ein Kuss, ein Missverständnis und eine Lieferung, die niemand bestellt hat. Der Klassiker." },
     { id: "drama", name: "Softcore-Drama", titel: "Tränen im Samt", genre: "Erotisches Drama",
-      kosten: 4000, dauer: 480, qualitaet: 9, faktor: 1.7, rufAb: 58, ab: 2,
+      kosten: 4000, dauer: 240, qualitaet: 9, faktor: 1.7, rufAb: 58, ab: 2,
       text: "Lange Blicke, kurze Dialoge, ein Klavier, das niemand gestimmt hat. Die Kritik nennt es „mutig“." },
     { id: "luxus", name: "Luxus-Produktion", titel: "Die Villa der langen Nächte", genre: "Luxus-Erotik",
-      kosten: 22000, dauer: 600, qualitaet: 17, faktor: 2.8, rufAb: 70, ab: 3,
+      kosten: 22000, dauer: 300, qualitaet: 17, faktor: 2.8, rufAb: 70, ab: 3,
       text: "Marmor, Seide, ein Pool mit Unterwasserlicht. Das Requisitenbudget ist größer als die Miete." },
     { id: "blockbuster", name: "Rosa Cinemascope", titel: "Stadt der roten Lichter", genre: "Erotik-Blockbuster",
-      kosten: 160000, dauer: 900, qualitaet: 27, faktor: 4.5, rufAb: 82, ab: 4,
+      kosten: 160000, dauer: 420, qualitaet: 27, faktor: 4.5, rufAb: 82, ab: 4,
       text: "Drohnenflug über die Skyline, Orchester, ein Finale im Regen. Bernd weint – angeblich wegen des Lichts." }
   ];
 
@@ -4352,6 +4355,70 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  var ABEND_SERIE_BONUS = 0.12;
+  var ABEND_SERIE_MAX = 3;
+  var ABEND_TEIL_WERT = 0.85;
+  var ABEND_STARGAST_WERT = 1.5;
+  var FILM_KULT_AB = 60;
+  var FILM_KULT_BONUS = 0.03;
+  var FILM_KULT_MAX = 4;
+
+  /* Das Hausprogramm der großen Häuser wirkt direkt im Gästeabend. */
+  function abendPauseFuer(s) {
+    return gebaeudeIndex(s) >= 6 ? 0 : GAST_PAUSE;
+  }
+  function abendStimmung(s) {
+    var serie = s && s.abend ? Math.max(0, ganz(s.abend.serie)) : 0;
+    return 1 + Math.min(ABEND_SERIE_MAX, serie) * ABEND_SERIE_BONUS;
+  }
+  function filmKultAnzahl(s) {
+    if (!s || !s.film || !Array.isArray(s.film.archiv)) return 0;
+    var n = 0;
+    for (var i = 0; i < s.film.archiv.length; i++) {
+      var f = s.film.archiv[i];
+      if (f && f.modus === "lizenz" && zahl(f.qualitaet, 0) >= FILM_KULT_AB) n++;
+    }
+    return n;
+  }
+  function filmKultBonus(s) {
+    return Math.min(FILM_KULT_MAX, filmKultAnzahl(s)) * FILM_KULT_BONUS;
+  }
+  function hausProgramm(s) {
+    var liste = [], idx = gebaeudeIndex(s);
+    for (var i = 0; i <= idx && i < GEBAEUDE.length; i++) {
+      if (GEBAEUDE[i].programm) liste.push({ name: GEBAEUDE[i].programm, text: GEBAEUDE[i].programmText || "" });
+    }
+    return liste;
+  }
+  function gastTagListe(gaste) {
+    if (!gaste) return [];
+    if (Array.isArray(gaste.tags) && gaste.tags.length) return gaste.tags.slice();
+    return gaste.tag ? [gaste.tag] : [];
+  }
+  function gastTagNamen(gaste) {
+    var liste = gastTagListe(gaste), namen = [];
+    for (var i = 0; i < liste.length; i++) if (GAST_TAGS[liste[i]]) namen.push(GAST_TAGS[liste[i]].name);
+    return namen.join(" + ");
+  }
+  /* Zweiter Wunsch für VIPs: nur wenn der Raum da ist und jemand im Team
+     beide Wünsche erfüllen könnte. So entsteht eine echte Wahl. */
+  function gastZweiterWunsch(s, tag, wunschListe) {
+    var moeglich = [], i, id;
+    for (i = 0; i < wunschListe.length; i++) {
+      var t2 = wunschListe[i];
+      if (!t2 || t2 === tag || !GAST_TAGS[t2] || !gastRaum(s, t2)) continue;
+      var hat = false;
+      for (id in s.charaktere) {
+        if (!s.charaktere[id]) continue;
+        var ct = charakterTags(charakterDef(id));
+        if (ct.indexOf(tag) >= 0 && ct.indexOf(t2) >= 0) { hat = true; break; }
+      }
+      if (hat) moeglich.push(t2);
+    }
+    if (!moeglich.length) return "";
+    return moeglich[Math.floor(Math.random() * moeglich.length)];
+  }
+
   function abendAktion(s, jetzt) {
     if (!s) return null;
     var jetztMs = typeof jetzt === "number" ? jetzt : Date.now();
@@ -4419,19 +4486,72 @@
       if (treffer.raeume.length > 1 && Math.random() < 0.35) tag = treffer.raeume[Math.floor(Math.random() * treffer.raeume.length)];
       benutzteTags[tag] = true;
       var qual = gastQualitaet(s, treffer.def);
+      var gTags = [tag];
+      if (qual === "vip") {
+        var zt = gastZweiterWunsch(s, tag, w);
+        if (zt) gTags.push(zt);
+      }
       gaeste.push({
-        id: treffer.def.id, tag: tag, raum: gastRaum(s, tag), qualitaet: qual,
+        id: treffer.def.id, tag: tag, tags: gTags, raum: gastRaum(s, tag), qualitaet: qual,
         produkt: gastProduktWunsch(s, qual), erledigt: false, char: "", ergebnis: null
       });
     }
     var runde = (s.abend && zahl(s.abend.runde, 0) ? ganz(s.abend.runde) : 0) + 1;
+    function gastVipMachen(g) {
+      if (!g || g.qualitaet === "vip") return;
+      g.qualitaet = "vip";
+      if (!g.produkt) g.produkt = gastProduktWunsch(s, "vip");
+    }
+    function gastDoppelwunsch(g) {
+      if (!g || gastTagListe(g).length > 1) return;
+      var wunsch = BESUCHER_WUNSCH[g.id] || [];
+      var zt = gastZweiterWunsch(s, g.tag, wunsch);
+      g.tags = zt ? [g.tag, zt] : [g.tag];
+    }
+    function gastStargastMachen(g) {
+      if (!g) return;
+      g.qualitaet = "vip";
+      g.stargast = true;
+      if (!g.produkt) g.produkt = gastProduktWunsch(s, "vip");
+      gastDoppelwunsch(g);
+    }
     if (weltFlag(s, "stammkreis") && gaeste.length) {
       var erster = gaeste[0];
       if (erster.qualitaet === "schlecht") erster.qualitaet = "gut";
       else if (erster.qualitaet === "gut") erster.qualitaet = "vip";
       erster.stammkreis = true;
+      if (erster.qualitaet === "vip") gastDoppelwunsch(erster);
     }
-    s.abend = { runde: runde, gaeste: gaeste, start: t, naechste: 0, fertig: false, perfekt: false };
+    var hausIdx = gebaeudeIndex(s);
+    function gastDoppelMoeglich(g) {
+      if (!g) return false;
+      if (gastTagListe(g).length > 1) return true;
+      return !!gastZweiterWunsch(s, g.tag, BESUCHER_WUNSCH[g.id] || []);
+    }
+    /* Luxushotel: der Concierge sorgt jeden Abend für mindestens einen VIP.
+       Bevorzugt jemanden, den das Team mit beiden Wünschen bedienen kann. */
+    if (hausIdx >= 7 && gaeste.length) {
+      var hatVip = false, ci;
+      for (ci = 0; ci < gaeste.length; ci++) if (gaeste[ci].qualitaet === "vip") hatVip = true;
+      if (!hatVip) {
+        var vipZiel = null;
+        for (ci = 0; ci < gaeste.length; ci++) if (gaeste[ci].qualitaet === "gut" && gastDoppelMoeglich(gaeste[ci])) { vipZiel = gaeste[ci]; break; }
+        if (!vipZiel) for (ci = 0; ci < gaeste.length; ci++) if (gaeste[ci].qualitaet === "gut") { vipZiel = gaeste[ci]; break; }
+        if (!vipZiel) for (ci = 0; ci < gaeste.length; ci++) if (gastDoppelMoeglich(gaeste[ci])) { vipZiel = gaeste[ci]; break; }
+        if (!vipZiel) vipZiel = gaeste[0];
+        gastVipMachen(vipZiel);
+        vipZiel.concierge = true;
+        gastDoppelwunsch(vipZiel);
+      }
+    }
+    /* Luxusimperium: ein Stargast pro Abend, möglichst einer, den das Team
+       mit beiden Wünschen voll bedienen kann. */
+    if (hausIdx >= 8 && gaeste.length) {
+      var starZiel = null;
+      for (var si = 0; si < gaeste.length; si++) if (gastDoppelMoeglich(gaeste[si])) { starZiel = gaeste[si]; break; }
+      gastStargastMachen(starZiel || gaeste[0]);
+    }
+    s.abend = { runde: runde, gaeste: gaeste, start: t, naechste: 0, fertig: false, perfekt: false, serie: 0 };
     return { ok: true, runde: runde, anzahl: gaeste.length };
   }
 
@@ -4452,23 +4572,33 @@
       }
     }
     var bes = besucherDef(gaste.id);
-    var tagName = gastTagName(gaste.tag);
-    var match = charakterTags(def).indexOf(gaste.tag) >= 0;
+    var tagName = gastTagNamen(gaste) || gastTagName(gaste.tag);
+    var gTags = gastTagListe(gaste), charTags = charakterTags(def), trefferN = 0, ti;
+    for (ti = 0; ti < gTags.length; ti++) if (charTags.indexOf(gTags[ti]) >= 0) trefferN++;
+    var match = trefferN >= gTags.length;
+    var teil = !match && trefferN > 0;
     var q = gaste.qualitaet === "vip" ? "vip" : (gaste.qualitaet === "gut" ? "gut" : "schlecht");
     var qF = q === "vip" ? 1.8 : (q === "gut" ? 1.35 : 0.8);
-    var mF = match ? 1.55 : 0.6;
+    if (gaste.stargast) qF *= ABEND_STARGAST_WERT;
+    var mF = match ? 1.55 : (teil ? ABEND_TEIL_WERT : 0.6);
     var eig = def.eig;
     if (match) {
       if (eig === "talent") mF += 0.25;
       if (eig === "star") mF += 0.2;
       if (eig === "azubi") mF -= 0.25;
       if (eig === "drama") mF += 0.1;
+    } else if (teil) {
+      if (eig === "talent" || eig === "star") mF += 0.08;
+      if (eig === "azubi") mF -= 0.1;
     } else if (eig === "drama") {
       mF -= 0.1;
     }
-    if (weltFlag(s, "kultur") && !match) mF += 0.2;
+    if (weltFlag(s, "kultur") && !match && !teil) mF += 0.2;
     if (weltFlag(s, "rotlicht")) mF += 0.06;
     if (weltFlag(s, "flatrate")) mF += 0.08;
+    /* Kultfilme im Archiv machen die Gäste neugierig. */
+    var kultBonus = filmKultBonus(s);
+    if (kultBonus > 0) mF *= 1 + kultBonus;
     /* Eingerichtete Hausräume wirken im Gästeabend. */
     if (hausRaumAktiv(s, "sm-zimmer") && gaste.tag === "show") mF += 0.10;
     if (hausRaumAktiv(s, "darkroom") && gaste.tag === "studio") mF += 0.12;
@@ -4520,25 +4650,29 @@
     }
     var w = werte(s);
     var stunde = charakterStunde(s, def);
-    var betrag = runde(stunde * w.gesamtFaktor * GAST_WERT * qF * mF * produktFaktor);
+    var serie = Math.max(0, ganz(s.abend.serie));
+    var stimmungF = match ? 1 + Math.min(ABEND_SERIE_MAX, serie) * ABEND_SERIE_BONUS : 1;
+    var betrag = runde(stunde * w.gesamtFaktor * GAST_WERT * qF * mF * produktFaktor * stimmungF);
     if (!(betrag > 0)) betrag = 0;
     s.geld += betrag;
     s.gesamtEinnahmen += betrag;
-    var dLaune = match ? 0.5 : (weltFlag(s, "kultur") ? 0 : -0.5);
+    var dLaune = match ? 0.5 : (teil ? 0.1 : (weltFlag(s, "kultur") ? 0 : -0.5));
     if (hausRaumAktiv(s, "angestelltenzimmer")) dLaune += 0.25;
     if (streitMit) dLaune -= 1;
     s.laune = begrenze(zahl(s.laune, 72) + dLaune, 0, 100);
-    s.kundenzufriedenheit = begrenze(zahl(s.kundenzufriedenheit, 68) + (match ? 1 : -0.5) * (q === "schlecht" ? 1 : 1.5), 0, 100);
+    s.kundenzufriedenheit = begrenze(zahl(s.kundenzufriedenheit, 68) + (match ? 1 : (teil ? 0.3 : -0.5)) * (q === "schlecht" ? 1 : 1.5), 0, 100);
     var punkte = 0;
     if (match) punkte += 1;
     if (weltFlag(s, "stiftung") && match) punkte += 1;
     if (produktName) punkte += 1;
     var stammErg = punkte ? stammpunkteGeben(s, punkte, produktKat, t) : { neu: [], punkte: zahl(s.stammpunkte, 0) };
-    if (match && q === "vip") firmenRufAendern(s, 1);
-    if (!match && q === "vip") firmenRufAendern(s, -1);
+    if (match && q === "vip") firmenRufAendern(s, gaste.stargast ? 2 : 1);
+    if (!match && !teil && q === "vip") firmenRufAendern(s, -1);
+    s.abend.serie = match ? serie + 1 : 0;
     var teile = [];
-    teile.push(gastQualitaetName(q));
-    teile.push(match ? "passt" : "passt nicht");
+    teile.push(gaste.stargast ? "Stargast" : gastQualitaetName(q));
+    teile.push(match ? "passt" : (teil ? "passt teilweise" : "passt nicht"));
+    if (stimmungF > 1) teile.push("Stimmung ×" + String(runde(stimmungF)).replace(".", ","));
     if (produktText) teile.push(produktText);
     if (hinweise.length) teile.push(hinweise.join(", "));
     if (pech) teile.push("Ausrutscher");
@@ -4550,8 +4684,8 @@
     }
     gaste.erledigt = true;
     gaste.char = charId;
-    gaste.ergebnis = { text: text, betrag: betrag, match: match, qualitaet: q, produkt: produktText,
-      hinweis: hinweise.join(" · "), charName: def.name, gastName: bes ? bes.name : gaste.id };
+    gaste.ergebnis = { text: text, betrag: betrag, match: match, teil: teil, qualitaet: q, produkt: produktText,
+      stimmung: runde(stimmungF), hinweis: hinweise.join(" · "), charName: def.name, gastName: bes ? bes.name : gaste.id };
     var offen = 0, perfekt = true;
     for (i = 0; i < s.abend.gaeste.length; i++) {
       var gg = s.abend.gaeste[i];
@@ -4560,7 +4694,7 @@
     }
     if (offen === 0) {
       s.abend.fertig = true;
-      s.abend.naechste = t + GAST_PAUSE * 1000;
+      s.abend.naechste = t + abendPauseFuer(s) * 1000;
       if (perfekt && s.abend.gaeste.length >= 2) {
         s.abend.perfekt = true;
         firmenRufAendern(s, 1);
@@ -4569,7 +4703,7 @@
       }
     }
     erfolgePruefen(s, t);
-    return { ok: true, text: gaste.ergebnis.text, betrag: betrag, match: match, qualitaet: q,
+    return { ok: true, text: gaste.ergebnis.text, betrag: betrag, match: match, teil: teil, qualitaet: q,
       produkt: produktText, hinweis: gaste.ergebnis.hinweis, stammNeu: stammErg.neu || [], perfekt: !!s.abend.perfekt };
   }
 
@@ -4583,10 +4717,11 @@
     gaste.erledigt = true;
     gaste.char = "";
     gaste.ergebnis = { text: (bes ? bes.name : gaste.id) + " zieht weiter. Nichts verdient.", betrag: 0,
-      match: false, qualitaet: gaste.qualitaet, produkt: "", hinweis: "", charName: "", gastName: bes ? bes.name : gaste.id };
+      match: false, teil: false, qualitaet: gaste.qualitaet, produkt: "", hinweis: "", charName: "", gastName: bes ? bes.name : gaste.id };
+    s.abend.serie = 0;
     var offen = 0;
     for (var i = 0; i < s.abend.gaeste.length; i++) if (!s.abend.gaeste[i].erledigt) offen++;
-    if (offen === 0) { s.abend.fertig = true; s.abend.naechste = t + GAST_PAUSE * 1000; }
+    if (offen === 0) { s.abend.fertig = true; s.abend.naechste = t + abendPauseFuer(s) * 1000; }
     return { ok: true, text: gaste.ergebnis.text };
   }
 
@@ -4616,10 +4751,11 @@
       if (part === "schwarz" && g.produkt) da = schwarzBestand(s, g.produkt.id) > 0;
       else if (part === "shop" && g.produkt) da = produktBestand(s, g.produkt.id) > 0;
       outG.push({ index: i, id: g.id, name: bd.name, rolle: bd.rolle, text: bd.text, zitat: bd.zitat,
-        portrait: bd.portrait, qualitaet: g.qualitaet, qualitaetName: gastQualitaetName(g.qualitaet),
-        tag: g.tag, tagName: gastTagName(g.tag), raum: g.raum, raumName: gastRaumName(g.raum),
+        portrait: bd.portrait, qualitaet: g.qualitaet, qualitaetName: g.stargast ? "Stargast" : gastQualitaetName(g.qualitaet),
+        tag: g.tag, tags: gastTagListe(g), tagNamen: gastTagNamen(g), tagName: gastTagName(g.tag),
+        raum: g.raum, raumName: gastRaumName(g.raum),
         produktName: pname, produktArt: part, produktDa: da, erledigt: !!g.erledigt,
-        ergebnis: g.ergebnis || null, stammkreis: !!g.stammkreis });
+        ergebnis: g.ergebnis || null, stammkreis: !!g.stammkreis, stargast: !!g.stargast, concierge: !!g.concierge });
     }
     var offen = 0;
     for (i = 0; i < outG.length; i++) if (!outG[i].erledigt) offen++;
@@ -4627,18 +4763,22 @@
     var warte = s.abend ? Math.max(0, Math.ceil((zahl(s.abend.naechste, 0) - zahl(jetzt, Date.now())) / 1000)) : 0;
     return { runde: s.abend ? zahl(s.abend.runde, 0) : 0, groesse: gastRundenGroesse(s), warte: warte,
       gastBereit: gastBereit(s), gaeste: outG, offen: offen, fertig: outG.length > 0 && offen === 0,
-      perfekt: !!(s.abend && s.abend.perfekt), personal: personal, paare: paare, raeume: {
+      perfekt: !!(s.abend && s.abend.perfekt), personal: personal, paare: paare,
+      serie: s.abend ? Math.max(0, ganz(s.abend.serie)) : 0, stimmung: runde(abendStimmung(s)),
+      pause: abendPauseFuer(s), programm: hausProgramm(s),
+      kultBonus: runde(filmKultBonus(s)), kultFilme: filmKultAnzahl(s), raeume: {
         gastraum: anlageGebaut(s, "gastraum"), hotel: anlageGebaut(s, "hotel"),
         fotostudio: anlageGebaut(s, "fotostudio"), buero: anlageGebaut(s, "buero"),
         zimmer: Math.max(0, ganz(s.zimmer)) } };
   }
 
   function abendSauber(roh, s) {
-    var out = { runde: 0, gaeste: [], start: 0, fertig: false, perfekt: false };
+    var out = { runde: 0, gaeste: [], start: 0, fertig: false, perfekt: false, serie: 0 };
     if (!roh || typeof roh !== "object") return out;
     out.runde = begrenze(ganz(roh.runde), 0, 1e9);
     out.start = zahl(roh.start, 0);
     out.naechste = zahl(roh.naechste, 0);
+    out.serie = begrenze(ganz(roh.serie), 0, 12);
     if (!Array.isArray(roh.gaeste)) return out;
     var namen = {};
     for (var i = 0; i < roh.gaeste.length && out.gaeste.length < GAST_RUNDE_MAX; i++) {
@@ -4650,6 +4790,12 @@
       var raum = typeof g.raum === "string" && g.raum ? g.raum : gastRaum(s, g.tag);
       if (!raum) continue;
       var q = g.qualitaet === "vip" || g.qualitaet === "gut" || g.qualitaet === "schlecht" ? g.qualitaet : (bd.qualitaet === "gut" ? "gut" : "schlecht");
+      var tags = [g.tag];
+      if (q === "vip" && Array.isArray(g.tags)) {
+        for (var gt = 0; gt < g.tags.length && tags.length < 2; gt++) {
+          if (GAST_TAGS[g.tags[gt]] && tags.indexOf(g.tags[gt]) < 0) tags.push(g.tags[gt]);
+        }
+      }
       var prod = null;
       if (g.produkt && typeof g.produkt === "object" && typeof g.produkt.id === "string") {
         var art = g.produkt.art === "schwarz" ? "schwarz" : "shop";
@@ -4664,6 +4810,8 @@
           text: typeof re.text === "string" ? re.text.slice(0, 300) : (bd.name + " erledigt."),
           betrag: Math.max(0, zahl(re.betrag, 0)),
           match: re.match === true,
+          teil: re.teil === true,
+          stimmung: Math.max(1, zahl(re.stimmung, 1)),
           qualitaet: re.qualitaet === "vip" || re.qualitaet === "gut" || re.qualitaet === "schlecht" ? re.qualitaet : q,
           produkt: typeof re.produkt === "string" ? re.produkt.slice(0, 80) : "",
           hinweis: typeof re.hinweis === "string" ? re.hinweis.slice(0, 160) : "",
@@ -4672,9 +4820,9 @@
         };
       }
       namen[bd.id] = true;
-      out.gaeste.push({ id: bd.id, tag: g.tag, raum: raum, qualitaet: q, produkt: prod, erledigt: erledigt,
+      out.gaeste.push({ id: bd.id, tag: g.tag, tags: tags, raum: raum, qualitaet: q, produkt: prod, erledigt: erledigt,
         char: erledigt && typeof g.char === "string" && charakterDef(g.char) ? g.char : "",
-        ergebnis: erg, stammkreis: g.stammkreis === true });
+        ergebnis: erg, stammkreis: g.stammkreis === true, stargast: g.stargast === true && q === "vip", concierge: g.concierge === true });
     }
     var offen = 0;
     for (var k = 0; k < out.gaeste.length; k++) if (!out.gaeste[k].erledigt) offen++;
@@ -7185,7 +7333,6 @@
       stammkunden: s.stammkunden,
       stammpunkte: s.stammpunkte,
       abend: s.abend,
-      abend: s.abend,
       film: filmSpeicher(s),
       studioAuftraege: studioSpeicher(s),
       filmErfahrung: s.filmErfahrung,
@@ -7999,6 +8146,14 @@
     abendBedienen: abendBedienen,
     abendVerstreichen: abendVerstreichen,
     abendInfo: abendInfo,
+    abendSauber: abendSauber,
+    abendPauseFuer: abendPauseFuer,
+    abendStimmung: abendStimmung,
+    hausProgramm: hausProgramm,
+    filmKultBonus: filmKultBonus,
+    filmKultAnzahl: filmKultAnzahl,
+    gastTagListe: gastTagListe,
+    gastTagNamen: gastTagNamen,
     gastBereit: gastBereit,
     gastQualitaet: gastQualitaet,
     paarBoni: paarBoni,

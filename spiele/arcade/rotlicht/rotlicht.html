@@ -62,17 +62,23 @@ a{color:inherit}
   background:var(--flaeche-hell);
   box-shadow:5px 5px 0 var(--schatten-soft), inset 0 1px 0 #fff;
 }
-.marke{display:flex;flex-direction:column;gap:1px;min-width:0}
+.marke{display:flex;flex-direction:column;gap:1px;min-width:auto}
 .logo{font-size:19px;font-weight:900;letter-spacing:.09em;line-height:1.05;white-space:nowrap}
 .logo span{color:var(--pink)}
 .unter{font-size:11px;color:var(--muted);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.konto{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0}
-.geld{font-size:clamp(23px,4.4vw,32px);font-weight:900;letter-spacing:.01em;line-height:1.05;color:var(--pink)}
+.konto{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:auto}
+.geld{font-size:clamp(23px,4.4vw,32px);font-weight:900;letter-spacing:.01em;line-height:1.05;color:var(--pink);white-space:nowrap}
 .geld.puls{transform:scale(1.045)}
 .geld-neben{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:12px;color:var(--muted)}
 .geld-neben b{color:var(--ink)}
 .geld-neben .punkt{opacity:.45}
 .kopf .tg-zurueck{order:9;flex:0 0 auto}
+@media (min-width:641px) and (max-width:980px){
+  .kopf{gap:8px 8px;padding:9px 12px}
+  .logo{font-size:17px}
+  .geld{font-size:clamp(19px,2.9vw,26px)}
+  .geld-neben{font-size:10.5px;gap:4px}
+}
 
 /* Nächster sinnvoller Schritt */
 .leitfaden{
@@ -1560,7 +1566,9 @@ html[data-stil="buben"] body{background:
 
   <section class="welt" id="weltBlock" aria-label="Spielwelt"></section>
 
-  <section class="aktionen" aria-label="Eigene Arbeit" hidden>
+  <section class="leitfaden" id="leitfaden" aria-live="polite"></section>
+
+  <section class="aktionen" id="aktionenBlock" aria-label="Eigene Arbeit">
     <button class="aktion bereit" id="aktionHand" type="button">
       <span class="a-symbol" aria-hidden="true">✋</span>
       <span class="a-kopf"><span class="a-name">Handarbeit</span><span class="a-betrag" id="betragHand">20 €</span></span>
@@ -1578,8 +1586,6 @@ html[data-stil="buben"] body{background:
       <i class="takt-balken" id="balkenExtra" style="transform:scaleX(0)"></i>
     </button>
   </section>
-
-  <section class="leitfaden" id="leitfaden" aria-live="polite" hidden></section>
 
   <nav class="reiter" id="reiter" role="tablist" aria-label="Bereiche" hidden>
     <button type="button" role="tab" data-bereich="welt" class="aktiv" aria-selected="true">Welt</button>

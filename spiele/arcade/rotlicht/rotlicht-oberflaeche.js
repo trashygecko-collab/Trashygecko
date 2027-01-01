@@ -1018,6 +1018,7 @@
     }
     e.inhalt.addEventListener("click", klickBehandeln);
     if (e.archivInhalt) e.archivInhalt.addEventListener("click", klickBehandeln);
+    if (e.leitfaden) e.leitfaden.addEventListener("click", klickBehandeln);
   }
 
   function kaufFehler(r) {
@@ -1484,15 +1485,31 @@
     var d = { text: "", btnAttr: "", btnText: "", zweiteAttr: "", zweiteText: "" };
     function knopf(attr, kosten, text) { d.btnAttr = attr + " data-kosten='" + kosten + "'"; d.btnText = text; }
     function gehe(ziel, zielId, text) { d.btnAttr = "data-gehe='" + ziel + "' data-ziel='" + zielId + "'"; d.btnText = text; }
-    if (!liste.length && verfuegbar.length && s.geld >= verfuegbar[0].preis && frei > 0) {
-      d.text = "Stelle dein erstes Teammitglied ein: " + esc(verfuegbar[0].def.name) + " wartet im Personalmarkt.";
+    if (RL.gebaeudeIndex(s) < 0 && naechste) {
+      d.text = "Noch hast du keine eigene Adresse. Arbeite auf der Straße, bis die " + esc(naechste.name) + " für " + RL.formatGeld(naechste.kosten) + " drin ist – dann wird aus der Straßenecke ein Zimmer.";
+      if (s.geld >= naechste.kosten) knopf("data-gebaeude='" + naechste.id + "'", naechste.kosten, esc(naechste.name) + " kaufen · " + RL.formatGeld(naechste.kosten));
+      else gehe("haus", "haus-ausbau", "Immobilien ansehen");
+      return d;
+    }
+    if (RL.gebaeudeIndex(s) >= 0 && zimmer === 0 && bauplaetze > 0) {
+      if (s.geld >= zk) {
+        d.text = "Richte das erste Zimmer in deiner " + esc(g.name) + " ein. Darin wohnt und arbeitet dein erstes Teammitglied.";
+        knopf("data-zimmer='1'", zk, "Erstes Zimmer bauen · " + RL.formatGeld(zk));
+      } else {
+        d.text = "Für das erste Zimmer in deiner " + esc(g.name) + " fehlen noch " + RL.formatGeld(Math.max(0, zk - s.geld)) + ". Bis dahin bringt die Straße das Startgeld.";
+        gehe("haus", "haus-grundriss", "Grundriss ansehen");
+      }
+      return d;
+    }
+    if (!liste.length && verfuegbar.length) {
+      d.text = (s.geld >= verfuegbar[0].preis && frei > 0 ? "Stelle dein erstes Teammitglied ein: " : "Dein erstes Teammitglied wartet im Personalmarkt: ") + esc(verfuegbar[0].def.name) + (s.geld >= verfuegbar[0].preis && frei > 0 ? " wartet im Personalmarkt." : " für " + RL.formatGeld(verfuegbar[0].preis) + ".");
       gehe("personal", "personal-markt", "Zum Personalmarkt");
     } else if (frei === 0 && street > 0) {
       d.text = "Alle " + kap + " Betten sind belegt. Das nächste Zimmer schafft Platz für eine weitere Person.";
       if (bauplaetze > 0 && s.geld >= zk) knopf("data-zimmer='1'", zk, "Zimmer bauen · " + RL.formatGeld(zk));
       else gehe("haus", "haus-grundriss", "Grundriss ansehen");
     } else if (zimmer < g.maxRaeume && bauplaetze > 0 && s.geld >= zk) {
-      d.text = "Ein weiteres Zimmer bringt mehr Platz und volle Einnahmen. In " + esc(g.name) + " sind noch " + bauplaetze + " Bauplätze frei.";
+      d.text = (zimmer === 0 ? "Ein Zimmer bringt Platz für dein Team und volle Einnahmen." : "Ein weiteres Zimmer bringt mehr Platz und volle Einnahmen.") + " In " + esc(g.name) + " sind noch " + bauplaetze + " Bauplätze frei.";
       knopf("data-zimmer='1'", zk, "Zimmer bauen · " + RL.formatGeld(zk));
     } else if (!RL.anlageGebaut(s, "buero") && RL.gebaeudeBietet(s, "buero") && s.geld >= RL.anlageDef("buero").kosten && bauplaetze > 0) {
       d.text = "Richte ein Büro ein: erst dann kannst du Bernd den Sexshop abkaufen und Verwaltungspersonal einstellen.";
@@ -2063,7 +2080,8 @@
     /* Immobilien & Ausbau */
     teile.push("<section id='haus-ausbau' class='haus-sektion'>");
     teile.push("<div class='sektions-kopf'><div><span class='eyebrow'>IMMOBILIEN</span><h2>So wächst dein Betrieb</h2></div>" +
-      "<div class='sektions-summe'><b>" + esc(geb.kurz) + "</b> · ×" + zahlKurz(geb.faktor) + " · " + maxR + " Räume</div></div>");
+      "<div class='sektions-summe'><b>" + esc(geb.kurz) + "</b> · ×" + zahlKurz(geb.faktor) + " · " + maxR + " Räume" +
+      (geb.programm ? " · Hausprogramm: " + esc(geb.programm) : "") + "</div></div>");
     teile.push("<div class='ausbau-buehne comic-panel'>");
     if (naechste) {
       var fehlen = Math.max(0, naechste.kosten - s.geld);
@@ -2077,7 +2095,8 @@
         "<div class='ausbau-vorteile'><span class='vorteil'>Einnahmen <b>×" + naechste.faktor + "</b> statt ×" + zahlKurz(geb.faktor) +
         " <em>(+" + Math.round((naechste.faktor / geb.faktor - 1) * 100) + " %)</em></span>" +
         "<span class='vorteil'>Platz für <b>" + naechste.maxRaeume + " Räume</b> statt " + geb.maxRaeume + "</span>" +
-        "<span class='vorteil'>Neu nutzbar: <b>" + esc(neueBereiche.length ? neueBereiche.join(", ") : "größere Räume und Ausstattung") + "</b></span></div>" +
+        "<span class='vorteil'>Neu nutzbar: <b>" + esc(neueBereiche.length ? neueBereiche.join(", ") : "größere Räume und Ausstattung") + "</b></span>" +
+        (naechste.programm ? "<span class='vorteil hausprogramm'>Hausprogramm: <b>" + esc(naechste.programm) + "</b> – " + esc(naechste.programmText) + "</span>" : "") + "</div>" +
         "<div class='ausbau-preis'><span>Kaufpreis</span><b>" + RL.formatGeld(naechste.kosten) + "</b></div>" +
         "<div class='ausbau-balken'><i style='width:" + Math.round(anteil * 100) + "%'></i></div>" +
         "<small class='ausbau-hinweis'>" + (fehlen <= 0 ? "Die Kasse reicht – das Gebäude ist bezahlbar." : "Es fehlen noch " + RL.formatGeld(fehlen) + " in der Kasse.") +

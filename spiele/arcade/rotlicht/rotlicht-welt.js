@@ -2378,14 +2378,18 @@
     render();
   }
 
-  function abendCharBtn(p, gi, passt) {
-    return '<button type="button" class="abend-chip' + (passt ? ' passt' : '') + '" data-abend-bedienen="' + gi + '|' + esc(p.id) + '">' +
-      '<b>' + esc(p.name) + '</b><small>' + esc(p.tagName) + (passt ? ' ✓' : '') + '</small></button>';
+  function abendCharBtn(p, gi, art, deckung) {
+    var cls = art === "voll" ? " passt" : (art === "teil" ? " teil" : "");
+    var zeichen = art === "voll" ? " ✓" : (art === "teil" ? " ½" : "");
+    var klein = art === "teil" && deckung ? deckung : p.tagName;
+    return '<button type="button" class="abend-chip' + cls + '" data-abend-bedienen="' + gi + '|' + esc(p.id) + '">' +
+      '<b>' + esc(p.name) + '</b><small>' + esc(klein) + zeichen + '</small></button>';
   }
 
   function abendPanelHtml() {
     var info = bruecke && bruecke.abendInfo ? bruecke.abendInfo() : null;
     if (!info) return "";
+    var K = window.RLKern || {};
     var teile = [];
     teile.push('<div class="wd-kopf"><span class="wd-name">Gästeabend' +
       (info.runde ? ' · Runde ' + info.runde : '') + '</span>' +
@@ -2395,43 +2399,63 @@
       teile.push('<p class="wd-text">Heute wartet niemand. Baue ein Zimmer aus und stell Personal ein – dann kommen die Gäste.</p>');
       return teile.join("");
     }
-    teile.push('<p class="wd-text abend-summe"><b>' + (info.fertig ? 'Abend beendet' : info.offen + ' von ' + info.gaeste.length + ' Gästen warten') + '</b>' +
+    var summe = info.fertig ? 'Abend beendet' : info.offen + ' von ' + info.gaeste.length + ' Gästen warten';
+    if (info.serie > 0) summe += ' · Stimmung ×' + String(Number(info.stimmung).toFixed(2)).replace('.', ',') + ' (' + info.serie + ' in Folge)';
+    if (info.kultBonus > 0) summe += ' · Kultfilme +' + Math.round(info.kultBonus * 100) + ' %';
+    teile.push('<p class="wd-text abend-summe"><b>' + esc(summe) + '</b>' +
       (info.perfekt ? ' · Perfekter Abend!' : '') + '</p>');
     for (var i = 0; i < info.gaeste.length; i++) {
       var g = info.gaeste[i];
+      var gWunsch = g.tags && g.tags.length ? g.tags : [g.tag];
       teile.push('<article class="abend-gast' + (g.erledigt ? ' erledigt' : '') + ' q-' + esc(g.qualitaet) + '">');
       teile.push('<div class="abend-gast-kopf">');
       if (g.portrait) teile.push('<img class="abend-portrait" src="' + esc(g.portrait) + '" alt="" width="46" height="60" loading="lazy" decoding="async">');
       teile.push('<div class="abend-gast-info"><div class="abend-gast-name">' + esc(g.name) +
         ' <small>' + esc(g.rolle) + '</small><span class="abend-q q-' + esc(g.qualitaet) + '">' + esc(g.qualitaetName) + '</span></div>' +
-        '<div class="abend-wunsch"><b>' + esc(g.tagName) + '</b> · ' + esc(g.raumName) + '</div>' +
+        '<div class="abend-wunsch"><b>' + esc(g.tagNamen || g.tagName) + '</b>' + (gWunsch.length > 1 ? ' <em>(2 Wünsche)</em>' : '') + ' · ' + esc(g.raumName) + '</div>' +
         (g.produktName ? '<div class="abend-produkt' + (g.produktDa ? '' : ' fehlt') + '">Wunsch: ' + esc(g.produktName) +
           (g.produktArt === 'schwarz' ? ' (Schwarzmarkt)' : '') + (g.produktDa ? '' : ' – nicht vorrätig') + '</div>' : '') +
         '</div></div>');
       if (g.erledigt && g.ergebnis) {
-        teile.push('<p class="abend-ergebnis' + (g.ergebnis.match ? ' gut' : '') + '">' + esc(g.ergebnis.text) + '</p>');
+        teile.push('<p class="abend-ergebnis' + (g.ergebnis.match ? ' gut' : (g.ergebnis.teil ? ' teil' : '')) + '">' + esc(g.ergebnis.text) + '</p>');
       } else {
-        var passend = [], andere = [], j;
+        var passend = [], halb = [], andere = [], j;
+        function deckung(p) {
+          var n = 0, namen = [];
+          for (var t = 0; t < gWunsch.length; t++) {
+            if (p.tags.indexOf(gWunsch[t]) >= 0) { n++; namen.push(K.gastTagName ? K.gastTagName(gWunsch[t]) : gWunsch[t]); }
+          }
+          return { n: n, text: namen.join(" + ") };
+        }
         for (j = 0; j < info.personal.length; j++) {
           var p = info.personal[j];
           if (!p.verfuegbar) continue;
-          if (p.tags.indexOf(g.tag) >= 0) passend.push(p); else andere.push(p);
+          var dk = deckung(p);
+          if (dk.n >= gWunsch.length) passend.push({ p: p, d: dk });
+          else if (dk.n > 0) halb.push({ p: p, d: dk });
+          else andere.push({ p: p, d: dk });
         }
-        passend.sort(function (a, b) { return (b.stunde || 0) - (a.stunde || 0); });
-        andere.sort(function (a, b) { return (b.stunde || 0) - (a.stunde || 0); });
+        function nachStunde(a, b) { return (b.p.stunde || 0) - (a.p.stunde || 0); }
+        passend.sort(nachStunde); halb.sort(nachStunde); andere.sort(nachStunde);
         teile.push('<div class="abend-chars">');
         if (passend.length) {
           teile.push('<div class="abend-chars-label">Passt:</div><div class="abend-chips">');
-          for (j = 0; j < passend.length; j++) teile.push(abendCharBtn(passend[j], i, true));
+          for (j = 0; j < passend.length; j++) teile.push(abendCharBtn(passend[j].p, i, "voll", passend[j].d.text));
+          teile.push('</div>');
+        }
+        if (halb.length) {
+          var zeigenH = halb.slice(0, 5);
+          teile.push('<div class="abend-chars-label">Halb passend (1 von 2 Wünschen):' + (halb.length > zeigenH.length ? ' +' + (halb.length - zeigenH.length) + ' weitere' : '') + '</div><div class="abend-chips">');
+          for (j = 0; j < zeigenH.length; j++) teile.push(abendCharBtn(zeigenH[j].p, i, "teil", zeigenH[j].d.text));
           teile.push('</div>');
         }
         if (andere.length) {
           var zeigen = andere.slice(0, 4);
           teile.push('<div class="abend-chars-label">Zur Not:</div><div class="abend-chips">');
-          for (j = 0; j < zeigen.length; j++) teile.push(abendCharBtn(zeigen[j], i, false));
+          for (j = 0; j < zeigen.length; j++) teile.push(abendCharBtn(zeigen[j].p, i, "kein", ""));
           teile.push('</div>');
         }
-        if (!passend.length && !andere.length) teile.push('<p class="abend-leer">Niemand frei – alle im Dreh oder schon dran.</p>');
+        if (!passend.length && !halb.length && !andere.length) teile.push('<p class="abend-leer">Niemand frei – alle im Dreh oder schon dran.</p>');
         teile.push('</div>');
         teile.push('<div class="wd-optionen"><button type="button" class="wd-opt abend-skip" data-abend-weg="' + i + '">Vorbeigehen lassen</button></div>');
       }
@@ -2441,7 +2465,12 @@
       teile.push('<div class="wd-optionen"><button type="button" class="wd-opt haupt" data-abend-neu="1">' +
         (info.warte > 0 ? 'Nächste Runde in ' + info.warte + ' s' : 'Nächste Runde starten') + '</button></div>');
     } else {
-      teile.push('<p class="abend-tipp">Pro Abend arbeitet jede Person einmal. Reibereien kosten, eingespielte Paare bringen mehr.</p>');
+      teile.push('<p class="abend-tipp">Pro Abend arbeitet jede Person einmal. Jede passende Bedienung in Folge bringt Stimmung (+12 %, bis +36 %). VIPs mit zwei Wünschen zahlen nur bei voller Passung den vollen Satz.</p>');
+    }
+    if (info.programm && info.programm.length) {
+      var pr = [];
+      for (var pi = 0; pi < info.programm.length; pi++) pr.push(info.programm[pi].name + ': ' + info.programm[pi].text);
+      teile.push('<p class="abend-tipp abend-programm">Hausprogramm – ' + esc(pr.join(' · ')) + '</p>');
     }
     return teile.join("");
   }
@@ -2663,6 +2692,12 @@
         var abTxt = "🍸 " + abAkt.text;
         if (abBtn.textContent !== abTxt) abBtn.textContent = abTxt;
       }
+    }
+    var abNeu = host.querySelector("[data-abend-neu]");
+    if (abNeu && bruecke && bruecke.abendAktion) {
+      var abLage = bruecke.abendAktion();
+      var abNeuTxt = abLage && abLage.modus === "pause" ? "Nächste Runde in " + abLage.rest + " s" : "Nächste Runde starten";
+      if (abNeu.textContent !== abNeuTxt) abNeu.textContent = abNeuTxt;
     }
     aktualisiereVermittlung();
     aktualisiereStudioUndKlo();
