@@ -2390,6 +2390,7 @@
       stammkunden: [],
       stammpunkte: 0,
       abend: { runde: 0, gaeste: [], start: 0, fertig: false, perfekt: false, serie: 0 },
+      abendGunst: {},
       film: filmNeuerStand(),
       studioAuftraege: [],
       filmErfahrung: {},
@@ -4362,6 +4363,46 @@
   var FILM_KULT_AB = 60;
   var FILM_KULT_BONUS = 0.03;
   var FILM_KULT_MAX = 4;
+  var ABEND_GUNST_MAX = 3;
+  var ABEND_GUNST_BONUS = 0.10;
+  var EIG_ABEND_TEXT = {
+    talent: "Naturtalent: +0,25 Paarungsfaktor bei voller Passung, +0,08 bei teilweise",
+    star: "Superstar: +0,20 Paarungsfaktor bei voller Passung, +0,08 bei teilweise",
+    azubi: "Ewiger Azubi: −0,25 Paarungsfaktor bei voller Passung, −0,10 bei teilweise",
+    drama: "Dramaqueen: +0,10 Paarungsfaktor bei voller Passung, −0,10 ohne Treffer",
+    pech: "Pechvogel: 15 % Ausrutscher (×0,55)",
+    workaholic: "Workaholic: bedient bis zu 2 Gäste pro Abend",
+    ueberstunden: "Überstundenkönigin: +15 % Erlös ab der zweiten Bedienung im Abend",
+    kalt: "Eiskalte Geschäftsfrau: +20 % Erlös bei VIPs, −15 % bei Laufkunden",
+    sparfuchs: "Sparfuchs: +10 % Erlös bei Gästen ohne Produktverkauf",
+    philosoph: "Feierabendphilosoph: +1 Stammpunkt bei voller Passung"
+  };
+  function eigAbendText(def) {
+    return def && EIG_ABEND_TEXT[def.eig] ? EIG_ABEND_TEXT[def.eig] : "";
+  }
+  /* Gunst: ein Gast, der passend bedient wurde, kennt das Haus und zahlt
+     beim nächsten Besuch mehr. Teil-Treffer kosten eine Stufe, Fehlgriff oder
+     Vorbeigehen setzen zurück. */
+  function abendGunstSauber(roh) {
+    var out = {};
+    if (!roh || typeof roh !== "object") return out;
+    for (var i = 0; i < BESUCHER.length; i++) {
+      var id = BESUCHER[i].id, n = begrenze(ganz(roh[id]), 0, ABEND_GUNST_MAX);
+      if (n > 0) out[id] = n;
+    }
+    return out;
+  }
+  function abendGunstWert(s, gastId) {
+    if (!s || !s.abendGunst || typeof s.abendGunst !== "object") return 0;
+    return begrenze(ganz(s.abendGunst[gastId]), 0, ABEND_GUNST_MAX);
+  }
+  function abendGunstSetzen(s, gastId, wert) {
+    if (!s) return 0;
+    if (!s.abendGunst || typeof s.abendGunst !== "object") s.abendGunst = {};
+    var n = begrenze(ganz(wert), 0, ABEND_GUNST_MAX);
+    if (n > 0) s.abendGunst[gastId] = n; else delete s.abendGunst[gastId];
+    return n;
+  }
 
   /* Das Hausprogramm der großen Häuser wirkt direkt im Gästeabend. */
   function abendPauseFuer(s) {
@@ -4565,11 +4606,17 @@
     var def = charakterDef(charId), eintrag = s.charaktere && s.charaktere[charId];
     if (!def || !eintrag) return { ok: false, grund: "personal" };
     if (charakterImDreh(s, charId)) return { ok: false, grund: "dreh", text: def.name + " ist gerade im Dreh." };
-    var i;
+    var i, schon = 0, vorherFertig = 0;
     for (i = 0; i < s.abend.gaeste.length; i++) {
-      if (s.abend.gaeste[i].erledigt && s.abend.gaeste[i].char === charId) {
-        return { ok: false, grund: "belegt", text: def.name + " hat an diesem Abend schon gearbeitet." };
+      if (s.abend.gaeste[i].erledigt) {
+        vorherFertig++;
+        if (s.abend.gaeste[i].char === charId) schon++;
       }
+    }
+    /* Workaholic darf zweimal ran, alle anderen nur einmal pro Abend. */
+    var maxEinsatz = def.eig === "workaholic" ? 2 : 1;
+    if (schon >= maxEinsatz) {
+      return { ok: false, grund: "belegt", text: def.name + (maxEinsatz === 1 ? " hat an diesem Abend schon gearbeitet." : " hat an diesem Abend schon zwei Gäste bedient.") };
     }
     var bes = besucherDef(gaste.id);
     var tagName = gastTagNamen(gaste) || gastTagName(gaste.tag);
@@ -4582,6 +4629,7 @@
     if (gaste.stargast) qF *= ABEND_STARGAST_WERT;
     var mF = match ? 1.55 : (teil ? ABEND_TEIL_WERT : 0.6);
     var eig = def.eig;
+    var hinweise = [];
     if (match) {
       if (eig === "talent") mF += 0.25;
       if (eig === "star") mF += 0.2;
@@ -4599,6 +4647,13 @@
     /* Kultfilme im Archiv machen die Gäste neugierig. */
     var kultBonus = filmKultBonus(s);
     if (kultBonus > 0) mF *= 1 + kultBonus;
+    /* Macken, die bisher nur Zahlen waren, wirken jetzt im Abend. */
+    if (eig === "workaholic" && schon > 0) hinweise.push("Doppelschicht");
+    if (eig === "ueberstunden" && match && vorherFertig > 0) { mF *= 1.15; hinweise.push("Überstunden +15 %"); }
+    if (eig === "kalt") {
+      if (q === "vip") { mF *= 1.20; hinweise.push("Eiskalt: VIP +20 %"); }
+      else if (q === "schlecht") { mF *= 0.85; hinweise.push("Eiskalt: Laufkunde −15 %"); }
+    }
     /* Eingerichtete Hausräume wirken im Gästeabend. */
     if (hausRaumAktiv(s, "sm-zimmer") && gaste.tag === "show") mF += 0.10;
     if (hausRaumAktiv(s, "darkroom") && gaste.tag === "studio") mF += 0.12;
@@ -4606,7 +4661,6 @@
     if (hausRaumAktiv(s, "luxuszimmer") && q === "vip") mF += 0.15;
     if (hausRaumAktiv(s, "mitarbeiterzimmer")) mF += 0.03;
     if (hausRaumAktiv(s, "angestelltenzimmer")) mF += 0.03;
-    var hinweise = [];
     /* Beziehungen werden erst spürbar, wenn beide im selben Abend arbeiten. */
     var streitMit = "";
     for (i = 0; i < BEZIEHUNGEN.length; i++) {
@@ -4652,7 +4706,11 @@
     var stunde = charakterStunde(s, def);
     var serie = Math.max(0, ganz(s.abend.serie));
     var stimmungF = match ? 1 + Math.min(ABEND_SERIE_MAX, serie) * ABEND_SERIE_BONUS : 1;
-    var betrag = runde(stunde * w.gesamtFaktor * GAST_WERT * qF * mF * produktFaktor * stimmungF);
+    /* Gunst: Wer passend bedient wurde, zahlt beim nächsten Mal mehr. */
+    var gunst = abendGunstWert(s, gaste.id);
+    var gunstF = match ? 1 + gunst * ABEND_GUNST_BONUS : 1;
+    if (eig === "sparfuchs" && match && !produktName) { mF *= 1.10; hinweise.push("Sparfuchs: ohne Produkt +10 %"); }
+    var betrag = runde(stunde * w.gesamtFaktor * GAST_WERT * qF * mF * produktFaktor * stimmungF * gunstF);
     if (!(betrag > 0)) betrag = 0;
     s.geld += betrag;
     s.gesamtEinnahmen += betrag;
@@ -4664,15 +4722,18 @@
     var punkte = 0;
     if (match) punkte += 1;
     if (weltFlag(s, "stiftung") && match) punkte += 1;
+    if (eig === "philosoph" && match) { punkte += 1; hinweise.push("Philosoph: +1 Stammpunkt"); }
     if (produktName) punkte += 1;
     var stammErg = punkte ? stammpunkteGeben(s, punkte, produktKat, t) : { neu: [], punkte: zahl(s.stammpunkte, 0) };
     if (match && q === "vip") firmenRufAendern(s, gaste.stargast ? 2 : 1);
     if (!match && !teil && q === "vip") firmenRufAendern(s, -1);
     s.abend.serie = match ? serie + 1 : 0;
+    var gunstNeu = match ? abendGunstSetzen(s, gaste.id, gunst + 1) : (teil ? abendGunstSetzen(s, gaste.id, gunst - 1) : abendGunstSetzen(s, gaste.id, 0));
     var teile = [];
     teile.push(gaste.stargast ? "Stargast" : gastQualitaetName(q));
     teile.push(match ? "passt" : (teil ? "passt teilweise" : "passt nicht"));
     if (stimmungF > 1) teile.push("Stimmung ×" + String(runde(stimmungF)).replace(".", ","));
+    if (gunstF > 1) teile.push("Gunst +" + Math.round(gunst * 10) + " %");
     if (produktText) teile.push(produktText);
     if (hinweise.length) teile.push(hinweise.join(", "));
     if (pech) teile.push("Ausrutscher");
@@ -4685,7 +4746,7 @@
     gaste.erledigt = true;
     gaste.char = charId;
     gaste.ergebnis = { text: text, betrag: betrag, match: match, teil: teil, qualitaet: q, produkt: produktText,
-      stimmung: runde(stimmungF), hinweis: hinweise.join(" · "), charName: def.name, gastName: bes ? bes.name : gaste.id };
+      stimmung: runde(stimmungF), gunst: gunstNeu, gunstAlt: gunst, hinweis: hinweise.join(" · "), charName: def.name, gastName: bes ? bes.name : gaste.id };
     var offen = 0, perfekt = true;
     for (i = 0; i < s.abend.gaeste.length; i++) {
       var gg = s.abend.gaeste[i];
@@ -4704,7 +4765,7 @@
     }
     erfolgePruefen(s, t);
     return { ok: true, text: gaste.ergebnis.text, betrag: betrag, match: match, teil: teil, qualitaet: q,
-      produkt: produktText, hinweis: gaste.ergebnis.hinweis, stammNeu: stammErg.neu || [], perfekt: !!s.abend.perfekt };
+      produkt: produktText, hinweis: gaste.ergebnis.hinweis, stammNeu: stammErg.neu || [], perfekt: !!s.abend.perfekt, gunst: gunstNeu };
   }
 
   function abendVerstreichen(s, gastIndex, jetzt) {
@@ -4719,6 +4780,7 @@
     gaste.ergebnis = { text: (bes ? bes.name : gaste.id) + " zieht weiter. Nichts verdient.", betrag: 0,
       match: false, teil: false, qualitaet: gaste.qualitaet, produkt: "", hinweis: "", charName: "", gastName: bes ? bes.name : gaste.id };
     s.abend.serie = 0;
+    abendGunstSetzen(s, gaste.id, 0);
     var offen = 0;
     for (var i = 0; i < s.abend.gaeste.length; i++) if (!s.abend.gaeste[i].erledigt) offen++;
     if (offen === 0) { s.abend.fertig = true; s.abend.naechste = t + abendPauseFuer(s) * 1000; }
@@ -4729,13 +4791,15 @@
     var liste = charakterListe(s), personal = [], i;
     var gaste = s.abend && Array.isArray(s.abend.gaeste) ? s.abend.gaeste : [];
     var benutzt = {};
-    for (i = 0; i < gaste.length; i++) if (gaste[i].erledigt && gaste[i].char) benutzt[gaste[i].char] = true;
+    for (i = 0; i < gaste.length; i++) if (gaste[i].erledigt && gaste[i].char) benutzt[gaste[i].char] = (benutzt[gaste[i].char] || 0) + 1;
     for (i = 0; i < liste.length; i++) {
       var e = liste[i], def = e.def, grund = "";
+      var maxEinsatz = def.eig === "workaholic" ? 2 : 1;
       if (e.imDreh) grund = "im Dreh";
-      else if (benutzt[e.def.id]) grund = "schon dran";
+      else if ((benutzt[e.def.id] || 0) >= maxEinsatz) grund = "schon dran";
       personal.push({ id: def.id, name: def.name, rolle: def.rolle, portrait: charakterPortrait(s, def.id),
         tags: charakterTags(def), tagName: charakterTagName(def), tagText: charakterTagText(def),
+        eig: def.eig || "", eigName: def.eigName || "", eigAbend: eigAbendText(def), maxEinsatz: maxEinsatz,
         verfuegbar: !grund, grund: grund, imHaus: !!e.imHaus, stunde: e.stunde });
     }
     var outG = [];
@@ -4755,7 +4819,8 @@
         tag: g.tag, tags: gastTagListe(g), tagNamen: gastTagNamen(g), tagName: gastTagName(g.tag),
         raum: g.raum, raumName: gastRaumName(g.raum),
         produktName: pname, produktArt: part, produktDa: da, erledigt: !!g.erledigt,
-        ergebnis: g.ergebnis || null, stammkreis: !!g.stammkreis, stargast: !!g.stargast, concierge: !!g.concierge });
+        ergebnis: g.ergebnis || null, stammkreis: !!g.stammkreis, stargast: !!g.stargast, concierge: !!g.concierge,
+        gunst: abendGunstWert(s, g.id) });
     }
     var offen = 0;
     for (i = 0; i < outG.length; i++) if (!outG[i].erledigt) offen++;
@@ -7333,6 +7398,7 @@
       stammkunden: s.stammkunden,
       stammpunkte: s.stammpunkte,
       abend: s.abend,
+      abendGunst: s.abendGunst,
       film: filmSpeicher(s),
       studioAuftraege: studioSpeicher(s),
       filmErfahrung: s.filmErfahrung,
@@ -7789,6 +7855,7 @@
     auftragAngeboteFuellen(s, jetzt);
     s.welt = weltStandSauber(o.welt);
     s.abend = abendSauber(o.abend, s);
+    s.abendGunst = abendGunstSauber(o.abendGunst);
     return s;
   }
 
@@ -8154,6 +8221,9 @@
     filmKultAnzahl: filmKultAnzahl,
     gastTagListe: gastTagListe,
     gastTagNamen: gastTagNamen,
+    abendGunstWert: abendGunstWert,
+    abendGunstSauber: abendGunstSauber,
+    eigAbendText: eigAbendText,
     gastBereit: gastBereit,
     gastQualitaet: gastQualitaet,
     paarBoni: paarBoni,

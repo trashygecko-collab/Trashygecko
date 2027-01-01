@@ -522,6 +522,8 @@
 .abend-ergebnis.gut{color:#0b6b5d}
 .abend-ergebnis.teil{color:#7a5200}
 .abend-wunsch em{font-style:normal;font-weight:800;font-size:10.5px;color:#7a5200}
+.abend-chip em.abend-macke{display:block;margin-top:2px;font-style:normal;font-weight:800;font-size:9.5px;line-height:1.15;color:#5e3d7a;white-space:nowrap}
+.abend-gunst{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:999px;border:1.5px solid #d9a400;background:#fff0c2;color:#6b4a00;font-size:10.5px;font-weight:800;white-space:nowrap}
 .abend-leer,.abend-tipp{margin:5px 0 0;font-size:11px;color:var(--muted)}
 .abend-tipp{margin-top:8px}
 .char-tag{display:block;margin-top:1px;font-size:11px;font-weight:800;color:#7c1d55}

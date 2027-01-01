@@ -2378,12 +2378,13 @@
     render();
   }
 
-  function abendCharBtn(p, gi, art, deckung) {
+  function abendCharBtn(p, gi, art, deckung, macke) {
     var cls = art === "voll" ? " passt" : (art === "teil" ? " teil" : "");
     var zeichen = art === "voll" ? " ✓" : (art === "teil" ? " ½" : "");
     var klein = art === "teil" && deckung ? deckung : p.tagName;
-    return '<button type="button" class="abend-chip' + cls + '" data-abend-bedienen="' + gi + '|' + esc(p.id) + '">' +
-      '<b>' + esc(p.name) + '</b><small>' + esc(klein) + zeichen + '</small></button>';
+    return '<button type="button" class="abend-chip' + cls + '"' + (p.eigAbend ? ' title="' + esc(p.eigAbend) + '"' : '') + ' data-abend-bedienen="' + gi + '|' + esc(p.id) + '">' +
+      '<b>' + esc(p.name) + '</b><small>' + esc(klein) + zeichen + '</small>' +
+      (macke ? '<em class="abend-macke">' + esc(macke) + '</em>' : '') + '</button>';
   }
 
   function abendPanelHtml() {
@@ -2411,7 +2412,8 @@
       teile.push('<div class="abend-gast-kopf">');
       if (g.portrait) teile.push('<img class="abend-portrait" src="' + esc(g.portrait) + '" alt="" width="46" height="60" loading="lazy" decoding="async">');
       teile.push('<div class="abend-gast-info"><div class="abend-gast-name">' + esc(g.name) +
-        ' <small>' + esc(g.rolle) + '</small><span class="abend-q q-' + esc(g.qualitaet) + '">' + esc(g.qualitaetName) + '</span></div>' +
+        ' <small>' + esc(g.rolle) + '</small><span class="abend-q q-' + esc(g.qualitaet) + '">' + esc(g.qualitaetName) + '</span>' +
+        (g.gunst > 0 ? '<span class="abend-gunst" title="Gunst: +10 % je Stufe bei passender Bedienung, höchstens +30 %">★' + g.gunst + ' · +' + (g.gunst * 10) + ' %</span>' : '') + '</div>' +
         '<div class="abend-wunsch"><b>' + esc(g.tagNamen || g.tagName) + '</b>' + (gWunsch.length > 1 ? ' <em>(2 Wünsche)</em>' : '') + ' · ' + esc(g.raumName) + '</div>' +
         (g.produktName ? '<div class="abend-produkt' + (g.produktDa ? '' : ' fehlt') + '">Wunsch: ' + esc(g.produktName) +
           (g.produktArt === 'schwarz' ? ' (Schwarzmarkt)' : '') + (g.produktDa ? '' : ' – nicht vorrätig') + '</div>' : '') +
@@ -2435,24 +2437,39 @@
           else if (dk.n > 0) halb.push({ p: p, d: dk });
           else andere.push({ p: p, d: dk });
         }
+        var hatFertig = false;
+        for (j = 0; j < info.gaeste.length; j++) if (info.gaeste[j].erledigt) hatFertig = true;
+        function mackeKurz(p, art) {
+          if (p.eig === "workaholic") return "2 Gäste";
+          if (p.eig === "ueberstunden") return hatFertig && art === "voll" ? "Überstunden +15 %" : "";
+          if (p.eig === "kalt") return g.qualitaet === "vip" ? "VIP +20 %" : (g.qualitaet === "schlecht" ? "Laufkunde −15 %" : "");
+          if (p.eig === "sparfuchs") return art === "voll" && !(g.produktName && g.produktDa) ? "ohne Produkt +10 %" : "";
+          if (p.eig === "philosoph") return art === "voll" ? "+1 Stammpunkt" : "";
+          if (p.eig === "talent") return art === "voll" ? "+16 %" : (art === "teil" ? "+9 %" : "");
+          if (p.eig === "star") return art === "voll" ? "+13 %" : (art === "teil" ? "+9 %" : "");
+          if (p.eig === "azubi") return art === "voll" ? "−16 %" : (art === "teil" ? "−12 %" : "");
+          if (p.eig === "drama") return art === "voll" ? "+6 %" : (art === "kein" ? "−17 %" : "");
+          if (p.eig === "pech") return "15 % Ausrutscher";
+          return "";
+        }
         function nachStunde(a, b) { return (b.p.stunde || 0) - (a.p.stunde || 0); }
         passend.sort(nachStunde); halb.sort(nachStunde); andere.sort(nachStunde);
         teile.push('<div class="abend-chars">');
         if (passend.length) {
           teile.push('<div class="abend-chars-label">Passt:</div><div class="abend-chips">');
-          for (j = 0; j < passend.length; j++) teile.push(abendCharBtn(passend[j].p, i, "voll", passend[j].d.text));
+          for (j = 0; j < passend.length; j++) teile.push(abendCharBtn(passend[j].p, i, "voll", passend[j].d.text, mackeKurz(passend[j].p, "voll")));
           teile.push('</div>');
         }
         if (halb.length) {
           var zeigenH = halb.slice(0, 5);
           teile.push('<div class="abend-chars-label">Halb passend (1 von 2 Wünschen):' + (halb.length > zeigenH.length ? ' +' + (halb.length - zeigenH.length) + ' weitere' : '') + '</div><div class="abend-chips">');
-          for (j = 0; j < zeigenH.length; j++) teile.push(abendCharBtn(zeigenH[j].p, i, "teil", zeigenH[j].d.text));
+          for (j = 0; j < zeigenH.length; j++) teile.push(abendCharBtn(zeigenH[j].p, i, "teil", zeigenH[j].d.text, mackeKurz(zeigenH[j].p, "teil")));
           teile.push('</div>');
         }
         if (andere.length) {
           var zeigen = andere.slice(0, 4);
           teile.push('<div class="abend-chars-label">Zur Not:</div><div class="abend-chips">');
-          for (j = 0; j < zeigen.length; j++) teile.push(abendCharBtn(zeigen[j].p, i, "kein", ""));
+          for (j = 0; j < zeigen.length; j++) teile.push(abendCharBtn(zeigen[j].p, i, "kein", "", mackeKurz(zeigen[j].p, "kein")));
           teile.push('</div>');
         }
         if (!passend.length && !halb.length && !andere.length) teile.push('<p class="abend-leer">Niemand frei – alle im Dreh oder schon dran.</p>');
