@@ -158,7 +158,7 @@ window.TGSpieldaten = (function () {
 
     /* --- Werkzeuge & Extras ------------------------------------------- */
     /* Ohne eigene Kategorie: Sie stehen im Bereich „Weitere“ unter Malen. */
-    ["Würfelbecher", "werkzeuge/wuerfel/wuerfel.html", "extras", "", "würfel becher sechs festhalten"],
+    ["Würfelbecher", "werkzeuge/wuerfel/wuerfel.html", "extras", "", "würfel becher würfelarten w4 w6 w8 w10 w12 w20 w100 fate vorteil nachteil modifikator 3d rollenspiel"],
     ["Sanduhr", "werkzeuge/sanduhr/sanduhr.html", "extras", "", "sanduhr timer laufzeit"],
     ["Taschenrechner", "werkzeuge/rechner/rechner.html", "extras", "", "rechner taschenrechner neon"],
     ["C64-Spiele", "retro/c64/index.html", "extras", "lokal zwei controller", "c64 commodore retro emulator joystick touch bubble bobble"],
@@ -277,7 +277,7 @@ window.TGSpieldaten = (function () {
     "arcade/gecko-shooter/gecko-shooter.html": "Drei Welten, vier Modi, vier Waffen – 18 Level mit Bossen, Moorhuhn-Jagd allein oder zu zweit.",
     "arcade/bop-n-rumble/bop-n-rumble.html": "Neun Straßen, fünf Leben, ein Boxgecko – Beat'em-up nach der C64-Vorlage.",
 
-    "werkzeuge/wuerfel/wuerfel.html": "Sechs Würfel, einzeln festhalten.",
+    "werkzeuge/wuerfel/wuerfel.html": "Alle Würfelarten in 3D, Vorteil, Modifikator.",
     "werkzeuge/sanduhr/sanduhr.html": "Neon-Sanduhr mit Laufzeit.",
     "werkzeuge/rechner/rechner.html": "Neon-Taschenrechner.",
     "retro/c64/index.html": "Eigene C64-Auswahl mit Emulator, zwei Joystick-Ports und Touch-Steuerung.",

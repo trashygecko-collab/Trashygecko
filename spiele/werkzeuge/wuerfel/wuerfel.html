@@ -10,91 +10,46 @@
 <script src="../../sound.js"></script>
 <link rel="stylesheet" href="../../wuerfel/wuerfel.css">
 <script src="../../wuerfel/wuerfel.js"></script>
+<script src="../../wuerfel/wuerfel3d.js"></script>
 <style>
 *{box-sizing:border-box}
 body{
-  margin:0;min-height:100dvh;padding:max(16px,min(6vh,54px)) 15px 24px;
+  margin:0;min-height:100dvh;padding:max(14px,min(5vh,44px)) 15px 24px;
   display:flex;justify-content:center;align-items:flex-start;
-  background:radial-gradient(circle 900px at 50% -6%,#1d4b3e 0%,#123329 46%,#0a211b 100%) fixed;
+  background:radial-gradient(circle 900px at 50% 0,#1d4b3e 0%,#123329 46%,#0a211b 100%) no-repeat #0a211b;
   color:#efe6d2;font-family:var(--tg-schrift);
   -webkit-tap-highlight-color:transparent}
-.game{width:min(100%,700px);display:grid;gap:12px}
-.area,.controls,.result,.history{
+.game{width:min(100%,720px);display:grid;gap:12px}
+.area,.controls,.result,.history,.bau,.online{
   background:#0a211b;border:1px solid #184536;border-radius:15px;padding:15px
 }
-.label{text-align:center;color:#a9c3b6;font-size:12px;letter-spacing:2px;margin-bottom:12px}
-
-/* ------------------------------------------------------------- Würfel */
-.cup{
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:clamp(6px,1.5vw,14px);padding-top:10px
-}
-.die{
-  position:relative;width:100%;max-width:84px;aspect-ratio:1;margin:0 auto;padding:0;
-  background:linear-gradient(145deg,#f6edda,#efe6d2);
-  border:2px solid #ffffff;border-radius:14%;
-  box-shadow:0 3px 8px #00000066,inset 0 0 6px #a9c3b6;
-  cursor:pointer;font:inherit;touch-action:manipulation;
-  transition:transform .12s,box-shadow .15s,border-color .15s
-}
-.die:hover{transform:translateY(-2px)}
-.die:active{transform:translateY(1px)}
-.die:focus-visible{outline:3px solid #e8cd8e;outline-offset:2px}
-
-/* Jedes Auge wird absolut positioniert */
-.pip{position:absolute;width:18%;height:18%;transform:translate(-50%,-50%)}
-.pip::after{
-  content:"";position:absolute;inset:0;border-radius:50%;
-  background:#184536;box-shadow:inset 0 0 4px #a8873f;opacity:0
-}
-.pip.on::after{opacity:1}
-
-/* Drei Spalten und drei Reihen */
-.pip:nth-child(1){left:25%;top:25%}
-.pip:nth-child(2){left:50%;top:25%}
-.pip:nth-child(3){left:75%;top:25%}
-.pip:nth-child(4){left:25%;top:50%}
-.pip:nth-child(5){left:50%;top:50%}
-.pip:nth-child(6){left:75%;top:50%}
-.pip:nth-child(7){left:25%;top:75%}
-.pip:nth-child(8){left:50%;top:75%}
-.pip:nth-child(9){left:75%;top:75%}
-
-/* Festgehalten: goldener Rahmen, angehoben, kleines Schild */
-.die.held{
-  border-color:#e8cd8e;
-  box-shadow:0 0 0 3px #e8cd8e2e,0 7px 15px #00000066,inset 0 0 8px #e8cd8e33;
-  transform:translateY(-3px)
-}
-.die.held::after{
-  content:"HALT";position:absolute;left:50%;top:-11px;transform:translateX(-50%);
-  background:#e8cd8e;color:#0b241d;font:700 8px/1 var(--tg-schrift);
-  letter-spacing:.1em;padding:3px 6px;border-radius:999px;
-  box-shadow:0 2px 6px #00000066;pointer-events:none
-}
-
-/* Rollen: drehen und dabei die Augen wechseln (macht das Skript) */
-@keyframes wirbeln{
-  0%{transform:rotate(0deg) scale(1)}
-  50%{transform:rotate(180deg) scale(.93)}
-  100%{transform:rotate(360deg) scale(1)}
-}
-.die.rolling{animation:wirbeln .38s linear infinite;cursor:default}
-@media(prefers-reduced-motion:reduce){
-  .die{transition:none}
-  .die.rolling{animation:none}
-}
-
-/* Zwei Zeilen Platz, damit die Seite beim Wurf nicht springt */
-.hint{min-height:34px;margin:12px 0 0;text-align:center;color:#a9c3b6;font-size:12.5px;line-height:1.35}
+.online[hidden]{display:none}
+.online .knopf{width:100%}
+.online .knopf.aktiv{background:#e8cd8e;border-color:#e8cd8e;color:#0b241d;font-weight:bold}
+.online-list{display:grid;gap:6px;margin-top:9px;max-height:130px;overflow:auto}
+.online-list:empty{display:none}
+.online-list .entry .values{font-weight:normal}
+.label{text-align:center;color:#a9c3b6;font-size:12px;letter-spacing:2px;margin-bottom:11px}
+.buehne{position:relative}
+canvas.tg-w3d{display:block;width:100%;aspect-ratio:16/9;height:auto;touch-action:manipulation;cursor:pointer}
+.pool{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.pool:empty{display:none}
+.pchip{display:inline-flex;align-items:stretch;border:1px solid #2c5a49;border-radius:9px;background:#0f2b23;overflow:hidden}
+.pchip button{border:0;background:none;font:inherit;cursor:pointer;color:#e8cd8e;padding:0}
+.pchip .halte{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;min-height:36px}
+.pchip .halte b{font-size:10.5px;letter-spacing:.06em;color:#a9c3b6;font-weight:700}
+.pchip .halte span{font-size:14px;font-weight:700;min-width:14px;text-align:center}
+.pchip .einzel{border-left:1px solid #2c5a49;min-width:34px;font-size:15px;line-height:1;color:#a9c3b6}
+.pchip .einzel:disabled{opacity:.3;cursor:default}
+.pchip.an{border-color:#e8cd8e;background:#184536}
+.pchip.an .halte b{color:#e8cd8e}
+.pchip .halte:focus-visible,.pchip .einzel:focus-visible{outline:2px solid #e8cd8e;outline-offset:-2px}
+.hint{min-height:34px;margin:10px 0 0;text-align:center;color:#a9c3b6;font-size:12.5px;line-height:1.35}
 .hint.warnung{color:#e8b9a4}
-
-/* ----------------------------------------------------------- Bedienung */
 .status{text-align:center;color:#a9c3b6;font-size:13px;letter-spacing:.06em;margin-bottom:11px}
 .status b{color:#e8cd8e;font-size:15px}
 .roll-btn{
-  width:100%;padding:15px;
-  background:#184536;border:1px solid #e8cd8e;
+  width:100%;padding:15px;background:#184536;border:1px solid #e8cd8e;
   border-radius:10px;color:#e8cd8e;font-family:inherit;font-size:19px;
   font-weight:bold;letter-spacing:3px;cursor:pointer
 }
@@ -102,18 +57,54 @@ body{
 .roll-btn:disabled{opacity:.55;cursor:default}
 .neben{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}
 .knopf{
-  min-height:44px;padding:11px 8px;background:#0f2b23;border:1px solid #d9bc7c66;
+  min-height:44px;padding:10px 8px;background:#0f2b23;border:1px solid #d9bc7c66;
   color:#e8cd8e;border-radius:9px;font-family:inherit;font-size:12px;
   letter-spacing:.08em;cursor:pointer
 }
 .knopf:hover:not(:disabled){background:#184536}
 .knopf:disabled{opacity:.45;cursor:default}
-
-/* --------------------------------------------------------- Ergebnis */
-.total{text-align:center;color:#d9bc7c;font-size:44px;font-weight:bold}
-.history-list{display:grid;gap:6px;max-height:150px;overflow:auto}
-.entry{display:flex;justify-content:space-between;gap:10px;background:#0f2b23;padding:8px;border-radius:7px;font-size:13px}
-.values{color:#e8cd8e;font-weight:bold}
+.rpg{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr);gap:9px;margin-top:11px}
+.feld{background:#0f2b23;border:1px solid #2c5a49;border-radius:9px;padding:7px 8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.feld-titel{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#a9c3b6;text-align:center}
+.stepper,.seg{display:grid;gap:4px;align-items:stretch}
+.stepper{grid-template-columns:38px 1fr 38px}
+.stepper button,.seg button{
+  border:1px solid #2c5a49;background:#0a211b;color:#e8cd8e;border-radius:7px;
+  font:inherit;cursor:pointer;min-height:36px;padding:4px
+}
+.stepper button{font-size:18px;font-weight:bold;line-height:1}
+.stepper b{display:flex;align-items:center;justify-content:center;font-size:16px;color:#e8cd8e;border:1px solid #2c5a49;border-radius:7px;background:#0a211b}
+.seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg button{font-size:11.5px;letter-spacing:.03em;padding:4px 2px}
+.seg button.aktiv{background:#e8cd8e;border-color:#e8cd8e;color:#0b241d;font-weight:bold}
+.stepper button:hover:not(:disabled),.seg button:hover{background:#184536}
+.stepper button:disabled{opacity:.4;cursor:default}
+.total{text-align:center;color:#d9bc7c;font-size:44px;font-weight:bold;line-height:1.1}
+.bruch{text-align:center;color:#a9c3b6;font-size:12px;min-height:16px;margin-top:3px;line-height:1.4}
+.typen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.typ{display:grid;grid-template-columns:30px minmax(0,1fr) 30px;align-items:stretch;border:1px solid #2c5a49;border-radius:9px;background:#0f2b23;overflow:hidden}
+.typ.aktiv{border-color:#e8cd8e;background:#144031}
+.typ button{border:0;background:none;color:#e8cd8e;font:inherit;font-weight:bold;font-size:17px;line-height:1;cursor:pointer;min-height:44px;padding:0}
+.typ button:disabled{opacity:.28;cursor:default}
+.typ button:not(:disabled):hover{background:#1d4b3e}
+.typ-mitte{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.typ-mitte b{font-size:12.5px;letter-spacing:.02em;color:#efe6d2;white-space:nowrap}
+.typ.aktiv .typ-mitte b{color:#e8cd8e}
+.typ-mitte small{font-size:11px;font-weight:bold;color:#0b241d;background:#e8cd8e;border-radius:999px;padding:1px 5px;line-height:1.25;display:none}
+.typ.aktiv .typ-mitte small{display:inline-block}
+.kombis-zeile{margin-top:9px}
+.kombi-speichern{width:100%}
+.kombis{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kombis:empty{display:none}
+.kombi{display:inline-flex;align-items:stretch;border:1px solid #2c5a49;border-radius:9px;background:#0f2b23;overflow:hidden}
+.kombi button{border:0;background:none;font:inherit;cursor:pointer;color:#e8cd8e;padding:0}
+.kombi .nahme{font-size:12px;padding:8px 9px;text-align:left;line-height:1.25}
+.kombi .weg{border-left:1px solid #2c5a49;min-width:32px;color:#a9c3b6;font-size:15px}
+.kombi .nahme:hover,.kombi .weg:hover{background:#184536}
+.history-list{display:grid;gap:6px;max-height:170px;overflow:auto}
+.entry{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:#0f2b23;padding:8px;border-radius:7px;font-size:13px}
+.entry .nr{color:#a9c3b6;font-size:12px;white-space:nowrap}
+.values{color:#e8cd8e;font-weight:bold;text-align:left;line-height:1.35;flex:1 1 auto}
 .sum{color:#d9bc7c;font-weight:bold;white-space:nowrap}
 .clear{
   display:block;margin:auto;background:none;color:#a9c3b6;
@@ -121,111 +112,99 @@ body{
   font-family:inherit;cursor:pointer
 }
 .clear:hover{background:#0f2b23}
-
 @media(max-width:430px){
   body{padding:10px}
-  .area,.controls,.result,.history{padding:12px}
-  .cup{gap:6px}
+  .area,.controls,.result,.history,.bau,.online{padding:12px}
   .roll-btn{padding:13px;font-size:17px;letter-spacing:2px}
   .total{font-size:36px}
-  .die.held::after{font-size:12px;padding:2px 4px;top:-10px}
+  .rpg{grid-template-columns:1fr}
+  .typen{gap:6px}
+  .typ{grid-template-columns:1fr 1fr;grid-template-rows:auto 40px}
+  .typ-mitte{grid-column:1 / 3;grid-row:1;padding:7px 2px 4px;gap:5px}
+  .typ-mitte b{font-size:12.5px}
+  .typ button{min-height:40px}
+  .typ [data-delta="-1"]{grid-column:1;grid-row:2;border-top:1px solid rgba(127,127,127,.35);border-right:1px solid rgba(127,127,127,.35)}
+  .typ [data-delta="1"]{grid-column:2;grid-row:2;border-top:1px solid rgba(127,127,127,.35)}
+  .entry{flex-wrap:wrap;gap:2px 10px}
+  .entry .values{flex-basis:100%;order:3}
 }
 @media(max-height:650px) and (min-width:600px){
   body{align-items:flex-start;padding:10px}
   .game{gap:8px}
-  .area,.controls,.result,.history{padding:9px}
-  .die{max-width:64px}
+  .area,.controls,.result,.history,.bau,.online{padding:9px}
   .roll-btn{padding:10px}
   .total{font-size:32px}
 }
-/* ---- Zentraler Grafikstil: Mädchen (Candy Pop) und Buben ------------------
-   Getauscht werden nur Flächen, Rahmen und Knöpfe. Die Würfel behalten ihre
-   hellen Flächen und dunklen Augen, damit jeder Wert sofort erkennbar bleibt. */
-body[data-stil="maedchen"]{background:radial-gradient(circle 900px at 50% -6%,#ffd9ec 0%,#f39bd1 46%,#a86bd8 100%) fixed;color:#3a1030}
-body[data-stil="maedchen"] .area,body[data-stil="maedchen"] .controls,body[data-stil="maedchen"] .result,body[data-stil="maedchen"] .history{background:#fff8fd;border-color:#f0a9d3}
-body[data-stil="maedchen"] .label,body[data-stil="maedchen"] .status,body[data-stil="maedchen"] .hint{color:#6b3a5e}
+/* ---- Mädchen (Candy Pop) ------------------------------------------------- */
+body[data-stil="maedchen"]{background:radial-gradient(circle 900px at 50% 0,#ffd9ec 0%,#f39bd1 46%,#a86bd8 100%) no-repeat #a86bd8;color:#3a1030}
+body[data-stil="maedchen"] .area,body[data-stil="maedchen"] .controls,body[data-stil="maedchen"] .result,body[data-stil="maedchen"] .history,body[data-stil="maedchen"] .bau,body[data-stil="maedchen"] .online{background:#fff8fd;border-color:#f0a9d3}
+body[data-stil="maedchen"] .online .knopf.aktiv{background:#8a4fff;border-color:#8a4fff;color:#fff}
+body[data-stil="maedchen"] .label,body[data-stil="maedchen"] .status,body[data-stil="maedchen"] .hint,body[data-stil="maedchen"] .bruch,body[data-stil="maedchen"] .feld-titel{color:#6b3a5e}
 body[data-stil="maedchen"] .status b,body[data-stil="maedchen"] .values{color:#a8326e}
 body[data-stil="maedchen"] .total{color:#8a4fff}
-body[data-stil="maedchen"] .die{border-color:#fff;box-shadow:0 4px 10px #7a1f5233,inset 0 0 6px #ffc2e0}
-body[data-stil="maedchen"] .pip::after{background:#5c2350;box-shadow:none}
-body[data-stil="maedchen"] .die.held{border-color:#8a4fff;box-shadow:0 0 0 3px #8a4fff2e,0 7px 15px #7a1f5244,inset 0 0 8px #8a4fff33}
-body[data-stil="maedchen"] .die.held::after{background:#8a4fff;color:#fff}
-body[data-stil="maedchen"] .roll-btn{background:linear-gradient(#ff8fc4,#f0509f);border-color:#f0509f;color:#3a0f24}
-body[data-stil="maedchen"] .roll-btn:hover:not(:disabled){background:linear-gradient(#ffa3cf,#f260a9)}
+body[data-stil="maedchen"] .hint.warnung{color:#a8326e}
+body[data-stil="maedchen"] .pchip,body[data-stil="maedchen"] .typ,body[data-stil="maedchen"] .feld,body[data-stil="maedchen"] .kombi,body[data-stil="maedchen"] .entry{background:#ffeef7;border-color:#f0a9d3}
+body[data-stil="maedchen"] .pchip .halte b{color:#8a4fb0}
+body[data-stil="maedchen"] .pchip .halte span{color:#a8326e}
+body[data-stil="maedchen"] .pchip .einzel{border-left-color:#f0a9d3;color:#8a4fb0}
+body[data-stil="maedchen"] .pchip.an{background:#fff;border-color:#8a4fff}
+body[data-stil="maedchen"] .pchip.an .halte b{color:#8a4fb0}
+body[data-stil="maedchen"] .stepper button,body[data-stil="maedchen"] .seg button,body[data-stil="maedchen"] .stepper b{background:#fff;border-color:#f0a9d3;color:#a8326e}
+body[data-stil="maedchen"] .stepper b{color:#8a4fff}
+body[data-stil="maedchen"] .seg button.aktiv{background:#8a4fff;border-color:#8a4fff;color:#fff}
+body[data-stil="maedchen"] .stepper button:hover:not(:disabled),body[data-stil="maedchen"] .seg button:hover{background:#ffe4f2}
+body[data-stil="maedchen"] .typ button{color:#a8326e}
+body[data-stil="maedchen"] .typ-mitte b{color:#3a1030}
+body[data-stil="maedchen"] .typ.aktiv{background:#fff;border-color:#8a4fff}
+body[data-stil="maedchen"] .typ.aktiv .typ-mitte b{color:#a8326e}
+body[data-stil="maedchen"] .typ-mitte small{background:#8a4fff;color:#fff}
+body[data-stil="maedchen"] .typ button:not(:disabled):hover{background:#ffe4f2}
 body[data-stil="maedchen"] .knopf{background:#fff;border-color:#f0a9d3;color:#a8326e}
 body[data-stil="maedchen"] .knopf:hover:not(:disabled){background:#ffe4f2}
-body[data-stil="maedchen"] .entry{background:#ffeef7}
+body[data-stil="maedchen"] .roll-btn{background:linear-gradient(#ff8fc4,#f0509f);border-color:#f0509f;color:#3a0f24}
+body[data-stil="maedchen"] .roll-btn:hover:not(:disabled){background:linear-gradient(#ffa3cf,#f260a9)}
+body[data-stil="maedchen"] .kombi .nahme{color:#a8326e}
+body[data-stil="maedchen"] .kombi .weg{border-left-color:#f0a9d3;color:#6b3a5e}
+body[data-stil="maedchen"] .kombi .nahme:hover,body[data-stil="maedchen"] .kombi .weg:hover{background:#ffe4f2}
+body[data-stil="maedchen"] .entry .nr{color:#6b3a5e}
 body[data-stil="maedchen"] .sum{color:#8a4fff}
 body[data-stil="maedchen"] .clear{color:#6b3a5e;border-color:#f0a9d3}
 body[data-stil="maedchen"] .clear:hover{background:#ffeef7}
-body[data-stil="maedchen"] .hint.warnung{color:#a8326e}
-
-body[data-stil="buben"]{background:radial-gradient(circle 900px at 50% -6%,#1a1c20 0%,#141312 46%,#060708 100%) fixed;color:#e4e7ea}
-body[data-stil="buben"] .area,body[data-stil="buben"] .controls,body[data-stil="buben"] .result,body[data-stil="buben"] .history{background:#14161a;border-color:#2b3038}
-body[data-stil="buben"] .label,body[data-stil="buben"] .status,body[data-stil="buben"] .hint{color:#8b929b}
+/* ---- Buben (Red Reactor) ------------------------------------------------- */
+body[data-stil="buben"]{background:radial-gradient(circle 900px at 50% 0,#1a1c20 0%,#141312 46%,#060708 100%) no-repeat #060708;color:#e4e7ea}
+body[data-stil="buben"] .area,body[data-stil="buben"] .controls,body[data-stil="buben"] .result,body[data-stil="buben"] .history,body[data-stil="buben"] .bau,body[data-stil="buben"] .online{background:#14161a;border-color:#2b3038}
+html body[data-stil="buben"] .online .knopf.aktiv{background:#e0242f;border-color:#e0242f;color:#fff}
+body[data-stil="buben"] .label,body[data-stil="buben"] .status,body[data-stil="buben"] .hint,body[data-stil="buben"] .bruch,body[data-stil="buben"] .feld-titel{color:#8b929b}
 body[data-stil="buben"] .status b,body[data-stil="buben"] .values{color:#e0242f}
 body[data-stil="buben"] .total{color:#b8c0c8}
-body[data-stil="buben"] .die{background:linear-gradient(145deg,#f3f2f1,#d9d6d4);border-color:#ffffff;box-shadow:0 4px 10px #00000088,inset 0 0 6px #8b929b}
-body[data-stil="buben"] .pip::after{background:#1b1e23;box-shadow:none}
-body[data-stil="buben"] .die.held{border-color:#e0242f;box-shadow:0 0 0 3px #e0242f2e,0 7px 15px #00000066,inset 0 0 8px #e0242f33}
-body[data-stil="buben"] .die.held::after{background:#e0242f;color:#150a0c}
-body[data-stil="buben"] .roll-btn{background:linear-gradient(#e0242f,#b31722);border-color:#e0242f;color:#ffffff}
-body[data-stil="buben"] .roll-btn:hover:not(:disabled){background:linear-gradient(#ff6a73,#d81c2a)}
-body[data-stil="buben"] .knopf{background:#191c21;border-color:#33383f;color:#e0242f}
-body[data-stil="buben"] .knopf:hover:not(:disabled){background:#1a1c20}
-body[data-stil="buben"] .entry{background:#191c21}
+body[data-stil="buben"] .hint.warnung{color:#ffb4a8}
+body[data-stil="buben"] .pchip,body[data-stil="buben"] .typ,body[data-stil="buben"] .feld,body[data-stil="buben"] .kombi,body[data-stil="buben"] .entry{background:#191c21;border-color:#33383f}
+body[data-stil="buben"] .pchip .halte b{color:#8b929b}
+body[data-stil="buben"] .pchip .halte span{color:#e0242f}
+body[data-stil="buben"] .pchip .einzel{border-left-color:#33383f;color:#8b929b}
+body[data-stil="buben"] .pchip.an{background:#1a1c20;border-color:#e0242f}
+body[data-stil="buben"] .pchip.an .halte b{color:#e0242f}
+html body[data-stil="buben"] .stepper button,html body[data-stil="buben"] .seg button,html body[data-stil="buben"] .stepper b{background:#0d0f12;border-color:#33383f;color:#e0242f}
+html body[data-stil="buben"] .stepper b{color:#e4e7ea}
+html body[data-stil="buben"] .seg button.aktiv{background:#e0242f;border-color:#e0242f;color:#fff}
+html body[data-stil="buben"] .stepper button:hover:not(:disabled),html body[data-stil="buben"] .seg button:hover{background:#1a1c20}
+html body[data-stil="buben"] .typ button{color:#e0242f}
+body[data-stil="buben"] .typ-mitte b{color:#e4e7ea}
+body[data-stil="buben"] .typ.aktiv{background:#1a1c20;border-color:#e0242f}
+body[data-stil="buben"] .typ.aktiv .typ-mitte b{color:#e0242f}
+body[data-stil="buben"] .typ-mitte small{background:#e0242f;color:#fff}
+body[data-stil="buben"] .typ button:not(:disabled):hover{background:#1a1c20}
+html body[data-stil="buben"] .knopf{background:#191c21;border-color:#33383f;color:#e0242f}
+html body[data-stil="buben"] .knopf:hover:not(:disabled){background:#1a1c20}
+html body[data-stil="buben"] .roll-btn{background:linear-gradient(#e0242f,#b31722);border-color:#e0242f;color:#ffffff}
+html body[data-stil="buben"] .roll-btn:hover:not(:disabled){background:linear-gradient(#ff6a73,#d81c2a)}
+body[data-stil="buben"] .kombi .nahme{color:#e0242f}
+body[data-stil="buben"] .kombi .weg{border-left-color:#33383f;color:#8b929b}
+body[data-stil="buben"] .kombi .nahme:hover,body[data-stil="buben"] .kombi .weg:hover{background:#1a1c20}
+body[data-stil="buben"] .entry .nr{color:#8b929b}
 body[data-stil="buben"] .sum{color:#b8c0c8}
 body[data-stil="buben"] .clear{color:#8b929b;border-color:#33383f}
 body[data-stil="buben"] .clear:hover{background:#191c21}
-body[data-stil="buben"] .hint.warnung{color:#ffb4a8}
-
-/* ---- Red Reactor: Titel in Silber, Rot bleibt der LED-Akzent ------------- */
-body[data-stil="buben"] .titel,
-body[data-stil="buben"] .titelleiste .titel,
-body[data-stil="buben"] .fenster .titel,
-body[data-stil="buben"] h2,
-body[data-stil="buben"] .meldung h2,
-body[data-stil="buben"] #regeln summary {
-  color: #e6e9ec;
-}
-body[data-stil="buben"] .titel,
-body[data-stil="buben"] .titelleiste .titel {
-  text-shadow: none;
-}
-
-/* Red Reactor: Knopfaufschrift in Silber, Rot nur an Kante und Aktiv-Zustand */
-body[data-stil="buben"] button,
-body[data-stil="buben"] .menueleiste button,
-body[data-stil="buben"] .knopf,
-body[data-stil="buben"] select {
-  color: #e6e9ec;
-}
-body[data-stil="buben"] button:hover:not(:disabled),
-body[data-stil="buben"] .menueleiste button:hover,
-body[data-stil="buben"] .knopf:hover:not(:disabled) {
-  color: #ffffff;
-}
-body[data-stil="buben"] button.aktiv,
-body[data-stil="buben"] .menueleiste button.aktiv,
-body[data-stil="buben"] .knopf.aktiv,
-body[data-stil="buben"] button.haupt,
-body[data-stil="buben"] .aktion.haupt,
-body[data-stil="buben"] .meldung button {
-  color: #ffffff;
-  text-shadow: none;
-}
-
-/* Lesbarkeit 3: geprüft 21.11.2026 */
-html[data-stil="maedchen"] #clear{color:#2a0f22}
-
-/* Lesbarkeit 4: geprüft 21.11.2026 */
-html[data-stil="buben"] #holdCount{color:#ff7b84}
-/* Gemeinsame W6-Grafik aus spiele/wuerfel/wuerfel.js */
-.die,body[data-stil] .die{background:transparent;border:0;box-shadow:none;padding:0}
-.die canvas.tg-w6{display:block;width:100%;height:100%}
-.die.held,body[data-stil] .die.held{box-shadow:0 0 0 3px #e8cd8e,0 7px 15px #00000066;transform:translateY(-3px)}
-body[data-stil="maedchen"] .die.held{box-shadow:0 0 0 3px #8a4fff,0 7px 15px #00000055}
-body[data-stil="buben"] .die.held{box-shadow:0 0 0 3px #e0242f,0 7px 15px #00000088}
 </style>
 <link rel="stylesheet" href="../../schrift.css">
 <link rel="stylesheet" href="../../spiel-ui.css">
@@ -233,7 +212,8 @@ body[data-stil="buben"] .die.held{box-shadow:0 0 0 3px #e0242f,0 7px 15px #00000
 <body>
 <main class="game">
   <section class="area">
-    <div class="cup" id="cup" aria-label="Sechs Würfel"></div>
+    <div class="buehne"><canvas id="becher" class="tg-w3d" aria-label="Würfelbecher mit Würfeln"></canvas></div>
+    <div class="pool" id="pool" aria-label="Würfel im Becher"></div>
     <p class="hint" id="hint" role="status">Würfel antippen, um ihn festzuhalten.</p>
   </section>
 
@@ -244,11 +224,39 @@ body[data-stil="buben"] .die.held{box-shadow:0 0 0 3px #e0242f,0 7px 15px #00000
       <button class="knopf" id="release">ALLE FREIGEBEN</button>
       <button class="knopf" id="reset">NEU WÜRFELN</button>
     </div>
+    <div class="rpg">
+      <div class="feld">
+        <span class="feld-titel">Modifikator</span>
+        <div class="stepper" role="group" aria-label="Modifikator">
+          <button type="button" id="modMinus" aria-label="Modifikator um 1 verkleinern">−</button>
+          <b id="modWert">0</b>
+          <button type="button" id="modPlus" aria-label="Modifikator um 1 vergrößern">+</button>
+        </div>
+      </div>
+      <div class="feld">
+        <span class="feld-titel">W20-Vorteil</span>
+        <div class="seg" role="group" aria-label="Vorteil oder Nachteil für W20">
+          <button type="button" data-adv="normal" class="aktiv">Normal</button>
+          <button type="button" data-adv="vorteil">Vorteil</button>
+          <button type="button" data-adv="nachteil">Nachteil</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="result">
     <div class="label">GESAMTSUMME</div>
     <div class="total" id="total">–</div>
+    <div class="bruch" id="bruch"></div>
+  </section>
+
+  <section class="bau">
+    <div class="label">WÜRFELARTEN</div>
+    <div class="typen" id="typen"></div>
+    <div class="kombis-zeile">
+      <button type="button" class="knopf kombi-speichern" id="kombiSpeichern">KOMBINATION SPEICHERN</button>
+    </div>
+    <div class="kombis" id="kombis" aria-label="Gespeicherte Kombinationen"></div>
   </section>
 
   <section class="history">
@@ -258,210 +266,435 @@ body[data-stil="buben"] .die.held{box-shadow:0 0 0 3px #e0242f,0 7px 15px #00000
     </div>
   </section>
 
+  <section class="online" id="online" hidden>
+    <div class="label">ONLINE-RUNDE</div>
+    <button type="button" class="knopf" id="share" aria-pressed="false">ERGEBNISSE TEILEN</button>
+    <div class="online-list" id="onlineList"></div>
+  </section>
+
   <button class="clear" id="clear">VERLAUF LÖSCHEN</button>
 </main>
 
 <script>
 (() => {
   "use strict";
-  const ANZAHL = 6;
-  const WURFZEIT = 900;
-  const cup = document.getElementById("cup");
+  const RL = window.TGWuerfel3D;
+  const MAX_WUERFEL = 30;
+  const SCHLUESSEL = "tg-wuerfel-kombis";
+  const canvas = document.getElementById("becher");
+  const poolEl = document.getElementById("pool");
+  const typenEl = document.getElementById("typen");
+  const kombisEl = document.getElementById("kombis");
   const rollButton = document.getElementById("roll");
   const releaseButton = document.getElementById("release");
   const resetButton = document.getElementById("reset");
   const totalElement = document.getElementById("total");
+  const bruchEl = document.getElementById("bruch");
   const verlaufListe = document.getElementById("history");
   const holdCount = document.getElementById("holdCount");
   const anzahlFeld = document.getElementById("anzahl");
   const hint = document.getElementById("hint");
+  const modWertEl = document.getElementById("modWert");
+  const modMinus = document.getElementById("modMinus");
+  const modPlus = document.getElementById("modPlus");
+  const kombiButton = document.getElementById("kombiSpeichern");
+  const advKnoepfe = Array.from(document.querySelectorAll("[data-adv]"));
+  const onlineEl = document.getElementById("online");
+  const shareButton = document.getElementById("share");
+  const onlineListeEl = document.getElementById("onlineList");
 
-  const patterns = {
-    1: [4],
-    2: [0, 8],
-    3: [0, 4, 8],
-    4: [0, 2, 6, 8],
-    5: [0, 2, 4, 6, 8],
-    6: [0, 2, 3, 5, 6, 8]
-  };
-
-  let dice = [];          // {value, held, el}
+  let pool = [];
+  let adv = "normal";
+  let mod = 0;
+  let geworfen = false;
   let verlauf = [];
+  let kombis = ladeKombis();
   let busy = false;
+  /* Online nur, wenn die Seite mit Raum, Spieler-Kennung und Token geöffnet wurde. */
+  const RAUM = (() => {
+    try {
+      const q = new URLSearchParams(location.search);
+      const room = (q.get("room") || "").trim().toUpperCase();
+      const id = (q.get("id") || "").trim();
+      const token = (q.get("token") || "").trim();
+      return room && id && token ? { room, id, token } : null;
+    } catch (e) { return null; }
+  })();
+  let teilen = false, onlineTimer = null, onlineListe = [];
 
-  function randomDie() {
-    return Math.floor(Math.random() * 6) + 1;
+  /* ------------------------------------------------------------ Klänge */
+  function klang(art, staerke) {
+    if (typeof TGSound === "undefined" || art !== "klack") return;
+    try { TGSound.spielen("stein", 0.22 + 0.34 * (staerke || 0)); } catch (e) { /* egal */ }
   }
-
-  function meldung(text, warnung) {
-    hint.textContent = text;
-    hint.classList.toggle("warnung", !!warnung);
+  function wurfKlang(anzahl) {
+    if (typeof TGSound === "undefined") return;
+    try {
+      if (anzahl <= 6) { TGSound.wuerfel(anzahl); return; }
+      TGSound.wuerfel(6);
+      setTimeout(() => { try { TGSound.wuerfel(Math.max(1, Math.min(6, anzahl - 6))); } catch (e) {} }, 150);
+    } catch (e) { /* ohne Ton weiter */ }
   }
+  const becher = new RL.Becher(canvas, { stil: TGStil.hole(), klang });
 
-  /* ---------------------------------------------------------- Würfelbau */
-  function createDie(index) {
-    const die = document.createElement("button");
-    die.type = "button";
-    die.className = "die";
-    die.dataset.index = String(index);
-    const c = document.createElement("canvas");
-    c.className = "tg-w6";
-    die.appendChild(c);
-    die.addEventListener("click", () => halteUmschalten(index));
-    return die;
+  /* ------------------------------------------------------------ Helfer */
+  function typName(id) {
+    const t = RL.typen.find(x => x.id === id);
+    return t ? t.name : id;
   }
+  function wertText(d) { return d.typ === "fate" ? (d.anzeige === "0" ? "0" : d.anzeige) : String(d.wert); }
+  function meldung(text, warnung) { hint.textContent = text; hint.classList.toggle("warnung", !!warnung); }
+  function gehaltenZahl() { return pool.filter(d => d.gehalten).length; }
+  function summe() { return RL.gesamt(pool, mod); }
 
-  function setFace(die, value) {
-    const c = die.querySelector("canvas.tg-w6");
-    if (c && window.TGWuerfel) TGWuerfel.aktualisieren(c, Number(value) || 0, TGWuerfel.stilFarbe(document.body.dataset.stil || "klassisch"), Number(die.dataset.index) || 0);
-    die.dataset.value = String(value);
-  }
-
-  function beschrifte() {
-    dice.forEach((d, i) => {
-      d.el.classList.toggle("held", d.held);
-      d.el.setAttribute("aria-pressed", d.held ? "true" : "false");
-      d.el.setAttribute("aria-label",
-        "Würfel " + (i + 1) + ": " + d.value + (d.held ? ", festgehalten" : ", frei"));
-      d.el.title = d.held ? "Festgehalten – Klick gibt den Würfel frei" : "Klick hält den Würfel fest";
+  function teileText() {
+    const out = [];
+    let gruppe = null;
+    pool.forEach(d => {
+      const sonder = (d.typ === "w20" && d.werte && d.werte.length === 2) || d.typ === "fate" || d.typ === "w100";
+      if (!sonder) {
+        if (!gruppe || gruppe.typ !== d.typ) { gruppe = { typ: d.typ, werte: [] }; out.push(gruppe); }
+        gruppe.werte.push(d.anzeige);
+        return;
+      }
+      gruppe = null;
+      if (d.typ === "w20") out.push({ text: "W20 " + d.wert + " (" + (d.vorteil === "vorteil" ? "Vorteil" : "Nachteil") + " " + d.werte[0] + "/" + d.werte[1] + ", " + d.anders + " verworfen)" });
+      else if (d.typ === "w100") out.push({ text: "W100 " + d.wert + " (" + d.zehner + " + " + d.einer + ")" });
+      else out.push({ text: "Fate " + wertText(d) });
     });
-    const gehalten = dice.filter(d => d.held).length;
-    holdCount.textContent = String(gehalten);
-    releaseButton.disabled = busy || gehalten === 0;
+    const teile = out.map(g => g.typ ? typName(g.typ) + ": " + g.werte.join(" + ") : g.text);
+    if (mod) teile.push("Mod " + (mod > 0 ? "+" + mod : "−" + Math.abs(mod)));
+    return teile.join(" · ");
   }
 
-  function summe() {
-    return dice.reduce((a, d) => a + d.value, 0);
-  }
-
-  function aufbauen() {
-    cup.innerHTML = "";
-    dice = [];
-    for (let i = 0; i < ANZAHL; i++) {
-      const el = createDie(i);
-      const d = { value: randomDie(), held: false, el };
-      setFace(el, d.value);
-      dice.push(d);
-      cup.appendChild(el);
+  /* ------------------------------------------------------------ Anzeige */
+  function render() {
+    if (pool.length) {
+      poolEl.innerHTML = "";
+      pool.forEach((d, i) => {
+        const wrap = document.createElement("span");
+        wrap.className = "pchip" + (d.gehalten ? " an" : "");
+        const halte = document.createElement("button");
+        halte.type = "button"; halte.className = "halte"; halte.dataset.halte = String(i);
+        halte.setAttribute("aria-pressed", d.gehalten ? "true" : "false");
+        halte.setAttribute("aria-label", typName(d.typ) + " " + wertText(d) + (d.gehalten ? " – festgehalten, antippen zum Freigeben" : " – antippen zum Festhalten"));
+        halte.title = d.gehalten ? "Festgehalten – Klick gibt den Würfel frei" : "Klick hält den Würfel fest";
+        const b = document.createElement("b"); b.textContent = typName(d.typ);
+        const s = document.createElement("span"); s.textContent = wertText(d);
+        halte.append(b, s);
+        const einzel = document.createElement("button");
+        einzel.type = "button"; einzel.className = "einzel"; einzel.dataset.neu = String(i);
+        einzel.textContent = "↻";
+        einzel.title = "Diesen Würfel einzeln neu werfen";
+        einzel.setAttribute("aria-label", typName(d.typ) + " einzeln neu werfen");
+        einzel.disabled = busy || !geworfen || d.gehalten;
+        wrap.append(halte, einzel);
+        poolEl.appendChild(wrap);
+      });
     }
-    beschrifte();
-    totalElement.textContent = "–";
-  }
-
-  /* --------------------------------------------------------- Festhalten */
-  function halteUmschalten(index) {
-    if (busy) return;
-    const d = dice[index];
-    if (!d) return;
-    d.held = !d.held;
-    beschrifte();
-    if (d.held) {
-      meldung(dice.every(x => x.held)
-        ? "Alle sechs Würfel sind festgehalten – „ALLE FREIGEBEN“ löst sie wieder."
-        : "Würfel " + (index + 1) + " bleibt beim nächsten Wurf liegen.");
-    } else {
-      meldung("Würfel " + (index + 1) + " wird wieder mitgewürfelt.");
-    }
-  }
-
-  function alleFreigeben() {
-    if (busy) return;
-    const hatteGehalten = dice.some(d => d.held);
-    dice.forEach(d => { d.held = false; });
-    beschrifte();
-    meldung(hatteGehalten ? "Alle Würfel sind wieder frei." : "Es war kein Würfel festgehalten.");
-  }
-
-  /* ------------------------------------------------------------- Würfeln */
-  async function wurf() {
-    if (busy) return;
-    const frei = dice.filter(d => !d.held);
-    if (frei.length === 0) {
-      meldung("Alle sechs Würfel sind festgehalten – erst welche freigeben.", true);
-      return;
-    }
-    busy = true;
-    rollButton.disabled = true;
-    releaseButton.disabled = true;
-    resetButton.disabled = true;
-    rollButton.textContent = "WÜRFEL ROLLEN …";
-    totalElement.textContent = "…";
-
-    const ziele = frei.map(d => d.el);
-    /* Ein Wurf, ein Klang – mit der Anzahl der gerade geworfenen Würfel.
-       Ohne Soundbibliothek bleibt der Becher wie vorher. */
-    if (typeof TGSound !== "undefined") { try { TGSound.wuerfel(ziele.length); } catch (e) {} }
-    ziele.forEach(el => el.classList.add("rolling"));
-    const takt = setInterval(() => {
-      ziele.forEach(el => setFace(el, randomDie()));
-    }, 90);
-
-    await new Promise(resolve => setTimeout(resolve, WURFZEIT));
-    clearInterval(takt);
-
-    frei.forEach(d => {
-      d.value = randomDie();
-      setFace(d.el, d.value);
-      d.el.classList.remove("rolling");
+    typenEl.querySelectorAll(".typ").forEach(tile => {
+      const id = tile.dataset.typ;
+      const n = pool.filter(d => d.typ === id).length;
+      tile.classList.toggle("aktiv", n > 0);
+      const klein = tile.querySelector(".typ-mitte small");
+      if (klein) klein.textContent = n > 0 ? n + "×" : "";
+      const minus = tile.querySelector('[data-delta="-1"]'), plus = tile.querySelector('[data-delta="1"]');
+      if (minus) minus.disabled = busy || n === 0;
+      if (plus) plus.disabled = busy || pool.length >= MAX_WUERFEL;
     });
-
-    const gehalten = ANZAHL - frei.length;
-    const gesamt = summe();
-
-    busy = false;
-    rollButton.disabled = false;
-    resetButton.disabled = false;
-    rollButton.textContent = "🎲 NOCHMAL WÜRFELN";
-    beschrifte();
-    totalElement.textContent = String(gesamt);
-
-    verlauf.unshift({ values: dice.map(d => d.value), sum: gesamt, gehalten: gehalten });
+    holdCount.textContent = String(gehaltenZahl());
+    anzahlFeld.textContent = String(pool.length);
+    rollButton.disabled = busy || pool.length === 0;
+    releaseButton.disabled = busy || gehaltenZahl() === 0;
+    resetButton.disabled = busy || pool.length === 0;
+    rollButton.textContent = busy ? "WÜRFEL ROLLEN …" : (geworfen ? "🎲 NOCHMAL WÜRFELN" : "🎲 WÜRFELN");
+    modWertEl.textContent = mod > 0 ? "+" + mod : mod < 0 ? "−" + Math.abs(mod) : "0";
+    advKnoepfe.forEach(k => { const an = k.dataset.adv === adv; k.classList.toggle("aktiv", an); k.setAttribute("aria-pressed", an ? "true" : "false"); });
+    totalElement.textContent = geworfen ? String(summe()).replace("-", "−") : "–";
+    bruchEl.textContent = geworfen ? teileText() : "";
+    renderKombis();
     renderHistory();
-
-    meldung(gehalten
-      ? frei.length + " Würfel neu gewürfelt – " + gehalten + " festgehalten."
-      : "Alle sechs Würfel neu gewürfelt.");
   }
 
-  /* Alle Markierungen löschen und alle sechs würfeln. */
-  async function allesNeu() {
-    if (busy) return;
-    dice.forEach(d => { d.held = false; });
-    beschrifte();
-    await wurf();
-  }
-
-  /* ------------------------------------------------------------- Verlauf */
   function renderHistory() {
     verlaufListe.innerHTML = "";
-    if (verlauf.length === 0) {
-      verlaufListe.textContent = "Noch keine Würfe";
+    if (!verlauf.length) {
+      const leer = document.createElement("div");
+      leer.style.textAlign = "center"; leer.style.color = "#6f8f80"; leer.textContent = "Noch keine Würfe";
+      verlaufListe.appendChild(leer);
       return;
     }
-    verlauf.slice(0, 10).forEach((item, index) => {
-      const row = document.createElement("div");
-      row.className = "entry";
-
-      const number = document.createElement("span");
-      number.textContent = "Wurf " + (verlauf.length - index);
-
-      const values = document.createElement("span");
-      values.className = "values";
-      values.textContent = item.values.join(" · ");
-
-      const sum = document.createElement("span");
-      sum.className = "sum";
-      sum.textContent = "Σ " + item.sum;
-
-      row.append(number, values, sum);
+    verlauf.slice(0, 10).forEach((item, idx) => {
+      const row = document.createElement("div"); row.className = "entry";
+      const nr = document.createElement("span"); nr.className = "nr"; nr.textContent = "Wurf " + (verlauf.length - idx); nr.title = item.notation;
+      const werte = document.createElement("span"); werte.className = "values"; werte.textContent = item.text;
+      const sum = document.createElement("span"); sum.className = "sum"; sum.textContent = "Σ " + String(item.sum).replace("-", "−");
+      row.append(nr, werte, sum);
       verlaufListe.appendChild(row);
     });
   }
 
-  /* -------------------------------------------------------------- Start */
-  rollButton.addEventListener("click", wurf);
+  function renderKombis() {
+    kombisEl.innerHTML = "";
+    kombis.forEach(k => {
+      const wrap = document.createElement("span"); wrap.className = "kombi";
+      const an = document.createElement("button"); an.type = "button"; an.className = "nahme"; an.dataset.kombi = k.name; an.textContent = k.name; an.title = "Kombination laden";
+      const weg = document.createElement("button"); weg.type = "button"; weg.className = "weg"; weg.dataset.kombiWeg = k.name; weg.textContent = "×"; weg.setAttribute("aria-label", "Kombination löschen: " + k.name);
+      an.disabled = busy; weg.disabled = busy;
+      wrap.append(an, weg);
+      kombisEl.appendChild(wrap);
+    });
+  }
+
+  /* ---------------------------------------------------------- Festhalten */
+  function halteUmschalten(i) {
+    if (busy) return;
+    const d = pool[i]; if (!d) return;
+    d.gehalten = !d.gehalten;
+    becher.phys.forEach(p => { if (p.log === i) p.gehalten = d.gehalten; });
+    becher.zeichnen();
+    render();
+    if (d.gehalten) meldung(pool.every(x => x.gehalten) ? "Alle Würfel sind festgehalten – „ALLE FREIGEBEN“ löst sie wieder." : typName(d.typ) + " " + wertText(d) + " bleibt beim nächsten Wurf liegen.");
+    else meldung(typName(d.typ) + " " + wertText(d) + " wird wieder mitgewürfelt.");
+  }
+
+  function alleFreigeben() {
+    if (busy) return;
+    const hatte = pool.some(d => d.gehalten);
+    pool.forEach(d => { d.gehalten = false; });
+    becher.phys.forEach(p => { p.gehalten = false; });
+    becher.zeichnen(); render();
+    meldung(hatte ? "Alle Würfel sind wieder frei." : "Es war kein Würfel festgehalten.");
+  }
+
+  /* ------------------------------------------------------------ Würfeln */
+  async function wurf(nur) {
+    if (busy || pool.length === 0) return;
+    const ziele = nur == null ? pool.map((d, i) => i).filter(i => !pool[i].gehalten) : [nur];
+    if (!ziele.length) { meldung("Alle " + pool.length + " Würfel sind festgehalten – erst welche freigeben.", true); return; }
+    busy = true;
+    let anzahl = 0;
+    ziele.forEach(i => {
+      const v = RL.wuerfeln(pool[i].typ, { vorteil: adv });
+      pool[i] = Object.assign({ typ: pool[i].typ }, v, { gehalten: false });
+      anzahl += (pool[i].typ === "w100" || (pool[i].typ === "w20" && v.werte && v.werte.length === 2)) ? 2 : 1;
+    });
+    render();
+    meldung(nur == null ? ziele.length + (ziele.length === 1 ? " Würfel rollt …" : " Würfel rollen …") : typName(pool[nur].typ) + " wird neu geworfen …");
+    wurfKlang(anzahl);
+    await becher.wirf(pool, { nur: nur == null ? null : [nur], kurz: nur != null });
+    geworfen = true;
+    busy = false;
+    const sum = summe();
+    if (nur == null) {
+      verlauf.unshift({ notation: RL.notation(pool, mod, adv), text: teileText(), sum });
+      const gehalten = gehaltenZahl();
+      meldung(gehalten ? (ziele.length + " gewürfelt, " + gehalten + " festgehalten.") : (pool.length === 1 ? "Würfel geworfen." : "Alle " + pool.length + " Würfel geworfen."));
+    } else {
+      if (verlauf.length) verlauf[0] = { notation: RL.notation(pool, mod, adv), text: teileText(), sum };
+      meldung(typName(pool[nur].typ) + " einzeln geworfen: " + wertText(pool[nur]) + ".");
+    }
+    render();
+    teileWurf();
+  }
+
+  async function allesNeu() {
+    if (busy) return;
+    pool.forEach(d => { d.gehalten = false; });
+    becher.phys.forEach(p => { p.gehalten = false; });
+    await wurf(null);
+  }
+
+  /* ---------------------------------------------------- Zusammenstellung */
+  function poolAendern(typ, delta) {
+    if (busy) return;
+    if (delta > 0) {
+      if (pool.length >= MAX_WUERFEL) { meldung("Mehr als " + MAX_WUERFEL + " Würfel gehen nicht in den Becher.", true); return; }
+      pool.push(RL.wuerfeln(typ));
+      meldung(typName(typ) + " hinzugefügt.");
+    } else {
+      let idx = -1;
+      for (let i = pool.length - 1; i >= 0; i--) if (pool[i].typ === typ) { idx = i; break; }
+      if (idx < 0) return;
+      pool.splice(idx, 1);
+      meldung(typName(typ) + " entfernt.");
+    }
+    geworfen = false;
+    becher.zeigen(pool);
+    render();
+  }
+
+  function modAendern(delta) {
+    if (busy) return;
+    mod = Math.max(-99, Math.min(99, mod + delta));
+    if (geworfen && verlauf.length) {
+      verlauf[0] = { notation: RL.notation(pool, mod, adv), text: teileText(), sum: summe() };
+    }
+    render();
+    meldung("Modifikator " + (mod > 0 ? "+" + mod : mod < 0 ? "−" + Math.abs(mod) : "0") + ".");
+  }
+
+  function advSetzen(wert) {
+    if (busy || adv === wert) return;
+    adv = wert;
+    render();
+    const hatW20 = pool.some(d => d.typ === "w20");
+    if (wert !== "normal" && !hatW20) meldung((wert === "vorteil" ? "Vorteil" : "Nachteil") + " gilt nur für W20 – füge einen W20 hinzu.", true);
+    else if (wert === "vorteil") meldung("Vorteil: Der nächste W20 wird doppelt geworfen, das höhere Ergebnis zählt.");
+    else if (wert === "nachteil") meldung("Nachteil: Der nächste W20 wird doppelt geworfen, das niedrigere Ergebnis zählt.");
+    else meldung("W20 werden wieder einfach geworfen.");
+  }
+
+  /* ---------------------------------------------------------- Kombinationen */
+  function ladeKombis() {
+    try {
+      const roh = JSON.parse(localStorage.getItem(SCHLUESSEL) || "[]");
+      if (!Array.isArray(roh)) return [];
+      const ids = RL.typen.map(t => t.id);
+      return roh.filter(k => k && Array.isArray(k.pool) && k.pool.length)
+        .map(k => {
+          const pool2 = k.pool.filter(t => ids.indexOf(t) >= 0).slice(0, MAX_WUERFEL);
+          const mod2 = Math.max(-99, Math.min(99, parseInt(k.mod, 10) || 0));
+          const adv2 = k.adv === "vorteil" || k.adv === "nachteil" ? k.adv : "normal";
+          return { name: RL.notation(pool2.map(t => ({ typ: t })), mod2, adv2), pool: pool2, mod: mod2, adv: adv2 };
+        }).filter(k => k.pool.length).slice(0, 12);
+    } catch (e) { return []; }
+  }
+  function speichereKombis() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(kombis)); } catch (e) { /* egal */ } }
+  function kombiSpeichern() {
+    if (busy || pool.length === 0) return;
+    const name = RL.notation(pool, mod, adv);
+    if (kombis.some(k => k.name === name)) { meldung("Diese Kombination ist schon gespeichert."); return; }
+    kombis.unshift({ name, pool: pool.map(d => d.typ), mod, adv });
+    if (kombis.length > 12) kombis.length = 12;
+    speichereKombis(); render();
+    meldung("Kombination gespeichert: " + name);
+  }
+  function kombiAnwenden(name) {
+    if (busy) return;
+    const k = kombis.find(x => x.name === name); if (!k) return;
+    pool = k.pool.map(t => RL.wuerfeln(t));
+    mod = k.mod; adv = k.adv; geworfen = false;
+    becher.zeigen(pool); render();
+    meldung("Kombination geladen: " + k.name);
+  }
+  function kombiLoeschen(name) {
+    if (busy) return;
+    kombis = kombis.filter(k => k.name !== name);
+    speichereKombis(); render();
+    meldung("Kombination gelöscht.");
+  }
+
+  /* -------------------------------------------------------------- Online */
+  const GET_URL = RAUM ? "/api/messages?room=" + encodeURIComponent(RAUM.room) + "&id=" + encodeURIComponent(RAUM.id) : "";
+  const POST_URL = RAUM ? GET_URL + "&token=" + encodeURIComponent(RAUM.token) : "";
+
+  function onlineAufbau() {
+    if (!RAUM) return;
+    onlineEl.hidden = false;
+  }
+  function teilenUmschalten() {
+    if (!RAUM) return;
+    teilen = !teilen;
+    shareButton.classList.toggle("aktiv", teilen);
+    shareButton.setAttribute("aria-pressed", teilen ? "true" : "false");
+    shareButton.textContent = teilen ? "TEILEN: AN" : "ERGEBNISSE TEILEN";
+    if (teilen) {
+      onlinePoll();
+      if (!onlineTimer) onlineTimer = setInterval(onlinePoll, 3000);
+      if (geworfen) {
+        teileWurf();
+        meldung("Teilen ist an – dein Wurf geht an alle im Raum.");
+      } else {
+        meldung("Teilen ist an – der nächste Wurf erscheint bei allen im Raum.");
+      }
+    } else {
+      if (onlineTimer) clearInterval(onlineTimer);
+      onlineTimer = null;
+      meldung("Teilen ist aus – deine Würfe bleiben bei dir.");
+    }
+  }
+  function onlineInhalt() {
+    return "🎲 " + RL.notation(pool, mod, adv) + ": " + teileText() + " = " + String(summe()).replace("-", "−");
+  }
+  function teileWurf() {
+    if (!teilen || !RAUM) return;
+    const msgId = "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    fetch(POST_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: RAUM.id, text: onlineInhalt().slice(0, 900), msgId })
+    }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return onlinePoll(); })
+      .catch(() => { meldung("Teilen hat nicht geklappt – bist du noch im Raum?", true); });
+  }
+  function onlinePoll() {
+    if (!RAUM || !teilen) return;
+    fetch(GET_URL, { cache: "no-store" })
+      .then(r => r.ok ? r.json() : [])
+      .then(liste => {
+        if (!Array.isArray(liste)) return;
+        onlineListe = liste.filter(m => m && typeof m.text === "string" && m.text.indexOf("🎲") === 0).slice(-8).reverse();
+        renderOnline();
+      })
+      .catch(() => {});
+  }
+  function renderOnline() {
+    onlineListeEl.innerHTML = "";
+    onlineListe.forEach(m => {
+      const row = document.createElement("div"); row.className = "entry";
+      const wer = document.createElement("span"); wer.className = "nr"; wer.textContent = (m.name || "Spieler") + (m.senderId === RAUM.id ? " (du)" : "");
+      const txt = document.createElement("span"); txt.className = "values"; txt.textContent = m.text.replace(/^🎲\s*/, "");
+      row.append(wer, txt);
+      onlineListeEl.appendChild(row);
+    });
+  }
+
+  /* ------------------------------------------------------------- Aufbau */
+  function baueTypen() {
+    RL.typen.forEach(t => {
+      const tile = document.createElement("div"); tile.className = "typ"; tile.dataset.typ = t.id;
+      const minus = document.createElement("button"); minus.type = "button"; minus.dataset.typ = t.id; minus.dataset.delta = "-1"; minus.textContent = "−"; minus.setAttribute("aria-label", "Weniger " + t.name); minus.title = t.name + " entfernen";
+      const mitte = document.createElement("span"); mitte.className = "typ-mitte";
+      const b = document.createElement("b"); b.textContent = t.name;
+      const klein = document.createElement("small");
+      mitte.append(b, klein);
+      const plus = document.createElement("button"); plus.type = "button"; plus.dataset.typ = t.id; plus.dataset.delta = "1"; plus.textContent = "+"; plus.setAttribute("aria-label", "Mehr " + t.name); plus.title = t.name + " hinzufügen";
+      tile.append(minus, mitte, plus);
+      typenEl.appendChild(tile);
+    });
+  }
+
+  rollButton.addEventListener("click", () => wurf(null));
   releaseButton.addEventListener("click", alleFreigeben);
   resetButton.addEventListener("click", allesNeu);
+  modMinus.addEventListener("click", () => modAendern(-1));
+  modPlus.addEventListener("click", () => modAendern(1));
+  kombiButton.addEventListener("click", kombiSpeichern);
+  shareButton.addEventListener("click", teilenUmschalten);
+  advKnoepfe.forEach(k => k.addEventListener("click", () => advSetzen(k.dataset.adv)));
+  typenEl.addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-typ]");
+    if (!b || b.disabled) return;
+    poolAendern(b.dataset.typ, b.dataset.delta === "1" ? 1 : -1);
+  });
+  poolEl.addEventListener("click", ev => {
+    const h = ev.target.closest("[data-halte]");
+    if (h) { halteUmschalten(Number(h.dataset.halte)); return; }
+    const n = ev.target.closest("[data-neu]");
+    if (n && !n.disabled) wurf(Number(n.dataset.neu));
+  });
+  kombisEl.addEventListener("click", ev => {
+    const an = ev.target.closest("[data-kombi]");
+    if (an && !an.disabled) { kombiAnwenden(an.dataset.kombi); return; }
+    const weg = ev.target.closest("[data-kombi-weg]");
+    if (weg && !weg.disabled) kombiLoeschen(weg.dataset.kombiWeg);
+  });
+  canvas.addEventListener("click", ev => {
+    if (busy) return;
+    const r = canvas.getBoundingClientRect();
+    const dpr = canvas.width / (r.width || 1);
+    const idx = becher.treffer((ev.clientX - r.left) * dpr, (ev.clientY - r.top) * dpr);
+    if (idx >= 0) halteUmschalten(idx);
+  });
   document.getElementById("clear").addEventListener("click", () => {
     if (busy) return;
     verlauf = [];
@@ -469,20 +702,22 @@ body[data-stil="buben"] .die.held{box-shadow:0 0 0 3px #e0242f,0 7px 15px #00000
     meldung("Verlauf gelöscht – die Würfel bleiben liegen.");
   });
 
-  // Grafikstil: zentral aus /spiele/stil.js, nur Flächen und Rahmen färben um.
   function stilAnwenden() {
     const s = TGStil.hole();
     document.body.dataset.stil = s;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = s === "maedchen" ? "#f39bd1" : s === "buben" ? "#070c12" : "#0a211b";
-    if (window.TGWuerfel) TGWuerfel.alleFaerben(cup, s);
+    if (window.TGWuerfel3D) becher.setzeStil(s);
   }
+
+  baueTypen();
+  onlineAufbau();
+  pool = [];
+  for (let i = 0; i < 6; i++) pool.push(RL.wuerfeln("w6"));
   stilAnwenden();
   TGStil.beiWechsel(stilAnwenden);
-
-  anzahlFeld.textContent = String(ANZAHL);
-  aufbauen();
-  renderHistory();
+  becher.zeigen(pool);
+  render();
 })();
 </script>
 </body>

@@ -5,3 +5,5 @@
 .tg-w6-wahl button[aria-pressed=true] {border-color:currentColor;background:#8882}
 .tg-w6-wahl button:focus-visible {outline:2px solid currentColor}
 @media(max-width:370px){.tg-w6-wahl{grid-template-columns:repeat(4,1fr)}.tg-w6-wahl canvas{max-width:37px;margin:auto}}
+/* Räumliche Würfel aus wuerfel3d.js: Größe bestimmt die Seite. */
+.tg-w3d {display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:manipulation}
