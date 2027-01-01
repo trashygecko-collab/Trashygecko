@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#030605">
+<title>Gecko Visualizer</title>
+<script src="../../stil.js"></script>
+<link rel="stylesheet" href="visualizer.css">
+</head>
+<body class="starten">
+<main id="buehne" class="buehne" aria-label="Gecko Visualizer">
+  <canvas id="b1" class="schicht" aria-hidden="true"></canvas>
+  <canvas id="b2" class="schicht" aria-hidden="true"></canvas>
+  <canvas id="bc" class="schicht" aria-hidden="true"></canvas>
+  <div class="schleier" aria-hidden="true"></div>
+
+  <div id="start" class="start">
+    <div class="start-inhalt">
+      <h1>GECKO VISUALIZER</h1>
+      <p class="start-unter" id="start-text">Musik wählen – der Rest kommt von selbst.</p>
+      <div class="start-quellen" role="group" aria-label="Musikquelle wählen">
+        <button type="button" class="gross" data-quelle="datei">Datei / Playlist</button>
+        <button type="button" class="gross" data-quelle="demo">Demo-Sound</button>
+        <button type="button" class="gross" data-quelle="mikro">Mikrofon</button>
+        <button type="button" class="gross" data-quelle="anzeige">Bildschirm-Ton</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ui" class="ui">
+    <header class="kopf">
+      <div class="marke">
+        <span class="logo">Gecko Visualizer</span>
+        <div class="szene-zeile">
+          <span id="szene-name"></span>
+          <span id="szene-kat" class="chip"></span>
+        </div>
+        <span id="ton-text"></span>
+      </div>
+      <div class="kopf-rechts">
+        <button type="button" id="knopf-fav" class="runde" aria-label="Favorit" aria-pressed="false" title="Favorit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.6A4.1 4.1 0 0 1 12 7.4 4.1 4.1 0 0 1 19 10.4C19 15.6 12 20 12 20z"></path></svg>
+        </button>
+        <button type="button" id="knopf-voll" class="runde" aria-label="Vollbild" aria-pressed="false" title="Vollbild (F)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="dock-wrap">
+      <div id="dock" class="dock" role="toolbar" aria-label="Steuerung">
+        <button type="button" id="knopf-zurueck" aria-label="Vorherige Visualisierung" title="Vorherige (←)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12M18 6l-9 6 9 6z"></path></svg>
+        </button>
+        <button type="button" id="knopf-play" class="haupt" aria-label="Wiedergabe / Pause" title="Wiedergabe / Pause (Leertaste)">
+          <svg id="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"></rect><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"></rect></svg>
+        </button>
+        <button type="button" id="knopf-weiter" aria-label="Nächste Visualisierung" title="Nächste (→)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12M6 6l9 6-9 6z"></path></svg>
+        </button>
+        <button type="button" id="knopf-bib" aria-label="Visualisierungen" aria-expanded="false" title="Visualisierungen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg>
+        </button>
+        <button type="button" id="knopf-quelle" aria-label="Musikquelle" aria-expanded="false" title="Musikquelle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.5"></circle><circle cx="16.5" cy="16" r="2.5"></circle></svg>
+        </button>
+        <button type="button" id="knopf-opt" aria-label="Einstellungen" aria-expanded="false" title="Einstellungen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path><circle cx="16" cy="7" r="2"></circle><circle cx="8" cy="17" r="2"></circle></svg>
+        </button>
+      </div>
+    </div>
+
+    <section id="panel-bibliothek" class="panel" data-panel="bibliothek" aria-label="Visualisierungen" hidden>
+      <div class="bib-kopf">
+        <input id="suche" class="suche" type="search" placeholder="Suchen …" aria-label="Visualisierungen durchsuchen" autocomplete="off">
+      </div>
+      <div id="kat-leiste" class="kat-leiste" role="group" aria-label="Kategorien"></div>
+      <div id="szene-raster" class="szene-raster"></div>
+    </section>
+
+    <section id="panel-quelle" class="panel" data-panel="quelle" aria-label="Musikquelle" hidden>
+      <h2>Musikquelle</h2>
+      <div class="quellen" role="group" aria-label="Quelle wechseln">
+        <button type="button" class="quelle-knopf" data-quelle="datei">
+          <strong>Datei / Playlist</strong><span>MP3, FLAC, WAV, OGG …</span>
+        </button>
+        <button type="button" class="quelle-knopf" data-quelle="mikro">
+          <strong>Mikrofon</strong><span>Raum, Gesang, Instrument</span>
+        </button>
+        <button type="button" class="quelle-knopf" data-quelle="anzeige">
+          <strong>Bildschirm-Ton</strong><span>Tab oder Systemton teilen</span>
+        </button>
+        <button type="button" class="quelle-knopf" data-quelle="demo">
+          <strong>Demo-Sound</strong><span>Erzeugte Musik zum Testen</span>
+        </button>
+      </div>
+      <div class="opt schieber" id="laut-row">
+        <div class="zeile"><label for="lautstaerke">Lautstärke</label><span id="laut-wert" class="wert"></span></div>
+        <input id="lautstaerke" type="range" min="0" max="100" step="1" value="80" aria-label="Lautstärke">
+      </div>
+      <div id="playlist-wrap" hidden>
+        <h2 class="unter">Wiedergabeliste</h2>
+        <div id="playlist" class="liste"></div>
+      </div>
+      <button type="button" id="knopf-beenden" class="beenden" hidden>Quelle beenden</button>
+    </section>
+
+    <section id="panel-optionen" class="panel" data-panel="optionen" aria-label="Einstellungen" hidden>
+      <h2>Einstellungen</h2>
+      <div class="opt">
+        <div class="zeile">
+          <label for="opt-auto">Automatischer Wechsel</label>
+          <button type="button" id="opt-auto" class="schalter" role="switch" aria-checked="true" aria-label="Automatischer Wechsel"></button>
+        </div>
+        <div class="schieber">
+          <div class="zeile"><label for="opt-wechsel">Wechseltempo</label><span id="wechsel-wert" class="wert"></span></div>
+          <input id="opt-wechsel" type="range" min="6" max="180" step="1" value="40">
+        </div>
+        <div class="zeile">
+          <label for="opt-zufall">Zufallsmodus</label>
+          <button type="button" id="opt-zufall" class="schalter" role="switch" aria-checked="false" aria-label="Zufallsmodus"></button>
+        </div>
+        <div class="schieber">
+          <div class="zeile"><label for="opt-empf">Musikempfindlichkeit</label><span id="empf-wert" class="wert"></span></div>
+          <input id="opt-empf" type="range" min="0.4" max="2.4" step="0.05" value="1.1">
+        </div>
+        <div class="schieber">
+          <div class="zeile"><label for="opt-intens">Effektintensität</label><span id="intens-wert" class="wert"></span></div>
+          <input id="opt-intens" type="range" min="0.3" max="2" step="0.05" value="1">
+        </div>
+        <div class="schieber">
+          <div class="zeile"><label>Qualität</label><span id="quali-hinweis" class="opt-hinweis"></span></div>
+          <div class="segmente" id="quali-segmente" role="group" aria-label="Qualität">
+            <button type="button" data-quali="auto">Auto</button>
+            <button type="button" data-quali="hoch">Hoch</button>
+            <button type="button" data-quali="mittel">Mittel</button>
+            <button type="button" data-quali="niedrig">Niedrig</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="hinweis" class="hinweis" role="status" aria-live="polite" hidden></div>
+</main>
+
+<input id="datei" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.flac,.wav,.opus,.webm" multiple hidden>
+<audio id="ton-datei" preload="auto"></audio>
+
+<script src="lib/butterchurn.min.js"></script>
+<script src="lib/butterchurnPresets.min.js"></script>
+<script src="lib/butterchurnPresetsExtra.min.js"></script>
+<script src="lib/butterchurnPresetsExtra2.min.js"></script>
+<script src="effekte.js"></script>
+<script src="visualizer.js"></script>
+</body>
+</html>

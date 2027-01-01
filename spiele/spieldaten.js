@@ -159,6 +159,7 @@ window.TGSpieldaten = (function () {
     /* --- Werkzeuge & Extras ------------------------------------------- */
     /* Ohne eigene Kategorie: Sie stehen im Bereich „Weitere“ unter Malen. */
     ["Würfelbecher", "werkzeuge/wuerfel/wuerfel.html", "extras", "", "würfel becher würfelarten w4 w6 w8 w10 w12 w20 w100 fate vorteil nachteil modifikator 3d rollenspiel"],
+    ["Gecko Visualizer", "werkzeuge/visualizer/visualizer.html", "extras", "", "musik visualisierung visualizer milkdrop butterchurn effekte shader tunnel fraktale galaxie plasma partikel laser polarlichter vollbild favoriten"],
     ["Sanduhr", "werkzeuge/sanduhr/sanduhr.html", "extras", "", "sanduhr timer laufzeit"],
     ["Taschenrechner", "werkzeuge/rechner/rechner.html", "extras", "", "rechner taschenrechner neon"],
     ["C64-Spiele", "retro/c64/index.html", "extras", "lokal zwei controller", "c64 commodore retro emulator joystick touch bubble bobble"],
@@ -278,6 +279,7 @@ window.TGSpieldaten = (function () {
     "arcade/bop-n-rumble/bop-n-rumble.html": "Neun Straßen, fünf Leben, ein Boxgecko – Beat'em-up nach der C64-Vorlage.",
 
     "werkzeuge/wuerfel/wuerfel.html": "Alle Würfelarten in 3D, Vorteil, Modifikator.",
+    "werkzeuge/visualizer/visualizer.html": "Musikvisualisierung mit MilkDrop-Vorlagen und eigenen GPU-Effekten.",
     "werkzeuge/sanduhr/sanduhr.html": "Neon-Sanduhr mit Laufzeit.",
     "werkzeuge/rechner/rechner.html": "Neon-Taschenrechner.",
     "retro/c64/index.html": "Eigene C64-Auswahl mit Emulator, zwei Joystick-Ports und Touch-Steuerung.",
