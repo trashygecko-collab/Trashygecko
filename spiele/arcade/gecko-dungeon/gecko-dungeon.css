@@ -345,3 +345,8 @@ html[data-stil="buben"] .gd-blatt .arcade-knopf--haupt {
   html[data-stil] .gd-zurueck.tg-zurueck { padding: 7px 6px; font-size: 11px; }
   .gd-wahl { font-size: 11.5px; }
 }
+
+/* Im Connector übernimmt dessen Leiste Titel und Ton: eigene Überschrift und Tonknopf entfallen. */
+html.tg-im-connector .gd-titel,
+html.tg-im-connector #knopfTon { display: none !important; }
+html.tg-im-connector .gd-start .arcade-start__titel { display: none; }

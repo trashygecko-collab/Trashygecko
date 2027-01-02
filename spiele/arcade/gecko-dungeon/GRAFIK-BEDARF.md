@@ -191,3 +191,82 @@ schwachen Androiden.
    Größenüberschreitung der Atlanten.
 3. Fällt eine Datei aus oder fehlt sie, bleibt die heutige Canvas-Zeichnung aktiv; das
    Spiel bleibt vollständig spielbar.
+
+## 7. Dekorationsgrafiken einbinden (02.01.2027)
+
+Das Spiel hat jetzt ein regelbasiertes Dekorationssystem (`src/22_deko.js` im Arbeitsordner,
+im gebauten `gecko-dungeon.js` als eigener Teil sichtbar). Jeder Gegenstand steht im Katalog
+`DEKO_KATALOG` mit Ort (`wand`/`boden`), Groesse in Kacheln, Seltenheit, Raumthemen, Blockierung,
+Ausrichtung, Kosten und Begleitobjekten. **Die Katalogwerte sind massgeblich**, auch fuer Bilder:
+Ein Bild wird immer auf das Feld `groesse` skaliert (z. B. Sarkophag 0,98 x 1,28 Kacheln,
+Tisch 1,18 x 0,86, Streckbank 1,18 x 0,74, Wiege 1,05 x 0,85, Spiegel 0,62 x 0,98,
+Puppe 0,5 x 0,68, Torte 0,55 x 0,5). Die frueheren Groessenangaben in Abschnitt 3.5 weichen
+davon ab; bitte die Katalogwerte verwenden, damit nichts ueberlappt.
+
+**Neue Deko-Art anlegen (ohne die Generierung anzufassen):**
+1. Bild als WebP mit Alpha unter `spiele/arcade/gecko-dungeon/deko/<name>.webp` ablegen.
+   Das Bild wird unten mittig auf dem Feld verankert gezeichnet (wie die bisherigen Sprites),
+   fuer Bodenmoebel quer (Standard) oder hochkant (wenn `ausrichtung: ["h","v"]` gedreht wird).
+   Wandstuecke werden auf allen vier Seiten gleich ausgerichtet gezeichnet; Schatten und
+   Lichtkanten bringt der Zeichner selbst an.
+2. In `src/22_deko.js` einen Eintrag ergaenzen, z. B.
+   `dekoDefiniere("spinnennetz_gross", { ort: "wand", seite: ["N","W","O","S"], groesse: [0.85,0.85],
+   kosten: 1.0, seltenheit: 0.9, themen: { keller: 1.5, gruft: 1.0 }, grafik: "spinnennetz_gross.webp" });`
+   Fuer neue Gegenstandsgruppen (z. B. Kueche, Schmiede, Zauberkammer) lohnt ein neues Thema
+   in `DEKO_RAUMTHEMEN` (mit Gewicht je Raumtyp); die Titel der Themen sind frei waehlbar,
+   solange die `themen`-Schluessel der Gegenstaende dazu passen.
+   Bodenmoebel: `blockiert: true`, `ausrichtung: ["h"]` oder `["h","v"]`, evtl. `begleiter`.
+   Bodenzeichen: `blockiert: false` (werden auf den Boden gezeichnet, ohne zu blockieren).
+3. Bauen (`python bauen.py` im Arbeitsordner) und spiegeln (`python spiegeln.py`); `t16_deko.js`
+   prueft neue Arten automatisch mit (Katalog, Platzierung, Ueberlappung, Erreichbarkeit).
+4. Fehlt die Bilddatei oder fehlt `grafik`, bleibt die gezeichnete Darstellung (bei unbekannter
+   Art ein schlichter Steinblock) – das Spiel laeuft weiter.
+
+**Geprueft mit einer Testdatei:** Eine nur per Katalogeintrag angemeldete Art mit
+`grafik: "testbild.webp"` loeste genau einen Abruf aus, wurde nach dem Laden gezeichnet
+(6561 Bildpunkte im Bildschirmfoto) und erzeugte ohne `grafik` keinen Abruf und keinen Fehler.
+Die bisherigen 30 Arten zeichnet das Spiel weiterhin selbst (Prioritaet 2 ist offen).
+
+## 8. Grundlegende grafische Darstellung: Texturen und Ersatzgrafik-Liste (02.01.2027)
+
+**Befund.** Die bisherigen Boden- und Wanddateien (`boden-platten-a..d.webp`, `wand-stein-a..c.webp`)
+sind Mosaikboegen aus mehreren kleinen Einzelkacheln ohne durchgehende Kanten. Sie lassen sich
+nicht nahtlos ueber eine Raumflaeche legen und erzeugten den sichtbaren Flickenteppich. Als
+Endloesung sind sie ungeeignet. Die Dateien bleiben ungenutzt im Ordner liegen (nichts geloescht)
+und stehen nicht mehr in `GRAFIK_DATEIEN` (dort jetzt 17 Dateien).
+
+**Aktuelle Loesung (prozedural, nahtlos).** `tex_erzeugen.py` (Pillow + numpy) erzeugt fuenf
+kachelbare WebP-Texturen; jede wurde als 2x2-Kachelprobe auf Kanten geprueft. Das Material eines
+Raums wird deterministisch aus Raumtyp und Thema gewaehlt, nicht je Kachel. Die Textur wird
+durchgehend mit 128 px je Kachel gemappt (512er Textur = 4 x 4 Kacheln). Risse, Schmutz, Feuchte,
+Moos, Staub und beschaedigte Platten liegen als prozedurale Overlays je Raum (40 px je Kachel)
+bzw. als 8x8-Kachelstuecke fuer Gaenge (32 px je Kachel) darueber; sie sind gecacht.
+
+| Nr | Datei | Groesse / Bytes | Inhalt | Verwendung |
+| 1 | grafik/boden-steine.webp | 512 x 512, 43.818 B | 4 x 4 dunkle unregelmaessige Steinplatten mit Moertelfugen, Rissen, Flecken | Raumtyp je Thema (Steine) |
+| 2 | grafik/boden-pflaster.webp | 512 x 512, 41.448 B | 4 x 4 Kopfsteinpflaster | Raumtyp je Thema (Pflaster), Gaenge |
+| 3 | grafik/boden-erde.webp | 512 x 512, 40.944 B | 4 x 4 festgetretene Erde mit Kies und Steinen | Raumtyp je Thema (Erde) |
+| 4 | grafik/wand-front.webp | 512 x 512, 33.424 B | Mauerwerk aus groesseren Bloecken, 256 px je Kachel | sichtbare Wandflaeche der Nordwand |
+| 5 | grafik/wand-krone.webp | 256 x 256, 8.806 B | dunkle Blockkrone (Mittelwert 44,5/255) | Seiten- und Suedmauern, obere Kante der Nordwand |
+
+**Konkrete Ersatzgrafik-Liste (falls hoehere Qualitaet gewuenscht ist).** Die fuenf obigen Texturen
+sind vollwertige, nahtlose Endgrafiken und keine Platzhalter. Werden sie durch gezeichnete oder
+fotografierte Kuenstlertexturen ersetzt, gilt fuer alle: Boden in senkrechter Draufsicht ohne
+Fluchtpunkt, Wand in Frontalansicht ohne Fluchtpunkt; keine eingebackene Beleuchtung oder
+Schatten (Licht, Lichtkegel und Schatten bringt die Engine an); Kanten an allen Seiten nahtlos
+(2x2-Probe); WebP Qualitaet 80, 512 x 512 (oder 1024 x 1024 fuer hohe Aufloesung), hoechstens
+120 KB je Datei; dunkle, entsaettigte Farben, damit der Lichtkegel die Flaeche praegt.
+
+| Nr | Datei | Groesse | Inhalt | Prioritaet |
+| 1 | grafik/boden-steine.webp | 512 x 512, nahtlos, 4 x 4 Platten | dunkle Steinplatten, Moertel, Risse, Flecken | hoch |
+| 2 | grafik/boden-pflaster.webp | 512 x 512, nahtlos, 4 x 4 | kleineres Kopfsteinpflaster | hoch |
+| 3 | grafik/boden-erde.webp | 512 x 512, nahtlos | Erde, Kies, einzelne Steine | mittel |
+| 4 | grafik/wand-front.webp | 512 x 512, nahtlos | Mauerwerk der Wandflaeche (256 px je Kachel) | hoch |
+| 5 | grafik/wand-krone.webp | 256 x 256, nahtlos | dunkle Blockkrone | hoch |
+| 6 | optional: je Boden drei Zustandsvarianten (trocken, feucht, moosig) | 512 x 512, nahtlos | fuer die Liste 1-3 | mittel |
+| 7 | optional: wand-front-beschaedigt.webp, wand-krone-riss.webp | wie 4/5 | beschaedigte Wandvarianten | niedrig |
+
+Ersetzen: neue Datei unter demselben Namen ablegen, `python bauen.py`, `python spiegeln.py`.
+Die alten Mosaikboegen (`boden-platten-a..d`, `wand-stein-a..c`) nicht mehr verwenden.
+Figuren, Gegner, Tueren und Dekorationen sind weiterhin gezeichnete Sprites und nicht Teil
+dieser Texturliste.
