@@ -2534,7 +2534,6 @@ function dekoGrafikBauen(d, e, gruppe) {
     mesh.position.set(px, b.hoeheY, pz);
     mesh.rotation.y = ry;
     mesh.translateZ(0.025); // 2,5 cm vor der Wandflaeche
-    if (R3.dekoWandBild) R3.dekoWandBild.push({ mesh: mesh, wx: d.x, wy: d.y, art: art });
   } else if (typ === "boden") {
     geo = new THREE.PlaneGeometry(w, tiefe);
     geo.rotateX(-Math.PI / 2);
@@ -2563,10 +2562,14 @@ function dekoGrafikBauen(d, e, gruppe) {
   }
   gruppe.add(mesh);
   dekoSchattenHuelle(d, e, gruppe);
-  dekoTraegerBauen(d, e, gruppe, mesh);
+  var halter = dekoTraegerBauen(d, e, gruppe, mesh);
   dekoLichtMerken(d, e, mesh);
   var daten = { art: art, typ: typ, x: d.x, y: d.y, datei: b.datei, hybrid: !!d.hybrid, basisY: b.basisY || 0, geladen: false, fehler: "" };
-  if (typ === "wand") { daten.seite = d.seite; daten.fx = d.fx; daten.fy = d.fy; }
+  if (typ === "wand") {
+    daten.seite = d.seite; daten.fx = d.fx; daten.fy = d.fy;
+    // Bild und seine Wandhalterung (Kette) senken sich gemeinsam mit der Wand ab
+    if (R3.dekoWandBild) R3.dekoWandBild.push({ mesh: mesh, halter: halter || null, wx: d.x, wy: d.y, art: art });
+  }
   R3.dekoGrafik.objekte.push(daten);
   R3.dekoGrafik.zahl[typ]++;
   return true;
@@ -2600,28 +2603,30 @@ function dekoTraegerBauen(d, e, gruppe, mesh) {
   var holz = dekoBauMaterial("holz"), holzD = dekoBauMaterial("holzD"), eisen = dekoBauMaterial("eisen");
   var halter = new THREE.Group();
   if (b.traeger === "gestell") {
-    // Erhoehte Holzkonstruktion: Pfosten, Planken, Rueckwandstreben bis oben
+    // Flache Holzbuehne: vier Pfosten reichen nur bis zur Planke unter dem Motiv.
+    // Frueher liefen zwei Rueckwandpfosten und ein Querbalken bis zur Wandkrone (2,05) und
+    // standen bei abgesenkten Waenden als schwebende Balken ueber der Wand.
     halter.position.set(mesh.position.x, 0, mesh.position.z);
     halter.rotation.y = mesh.rotation.y;
     var bw = b.breite + 0.10, bd = Math.max(0.40, Math.min(0.58, b.tiefe ? b.tiefe : 0.5));
-    var oben = b.basisY || 0;
+    var oben = Math.max(0.15, b.basisY || 0);
+    var ph = Math.max(0.1, oben - 0.07);
     dekoTraegerKasten(halter, geo, holz, 0, oben - 0.07, 0, bw, 0.07, bd);
     var px = bw / 2 - 0.08, pz = bd / 2 - 0.08;
     for (var ix = -1; ix <= 1; ix += 2) for (var iz = -1; iz <= 1; iz += 2) {
-      var h = (iz < 0) ? WAND_HOEHE : Math.max(0.1, oben - 0.07);
-      dekoTraegerKasten(halter, geo, holzD, ix * px, 0, iz * pz, 0.09, h, 0.09);
+      dekoTraegerKasten(halter, geo, holzD, ix * px, 0, iz * pz, 0.09, ph, 0.09);
     }
-    dekoTraegerKasten(halter, geo, holzD, 0, WAND_HOEHE - 0.06, -pz, bw, 0.07, 0.09);
-    dekoTraegerKasten(halter, geo, holz, -px, Math.max(0.2, oben - 0.42), bd / 2 - 0.06, 0.06, 0.06, pz * 2);
-    dekoTraegerKasten(halter, geo, holz, px, Math.max(0.2, oben - 0.42), bd / 2 - 0.06, 0.06, 0.06, pz * 2);
+    dekoTraegerKasten(halter, geo, holzD, 0, ph - 0.05, -pz, bw, 0.06, 0.06);
+    dekoTraegerKasten(halter, geo, holz, -px, Math.min(ph - 0.08, Math.max(0.2, oben - 0.42)), bd / 2 - 0.06, 0.06, 0.06, pz * 2);
+    dekoTraegerKasten(halter, geo, holz, px, Math.min(ph - 0.08, Math.max(0.2, oben - 0.42)), bd / 2 - 0.06, 0.06, 0.06, pz * 2);
     gruppe.add(halter);
-    return;
+    return halter;
   }
   if (b.traeger === "kette") {
     // Aufhaengung: Kette vom Motiv bis zur Decke (Wandoberkante)
     var top = (e.bild.typ === "wand" ? b.hoeheY + b.hoehe / 2 : (b.basisY || 0) + b.hoehe);
     var len = WAND_HOEHE - top;
-    if (len < 0.03) return;
+    if (len < 0.03) return null;
     var mx = mesh.position.x, mz = mesh.position.z;
     if (e.bild.typ === "wand" && d.seite) {
       // an der Wandflaeche bleiben
@@ -2629,10 +2634,11 @@ function dekoTraegerBauen(d, e, gruppe, mesh) {
       else if (d.seite === "W") mx = d.fx; else mx = d.fx + 1;
     }
     halter.position.set(mx, top, mz);
-    dekoTraegerKasten(halter, geo, eisen, 0, len * 0.5 - 0.025, 0, 0.05, 0.05, 0.05);
     dekoTraegerKasten(halter, geo, eisen, 0, 0, 0, 0.036, len, 0.036);
     gruppe.add(halter);
+    return halter;
   }
+  return null;
 }
 function dekoLichtMerken(d, e, mesh) {
   var b = e.bild;
@@ -2652,7 +2658,8 @@ function dekoLichtMerken(d, e, mesh) {
   R3.dekoLichter.push({
     art: d.art, x: Math.round(lx * 100) / 100, y: Math.round(ly * 100) / 100, z: Math.round(lz * 100) / 100,
     farbe: l.farbe || 0xffa552, leistung: l.leistung != null ? l.leistung : 7, radius: l.radius || 4.4,
-    phase: (d.x * 1.71 + d.y * 2.37) % 6.283
+    phase: (d.x * 1.71 + d.y * 2.37) % 6.283,
+    wandZelle: b.typ === "wand" ? (d.x + ":" + d.y) : ""
   });
 }
 
@@ -3594,8 +3601,7 @@ function materialienErzeugen() {
   MAT.figur = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.02 });
   MAT.deko = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.06 });
   MAT.geist = new THREE.MeshStandardMaterial({
-    color: 0xbcd4ff, emissive: 0x5f7fd0, emissiveIntensity: 0.6,
-    transparent: true, opacity: 0.5, roughness: 0.9, depthWrite: false
+    color: 0xbcd4ff, transparent: true, opacity: 0.5, roughness: 0.9, depthWrite: false
   });
   MAT.wand = new THREE.MeshStandardMaterial({
     map: TEX.mauer, bumpMap: TEX.mauer, bumpScale: 3.2, roughness: 0.94, metalness: 0.0, color: 0xbfc1c4
@@ -3653,6 +3659,27 @@ function modellFigur(rolle) {
   var r = meshAus(verschmelze(beinR)); r.position.set(0, 0.52, -0.085); gruppe.add(r);
   var a = meshAus(verschmelze(armFrei)); a.position.set(0, 0.84, 0.19); gruppe.add(a);
   return { gruppe: gruppe, koerper: koerper, beinL: l, beinR: r, arm: a };
+}
+/* Kurze, glaubwuerdige Figurschatten: die Figur selbst wirft keinen Schatten, sondern ein
+   flacher, unsichtbarer Schattenkoerper (ca. 0,28 hoch). Bei der niedrigen Taschenlampe
+   (y = 0,76) reichte der Schatten der vollen Figur sonst ueber mehrere Kacheln.
+   Der Schatten richtet sich weiter nach Position und Entfernung zur Lichtquelle.
+   Geister werfen keinen Schatten. */
+var FIGUR_SCHATTEN_GEO = null;
+function figurSchattenSetzen(fig, art) {
+  if (!fig || !fig.gruppe) return;
+  fig.gruppe.traverse(function (o) { if (o.isMesh) o.castShadow = false; });
+  if (art === "geist") return;
+  if (!FIGUR_SCHATTEN_GEO) {
+    var teile = [];
+    geoTeil(teile, G.box, 0xffffff, 0, 0.085, 0, 0, 0, 0, 0.24, 0.17, 0.20);
+    geoTeil(teile, G.kugel, 0xffffff, 0, 0.20, 0, 0, 0, 0, 0.18, 0.14, 0.18);
+    FIGUR_SCHATTEN_GEO = verschmelze(teile);
+  }
+  var m = new THREE.Mesh(FIGUR_SCHATTEN_GEO, MAT.schattenNur);
+  m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false;
+  m.name = "figurSchatten";
+  fig.gruppe.add(m);
 }
 function basenSicherin() { basenSichern(); }
 
@@ -3759,7 +3786,8 @@ function modellTuer() {
   geoTeil(rahmen, G.box, steinD, 0, 1.92, 0, 0, 0, 0, 1.06, 0.21, 0.30);
   geoTeil(rahmen, G.box, 0x33353a, 0, 2.03, 0, 0, 0, 0, 1.12, 0.05, 0.34);
   var holz = [0x35261a, 0x2f2117, 0x3a2a1c];
-  for (var i = 0; i < 3; i++) geoTeil(blatt, G.box, holz[i], 0.15 + i * 0.28, 0.80, 0, 0, 0, 0, 0.26, 1.56, 0.075);
+  // Geschlossenes Blatt bis knapp unter den Sturz (keine Lichtspalte zwischen den Planken)
+  for (var i = 0; i < 3; i++) geoTeil(blatt, G.box, holz[i], 0.14 + i * 0.28, 0.87, 0, 0, 0, 0, 0.28, 1.72, 0.075);
   geoTeil(blatt, G.box, 0x2f343a, 0.43, 0.34, 0, 0, 0, 0, 0.84, 0.085, 0.095);
   geoTeil(blatt, G.box, 0x2f343a, 0.43, 1.26, 0, 0, 0, 0, 0.84, 0.085, 0.095);
   geoTeil(blatt, G.zyl, 0x363b42, 0.70, 0.80, 0.075, 0, 0, 0, 0.09, 0.035, 0.09);
@@ -4035,23 +4063,26 @@ function szeneInitialisieren() {
   r.shadowMap.type = THREE.PCFShadowMap;
   r.toneMapping = THREE.ACESFilmicToneMapping;
   r.toneMappingExposure = 1.28;
-  r.setClearColor(0x020308, 1);
+  r.setClearColor(0x000000, 1);
   R3.renderer = r;
   R3.szene = new THREE.Scene();
-  R3.szene.background = new THREE.Color(0x020308);
-  R3.szene.fog = new THREE.FogExp2(0x020308, 0.044);
+  R3.szene.background = new THREE.Color(0x000000);
+  R3.szene.fog = new THREE.FogExp2(0x000000, 0.044);
   R3.kamera = new THREE.PerspectiveCamera(42, 16 / 10, 0.15, 90);
-  // Globales Licht stark zurueckgenommen: ausserhalb der Lampe bleibt der Kerker dunkel.
-  R3.hem = new THREE.HemisphereLight(0x3c4c78, 0x050508, 0.07);
+  // Keine Grundbeleuchtung: ausserhalb der Lampe, Fackeln und Kerzen bleibt das Bild #000000.
+  // Hemi- und Fuelllicht bleiben nur als Objekte fuer die Testbelichtung erhalten (Intensitaet 0).
+  R3.hem = new THREE.HemisphereLight(0x3c4c78, 0x050508, 0);
+  R3.hem.visible = false;
   R3.szene.add(R3.hem);
-  R3.fuell = new THREE.DirectionalLight(0x8093bb, 0.03);
+  R3.fuell = new THREE.DirectionalLight(0x8093bb, 0);
+  R3.fuell.visible = false;
   R3.fuellZiel = new THREE.Object3D();
   R3.szene.add(R3.fuellZiel);
   R3.fuell.target = R3.fuellZiel;
   R3.szene.add(R3.fuell);
-  // Kleines Eigenlicht dicht ueber der Figur: nur die Figur selbst und ihr naechster Umkreis
-  // werden angeleuchtet, damit sie im Dunkeln sichtbar bleibt (Radius 0,8 Kacheln).
-  R3.held = new THREE.PointLight(0xffe0bc, 2.2, 1.15, 2);
+  // Eigenlicht der Figur: aus (nur die Taschenlampe und echte Lichtquellen beleuchten).
+  R3.held = new THREE.PointLight(0xffe0bc, 0, 1.15, 2);
+  R3.held.visible = false;
   R3.szene.add(R3.held);
   var spot = new THREE.SpotLight(0xffe6c4, 160, 17, 0.66, 0.55, 1.15);
   spot.map = lampeKegelTextur();
@@ -4066,6 +4097,12 @@ function szeneInitialisieren() {
   R3.spot = spot;
   R3.szene.add(spot);
   R3.spill = new THREE.PointLight(0xffdcae, 2.4, 1.7, 2);
+  R3.spill.castShadow = true;
+  R3.spill.shadow.mapSize.set(256, 256);
+  R3.spill.shadow.camera.near = 0.08;
+  R3.spill.shadow.camera.far = 2.0;
+  R3.spill.shadow.bias = -0.004;
+  R3.spill.shadow.normalBias = 0.03;
   R3.szene.add(R3.spill);
   // Fester Lichtpool fuer Fackeln und Kerzenleuchter: konstante Lichtzahl (kein Shader-Neubau),
   // die naechsten Lichtquellen werden je Bild auf die Spielfigur gelegt.
@@ -4085,6 +4122,7 @@ function szeneInitialisieren() {
   R3.schattenAktuell = 0;
   schattenAnwenden();
   R3.bereit = true;
+  if (S.testModus) { window.__gdR3 = R3; window.__gdTHREE = THREE; }
   return true;
 }
 
@@ -4450,7 +4488,9 @@ function wandVerdeckungAktualisieren(dt) {
     for (var db = 0; db < R3.dekoWandBild.length; db++) {
       var bw = R3.dekoWandBild[db];
       var wi3 = R3.wandMap[bw.wx + ":" + bw.wy];
-      bw.mesh.visible = !!(wi3 !== undefined && R3.wandListe[wi3].h > H * 0.86);
+      var sichtbarW = !!(wi3 !== undefined && R3.wandListe[wi3].h > H * 0.86);
+      bw.mesh.visible = sichtbarW;
+      if (bw.halter) bw.halter.visible = sichtbarW;
     }
   }
 }
@@ -4664,29 +4704,12 @@ function treppeBauen(w, gruppe) {
   R3.treppe = modell;
 }
 
-function staubBauen(gruppe) {
-  var n = 110, rng = mulberry32(4242);
-  var pos = new Float32Array(n * 3);
-  for (var i = 0; i < n; i++) {
-    var wd = rng() * Math.PI * 2, wr = Math.sqrt(rng()) * 4.2;
-    pos[i * 3] = Math.cos(wd) * wr;
-    pos[i * 3 + 1] = 0.12 + rng() * 2.2;
-    pos[i * 3 + 2] = Math.sin(wd) * wr;
-  }
-  var geo = eigenGeo(new THREE.BufferGeometry());
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  var mat = new THREE.PointsMaterial({ color: 0xffe6c0, size: 0.024, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
-  var punkte = new THREE.Points(geo, mat);
-  punkte.frustumCulled = false;
-  gruppe.add(punkte);
-  R3.staub = punkte;
-}
-
 function gegnerFigurBauen(e, gruppe) {
   var modell = modellGegner(e.art);
   modell.gruppe.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); });
   var startX = e.x, startY = e.y;
   modell.gruppe.position.set(startX, 0, startY);
+  figurSchattenSetzen(modell, e.art);
   gruppe.add(modell.gruppe);
   return { e: e, modell: modell, art: e.art, basisY: 0 };
 }
@@ -4733,13 +4756,14 @@ function welt3DAufbauen(w, alsVorschau) {
     R3.spot.visible = true; R3.spill.visible = true;
     return true;
   }
-  staubBauen(gruppe);
   R3.spielerFigur = modellFigur(S.spieler.rolle === "girl" ? "girl" : "boy");
   R3.spielerFigur.gruppe.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); if (o.isMesh) o.layers.enable(1); });
+  figurSchattenSetzen(R3.spielerFigur, "held");
   R3.spielerFigur.gruppe.visible = true;
   gruppe.add(R3.spielerFigur.gruppe);
   R3.partnerFigur = modellFigur("girl");
   R3.partnerFigur.gruppe.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); if (o.isMesh) o.layers.enable(1); });
+  figurSchattenSetzen(R3.partnerFigur, "held");
   R3.partnerFigur.gruppe.visible = false;
   gruppe.add(R3.partnerFigur.gruppe);
   for (var i = 0; i < w.gegner.length; i++) R3.gegnerFiguren.push(gegnerFigurBauen(w.gegner[i], gruppe));
@@ -4884,15 +4908,31 @@ function sichtAktualisieren() {
     var t = R3.tueren[i];
     t.dreh.rotation.y = t.schwung * R3.DOOR_SWING * (t.tu.oeffnung || 0);
   }
-  // Staub
-  if (R3.staub) {
-    R3.staub.position.set(S.kamera.x, 0, S.kamera.y);
-    R3.staub.rotation.y = S.zeit * 0.015;
-  }
   kameraSetzen();
   dekoBildAusrichten();
   dekoLichterAktualisieren();
   wandVerdeckungAktualisieren(dt);
+}
+
+/* Sichtlinie in der Zellenkarte: Waende und geschlossene Tueren blockieren das Licht. */
+function lichtLinieFrei(w, x0, z0, x1, z1) {
+  var dx = x1 - x0, dz = z1 - z0, len = Math.sqrt(dx * dx + dz * dz);
+  if (len < 0.05) return true;
+  var n = Math.ceil(len / 0.1);
+  for (var i = 1; i < n; i++) {
+    var t = i / n;
+    if (tuerBlockiertLicht(w, Math.floor(x0 + dx * t), Math.floor(z0 + dz * t))) return false;
+  }
+  return true;
+}
+/* Eine Fackel/ein Kerzenleuchter wirkt nur, wenn ihre Wand nicht abgesenkt ist und
+   der Weg zum Spieler nicht durch eine Wand oder eine geschlossene Tuer fuehrt. */
+function dekoLichtWirksam(w, sp, l) {
+  if (l.wandZelle) {
+    var wi = R3.wandMap && R3.wandMap[l.wandZelle];
+    if (wi === undefined || !(R3.wandListe[wi].h > WAND_HOEHE * 0.86)) return false;
+  }
+  return lichtLinieFrei(w, sp.x, sp.y, l.x, l.z);
 }
 
 /* Fackeln und Kerzenleuchter: die naechsten Lichtquellen liegen auf dem festen Lichtpool und flackern */
@@ -4901,12 +4941,13 @@ function dekoLichterAktualisieren() {
   if (!pool || !pool.length) return;
   var liste = R3.dekoLichter || [];
   var sp = S.spieler || { x: 0, y: 0 };
+  var w = R3.welt;
   var nah = [];
   for (var i = 0; i < liste.length; i++) {
     var l = liste[i];
     var dx = l.x - sp.x, dz = l.z - sp.y;
     var d2 = dx * dx + dz * dz;
-    if (d2 < 121) nah.push({ l: l, d2: d2 });
+    if (d2 < 121 && (!w || dekoLichtWirksam(w, sp, l))) nah.push({ l: l, d2: d2 });
   }
   nah.sort(function (a, b) { return a.d2 - b.d2; });
   var an = 0;
