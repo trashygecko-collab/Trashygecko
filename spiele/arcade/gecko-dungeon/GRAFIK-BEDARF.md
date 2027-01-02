@@ -1,7 +1,9 @@
 # Gecko Dungeon Escape – Übersicht der benötigten Grafiken
 
-Stand: 01.01.2027. Diese Übersicht beschreibt, was das Spiel heute darstellt und welche
-individuellen Grafiken fehlen, um die provisorischen Zeichnungen zu ersetzen.
+Stand: 01.01.2027, umgesetzt am 02.01.2027 (Priorität 1). Diese Übersicht beschreibt, was
+das Spiel heute darstellt und welche individuellen Grafiken fehlen, um die provisorischen
+Zeichnungen zu ersetzen. **Priorität 1 ist umgesetzt** (siehe Abschnitt 6); Priorität 2 und 3
+fehlen noch.
 
 ## 1. Was heute schon vorhanden ist
 
@@ -143,6 +145,41 @@ Einzelbilder als transparente WebP, jeweils mit Licht von oben links, ohne Boden
   geometrisch (Raycast-Sichtpolygon).
 - Keine Hintergrundmusikdateien (nur räumliche Einzelklänge, siehe Spiel).
 - Keine dreifachen Stilsätze; die Stile tönen dieselben Grafiken dunkel ein.
+
+## 6. Umgesetzter Stand (02.01.2027)
+
+**Gebaut (Priorität 1, 19 Dateien, 449,9 KB, größte 96,4 KB):**
+`grafik/boden-platten-{a,b,c,d}.webp`, `wand-stein-{a,b,c}.webp`, `wand-kante.webp`,
+`treppe.webp`, `tuer-blatt.webp`, `tuer-rahmen.webp`, `tuer-gitter.webp`,
+`spieler-junge.webp`, `spieler-maedchen.webp`, `spieler-tot.webp`,
+`gegner-{geist,skelett,zombie,spinne}.webp`. Erzeugt aus den Quellen
+`temp/geckodungeon-2027/grafik_bauen.py`, `grafik_kacheln.py`, `grafik_zeichner.py`,
+`grafik_skelett.py`, `grafik_zombie.py`, `grafik_getier.py`; PNG-Quellen und
+Kontaktbögen liegen unter `temp/geckodungeon-2027/grafik-quelle/`.
+
+**Einbindung mit Rückfall:** `gecko-dungeon.js` lädt alle 19 Dateien asynchron unter
+`grafik/`. Fehlt eine Datei oder schlägt der Abruf fehl, bleibt für genau diesen Bereich
+die bisherige Canvas-Zeichnung aktiv; das Spiel bleibt vollständig spielbar. Kacheln und
+Sprites werden je Stil eingetönt (klassisch `rgb(255,244,228)`, Mädchen `rgb(238,198,222)`,
+Buben `rgb(190,206,236)`).
+
+**Abweichungen zur Planung:**
+- Fußpunkt der Spielerzelle liegt bei y = 87 von 96 (nicht Zellmitte), damit die Figur die
+  Kachelhöhe natürlich füllt; das Spiel rechnet den Fußpunkt auf die Figurposition um.
+- Die Taschenlampe steckt nicht fest im Blatt: der Körper kommt aus dem Animationsblatt,
+  Arm und Lampe dreht das Spiel separat in Blickrichtung (mit kleinem Lichthof an der Linse).
+- Die eigene Figur wird nach der Lichtmaske gezeichnet, damit sie auch sichtbar bleibt,
+  wenn die Lampe nach Süden oder zur Seite zeigt; die Lichtmaske selbst (Sichtpolygon,
+  Raycast, Wände/Türen) ist unverändert.
+- Geist nutzt alle 16 Bilder als Schwebezyklus (4 × 4), die Spinne 4 Laufphasen je Richtung.
+
+**Geprüft:** 19/19 Dateien laden mit HTTP 200 und `image/webp`, 0 Konsolenfehler; drei
+Stile auf Startseite und im Spiel gesichtet; Rückfalltest mit drei blockierten Dateien
+(16 geladen, Spiel startet, gezeichnete Ersatzdarstellung für die fehlenden Teile);
+Online-Runde über den Connector mit neuen Figuren für Junge und Mädchen grün.
+**Offen:** Priorität 2 (Deko, Bodendetails) und 3 (Startillustration, Marke) sind nicht
+gebaut; keine Sichtprüfung auf einem echten 360 × 640-Handy; kein fps-Vergleich auf
+schwachen Androiden.
 
 ## 5. Abnahme und Rückfall
 

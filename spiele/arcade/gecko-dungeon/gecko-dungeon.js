@@ -109,7 +109,7 @@ var S = {
   welt: null,
   spieler: {
     x: 0.5, y: 0.5, dir: 0, aim: 0, bewegt: false, schrittPhase: 0, schrittStrecke: 0,
-    tot: false, downBis: 0, schutzBis: 0, treppe: false, treppeSeit: 0, funkel: 0
+    tot: false, downBis: 0, schutzBis: 0, treppe: false, treppeSeit: 0, funkel: 0, bewegX: 0, bewegY: 0
   },
   partner: null,
   richtung: { x: 0, y: 0 },
@@ -134,6 +134,7 @@ var S = {
   ton: true,
   audio: { bereit: false, laeuft: false, stumm: false, kontext: "aus", gespielt: { schritt: 0, schrittPartner: 0, tuer: 0, geist: 0, skelett: 0, zombie: 0, spinne: 0, tropfen: 0 } },
   qualitaet: 1,
+  prof: null,
   fps: 60,
   fpsFenster: 0,
   fpsBilder: 0,
@@ -1631,6 +1632,87 @@ var SZENE = null, LICHT = null, SZENE_CTX = null, LICHT_CTX = null;
 var HAUPT = null, HAUPT_CTX = null;
 var WELT_ZU_BILD = { x: 0, y: 0, t: 1 };
 
+/* ---------- Bilddateien unter grafik/ (fehlt eine, bleibt die Zeichnung) ---------- */
+var GRAFIK_PFAD = "grafik/";
+var GRAFIK_DATEIEN = {
+  boden: ["boden-platten-a.webp", "boden-platten-b.webp", "boden-platten-c.webp", "boden-platten-d.webp"],
+  wand: ["wand-stein-a.webp", "wand-stein-b.webp", "wand-stein-c.webp"],
+  kante: "wand-kante.webp",
+  treppe: "treppe.webp",
+  tuerBlatt: "tuer-blatt.webp",
+  tuerRahmen: "tuer-rahmen.webp",
+  tuerGitter: "tuer-gitter.webp",
+  junge: "spieler-junge.webp",
+  maedchen: "spieler-maedchen.webp",
+  tot: "spieler-tot.webp",
+  geist: "gegner-geist.webp",
+  skelett: "gegner-skelett.webp",
+  zombie: "gegner-zombie.webp",
+  spinne: "gegner-spinne.webp"
+};
+var GRAFIK_TINT = {
+  klassisch: "rgb(255,244,228)",
+  maedchen: "rgb(238,198,222)",
+  buben: "rgb(190,206,236)"
+};
+var GRAFIK = { bilder: {}, geladen: 0, gestartet: false, zwischen: {} };
+
+function grafikLaden() {
+  if (GRAFIK.gestartet || typeof Image === "undefined") return;
+  GRAFIK.gestartet = true;
+  var liste = [];
+  for (var k in GRAFIK_DATEIEN) {
+    var v = GRAFIK_DATEIEN[k];
+    if (typeof v === "string") liste.push(v);
+    else for (var i = 0; i < v.length; i++) liste.push(v[i]);
+  }
+  for (var n = 0; n < liste.length; n++) {
+    (function (datei) {
+      var img = new Image();
+      img.onload = function () {
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        GRAFIK.bilder[datei] = img;
+        GRAFIK.geladen++;
+        GRAFIK.zwischen = {};
+        TEXTE = {};
+        if (S.phase === "start") startVorschauZeichnen();
+      };
+      img.onerror = function () { /* Rückfall: gezeichnete Darstellung bleibt */ };
+      img.src = GRAFIK_PFAD + datei;
+    })(liste[n]);
+  }
+}
+function grafikBild(name, index) {
+  var datei = GRAFIK_DATEIEN[name];
+  if (typeof datei !== "string") datei = (datei && datei[index | 0]) || null;
+  return (datei && GRAFIK.bilder[datei]) || null;
+}
+function grafikGetoent(name, stil, index) {
+  var img = grafikBild(name, index);
+  if (!img) return null;
+  var key = stil + ":" + name + ":" + (index | 0);
+  if (GRAFIK.zwischen[key]) return GRAFIK.zwischen[key];
+  var c = document.createElement("canvas");
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  var x = c.getContext("2d");
+  x.drawImage(img, 0, 0);
+  var tint = GRAFIK_TINT[stil];
+  if (tint) {
+    x.globalCompositeOperation = "multiply";
+    x.fillStyle = tint; x.fillRect(0, 0, c.width, c.height);
+    x.globalCompositeOperation = "destination-in";
+    x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = "source-over";
+  }
+  GRAFIK.zwischen[key] = c;
+  return c;
+}
+function richtungsZeile(aim) {
+  var dx = Math.cos(aim || 0), dy = Math.sin(aim || 0);
+  if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 1 : 2;
+  return dy < 0 ? 3 : 0;
+}
+
 function mulberryText(seed) { return mulberry32((seed >>> 0) || 1); }
 
 function baueBodenTextur(pal, variante) {
@@ -1753,10 +1835,11 @@ function texturenSicherstellen() {
   var stil = S.stil;
   if (TEXTE[stil]) return;
   var pal = PALETTEN[stil] || PALETTEN.klassisch;
-  var t = { boden: [], wand: [], treppe: null, pal: pal };
-  for (var b = 0; b < 4; b++) t.boden.push(baueBodenTextur(pal, b));
-  for (var w = 0; w < 3; w++) t.wand.push(baueWandTextur(pal, w));
-  t.treppe = baueTreppenTextur(pal);
+  var t = { boden: [], wand: [], treppe: null, kante: null, pal: pal };
+  for (var b = 0; b < 4; b++) t.boden.push(grafikGetoent("boden", stil, b) || baueBodenTextur(pal, b));
+  for (var w = 0; w < 3; w++) t.wand.push(grafikGetoent("wand", stil, w) || baueWandTextur(pal, w));
+  t.kante = grafikGetoent("kante", stil);
+  t.treppe = grafikGetoent("treppe", stil) || baueTreppenTextur(pal);
   TEXTE[stil] = t;
 }
 
@@ -2026,31 +2109,80 @@ function imLicht(ox, oy, aim, x, y, radius, halb, rand) {
   return Math.abs(winkelDifferenz(a, aim)) <= halb + 0.1;
 }
 
-/* Sichtpolygon eines Lichtkegels (Weltkoordinaten) */
+/* Sichtpolygon eines Lichtkegels (Weltkoordinaten).
+   Strahlen laufen zusätzlich zu festen Winkeln exakt durch die Ecken der
+   blockierenden Zellen (Wände, geschlossene Türen). Dadurch bleiben Schatten-
+   kanten beim Laufen und Drehen ruhig, statt zwischen Zellen zu springen.
+   Trifft ein Strahl auf eine Wand, leuchtet er die Wandfläche selbst bis knapp
+   an deren Rückseite aus – dahinter bleibt es dunkel. */
 function sichtPolygonWelt(w, ox, oy, aim, radius, halb, strahlen) {
+  var treffer = [];
+  var rel = [];
+  var n = Math.max(8, Math.round(strahlen || 40));
+  for (var i = 1; i < n; i++) rel.push(-halb + (2 * halb) * (i / n));
+  rel.push(-halb, halb);
+  var eps = 0.0009;
+  var r2 = (radius + 1.6) * (radius + 1.6);
+  var rx0 = Math.max(0, Math.floor(ox - radius - 1.5)), rx1 = Math.min(w.breite - 1, Math.floor(ox + radius + 1.5));
+  var ry0 = Math.max(0, Math.floor(oy - radius - 1.5)), ry1 = Math.min(w.hoehe - 1, Math.floor(oy + radius + 1.5));
+  var ecken = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  for (var cy2 = ry0; cy2 <= ry1; cy2++) {
+    for (var cx2 = rx0; cx2 <= rx1; cx2++) {
+      if (!tuerBlockiertLicht(w, cx2, cy2)) continue;
+      for (var e2 = 0; e2 < 4; e2++) {
+        var ex = cx2 + ecken[e2][0] - ox, ey = cy2 + ecken[e2][1] - oy;
+        if (ex * ex + ey * ey > r2) continue;
+        var ed = winkelDifferenz(Math.atan2(ey, ex), aim);
+        if (Math.abs(ed) > halb + eps) continue;
+        if (ed - eps >= -halb) rel.push(ed - eps);
+        if (ed + eps <= halb) rel.push(ed + eps);
+      }
+    }
+  }
+  rel.sort(function (a, b2) { return a - b2; });
   var punkte = [[ox, oy]];
-  for (var i = 0; i <= strahlen; i++) {
-    var a = aim - halb + (2 * halb) * (i / strahlen);
+  var letzte = -99;
+  for (var ri = 0; ri < rel.length; ri++) {
+    var dr = rel[ri];
+    if (dr - letzte < 0.00004) continue;
+    letzte = dr;
+    var a = aim + dr;
     var dx = Math.cos(a), dy = Math.sin(a);
     var cx = Math.floor(ox), cy = Math.floor(oy);
-    var sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+    var sx = dx >= 0 ? 1 : -1, sy = dy >= 0 ? 1 : -1;
     var tdx = dx === 0 ? Infinity : Math.abs(1 / dx);
     var tdy = dy === 0 ? Infinity : Math.abs(1 / dy);
     var tmx = dx === 0 ? Infinity : ((dx > 0 ? (cx + 1 - ox) : (ox - cx)) / Math.abs(dx));
     var tmy = dy === 0 ? Infinity : ((dy > 0 ? (cy + 1 - oy) : (oy - cy)) / Math.abs(dy));
     var t = radius;
-    var blockiert = false;
+    var blockiert = false, tEnde = 0;
     var schutz = 0;
-    while (schutz++ < 160) {
-      var tn = tmx < tmy ? tmx : tmy;
-      if (tn > radius) { t = radius; break; }
-      if (tmx < tmy) { cx += sx; tmx += tdx; } else { cy += sy; tmy += tdy; }
-      if (tuerBlockiertLicht(w, cx, cy)) { t = tn; blockiert = true; break; }
+    while (schutz++ < 260) {
+      var stepX = tmx <= tmy;
+      var tn = stepX ? tmx : tmy;
+      if (blockiert) {
+        if (tn >= tEnde - 0.0005) { t = tEnde; break; }
+      } else if (tn > radius + 0.45) { t = radius; break; }
+      if (stepX) { cx += sx; tmx += tdx; } else { cy += sy; tmy += tdy; }
+      if (tuerBlockiertLicht(w, cx, cy)) {
+        if (!blockiert) {
+          // Erste Wandzelle: Licht leuchtet die Wandfläche selbst aus, bis zu einer
+          // Kacheltiefe entlang des Strahls, nie durch die Wand hindurch.
+          blockiert = true;
+          tEnde = Math.min(radius + 0.4, tn + 1.0);
+          var ht = tn + Math.min(0.24, (tEnde - tn) * 0.5);
+          treffer.push([ox + dx * ht, oy + dy * ht, tn]);
+        }
+        t = tn;
+        if (tn >= tEnde - 0.0005) { t = tEnde; break; }
+        continue;
+      }
+      if (blockiert) { t = tn; break; } // Wand endet hier: Licht endet an der Wandfläche
       t = tn;
     }
-    if (blockiert) t = Math.min(radius + 0.42, t + 0.32);
     punkte.push([ox + dx * t, oy + dy * t]);
   }
+  punkte.treffer = treffer;
   return punkte;
 }
 
@@ -2103,6 +2235,10 @@ function zeichneSzene(ctx, w, A, jetzt) {
     // Lichtkante an der Südseite und Schattenwurf auf den Boden darunter
     var si = zellIndex(w, wz.x, wz.y + 1);
     if (wz.y + 1 < w.hoehe && w.felder[si] !== 0) {
+      if (tex.kante) {
+        var kh = TS * 0.34;
+        ctx.drawImage(tex.kante, wx, wy + TS - kh, TS, kh);
+      }
       ctx.fillStyle = "rgba(0,0,0,0.44)";
       ctx.fillRect(wx, wy + TS, TS, TS * 0.16);
       ctx.fillStyle = "rgba(255,255,255,0.12)";
@@ -2187,7 +2323,8 @@ function zeichneSzene(ctx, w, A, jetzt) {
     var ey = e.vonY + (e.y - e.vonY) * rest;
     figuren.push({ art: "gegner", typ: e.art, x: ex, y: ey, e: e });
   }
-  figuren.push({ art: "spieler", x: S.spieler.x, y: S.spieler.y });
+  // Die eigene Figur kommt nach der Lichtmaske dazu (siehe zeichneRahmen),
+  // damit sie auch sichtbar bleibt, wenn die Lampe nach Süden oder zur Seite zeigt.
   figuren.sort(function (a, b2) { return a.y - b2.y; });
   var alle = objekte.concat(figuren.map(function (f) { return { art: f.art === "gegner" ? "gegner" : (f.art === "partner" ? "partner" : "spieler"), x: f.x, y: f.y, f: f }; }));
   alle.sort(function (a, b2) { return a.y - b2.y; });
@@ -2204,8 +2341,10 @@ function zeichneSzene(ctx, w, A, jetzt) {
     } else {
       // Möbelstück
       if (!sichtbarBei(ob.x, ob.y - 0.1, true)) continue;
-      var spr2 = baueDekoSprite(S.stil, ob.f.w.art);
-      var mass2 = DEKO_MASSE[ob.f.w.art] || [0.8, 0.8];
+      var dkOb = ob.w || (ob.f && ob.f.w);
+      if (!dkOb) continue;
+      var spr2 = baueDekoSprite(S.stil, dkOb.art);
+      var mass2 = DEKO_MASSE[dkOb.art] || [0.8, 0.8];
       var bw2 = TS * mass2[0], bh2 = TS * mass2[1];
       ctx.fillStyle = "rgba(0,0,0,0.4)";
       ctx.beginPath(); ctx.ellipse(sx, sy - TS * 0.08, bw2 * 0.42, TS * 0.16, 0, 0, Math.PI * 2); ctx.fill();
@@ -2272,6 +2411,33 @@ function zeichneTuer(ctx, x, y, TS, tu, pal) {
   ctx.translate(x + TS / 2, y + TS / 2);
   // dunkle Schwelle
   ctx.fillStyle = "rgba(0,0,0,0.36)"; ctx.fillRect(-TS / 2, -TS / 2, TS, TS);
+  // Bilddateien: Rahmen und Blatt (Zellen bekommen das Eisengitter)
+  var blattBild = grafikGetoent("tuerBlatt", S.stil);
+  if (blattBild) {
+    var raum = S.welt && S.welt.raeume && S.welt.raeume[tu.raum];
+    if (raum && raum.typ === "zelle") blattBild = grafikGetoent("tuerGitter", S.stil) || blattBild;
+    var rahmenBild = grafikGetoent("tuerRahmen", S.stil);
+    var winkel = Math.max(0, Math.min(1, tu.oeffnung || 0)) * 1.32;
+    var seite = ((tu.x + tu.y) & 1) ? 1 : -1;
+    ctx.save();
+    if (quer) ctx.rotate(Math.PI / 2);
+    var rh = TS * 0.375;
+    if (rahmenBild) ctx.drawImage(rahmenBild, -TS / 2, -rh / 2, TS, rh);
+    ctx.restore();
+    var laenge = TS * 0.96, dicke = TS * 0.30;
+    ctx.save();
+    if (quer) {
+      ctx.translate(0, -laenge / 2);
+      ctx.rotate(-winkel * seite);
+    } else {
+      ctx.translate(-laenge / 2, 0);
+      ctx.rotate(-Math.PI / 2 + winkel * seite);
+    }
+    ctx.drawImage(blattBild, -dicke / 2, 0, dicke, laenge);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
   if (tu.oeffnung > 0.55) {
     // Türblatt zur Seite geschwenkt
     var schwung = 0.95 * Math.min(1, Math.max(0.25, (tu.oeffnung - 0.55) / 0.45));
@@ -2310,11 +2476,67 @@ function zeichneTuerBlatt(ctx, TS, pal) {
 }
 
 /* ---------- Figuren ---------- */
+function zeichneFigurBlatt(ctx, sx, sy, TS, bewegt, phase, aim, art, daten, blatt) {
+  var u = TS / 56;
+  var maedchen = art === "girl";
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.fillStyle = "rgba(0,0,0,0.46)";
+  ctx.beginPath(); ctx.ellipse(0, 1 * u, 15 * u, 5.5 * u, 0, 0, Math.PI * 2); ctx.fill();
+  if (art === "tot") {
+    var totBild = grafikGetoent("tot", S.stil);
+    if (totBild) {
+      var maedchenTot = daten && daten.rolle === "girl";
+      var gr = TS * 2.15;
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(totBild, maedchenTot ? 128 : 0, 0, 128, 128, -gr / 2, -gr / 2 - TS * 0.12, gr, gr);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    return;
+  }
+  var zeile = richtungsZeile(aim);
+  var spalte;
+  if (bewegt) spalte = Math.floor((phase / (Math.PI * 2)) * 8) % 8;
+  else spalte = Math.floor((S.zeit || 0) * 1.4 + ((daten && daten.x) || 0) * 2) % 2;
+  if (spalte < 0) spalte += 8;
+  var reihe = zeile + (bewegt ? 0 : 4);
+  var groesse = TS * 1.34;
+  ctx.drawImage(blatt, spalte * 96, reihe * 96, 96, 96, -groesse / 2, -groesse * (87 / 96), groesse, groesse);
+  // Arm mit Taschenlampe, in Blickrichtung gedreht
+  var lx = Math.cos(aim || 0), ly = Math.sin(aim || 0);
+  ctx.save();
+  ctx.translate(lx * 7 * u, -groesse * 0.44);
+  ctx.rotate(aim || 0);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "rgba(14,10,16,0.92)"; ctx.lineWidth = 7.4 * u;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12 * u, 0); ctx.stroke();
+  ctx.strokeStyle = maedchen ? "#523262" : "#344c62"; ctx.lineWidth = 5.2 * u;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12 * u, 0); ctx.stroke();
+  ctx.fillStyle = "#e8bb92"; ctx.beginPath(); ctx.arc(13 * u, 0, 2.9 * u, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#b89b52"; rrPfad(ctx, 12 * u, -4.4 * u, 8.5 * u, 8.8 * u, 2 * u); ctx.fill();
+  ctx.fillStyle = "#2a2d33"; rrPfad(ctx, 19.5 * u, -5.4 * u, 5 * u, 10.8 * u, 1.6 * u); ctx.fill();
+  ctx.fillStyle = "#fff2c6"; rrPfad(ctx, 23.5 * u, -4 * u, 3.4 * u, 8 * u, 1.2 * u); ctx.fill();
+  var gl = ctx.createRadialGradient(26 * u, 0, 0, 26 * u, 0, 15 * u);
+  gl.addColorStop(0, "rgba(255,236,176,0.55)"); gl.addColorStop(1, "rgba(255,236,176,0)");
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(26 * u, 0, 15 * u, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
 function zeichneFigur(ctx, sx, sy, TS, bewegt, phase, aim, art, rolle, daten) {
   var u = TS / 56;
   var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
   var maedchen = art === "girl";
   var tot = art === "tot";
+  if (!tot || grafikBild("tot")) {
+    var figurBlatt = tot ? grafikBild("tot") : grafikGetoent(maedchen ? "maedchen" : "junge", S.stil);
+    if (figurBlatt) {
+      if (!tot) figurBlatt = grafikGetoent(maedchen ? "maedchen" : "junge", S.stil);
+      zeichneFigurBlatt(ctx, sx, sy, TS, bewegt, phase, aim, art, daten, figurBlatt);
+      return;
+    }
+  }
   var bob = bewegt ? Math.abs(Math.sin(phase * 2)) * 1.8 * u : 0;
   var schritt = bewegt ? Math.sin(phase * 2) : 0;
   ctx.save();
@@ -2428,9 +2650,45 @@ function zeichneFigur(ctx, sx, sy, TS, bewegt, phase, aim, art, rolle, daten) {
   ctx.restore();
 }
 
+function zeichneGegnerBlatt(ctx, art, sx, sy, TS, e, jetzt, blatt) {
+  var u = TS / 56;
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.fillStyle = "rgba(0,0,0,0.42)";
+  ctx.beginPath(); ctx.ellipse(0, 2 * u, 15 * u, 5 * u, 0, 0, Math.PI * 2); ctx.fill();
+  if (art === "geist") {
+    var gphase = (e.schritt || 0) * 0.14 + (e.id || 0) * 0.37 + jetzt * 0.0016;
+    var gf = Math.floor(((gphase % 1) + 1) % 1 * 16) % 16;
+    var gs = TS * 1.74;
+    var bobG = Math.sin(jetzt * 0.0022 + (e.id || 0)) * 2.0 * u;
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(blatt, (gf % 4) * 128, Math.floor(gf / 4) * 128, 128, 128, -gs / 2, -gs * 0.72 + bobG, gs, gs);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    return;
+  }
+  var rx = e.richtungX || 0, ry = e.richtungY || 0;
+  var zeile;
+  if (rx || ry) {
+    if (Math.abs(rx) >= Math.abs(ry)) zeile = rx < 0 ? 1 : 2;
+    else zeile = ry < 0 ? 3 : 0;
+  } else zeile = richtungsZeile(e.blick || 0);
+  var spalte;
+  if (art === "spinne") spalte = Math.floor((e.schritt || 0) * ((e.pause || 0) > 0 ? 0.05 : 0.3) + (e.id || 0)) % 4;
+  else if (art === "zombie") spalte = Math.floor((e.schritt || 0) * 0.15 + (e.id || 0)) % 4;
+  else spalte = Math.floor((e.schritt || 0) * 0.22 + (e.id || 0)) % 4;
+  if (spalte < 0) spalte += 4;
+  var groesse = TS * (art === "spinne" ? 1.5 : 1.46);
+  var oben = art === "spinne" ? -groesse * 0.56 : -groesse * 0.90;
+  ctx.drawImage(blatt, spalte * 128, zeile * 128, 128, 128, -groesse / 2, oben, groesse, groesse);
+  ctx.restore();
+}
+
 function zeichneGegner(ctx, art, sx, sy, TS, e, jetzt) {
   var u = TS / 56;
   var phase = (e.schritt || 0) * 0.6 + (e.id || 0);
+  var gegnerBlatt = grafikGetoent(art, S.stil);
+  if (gegnerBlatt) { zeichneGegnerBlatt(ctx, art, sx, sy, TS, e, jetzt, gegnerBlatt); return; }
   ctx.save();
   ctx.translate(sx, sy);
   ctx.fillStyle = "rgba(0,0,0,0.42)";
@@ -2563,76 +2821,207 @@ function zeichneGegner(ctx, art, sx, sy, TS, e, jetzt) {
 }
 
 /* ---------- Lichtmaske ---------- */
+/* Die Lichtschicht ist jetzt eine Dunkelschicht: Sie liegt über der Szene und wird
+   an den beleuchteten Stellen wieder ausgestanzt (destination-out). So entfällt das
+   separate Maskieren und Kopieren einer zweiten Szenenfläche (zwei volle Bilddurchgänge
+   weniger pro Bild). Die Vignette ist in die Dunkelschicht eingerechnet. */
+var LICHT_SPUREN = [];
+var GLUT_BILD = null;
+var VIGNETTE_BILD = null, VIGNETTE_B = 0, VIGNETTE_H = 0;
+var STAUB = null;
+// Gestufte Kegel für weiche Seiten. q ist der Anteil, der in dieser Stufe von der
+// verbleibenden Dunkelheit weggenommen wird; zusammen ergibt das den Lichtverlauf.
+var LICHT_BAENDER = [
+  { h: 1.00, q: 0.03 }, { h: 0.955, q: 0.052 }, { h: 0.91, q: 0.065 }, { h: 0.865, q: 0.093 },
+  { h: 0.815, q: 0.115 }, { h: 0.76, q: 0.159 }, { h: 0.70, q: 0.224 }, { h: 0.63, q: 0.333 },
+  { h: 0.55, q: 0.5 }, { h: 0.45, q: 1.0 }
+];
+var LICHT_BAENDER_GROB = [
+  { h: 1.00, q: 0.03 }, { h: 0.87, q: 0.196 }, { h: 0.70, q: 0.423 }, { h: 0.55, q: 0.667 }, { h: 0.45, q: 1.0 }
+];
+
+/* Vignette als kleine, gecachte schwarze Randmaske (nur Darstellung). */
+function vignetteBild() {
+  var A = S.ansicht;
+  if (!VIGNETTE_BILD || VIGNETTE_B !== A.b || VIGNETTE_H !== A.h) {
+    var k = 0.25;
+    var c = document.createElement("canvas");
+    c.width = Math.max(48, Math.round(A.b * k)); c.height = Math.max(48, Math.round(A.h * k));
+    var x = c.getContext("2d");
+    var vg = x.createRadialGradient(c.width / 2, c.height / 2, Math.min(c.width, c.height) * 0.32, c.width / 2, c.height / 2, Math.max(c.width, c.height) * 0.72);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(0,0,0,0.55)");
+    x.fillStyle = vg; x.fillRect(0, 0, c.width, c.height);
+    VIGNETTE_BILD = c; VIGNETTE_B = A.b; VIGNETTE_H = A.h;
+  }
+  return VIGNETTE_BILD;
+}
+
+/* Licht in die Dunkelschicht stanzen (weiche Seiten, Abfall mit der Entfernung,
+   kleines warmes Streulicht an der Linse). Gibt die Sichtpolygone für den Lichtkern zurück. */
 function zeichneLichtIn(ctx, w, ox, oy, aim, staerke, A) {
   if (staerke <= 0) return;
   var TS = A.kachel, cam = S.kamera, b = A.b, h = A.h;
-  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
   var oxp = (ox - cam.x) * TS + b / 2, oyp = (oy - cam.y) * TS + h / 2;
   var weite = LICHT_WEITE * TS;
-  var qual = S.qualitaet;
-  var stufen = [
-    { halb: LICHT_WINKEL, alpha: 0.34, strahlen: Math.round(72 * qual) + 16 },
-    { halb: LICHT_WINKEL * 0.76, alpha: 0.5, strahlen: Math.round(44 * qual) + 12 },
-    { halb: LICHT_WINKEL * 0.48, alpha: 1.0, strahlen: Math.round(24 * qual) + 8 }
-  ];
+  var qual = S.qualitaet || 1;
+  var punkte = sichtPolygonWelt(w, ox, oy, aim, LICHT_WEITE, LICHT_WINKEL, 40);
+  var pfad = new Path2D();
+  for (var i = 0; i < punkte.length; i++) {
+    var px = (punkte[i][0] - cam.x) * TS + b / 2, py = (punkte[i][1] - cam.y) * TS + h / 2;
+    if (i === 0) pfad.moveTo(px, py); else pfad.lineTo(px, py);
+  }
+  pfad.closePath();
+  LICHT_SPUREN.push({ pfad: pfad, ox: ox, oy: oy, aim: aim, staerke: staerke, treffer: punkte.treffer || [] });
+
+  var g = ctx.createRadialGradient(oxp, oyp, weite * 0.02, oxp, oyp, weite * 1.05);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.32, "rgba(255,255,255,0.97)");
+  g.addColorStop(0.60, "rgba(255,255,255,0.86)");
+  g.addColorStop(0.82, "rgba(255,255,255,0.56)");
+  g.addColorStop(0.94, "rgba(255,255,255,0.24)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  var baender = qual < 0.82 ? LICHT_BAENDER_GROB : LICHT_BAENDER;
+  ctx.save();
+  ctx.clip(pfad);
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = g;
+  for (var k = 0; k < baender.length; k++) {
+    var bd = baender[k];
+    var hw = LICHT_WINKEL * bd.h;
+    ctx.globalAlpha = Math.min(1, bd.q * staerke);
+    ctx.beginPath(); ctx.moveTo(oxp, oyp);
+    for (var s = 0; s <= 12; s++) {
+      var a = aim - hw + (2 * hw) * (s / 12);
+      ctx.lineTo(oxp + Math.cos(a) * weite * 1.06, oyp + Math.sin(a) * weite * 1.06);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  // warmes Streulicht direkt an der Linse (kein Kreis um den Spieler)
+  var lx = oxp + Math.cos(aim) * TS * 0.38, ly = oyp + Math.sin(aim) * TS * 0.38;
+  var lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, TS * 0.95);
+  lg.addColorStop(0, "rgba(255,255,255," + (0.46 * staerke).toFixed(3) + ")");
+  lg.addColorStop(0.4, "rgba(255,255,255," + (0.18 * staerke).toFixed(3) + ")");
+  lg.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath(); ctx.moveTo(oxp, oyp);
+  for (var q2 = 0; q2 <= 10; q2++) {
+    var a2 = aim - 0.36 + 0.72 * q2 / 10;
+    ctx.lineTo(oxp + Math.cos(a2) * TS * 1.0, oyp + Math.sin(a2) * TS * 1.0);
+  }
+  ctx.closePath(); ctx.fillStyle = lg; ctx.fill();
+  ctx.restore();
+}
+
+function glutBild() {
+  if (GLUT_BILD) return GLUT_BILD;
+  var c = document.createElement("canvas"); c.width = 64; c.height = 64;
+  var x = c.getContext("2d");
+  var g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(255,243,218,1)");
+  g.addColorStop(0.45, "rgba(255,237,204,0.4)");
+  g.addColorStop(1, "rgba(255,233,195,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  GLUT_BILD = c;
+  return c;
+}
+
+/* Hellerer, warmer Lichtkern und dezentes reflektiertes Licht an getroffenen
+   Oberflächen. Wird nach der Dunkelschicht nur innerhalb der Sichtpolygone
+   aufgetragen: dadurch scheint nichts durch Wände. */
+function zeichneLichtReflex(ctx, A) {
+  if (!LICHT_SPUREN.length) return;
+  var TS = A.kachel, cam = S.kamera, b = A.b, h = A.h;
+  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
+  var c0 = pal.lamp;
+  var glut = glutBild();
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
-  for (var s = 0; s < stufen.length; s++) {
-    var st = stufen[s];
-    var punkte = sichtPolygonWelt(w, ox, oy, aim, LICHT_WEITE, st.halb, st.strahlen);
-    ctx.beginPath();
-    for (var i = 0; i < punkte.length; i++) {
-      var px = (punkte[i][0] - cam.x) * TS + b / 2;
-      var py = (punkte[i][1] - cam.y) * TS + h / 2;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  for (var li = 0; li < LICHT_SPUREN.length; li++) {
+    var l = LICHT_SPUREN[li];
+    if (l.staerke <= 0.05) continue;
+    var oxp = (l.ox - cam.x) * TS + b / 2, oyp = (l.oy - cam.y) * TS + h / 2;
+    ctx.save();
+    ctx.clip(l.pfad);
+    var r = LICHT_WEITE * TS * 0.6;
+    var cx = oxp + Math.cos(l.aim) * TS * 0.55, cy = oyp + Math.sin(l.aim) * TS * 0.55;
+    var cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    cg.addColorStop(0, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + "," + (0.22 * l.staerke).toFixed(3) + ")");
+    cg.addColorStop(0.45, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + "," + (0.11 * l.staerke).toFixed(3) + ")");
+    cg.addColorStop(1, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + ",0)");
+    ctx.fillStyle = cg;
+    ctx.fillRect(0, 0, b, h);
+    var tr = l.treffer, letzteX = -9999, letzteY = -9999, gezeichnet = 0;
+    for (var i = 0; i < tr.length && gezeichnet < 42; i++) {
+      var hx = (tr[i][0] - cam.x) * TS + b / 2, hy = (tr[i][1] - cam.y) * TS + h / 2;
+      if (hx < -TS || hy < -TS || hx > b + TS || hy > h + TS) continue;
+      var ddx = hx - letzteX, ddy = hy - letzteY;
+      if (ddx * ddx + ddy * ddy < TS * TS * 0.16) continue;
+      letzteX = hx; letzteY = hy; gezeichnet++;
+      var anteil = Math.min(1, tr[i][2] / LICHT_WEITE);
+      var gr = TS * (0.72 + 0.3 * anteil);
+      ctx.globalAlpha = 0.2 * l.staerke * (1 - 0.55 * anteil);
+      ctx.drawImage(glut, hx - gr, hy - gr, gr * 2, gr * 2);
     }
-    ctx.closePath();
-    var a0 = st.alpha * staerke;
-    var g = ctx.createRadialGradient(oxp, oyp, weite * 0.03, oxp, oyp, weite * 1.03);
-    g.addColorStop(0, "rgba(255,255,255," + a0.toFixed(3) + ")");
-    g.addColorStop(0.4, "rgba(255,255,255," + (a0 * 0.94).toFixed(3) + ")");
-    g.addColorStop(0.74, "rgba(255,255,255," + (a0 * 0.55).toFixed(3) + ")");
-    g.addColorStop(0.93, "rgba(255,255,255," + (a0 * 0.14).toFixed(3) + ")");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
   }
-  // warmes Streulicht direkt an der Linse (kein Kreis um den Spieler)
-  var lg = ctx.createRadialGradient(oxp + Math.cos(aim) * TS * 0.45, oyp + Math.sin(aim) * TS * 0.45, 0, oxp, oyp, TS * 1.25);
-  lg.addColorStop(0, "rgba(255,255,255," + (0.55 * staerke).toFixed(3) + ")");
-  lg.addColorStop(0.35, "rgba(255,255,255," + (0.22 * staerke).toFixed(3) + ")");
-  lg.addColorStop(1, "rgba(255,255,255,0)");
-  // nur im Kegel: kleiner Sektor vor dem Spieler
-  ctx.beginPath();
-  ctx.moveTo(oxp, oyp);
-  for (var k = 0; k <= 10; k++) {
-    var a = aim - 0.42 + 0.84 * k / 10;
-    ctx.lineTo(oxp + Math.cos(a) * TS * 1.3, oyp + Math.sin(a) * TS * 1.3);
+  ctx.restore();
+}
+
+/* Ruhig schwebende Staubflocken im Lampenschein (feste Bahnen, kein Neu-Würfeln). */
+function staubZeichnen(ctx, A, jetzt) {
+  if (!S.welt) return;
+  if (!STAUB) {
+    STAUB = [];
+    var rr = mulberry32(9157);
+    for (var i = 0; i < 12; i++) {
+      STAUB.push({ dx: (rr() - 0.5) * 7.2, dy: (rr() - 0.5) * 5.4, ph: rr() * 6.283, sp: 0.5 + rr() * 0.9, r: 0.6 + rr() * 0.9, a: 0.10 + rr() * 0.16 });
+    }
   }
-  ctx.closePath();
-  ctx.fillStyle = lg; ctx.fill();
+  var sp = S.spieler, TS = A.kachel, cam = S.kamera;
+  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
+  var t = (jetzt || 0) * 0.001;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (var d = 0; d < STAUB.length; d++) {
+    var p = STAUB[d];
+    var wx = sp.x + p.dx + Math.sin(t * 0.35 * p.sp + p.ph) * 0.16;
+    var wy = sp.y + p.dy + Math.cos(t * 0.28 * p.sp + p.ph * 1.7) * 0.14;
+    if (!imLicht(sp.x, sp.y, sp.aim, wx, wy, LICHT_WEITE * 0.8, LICHT_WINKEL * 0.7, 0)) continue;
+    if (!sichtLinieWelt(S.welt, sp.x, sp.y, wx, wy)) continue;
+    var px = (wx - cam.x) * TS + A.b / 2, py = (wy - cam.y) * TS + A.h / 2;
+    ctx.fillStyle = "rgba(" + pal.lamp[0] + "," + pal.lamp[1] + "," + pal.lamp[2] + "," + p.a.toFixed(3) + ")";
+    ctx.beginPath(); ctx.arc(px, py, Math.max(0.6, p.r * TS / 56), 0, Math.PI * 2); ctx.fill();
+  }
   ctx.restore();
 }
 
 function zeichneRahmen(jetzt) {
   if (!S.welt || !HAUPT_CTX) return;
   var w = S.welt, A = S.ansicht;
-  if (!SZENE || SZENE.width !== HAUPT.width || SZENE.height !== HAUPT.height) {
-    SZENE = document.createElement("canvas"); SZENE.width = HAUPT.width; SZENE.height = HAUPT.height;
-    SZENE_CTX = SZENE.getContext("2d");
+  if (!LICHT || LICHT.width !== HAUPT.width || LICHT.height !== HAUPT.height) {
     LICHT = document.createElement("canvas"); LICHT.width = HAUPT.width; LICHT.height = HAUPT.height;
     LICHT_CTX = LICHT.getContext("2d");
   }
   var dpr = A.pw / Math.max(1, A.b);
-  SZENE_CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var pf = S.prof, tp = pf ? performance.now() : 0;
+  // 1. Dunkelschicht schwarz aufsetzen (deckend); das Licht wird danach wieder ausgestanzt.
+  LICHT_CTX.setTransform(1, 0, 0, 1, 0, 0);
+  LICHT_CTX.globalCompositeOperation = "source-over";
+  LICHT_CTX.globalAlpha = 1;
+  LICHT_CTX.fillStyle = "#000";
+  LICHT_CTX.fillRect(0, 0, LICHT.width, LICHT.height);
   LICHT_CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
+  LICHT_SPUREN = [];
   HAUPT_CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
-  SZENE_CTX.clearRect(0, 0, A.b, A.h);
-  LICHT_CTX.clearRect(0, 0, A.b, A.h);
-  zeichneSzene(SZENE_CTX, w, A, jetzt);
-  // eigenes Licht
+  zeichneSzene(HAUPT_CTX, w, A, jetzt);
+  if (pf) { var t1 = performance.now(); pf.szene += t1 - tp; tp = t1; }
+  // 2. Licht in die Dunkelschicht stanzen: eigenes Licht und Licht des Mitspielers
+  LICHT_CTX.globalCompositeOperation = "destination-out";
   zeichneLichtIn(LICHT_CTX, w, S.spieler.x, S.spieler.y, S.spieler.aim, S.spieler.tot ? 0.3 : 1, A);
-  // Licht des Mitspielers (etwas schwächer; wer gefallen ist, sieht durch dessen volle Lampe zu)
   if (S.partner && !S.partner.tot) {
     var pdx = S.partner.x - S.kamera.x, pdy = S.partner.y - S.kamera.y;
     var sichtW = A.b / A.kachel / 2 + LICHT_WEITE, sichtH = A.h / A.kachel / 2 + LICHT_WEITE;
@@ -2643,48 +3032,32 @@ function zeichneRahmen(jetzt) {
     // Eine erloschene Laterne wirft nur einen schwachen Schein
     zeichneLichtIn(LICHT_CTX, w, S.partner.x, S.partner.y, S.partner.aim || 0, 0.2, A);
   }
-  SZENE_CTX.globalCompositeOperation = "destination-in";
-  SZENE_CTX.setTransform(1, 0, 0, 1, 0, 0);
-  SZENE_CTX.drawImage(LICHT, 0, 0);
-  SZENE_CTX.globalCompositeOperation = "source-over";
-  SZENE_CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
-
+  if (pf) { var t2 = performance.now(); pf.licht += t2 - tp; tp = t2; }
+  // Vignette zuletzt auf die Dunkelschicht (dunkelt helle Ränder ab; außerhalb des Lichts bleibt alles schwarz).
+  LICHT_CTX.setTransform(1, 0, 0, 1, 0, 0);
+  LICHT_CTX.globalCompositeOperation = "source-over";
+  LICHT_CTX.globalAlpha = 1;
+  LICHT_CTX.drawImage(vignetteBild(), 0, 0, LICHT.width, LICHT.height);
+  // 3. Dunkelschicht über die Szene legen (ein Blitt; die Lichtpolygone sind darin schon ausgestanzt)
   HAUPT_CTX.setTransform(1, 0, 0, 1, 0, 0);
-  HAUPT_CTX.fillStyle = (PALETTEN[S.stil] || PALETTEN.klassisch).dunkel;
-  HAUPT_CTX.fillRect(0, 0, HAUPT.width, HAUPT.height);
-  HAUPT_CTX.drawImage(SZENE, 0, 0);
+  HAUPT_CTX.globalCompositeOperation = "source-over";
+  HAUPT_CTX.globalAlpha = 1;
+  HAUPT_CTX.drawImage(LICHT, 0, 0);
   HAUPT_CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  // Vignette und feine Staubschleier im Licht (nur Darstellung)
-  var vg = HAUPT_CTX.createRadialGradient(A.b / 2, A.h / 2, Math.min(A.b, A.h) * 0.32, A.b / 2, A.h / 2, Math.max(A.b, A.h) * 0.72);
-  vg.addColorStop(0, "rgba(0,0,0,0)");
-  vg.addColorStop(1, "rgba(0,0,0,0.55)");
-  HAUPT_CTX.fillStyle = vg; HAUPT_CTX.fillRect(0, 0, A.b, A.h);
-
-  // Stilabhängiger Farbschleier (sehr dezent): hält die düstere Grundstimmung
-  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
-  HAUPT_CTX.save();
-  HAUPT_CTX.globalCompositeOperation = "soft-light";
-  HAUPT_CTX.fillStyle = "rgba(" + pal.lamp[0] + "," + pal.lamp[1] + "," + pal.lamp[2] + ",0.16)";
-  HAUPT_CTX.fillRect(0, 0, A.b, A.h);
-  HAUPT_CTX.restore();
-  // unten links und rechts eine Handvoll Staubflocken im Lampenschein
-  if (S.phase === "spiel" || S.phase === "pause") {
-    var rnd = mulberry32(4242 + ((S.tick / 20) | 0));
-    HAUPT_CTX.save();
-    HAUPT_CTX.globalCompositeOperation = "lighter";
-    for (var d = 0; d < 14; d++) {
-      var da = S.spieler.aim + (rnd() - 0.5) * 1.05;
-      var dd = 1.2 + rnd() * 6.5;
-      var dxw = S.spieler.x + Math.cos(da) * dd, dyw = S.spieler.y + Math.sin(da) * dd;
-      var dxp = (dxw - S.kamera.x) * A.kachel + A.b / 2;
-      var dyp = (dyw - S.kamera.y) * A.kachel + A.h / 2 + Math.sin(jetzt * 0.0007 + d) * 6;
-      var alpha = (1 - dd / 8) * 0.22 * (0.4 + rnd() * 0.6);
-      HAUPT_CTX.fillStyle = "rgba(" + pal.lamp[0] + "," + pal.lamp[1] + "," + pal.lamp[2] + "," + alpha.toFixed(3) + ")";
-      HAUPT_CTX.beginPath(); HAUPT_CTX.arc(dxp, dyp, 0.8 + rnd() * 1.1, 0, Math.PI * 2); HAUPT_CTX.fill();
-    }
-    HAUPT_CTX.restore();
+  if (pf) { var t3 = performance.now(); pf.maske += t3 - tp; tp = t3; }
+  // 4. Hellerer, warmer Lichtkern und schwaches Streulicht an getroffenen Oberflächen
+  zeichneLichtReflex(HAUPT_CTX, A);
+  if (pf) { var th1 = performance.now(); pf.hb = (pf.hb || 0) + th1 - tp; tp = th1; }
+  // 5. Eigene Figur über die Dunkelschicht legen: in jeder Blickrichtung sichtbar, Licht bleibt gerichtet.
+  if (S.phase !== "start") {
+    var spx = (S.spieler.x - S.kamera.x) * A.kachel + A.b / 2;
+    var spy = (S.spieler.y - S.kamera.y) * A.kachel + A.h / 2;
+    zeichneFigur(HAUPT_CTX, spx, spy, A.kachel, S.spieler.bewegt, S.spieler.schrittPhase, S.spieler.aim, S.spieler.tot ? "tot" : (S.spieler.rolle === "girl" ? "girl" : "boy"), "ich", S.spieler);
   }
+  if (pf) { var th2 = performance.now(); pf.hf = (pf.hf || 0) + th2 - tp; tp = th2; }
+  // 6. Ruhige Staubflocken im Lampenschein
+  if ((S.phase === "spiel" || S.phase === "pause") && !S.spieler.tot) staubZeichnen(HAUPT_CTX, A, jetzt);
+  if (pf) { pf.haupt += performance.now() - tp; pf.n++; }
 }
 
 /* ---------- Vorschau auf dem Startbildschirm ---------- */
@@ -2749,21 +3122,30 @@ function startVorschauZeichnen() {
 var LETZTE_HINWEIS_BIS = 0;
 
 /* ---------- Ansicht und Kamera ---------- */
+var PIXEL_BUDGET = 2000000;
 function ansichtAnpassen() {
   var buehne = $("buehne"), can = $("feld");
   if (!buehne || !can) return;
   var b = Math.max(160, buehne.clientWidth || window.innerWidth || 360);
   var h = Math.max(160, buehne.clientHeight || window.innerHeight || 640);
-  var dpr = Math.min(window.devicePixelRatio || 1, 2) * (S.qualitaet || 1);
-  dpr = Math.max(0.6, Math.min(2.4, dpr));
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Große Bildflächen kosten viel Rechenzeit; über dem Budget wird die Auflösung sanft begrenzt.
+  if (b * h * dpr * dpr > PIXEL_BUDGET) dpr = Math.max(0.75, Math.sqrt(PIXEL_BUDGET / (b * h)));
+  dpr *= (S.qualitaet || 1);
+  dpr = Math.max(0.55, Math.min(2.2, dpr));
   var ts = begrenze(Math.min(b / 11.5, h / 8.5), 34, 72);
   if (b > h * 1.75) ts = begrenze(Math.min(b / 19, h / 8.5), 34, 72);
-  S.ansicht = { b: b, h: h, kachel: ts, dpr: dpr, pw: Math.max(1, Math.round(b * dpr)), ph: Math.max(1, Math.round(h * dpr)) };
-  can.width = S.ansicht.pw; can.height = S.ansicht.ph;
-  HAUPT = can; HAUPT_CTX = can.getContext("2d");
+  var pw = Math.max(1, Math.round(b * dpr)), ph = Math.max(1, Math.round(h * dpr));
+  var alt = S.ansicht;
+  // Nichts geändert? Dann auch keine Zeichenfläche neu anlegen (verhindert Ruckler bei Resize-Meldungen).
+  if (alt && alt.b === b && alt.h === h && alt.kachel === ts && alt.pw === pw && alt.ph === ph && HAUPT) return;
+  S.ansicht = { b: b, h: h, kachel: ts, dpr: dpr, pw: pw, ph: ph };
+  can.width = pw; can.height = ph;
+  HAUPT = can;
+  HAUPT_CTX = can.getContext("2d", { alpha: false });
   if (HAUPT_CTX) HAUPT_CTX.imageSmoothingEnabled = true;
   SZENE = null; LICHT = null;
-  if (S.welt) kameraZielSetzen(true);
+  // Die Kamera bleibt an ihrer Stelle und zieht weich nach (kein Sprung bei Größen- oder Qualitätswechsel).
   if (S.phase === "start") startVorschauZeichnen();
 }
 
@@ -2772,6 +3154,10 @@ function kameraZielBerechnen() {
   if (!w || !A || !A.b) return { x: 54, y: 35 };
   var zx = S.spieler.x, zy = S.spieler.y;
   if (S.spieler.tot && S.partner && !S.partner.tot) { zx = S.partner.x; zy = S.partner.y; }
+  else if (!S.spieler.tot) {
+    // leichte Vorschau in Laufrichtung: mehr Überblick und ein ruhigeres Bild
+    zx += (S.spieler.bewegX || 0) * 0.22; zy += (S.spieler.bewegY || 0) * 0.22;
+  }
   var halbB = A.b / (2 * A.kachel), halbH = A.h / (2 * A.kachel);
   var cx = w.breite <= halbB * 2 ? w.breite / 2 : begrenze(zx, halbB, w.breite - halbB);
   var cy = w.hoehe <= halbH * 2 ? w.hoehe / 2 : begrenze(zy, halbH, w.hoehe - halbH);
@@ -2788,8 +3174,13 @@ function kameraFolgen(dt) {
   var dx = z.x - S.kamera.x, dy = z.y - S.kamera.y;
   var d = Math.sqrt(dx * dx + dy * dy);
   if (d > 8) { S.kamera.x = z.x; S.kamera.y = z.y; return; }
-  var f = 1 - Math.exp(-9 * dt);
-  S.kamera.x += dx * f; S.kamera.y += dy * f;
+  var f = 1 - Math.exp(-10 * dt);
+  var sx = dx * f, sy = dy * f;
+  var s = Math.sqrt(sx * sx + sy * sy);
+  // Geschwindigkeitsbegrenzung: auch bei Größen- oder Formatwechsel zieht die Kamera ruhig nach, nie sprunghaft.
+  var maxS = 7.5 * dt;
+  if (s > maxS) { sx = sx / s * maxS; sy = sy / s * maxS; }
+  S.kamera.x += sx; S.kamera.y += sy;
 }
 
 /* ---------- HUD und Blätter ---------- */
@@ -2797,15 +3188,16 @@ function hudSichtbar(an) {
   var hud = $("hud");
   if (hud) { if (an) hud.removeAttribute("hidden"); else hud.setAttribute("hidden", ""); }
 }
+function textSatz(el, txt) { if (el && el.textContent !== txt) el.textContent = txt; }
 function hudAktualisieren() {
   var w = S.welt;
   if (!w) return;
   var max = S.laenge === "endlos" || !S.levelAnzahl ? 0 : S.levelAnzahl;
   var stock = $("hudStockwerk"), tiefe = $("hudTiefe"), extra = $("hudExtra");
-  if (stock) stock.textContent = "Stockwerk " + S.level + (max ? " / " + max : " · Endlos");
+  textSatz(stock, "Stockwerk " + S.level + (max ? " / " + max : " · Endlos"));
   if (tiefe) {
     var meter = 120 + (S.level - 1) * 85;
-    tiefe.textContent = meter + " m unter der Erde";
+    textSatz(tiefe, meter + " m unter der Erde");
   }
   if (extra) {
     var txt = "";
@@ -2816,10 +3208,14 @@ function hudAktualisieren() {
       else if (S.spieler.treppe) txt = S.partner ? "Warte auf " + name + " an der Treppe" : "Treppe";
       else txt = "Mit " + name;
     }
-    extra.textContent = txt;
+    textSatz(extra, txt);
   }
   var pb = $("knopfPause");
-  if (pb) { pb.textContent = S.pausiert ? "▶ Weiter" : "⏸ Pause"; pb.setAttribute("aria-label", S.pausiert ? "Weiter spielen" : "Pause"); }
+  if (pb) {
+    textSatz(pb, S.pausiert ? "▶ Weiter" : "⏸ Pause");
+    var lab = S.pausiert ? "Weiter spielen" : "Pause";
+    if (pb.getAttribute("aria-label") !== lab) pb.setAttribute("aria-label", lab);
+  }
 }
 function blattZeigen(id) {
   if (id === "ende") id = "blattEnde";
@@ -2923,7 +3319,7 @@ function zelleFest(w, x, y) {
   var i = zellIndex(w, x, y);
   if (w.felder[i] === 0 || w.blockiert[i]) return true;
   var ti = w.tuerIdx[i];
-  if (ti >= 0 && !(w.tueren[ti].oeffnung > 0.55)) return true;
+  if (ti >= 0 && !(w.tueren[ti].oeffnung > 0.42)) return true;
   return false;
 }
 function kollisionsFrei(w, x, y, r) {
@@ -2943,6 +3339,11 @@ function winkelAnnaehern(ist, soll, faktor) {
   var d = winkelDifferenz(soll, ist);
   if (Math.abs(d) <= faktor) return soll;
   return ist + Math.sign(d) * faktor;
+}
+// Weiches, gleichmäßig auslaufendes Drehen (kein harter Start/Stopp des Lichtkegels).
+function winkelFolgen(ist, soll, dt, rate) {
+  var d = winkelDifferenz(soll, ist);
+  return ist + d * (1 - Math.exp(-rate * dt));
 }
 function eingabeRichtung() {
   var kx = 0, ky = 0, k = S.keys;
@@ -2979,11 +3380,12 @@ function spielerAktualisieren(dt) {
     var mwy = S.kamera.y + (S.mausY - A.h / 2) / A.kachel;
     var mdx = mwx - sp.x, mdy = mwy - sp.y;
     if (mdx * mdx + mdy * mdy > 0.0004) {
-      sp.aim = winkelAnnaehern(sp.aim, Math.atan2(mdy, mdx), dt * 22);
+      sp.aim = winkelFolgen(sp.aim, Math.atan2(mdy, mdx), dt, 18);
     }
   } else if (dir.m > 0.05) {
+    // Ruhig und weich in die Laufrichtung schwenken (Tastatur und Touch), kein ruckartiger Sprung.
     var ziel = Math.atan2(dir.y, dir.x);
-    sp.aim = winkelAnnaehern(sp.aim, ziel, dt * (S.touch.aktiv ? 17 : 11));
+    sp.aim = winkelFolgen(sp.aim, ziel, dt, 9);
   }
   sp.aim = Math.atan2(Math.sin(sp.aim), Math.cos(sp.aim));
   sp.dir = sp.aim;
@@ -3015,23 +3417,34 @@ function spielerAktualisieren(dt) {
     }
   }
   sp.bewegt = bewegt;
+  var zx0 = (bewegt && dir.m > 0.05) ? dir.x : 0, zy0 = (bewegt && dir.m > 0.05) ? dir.y : 0;
+  var bf = 1 - Math.exp(-9 * dt);
+  sp.bewegX = (sp.bewegX || 0) + (zx0 - (sp.bewegX || 0)) * bf;
+  sp.bewegY = (sp.bewegY || 0) + (zy0 - (sp.bewegY || 0)) * bf;
   if (!bewegt) sp.schrittStrecke = Math.min(sp.schrittStrecke, 0.2);
 }
 
 function partnerAnimieren(dt) {
   var p = S.partner;
   if (!p) return;
-  var dx = (p.sollX != null ? p.sollX : p.x) - p.x;
-  var dy = (p.sollY != null ? p.sollY : p.y) - p.y;
+  var zx = p.sollX != null ? p.sollX : p.x, zy = p.sollY != null ? p.sollY : p.y;
+  // Zwischen zwei Serverständen (250-ms-Takt) mit der zuletzt gemessenen Geschwindigkeit weiterlaufen:
+  // der Mitspieler gleitet dadurch gleichmäßig, statt alle 250 ms anzuhalten und neu zu starten.
+  if (p.vx || p.vy) {
+    var lauf = Math.max(0, Math.min(0.4, (aktuellerServerMs() - (S.online.standJetzt || 0)) / 1000));
+    var dzx = zx - p.x, dzy = zy - p.y;
+    if (dzx * dzx + dzy * dzy < 9) { zx += p.vx * lauf; zy += p.vy * lauf; }
+  }
+  var dx = zx - p.x, dy = zy - p.y;
   var d = Math.sqrt(dx * dx + dy * dy);
-  if (d > 6) { p.x = p.sollX; p.y = p.sollY; }
+  if (d > 6) { p.x = zx; p.y = zy; }
   else if (d > 0.0001) {
-    var f = 1 - Math.exp(-13 * dt);
+    var f = 1 - Math.exp(-22 * dt);
     p.x += dx * f; p.y += dy * f;
   }
   var aim = p.sollAim != null ? p.sollAim : (p.aim || 0);
-  p.aim = winkelAnnaehern(p.aim || 0, aim, dt * 14);
-  if (p.tot) { p.bewegt = false; return; }
+  p.aim = winkelFolgen(p.aim || 0, aim, dt, 12);
+  if (p.tot) { p.bewegt = false; p.vx = 0; p.vy = 0; return; }
   var temp = d / Math.max(0.001, dt);
   p.bewegt = (p.sollBewegt || temp > 0.5) && temp > 0.25;
   if (p.bewegt) p.schrittPhase = (p.schrittPhase || 0) + dt * 10;
@@ -3046,7 +3459,7 @@ function tuerenAktualisieren(dt) {
     var cx = tu.x + 0.5, cy = tu.y + 0.5;
     var dmin = abstand(S.spieler.x, S.spieler.y, cx, cy);
     if (S.partner && !S.partner.tot) dmin = Math.min(dmin, abstand(S.partner.x, S.partner.y, cx, cy));
-    if (dmin < 1.05) {
+    if (dmin < 1.28) {
       tu.fernSeit = -99;
       if (tu.naheSeit < 0) {
         tu.naheSeit = S.zeit;
@@ -3054,7 +3467,8 @@ function tuerenAktualisieren(dt) {
           klangTuer(true, cx, cy); tu.zuletztKlang = S.zeit;
         }
       }
-      tu.oeffnung = Math.min(1, tu.oeffnung + dt / 0.24);
+      // Rechtzeitig öffnen und schnell genug: man läuft ohne anzustoßen durch die Tür.
+      tu.oeffnung = Math.min(1, tu.oeffnung + dt / 0.18);
     } else {
       tu.naheSeit = -99;
       if (tu.oeffnung > 0) {
@@ -3068,7 +3482,7 @@ function tuerenAktualisieren(dt) {
         }
       } else tu.fernSeit = -99;
     }
-    tu.offen = tu.oeffnung > 0.55;
+    tu.offen = tu.oeffnung > 0.5;
   }
 }
 
@@ -3241,6 +3655,7 @@ function onlineStarten(opt) {
   S.online.treppeBereit = false;
   S.online.downLokal = false;
   S.online.letzteSende = 0;
+  S.online.standJetzt = 0;
   S.partner = null;
   S.welt = null;
   S.phase = "wait";
@@ -3350,6 +3765,9 @@ function onlineStandAnwenden(stand) {
       blattZeigen(null); hudSichtbar(true);
       document.body.classList.remove("zeigt-start");
       S.letzteFrame = 0;
+      fpsZuruecksetzen();
+      if (S.partner) { S.partner.vx = 0; S.partner.vy = 0; }
+      S.online.standJetzt = 0;
       kameraZielSetzen(true);
       klangResume(); klangSynchronisieren();
       hinweisZeigen("Stockwerk " + S.level + (S.levelAnzahl ? " / " + S.levelAnzahl : " · Endlos") + " – findet gemeinsam die Treppe.", 2100);
@@ -3389,12 +3807,27 @@ function onlineStandAnwenden(stand) {
       }
       S.partner.name = String(du.name || S.partner.name);
       S.partner.rolle = rolle;
-      S.partner.sollX = zahlOder(du.x, S.partner.x); S.partner.sollY = zahlOder(du.y, S.partner.y);
+      var nxp = zahlOder(du.x, S.partner.sollX != null ? S.partner.sollX : S.partner.x);
+      var nyp = zahlOder(du.y, S.partner.sollY != null ? S.partner.sollY : S.partner.y);
+      // Geschwindigkeit aus zwei Ständen schätzen, damit der Mitspieler zwischen den Ständen gleichmäßig läuft.
+      if (S.partner.sollX != null && S.online.standJetzt && jetztMs > S.online.standJetzt) {
+        var pdt = (jetztMs - S.online.standJetzt) / 1000;
+        if (pdt > 0.02 && pdt < 0.9) {
+          var pvx = (nxp - S.partner.sollX) / pdt, pvy = (nyp - S.partner.sollY) / pdt;
+          if (Math.sqrt(pvx * pvx + pvy * pvy) < 5.5) {
+            S.partner.vx = (S.partner.vx || 0) * 0.45 + pvx * 0.55;
+            S.partner.vy = (S.partner.vy || 0) * 0.45 + pvy * 0.55;
+          } else { S.partner.vx = 0; S.partner.vy = 0; }
+        }
+      }
+      if (!du.bewegt || du.tot) { S.partner.vx = 0; S.partner.vy = 0; }
+      S.online.standJetzt = jetztMs;
+      S.partner.sollX = nxp; S.partner.sollY = nyp;
       S.partner.sollAim = zahlOder(du.dir, S.partner.aim || 0);
       S.partner.sollBewegt = !!du.bewegt;
       S.partner.tot = !!du.tot;
       S.partner.treppe = !!du.treppe;
-      if (S.partner.tot) S.partner.bewegt = false;
+      if (S.partner.tot) { S.partner.bewegt = false; S.partner.vx = 0; S.partner.vy = 0; }
     }
     return { ok: true };
   }
@@ -3548,38 +3981,55 @@ function onlineWarteTakt() {
   if (jetzt - (S.online.letzteSende || 0) > 130) onlineStandAusgeben();
 }
 
-var FPS_FENSTER_START = 0, FPS_BILDER = 0, LETZTE_QUALITAET = 0;
+var FPS_FENSTER_START = 0, FPS_BILDER = 0, LETZTE_QUALITAET = 0, FPS_SCHLECHT = 0;
+function fpsZuruecksetzen() { FPS_FENSTER_START = 0; FPS_BILDER = 0; FPS_SCHLECHT = 0; }
 function schleife(ts) {
   window.requestAnimationFrame(schleife);
-  var dt = S.letzteFrame ? (ts - S.letzteFrame) / 1000 : 0;
+  var roh = S.letzteFrame ? (ts - S.letzteFrame) / 1000 : 0;
+  // Nach Pause, Tab-Wechsel oder langem Hänger die Bildratenmessung neu beginnen.
+  if (roh > 0.25) fpsZuruecksetzen();
+  var dt = S.letzteFrame ? roh : 0;
   S.letzteFrame = ts;
   if (dt > 0.06) dt = 0.06;
   if (dt < 0) dt = 0;
   S.dt = dt;
+  var pf = S.prof, tf = pf ? performance.now() : 0;
   if (S.phase === "spiel" && !S.pausiert) {
     spielSchritt(dt);
   } else if (S.phase === "wait") {
     S.zeit += dt;
     onlineWarteTakt();
   }
+  if (pf) { var ts1 = performance.now(); pf.schritt += ts1 - tf; tf = ts1; }
   hinweisTakt();
   if (S.welt && (S.phase === "spiel" || S.phase === "pause" || S.phase === "ende")) {
     zeichneRahmen(ts);
   }
-  // Bildrate messen und Qualität vorsichtig anpassen (nicht im Testmodus)
-  if (ts - FPS_FENSTER_START >= 1000) {
+  if (pf) {
+    var te = performance.now() - tf;
+    pf.gesamt += te; pf.letzte = te; if (te > pf.max) pf.max = te;
+  }
+  // Bildrate messen; Qualität nur bei anhaltend niedriger Bildrate senken (nicht im Testmodus).
+  // Kein automatisches Hochregeln mehr: das ständige Ändern der Zeichenfläche wirkte wie Ruckeln.
+  if (!FPS_FENSTER_START) FPS_FENSTER_START = ts;
+  if (document.hidden) {
+    fpsZuruecksetzen(); FPS_FENSTER_START = ts;
+  } else if (ts - FPS_FENSTER_START >= 1000) {
     var fps = FPS_BILDER;
     S.fps = fps;
     FPS_FENSTER_START = ts; FPS_BILDER = 0;
     if (!S.testModus && S.phase === "spiel" && !S.pausiert) {
-      if (fps > 0 && fps < 40 && S.qualitaet > 0.56 && ts - LETZTE_QUALITAET > 2600) {
-        S.qualitaet = Math.max(0.56, S.qualitaet - 0.14); LETZTE_QUALITAET = ts; ansichtAnpassen();
-      } else if (fps > 57 && S.qualitaet < 1 && ts - LETZTE_QUALITAET > 9000) {
-        S.qualitaet = Math.min(1, S.qualitaet + 0.1); LETZTE_QUALITAET = ts; ansichtAnpassen();
-      }
+      if (fps > 0 && fps < 38 && S.qualitaet > 0.58) {
+        FPS_SCHLECHT++;
+        if (FPS_SCHLECHT >= 3 && ts - LETZTE_QUALITAET > 4500) {
+          S.qualitaet = Math.max(0.58, S.qualitaet - 0.14);
+          LETZTE_QUALITAET = ts; FPS_SCHLECHT = 0;
+          ansichtAnpassen();
+        }
+      } else FPS_SCHLECHT = 0;
     }
   }
-  FPS_BILDER++;
+  if (!document.hidden) FPS_BILDER++;
 }
 
 /* ---------- Touch ---------- */
@@ -3613,13 +4063,7 @@ function touchBewegen(id, clientX, clientY) {
   if (!can) return;
   var r = can.getBoundingClientRect();
   S.touch.x = clientX - r.left; S.touch.y = clientY - r.top;
-  // Automatische Lampenausrichtung in Bewegungsrichtung
-  var dx = S.touch.x - S.touch.basisX, dy = S.touch.y - S.touch.basisY;
-  var l = Math.sqrt(dx * dx + dy * dy);
-  if (l > 14) {
-    S.spieler.aim = Math.atan2(dy, dx);
-    S.spieler.dir = S.spieler.aim;
-  }
+  // Die Lampe schwenkt in spielerAktualisieren weich in die Bewegungsrichtung (kein Sprung am Finger).
   touchAnzeigeAktualisieren();
 }
 function touchBeenden(id) {
@@ -3949,7 +4393,7 @@ function eingabeBinden() {
     if (S.touch.aktiv) touchBeenden();
   });
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) { S.keys = Object.create(null); if (S.touch.aktiv) touchBeenden(); }
+    if (document.hidden) { S.keys = Object.create(null); if (S.touch.aktiv) touchBeenden(); fpsZuruecksetzen(); }
   });
   window.addEventListener("resize", function () { requestAnimationFrame(ansichtAnpassen); });
   window.addEventListener("orientationchange", function () { setTimeout(ansichtAnpassen, 120); });
@@ -4045,6 +4489,7 @@ function anlauf() {
     document.documentElement.dataset.stil = S.stil;
     document.body.setAttribute("data-stil", S.stil);
     texturenSicherstellen();
+    grafikLaden();
     tonAnzeigeAktualisieren();
     if (window.TGStil && typeof TGStil.startSteuerung === "function") {
       var stelle = document.querySelector("#stilBlock [data-tg-start-stil]");
@@ -4108,6 +4553,21 @@ try {
       sichtPolygonWelt: function (w, ox, oy, aim, radius, halb, strahlen) { return sichtPolygonWelt(w, ox, oy, aim, radius, halb, strahlen); },
       sichtLinieWelt: function (w, x0, y0, x1, y1) { return sichtLinieWelt(w, x0, y0, x1, y1); },
       kollisionsFrei: function (w, x, y, r) { return kollisionsFrei(w, x, y, r == null ? SPIELER_RADIUS : r); },
+      grafik: function () {
+        var namen = Object.keys(GRAFIK.bilder).sort();
+        return { geladen: GRAFIK.geladen, gesamt: 19, dateien: namen };
+      },
+      zielAim: function (a) {
+        if (!S.testModus || !isFinite(Number(a))) return false;
+        S.spieler.aim = Number(a);
+        return true;
+      },
+      profil: function (an) {
+        if (!S.testModus) return false;
+        S.prof = an ? { n: 0, szene: 0, licht: 0, maske: 0, haupt: 0, hb: 0, hf: 0, hv: 0, ht: 0, schritt: 0, gesamt: 0, max: 0, letzte: 0 } : null;
+        return true;
+      },
+      profilWerte: function () { return S.prof ? kopie(S.prof) : null; },
       tuerBlockiertLicht: function (w, x, y) { return tuerBlockiertLicht(w, x, y); },
       setzeSpieler: function (x, y, schutz) {
         if (!S.testModus || !S.welt || S.phase !== "spiel" || !isFinite(Number(x)) || !isFinite(Number(y))) return false;
