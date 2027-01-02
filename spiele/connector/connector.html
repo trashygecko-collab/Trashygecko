@@ -3478,7 +3478,7 @@ async function gameApiAction(gameId, action, data={}){
 // steht (siehe SUPPORTED_GAMES).
 const SPIEL_ABFRAGEN={
  tictactoe:()=>BRUECKE_TICTACTOE.refresh(), viergewinnt:()=>BRUECKE_VIERGEWINNT.refresh(),
- dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(), minensucher:()=>BRUECKE_MINENSUCHER.refresh(), puzzle15:()=>BRUECKE_PUZZLE15.refresh(), sokoban:()=>BRUECKE_SOKOBAN.refresh(), bejeweled:()=>BRUECKE_BEJEWELED.refresh(), samegame:()=>BRUECKE_SAMEGAME.refresh(), sudoku:()=>BRUECKE_SUDOKU.refresh(), geckolabyrinth:()=>BRUECKE_GECKOLABYRINTH.refresh(),
+ dame:()=>BRUECKE_DAME.refresh(), halma:()=>BRUECKE_HALMA.refresh(), minensucher:()=>BRUECKE_MINENSUCHER.refresh(), puzzle15:()=>BRUECKE_PUZZLE15.refresh(), sokoban:()=>BRUECKE_SOKOBAN.refresh(), bejeweled:()=>BRUECKE_BEJEWELED.refresh(), samegame:()=>BRUECKE_SAMEGAME.refresh(), sudoku:()=>BRUECKE_SUDOKU.refresh(), geckolabyrinth:()=>BRUECKE_GECKOLABYRINTH.refresh(), geckodungeon:()=>BRUECKE_GECKDUNGEON.refresh(),
  paare:refreshPaare, menschaerger:refreshMaen, kaesekaestche:refreshKaese,
  sim:refreshSim, tetris:refreshTetris, kalaha:refreshKalaha,
  streichholzspiel:refreshStreichholz, muehle:()=>BRUECKE_MUEHLE.refresh(), reversi:()=>BRUECKE_REVERSI.refresh(),
@@ -3602,6 +3602,7 @@ function gameStateFor(gameId){
  if(gameId==="ferkelspiel")return currentFerkelGame;
  if(gameId==="gaensespiel")return currentGaenseGame;
  if(gameId==="doodlejump")return currentDoodleGame;
+ if(gameId==="geckodungeon")return currentGeckoDungeonGame;
  if(gameId==="risiko")return currentRisikoGame;
  if(gameId==="minensucher")return currentMinensucherGame;
  if(gameId==="puzzle15")return currentPuzzle15Game;
@@ -7823,6 +7824,94 @@ const BRUECKE_GECKOLABYRINTH = TGBruecke.anmelden({
  lobbyKnoepfe: (game, ich) => lobbyKnoepfe("geckolabyrinth", ich)
 });
 
+/* Gecko Dungeon Escape über die generische Brücke: zwei Spieler, derselbe
+   prozedurale Kerker, eigene Positionen als häufige state-Meldungen. Der
+   Server führt Stockwerk, Treppe, Tod/Rückkehr und schickt den Stand. */
+let currentGeckoDungeonGame = null;
+let gdPositionWartet = null, gdPositionLaeuft = false;
+function gdStandSchieben(game) {
+ if (!game) return;
+ currentGeckoDungeonGame = game;
+ try { BRUECKE_GECKDUNGEON.standSchieben(game); } catch (e) {}
+}
+function gdPositionSenden(d) {
+ if (!onlineModusAktiv() || !sessionID || !activeRoom) return;
+ if (!d || !d.spiel) return;
+ // Nur der jüngste Stand zählt; ältere Zwischenstände werden verworfen.
+ gdPositionWartet = d.spiel;
+ if (!gdPositionLaeuft) gdPositionSchleife();
+}
+async function gdPositionSchleife() {
+ if (gdPositionLaeuft) return;
+ gdPositionLaeuft = true;
+ try {
+  while (gdPositionWartet) {
+   const spiel = gdPositionWartet;
+   gdPositionWartet = null;
+   try {
+    const antwort = await fetch("/api/geckodungeon?room=" + encodeURIComponent(activeRoom) + "&action=state", {
+     method: "POST", headers: { "Content-Type": "application/json" }, tgNichtMerken: true,
+     body: JSON.stringify({ id: sessionID, spiel: spiel })
+    });
+    if (antwort.ok) {
+     let d = null;
+     try { d = await antwort.json(); } catch (e) { d = null; }
+     if (d && d.game) gdStandSchieben(d.game);
+    }
+   } catch (e) { /* kurze Netzaussetzer: der nächste Takt holt den Stand */ }
+  }
+ } finally { gdPositionLaeuft = false; }
+}
+const BRUECKE_GECKDUNGEON = TGBruecke.anmelden({
+ id: "geckodungeon", api: "/api/geckodungeon", spielName: "GeckoDungeon", praefix: "geckodungeon", statusId: "geckodungeon",
+ takt: { spiel: 250 },
+ spieler: game => (Array.isArray(game.spieler) ? game.spieler : []),
+ aktionen: {
+  create: "create", beitreten: "join", join: "join", start: "start",
+  position: { aktion: "state", eigen: gdPositionSenden },
+  regeln: { aktion: "einstellungen", daten: d => ({ stufe: d && d.stufe, laenge: d && d.laenge }) },
+  neu: "neu", versuch: "versuch"
+ },
+ start: api => api.start({ stil: stilFuerSpiel(), online: { id: sessionID, name: playerName() } }),
+ vorStand: (api, game) => { if (game) currentGeckoDungeonGame = game; },
+ stand: game => { currentGeckoDungeonGame = game; return { spiel: game }; },
+ ohneStand: () => {
+  bridgeOhneStandLeeren("GeckoDungeon");
+  return {
+   text: "Gecko Dungeon Escape: noch keine Partie im Raum – zwei Spieler, ein Kerker, gemeinsame Flucht mit der Taschenlampe.",
+   knoepfe: [{ text: "Partie eröffnen", ausfuehren: () => BRUECKE_GECKDUNGEON.senden("create", {}) }]
+  };
+ },
+ status: (game, ich, liste) => {
+  const sp = liste || game.spieler || [];
+  const namen = sp.map(s => (s.name || "?") + (s.tot ? " (gefallen)" : "")).join(" · ");
+  if (game.status === "active") return "Gecko Dungeon Escape läuft – Stockwerk " + (game.stockwerk || 1) + (game.stockwerke ? " / " + game.stockwerke : " · Endlos") + " · " + namen + ".";
+  if (game.status === "finished") return "Gecko Dungeon Escape beendet – " + (game.text || namen) + ".";
+  return "";
+ },
+ knoepfe: (game, ich) => {
+  if (!ich) return [];
+  const liste = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("geckodungeon"), null, "online") }];
+  if (game.status === "finished") liste.push({ text: "Neue Runde", ausfuehren: () => BRUECKE_GECKDUNGEON.senden("neu", {}) });
+  return liste;
+ },
+ lobbyStatus: (game, ich, liste) => {
+  const sp = liste || game.spieler || [];
+  const namen = sp.map(s => s.name || "?").join(" · ");
+  return "Gecko Dungeon Escape: " + namen + " – " + (sp.length < 2 ? "es fehlt noch ein Mitspieler." : (game.hostId === sessionID ? "der Gastgeber öffnet das Tor." : "warte auf den Start des Gastgebers."));
+ },
+ lobbyKnoepfe: (game, ich) => {
+  if (!ich) return lobbyKnoepfe("geckodungeon", ich);
+  const knoepfe = [{ text: "Zum Spiel", ausfuehren: () => openGame(gamePath("geckodungeon"), null, "online") }];
+  if (game.hostId === sessionID && game.guestId) {
+   knoepfe.push({ text: "Los", start: true, ausfuehren: async () => {
+    if (await BRUECKE_GECKDUNGEON.senden("start", {})) openGame(gamePath("geckodungeon"), null, "online");
+   } });
+  }
+  return knoepfe;
+ }
+});
+
 /* SameGame über die generische Brücke: Beide spielen auf demselben Brett und
    wechseln sich nach jedem Zug ab. Der Server führt Brett, aktuellen Spieler
    und getrennte Punkte; die Seite sendet Züge und zeigt den Stand nur an. */
@@ -10862,7 +10951,7 @@ function onlineTaktsStoppen(){
  BRUECKE_UNO.taktStoppen(); BRUECKE_SCHWIMMEN.taktStoppen();
  BRUECKE_MAEXCHEN.taktStoppen(); BRUECKE_ARSCHLOCH.taktStoppen(); BRUECKE_SKYJO.taktStoppen(); BRUECKE_CABO.taktStoppen(); BRUECKE_DOODLE.taktStoppen();
  BRUECKE_REVERSI.taktStoppen(); BRUECKE_MASTERMIND.taktStoppen(); BRUECKE_BINGO.taktStoppen(); BRUECKE_GECKOCLEVER.taktStoppen(); BRUECKE_PIG.taktStoppen(); BRUECKE_ZEHNTAUSEND.taktStoppen(); quizshowTaktStoppen();
- streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen(); BRUECKE_MINENSUCHER.taktStoppen(); BRUECKE_BEJEWELED.taktStoppen(); BRUECKE_GECKOLABYRINTH.taktStoppen();
+ streichholzTaktStoppen(); BRUECKE_MUEHLE.taktStoppen(); BRUECKE_DAME.taktStoppen(); BRUECKE_HALMA.taktStoppen(); BRUECKE_MINENSUCHER.taktStoppen(); BRUECKE_BEJEWELED.taktStoppen(); BRUECKE_GECKOLABYRINTH.taktStoppen(); BRUECKE_GECKDUNGEON.taktStoppen();
  BRUECKE_DOMINO.taktStoppen(); BRUECKE_GAENSE.taktStoppen();
  BRUECKE_ROMME.taktStoppen(); BRUECKE_CANASTA.taktStoppen(); BRUECKE_BRIDGE.taktStoppen();
  BRUECKE_WATTEN.taktStoppen(); BRUECKE_BINOKEL.taktStoppen(); BRUECKE_GAIGEL.taktStoppen();
@@ -11996,6 +12085,7 @@ function rahmenLeeren(){
  BRUECKE_MINENSUCHER.taktStoppen();
  BRUECKE_BEJEWELED.taktStoppen();
  BRUECKE_GECKOLABYRINTH.taktStoppen();
+ BRUECKE_GECKDUNGEON.taktStoppen();
  schachTaktStoppen();
  BRUECKE_BACKGAMMON.taktStoppen();
  BRUECKE_GO.taktStoppen();
@@ -12181,7 +12271,7 @@ document.getElementById("spielRahmen").addEventListener("load", () => {
  setTimeout(spielRahmenAufraeumen, 400);
  stilAnSpiel();
  if(onlineModusAktiv()){
-  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_GECKOCLEVER.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_CABO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_MINENSUCHER.an(); BRUECKE_BEJEWELED.an(); BRUECKE_GECKOLABYRINTH.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
+  BRUECKE_TICTACTOE.an(); BRUECKE_VIERGEWINNT.an(); BRUECKE_MASTERMIND.an(); BRUECKE_MEMORY.an(); BRUECKE_MUEHLE.an(); BRUECKE_SCHIFFE.an(); BRUECKE_CHICAGO.an(); BRUECKE_KNIFFEL.an(); BRUECKE_SHIPCREW.an(); quizshowBrueckeAn(); BRUECKE_ARSCHLOCH.an(); BRUECKE_MAUMAU.an(); BRUECKE_POKER.an(); BRUECKE_SECHSUNDSECHZIG.an(); BRUECKE_SIEBZEHN.an(); BRUECKE_SCHWIMMEN.an(); BRUECKE_MAEXCHEN.an(); BRUECKE_BINGO.an(); BRUECKE_GECKOCLEVER.an(); BRUECKE_PIG.an(); BRUECKE_ZEHNTAUSEND.an(); BRUECKE_SKYJO.an(); BRUECKE_UNO.an(); BRUECKE_CABO.an(); BRUECKE_DOODLE.an(); labBrueckeAn(); BRUECKE_DAME.an(); BRUECKE_HALMA.an(); BRUECKE_MINENSUCHER.an(); BRUECKE_BEJEWELED.an(); BRUECKE_GECKOLABYRINTH.an(); BRUECKE_GECKDUNGEON.an(); BRUECKE_DOMINO.an(); BRUECKE_GAENSE.an(); schachBrueckeAn(); BRUECKE_BACKGAMMON.an(); BRUECKE_GO.an(); BRUECKE_REVERSI.an();
  }else{
   // Lokal: kein Online-Takt darf im Hintergrund weiterfragen.
   onlineTaktsStoppen();

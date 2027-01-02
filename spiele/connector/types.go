@@ -293,6 +293,7 @@ type Room struct {
 	Sokoban         *SokobanGame        // Sokoban (gemeinsam, zwei Figuren)
 	Bejeweled       *BejeweledGame      // Bejeweled (Punkteduell, getrennte Felder)
 	GeckoLabyrinth  *GeckoLabyrinthGame // Gecko Labyrinth (Irrgarten-Duell, gemeinsamer Seed)
+	GeckoDungeon    *GeckoDungeonGame   // Gecko Dungeon Escape (Kerker-Flucht, Online-Koop)
 	SameGame        *SameGameGame       // SameGame (gemeinsames Brett, abwechselnde Züge)
 	Sudoku          *SudokuGame         // Sudoku kooperativ (gemeinsames Rätsel, freie Felder)
 	Schach          *ChessGame

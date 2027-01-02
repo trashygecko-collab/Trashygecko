@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de" data-stil="klassisch">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#050608">
+<title>Gecko Dungeon Escape – Trashy Gecko</title>
+<meta name="tg-api" content="/api/geckodungeon">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../spiel-start.css">
+<link rel="stylesheet" href="../../spiel-ui.css">
+<link rel="stylesheet" href="gecko-dungeon.css">
+<script src="../../stil.js"></script>
+<script src="../../spiel-start.js"></script>
+</head>
+<body class="gd-seite zeigt-start" data-stil="klassisch">
+<main class="gd-app" id="app">
+  <div class="gd-buehne" id="buehne">
+    <canvas id="feld" class="gd-feld" aria-label="Kerker mit Taschenlampe"></canvas>
+
+    <header class="gd-leiste" id="gdLeiste">
+      <span class="gd-titel" id="gdTitel">Gecko Dungeon Escape</span>
+      <div class="gd-leiste-knoepfe">
+        <a class="tg-zurueck gd-zurueck" id="btnZurueck" data-tg-zurueck href="../../spiele.html">‹ Zurück</a>
+        <button type="button" class="gd-knopf" id="knopfTon" aria-pressed="true">♪ Ton</button>
+        <button type="button" class="gd-knopf gd-pause" id="knopfPause" aria-label="Pause">⏸ Pause</button>
+        <button type="button" class="gd-knopf arcade-vollbild" id="knopfVollbild"><span class="vb-symbol" aria-hidden="true">⛶</span><span class="vb-text">Vollbild</span></button>
+      </div>
+    </header>
+
+    <div class="gd-hud" id="hud" hidden>
+      <div class="gd-hud-links">
+        <span class="gd-stockwerk" id="hudStockwerk">Stockwerk 1 / 8</span>
+        <span class="gd-tiefe" id="hudTiefe">120 m unter der Erde</span>
+      </div>
+      <div class="gd-hud-rechts" id="hudExtra"></div>
+    </div>
+
+    <div class="gd-hinweis" id="hinweis" role="status" hidden></div>
+
+    <div class="gd-touch" id="touchBasis" aria-hidden="true" hidden><div class="gd-touch-knopf" id="touchKnopf"></div></div>
+
+    <section class="arcade-start gd-start" id="startBildschirm" aria-labelledby="startTitel">
+      <div class="arcade-start__kopf gd-start-kopf">
+        <p class="arcade-start__marke">Arcade · Einzelspieler &amp; Online-Koop · Taschenlampe</p>
+        <h1 class="arcade-start__titel" id="startTitel">Gecko Dungeon Escape</h1>
+        <p class="arcade-start__unterzeile">Tief unter der Erde. Nur deine Lampe und ein Weg nach oben.</p>
+      </div>
+      <div class="gd-start-mitte">
+        <canvas class="gd-szene" id="startSzene" width="640" height="220" aria-hidden="true"></canvas>
+        <div class="gd-start-wahl">
+          <div class="gd-stil" id="stilBlock"><div data-tg-start-stil data-tg-start-schmal></div></div>
+          <div class="gd-wahlzeile">
+            <div class="gd-wahlgruppe">
+              <span class="arcade-start__abschnitt">Schwierigkeit</span>
+              <div class="gd-knopfreihe" id="stufeKnoepfe" role="group" aria-label="Schwierigkeit">
+                <button type="button" class="gd-wahl" data-stufe="leicht" aria-pressed="false">Leicht</button>
+                <button type="button" class="gd-wahl" data-stufe="normal" aria-pressed="true">Normal</button>
+                <button type="button" class="gd-wahl" data-stufe="schwer" aria-pressed="false">Schwer</button>
+              </div>
+            </div>
+            <div class="gd-wahlgruppe">
+              <span class="arcade-start__abschnitt">Abenteuerlänge</span>
+              <div class="gd-knopfreihe" id="laengeKnoepfe" role="group" aria-label="Abenteuerlänge">
+                <button type="button" class="gd-wahl" data-laenge="kurz" aria-pressed="false">Kurz · 5</button>
+                <button type="button" class="gd-wahl" data-laenge="mittel" aria-pressed="true">Mittel · 8</button>
+                <button type="button" class="gd-wahl" data-laenge="lang" aria-pressed="false">Lang · 12</button>
+                <button type="button" class="gd-wahl" data-laenge="endlos" aria-pressed="false">Endlos</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="arcade-start__text gd-start-text" id="regelKurz">Finde auf jedem Stockwerk die Treppe nach oben. Die Lampe leuchtet nur in Blickrichtung, Wände und geschlossene Türen halten das Licht auf. Geister, Skelette, Zombies und Riesenspinnen streifen unabhängig durch den Kerker – jede Berührung bedeutet sofort das Ende. Kein Kampf, keine Waffen: nur aufmerksam sein, ausweichen und den Weg nach oben finden.</p>
+      <div class="arcade-start__knoepfe gd-start-knoepfe">
+        <button type="button" class="arcade-knopf arcade-knopf--haupt" id="knopfStarten">In den Kerker hinabsteigen</button>
+      </div>
+      <p class="arcade-start__fussnote">PC: WASD oder Pfeiltasten, Maus richtet die Lampe · Handy: Finger bewegen richtet Figur und Lampe aus · Zu zweit online über den Connector</p>
+    </section>
+
+    <div class="gd-schirm" id="blattPause" hidden>
+      <section class="arcade-blatt gd-blatt">
+        <h2 class="arcade-blatt__titel">Pause</h2>
+        <p class="arcade-blatt__text">Die Lampe ruht. Im Kerker bewegt sich nichts, solange du hier bist.</p>
+        <div class="arcade-blatt__knoepfe gd-blatt-knoepfe">
+          <button type="button" class="arcade-knopf arcade-knopf--haupt" id="knopfWeiter">Weiter</button>
+          <button type="button" class="arcade-knopf" id="knopfPauseNeustart">Neuer Kerker</button>
+          <button type="button" class="arcade-knopf arcade-knopf--zweit" id="knopfPauseStart">Zum Start</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="gd-schirm" id="blattEnde" hidden>
+      <section class="arcade-blatt gd-blatt">
+        <h2 class="arcade-blatt__titel" id="endeTitel">Gefallen</h2>
+        <p class="arcade-blatt__text" id="endeText"></p>
+        <p class="gd-ende-daten" id="endeDaten"></p>
+        <div class="arcade-blatt__knoepfe gd-blatt-knoepfe">
+          <button type="button" class="arcade-knopf arcade-knopf--haupt" id="knopfNochmal">Nochmal</button>
+          <button type="button" class="arcade-knopf" id="knopfVersuch" hidden>Stockwerk neu versuchen</button>
+          <button type="button" class="arcade-knopf arcade-knopf--zweit" id="knopfEndeStart">Zum Start</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="gd-schirm" id="blattWarten" hidden>
+      <section class="arcade-blatt gd-blatt gd-warten">
+        <h2 class="arcade-blatt__titel" id="wartenTitel">Warte auf Mitspieler</h2>
+        <p class="arcade-blatt__text" id="wartenText"></p>
+        <p class="gd-warten-regeln" id="wartenRegeln" hidden></p>
+        <div class="gd-warten-host" id="wartenHost" hidden>
+          <div class="gd-wahlzeile">
+            <div class="gd-wahlgruppe">
+              <span class="arcade-start__abschnitt">Schwierigkeit</span>
+              <div class="gd-knopfreihe" id="wartenStufeKnoepfe" role="group" aria-label="Schwierigkeit">
+                <button type="button" class="gd-wahl" data-stufe="leicht" aria-pressed="false">Leicht</button>
+                <button type="button" class="gd-wahl" data-stufe="normal" aria-pressed="true">Normal</button>
+                <button type="button" class="gd-wahl" data-stufe="schwer" aria-pressed="false">Schwer</button>
+              </div>
+            </div>
+            <div class="gd-wahlgruppe">
+              <span class="arcade-start__abschnitt">Abenteuerlänge</span>
+              <div class="gd-knopfreihe" id="wartenLaengeKnoepfe" role="group" aria-label="Abenteuerlänge">
+                <button type="button" class="gd-wahl" data-laenge="kurz" aria-pressed="false">Kurz · 5</button>
+                <button type="button" class="gd-wahl" data-laenge="mittel" aria-pressed="true">Mittel · 8</button>
+                <button type="button" class="gd-wahl" data-laenge="lang" aria-pressed="false">Lang · 12</button>
+                <button type="button" class="gd-wahl" data-laenge="endlos" aria-pressed="false">Endlos</button>
+              </div>
+            </div>
+          </div>
+          <div class="gd-blatt-knoepfe">
+            <button type="button" class="arcade-knopf arcade-knopf--haupt" id="knopfOnlineStart">Gemeinsam hinabsteigen</button>
+          </div>
+        </div>
+        <p class="gd-warten-hinweis">Beide starten gemeinsam auf demselben Stockwerk. Jeder erkundet mit eigener Lampe und eigener Kamera – die Treppe benutzt ihr zusammen.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="../../zurueck.js" data-kein-knopf="1"></script>
+<script defer src="../../spiel-ui.js" data-api="GeckoDungeon"></script>
+<script defer src="gecko-dungeon.js"></script>
+</body>
+</html>

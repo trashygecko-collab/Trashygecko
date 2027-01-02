@@ -44,6 +44,7 @@ type mpKandidat struct {
 var mpLaufend = map[string]bool{
 	"pong": true, "airhockey": true, "geckovolley": true, "geckoreborn": true, "geckorunner": true, "tron": true, "snake": true, "bomberman": true,
 	"bubble": true, "tetris": true, "einsxeins": true, "c64": true, "dingbat": true, "flappybird": true, "frogger": true, "pacman": true, "invaders": true, "voigtzone": true, "geckoshooter": true,
+	"geckodungeon": true,
 }
 
 // mpStarten startet die Partie. Alle Anwesenden sind dabei.
@@ -216,6 +217,9 @@ func mpZugKandidaten(t *testing.T, s RegisterSpiel, stand map[string]any, id str
 	case "geckolabyrinth":
 		// Irrgarten-Duell: Fortschritt melden (0..99), der erste Finisher gewinnt.
 		return []mpKandidat{k("fortschritt", map[string]any{"fortschritt": 12})}
+	case "geckodungeon":
+		// Kerker-Flucht: eigene Position melden (spielt nur der Host allein).
+		return []mpKandidat{k("state", map[string]any{"spiel": map[string]any{"x": 12.5, "y": 8.5, "dir": 0.0, "bewegt": true, "tot": false, "treppe": false}})}
 	case "samegame":
 		// Erste Gruppe aus mindestens zwei gleichen Steinen suchen.
 		feld := mpListe(stand["feld"])

@@ -1,0 +1,347 @@
+/* Gecko Dungeon Escape – düstere Kerkeroberfläche in drei Stilen.
+   Die Spielwelt selbst zeichnet die Leinwand; diese Datei gestaltet
+   Startseite, HUD, Blätter und Bedienknöpfe. */
+
+html {
+  --gd-bg1: #0d1f19; --gd-bg2: #07110e; --gd-bg3: #030607;
+  --gd-panel: rgba(9, 22, 18, .93); --gd-panel-2: rgba(6, 14, 12, .9); --gd-leiste: #081520;
+  --gd-gold: #e8cd8e; --gd-gold-hell: #f6e6bd; --gd-gold-2: #c9a862;
+  --gd-text: #eae3d1; --gd-muted: #a8b5a9; --gd-akzent: #d9a441; --gd-akzent-2: #8fa398;
+  --gd-knopf-text: #1b1408; --gd-rand: rgba(217, 188, 124, .62); --gd-rand-1: rgba(217, 188, 124, .36); --gd-rand-3: rgba(217, 188, 124, .2);
+  --gd-schatten: #00000088; --gd-schatten-tief: #000000cc;
+  --gd-gefahr: #e07b6c;
+  /* Brückentoken für das gemeinsame Arcade-Gerüst (spiel-start.css) */
+  --bg-1: var(--gd-bg1); --bg-2: var(--gd-bg2); --bg-3: var(--gd-bg3);
+  --panel: #0b1c17; --leiste: #07130f; --hell: var(--gd-gold-hell); --text: var(--gd-text);
+  --muted: var(--gd-muted); --gold: var(--gd-gold); --gold-hell: var(--gd-gold-hell); --gold-2: var(--gd-gold-2);
+  --rand: var(--gd-rand); --rand-1: var(--gd-rand-1); --rand-3: var(--gd-rand-3);
+  --hover: #143128; --schatten: var(--gd-schatten); --schatten-tief: var(--gd-schatten-tief);
+  --knopf-text: var(--gd-knopf-text);
+}
+html[data-stil="maedchen"] {
+  --gd-bg1: #261424; --gd-bg2: #150b15; --gd-bg3: #070409;
+  --gd-panel: rgba(30, 16, 29, .94); --gd-panel-2: rgba(19, 10, 19, .93); --gd-leiste: #1c0e1a;
+  --gd-gold: #e4a6c1; --gd-gold-hell: #f8d8e6; --gd-gold-2: #b87897;
+  --gd-text: #f0e2e9; --gd-muted: #c1a8b6; --gd-akzent: #d484a8; --gd-akzent-2: #9d7f95;
+  --gd-knopf-text: #2a0f1f; --gd-rand: rgba(228, 166, 193, .62); --gd-rand-1: rgba(228, 166, 193, .36); --gd-rand-3: rgba(228, 166, 193, .2);
+  --gd-gefahr: #f08fa2;
+  --panel: #1d0f1c; --leiste: #130a12; --hover: #321a2d;
+}
+html[data-stil="buben"] {
+  --gd-bg1: #17202b; --gd-bg2: #0c1118; --gd-bg3: #04060a;
+  --gd-panel: rgba(14, 19, 27, .95); --gd-panel-2: rgba(9, 13, 19, .94); --gd-leiste: #0d131b;
+  --gd-gold: #cfd9e5; --gd-gold-hell: #f2f6fb; --gd-gold-2: #8f9cac;
+  --gd-text: #e3e9f0; --gd-muted: #9fabba; --gd-akzent: #e5484f; --gd-akzent-2: #a8b4c3;
+  --gd-knopf-text: #0a1017; --gd-rand: rgba(160, 178, 198, .6); --gd-rand-1: rgba(160, 178, 198, .34); --gd-rand-3: rgba(160, 178, 198, .18);
+  --gd-gefahr: #ff7b84;
+  --panel: #111822; --leiste: #0a1017; --hover: #1d2835;
+  --rand: rgba(160, 178, 198, .6); --rand-1: rgba(160, 178, 198, .34); --rand-3: rgba(160, 178, 198, .18);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--gd-bg3); }
+body.gd-seite {
+  color: var(--gd-text);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  overscroll-behavior: none;
+}
+.gd-app { position: relative; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background: #030404; }
+.gd-app:fullscreen, .gd-app:-webkit-full-screen { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+.gd-buehne { position: absolute; inset: 0; overflow: hidden; background: #030404; }
+.gd-feld { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+body.zeigt-start .gd-feld { visibility: hidden; }
+body.zeigt-start .gd-titel, body.zeigt-start .gd-pause { display: none; }
+
+/* ------------------------------------------------------------ Leiste oben */
+.gd-leiste {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 7;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 10px 12px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .78) 0%, rgba(0, 0, 0, .38) 62%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+.gd-leiste > * { pointer-events: auto; }
+.gd-titel {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: Georgia, "Times New Roman", serif; font-size: 12px; font-weight: 700;
+  letter-spacing: .2em; text-transform: uppercase; color: var(--gd-gold);
+  text-shadow: 0 1px 3px #000, 0 0 14px rgba(0, 0, 0, .7);
+}
+.gd-leiste-knoepfe { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.gd-knopf {
+  font: inherit; font-size: 12px; font-weight: 700; line-height: 1.1; letter-spacing: .02em;
+  min-height: 34px; padding: 7px 10px; cursor: pointer; white-space: nowrap;
+  color: var(--gd-text); background: var(--gd-panel-2);
+  border: 1px solid var(--gd-rand-1); border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .05);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  transition: border-color .12s ease, background .12s ease, color .12s ease;
+}
+.gd-knopf:hover, .gd-knopf:focus-visible { border-color: var(--gd-gold); color: var(--gd-gold-hell); outline: none; }
+.gd-knopf:active { transform: translateY(1px); }
+.gd-knopf[aria-pressed="true"] { border-color: var(--gd-rand); }
+.gd-knopf .vb-symbol { margin-right: 3px; }
+.gd-zurueck { display: inline-flex; align-items: center; font-size: 12px; text-decoration: none; }
+html[data-stil] .gd-zurueck.tg-zurueck {
+  color: var(--gd-text); background: var(--gd-panel-2); border: 1px solid var(--gd-rand-1);
+  border-radius: 8px; opacity: .94; padding: 8px 10px; font-size: 12px; min-height: 34px;
+}
+html[data-stil] .gd-zurueck.tg-zurueck:hover { color: var(--gd-gold-hell); border-color: var(--gd-gold); background: var(--gd-panel); }
+
+/* ------------------------------------------------------------ HUD */
+.gd-hud {
+  position: absolute; top: calc(48px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; z-index: 6;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  pointer-events: none; font-size: 12.5px;
+}
+.gd-hud-links {
+  display: flex; flex-direction: column; gap: 1px;
+  padding: 5px 10px; border-radius: 8px;
+  background: rgba(4, 7, 8, .55); border: 1px solid var(--gd-rand-3);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+.gd-stockwerk { font-weight: 700; letter-spacing: .05em; color: var(--gd-gold-hell); text-shadow: 0 1px 2px #000; }
+.gd-tiefe { font-size: 11px; color: var(--gd-muted); }
+.gd-hud-rechts {
+  max-width: 58%; padding: 5px 10px; border-radius: 8px; text-align: right;
+  font-size: 11.5px; line-height: 1.3; color: var(--gd-text);
+  background: rgba(4, 7, 8, .55); border: 1px solid var(--gd-rand-3);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+.gd-hud-rechts:empty { display: none; }
+
+.gd-hinweis {
+  position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%); z-index: 8; max-width: min(92%, 560px);
+  text-align: center; font-size: 12.5px; line-height: 1.4; color: var(--gd-text);
+  background: rgba(4, 6, 8, .8); border: 1px solid var(--gd-rand-1); border-radius: 9px;
+  padding: 7px 13px; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .6);
+}
+
+/* ------------------------------------------------------------ Touch */
+.gd-touch {
+  position: absolute; z-index: 6; width: 96px; height: 96px; margin: -48px 0 0 -48px;
+  border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22);
+  background: rgba(0, 0, 0, .2); pointer-events: none;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, .55);
+}
+.gd-touch-knopf {
+  position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px;
+  border-radius: 50%; background: rgba(232, 205, 142, .32);
+  border: 1px solid rgba(255, 255, 255, .38);
+}
+
+/* ------------------------------------------------------------ Startbildschirm */
+.gd-start {
+  z-index: 5; overflow: hidden;
+  justify-content: center;
+  gap: clamp(6px, 1.3vh, 12px);
+  padding: clamp(8px, 1.8vh, 18px) clamp(12px, 3vw, 28px);
+  background:
+    radial-gradient(120% 78% at 50% -18%, var(--gd-bg1) 0%, var(--gd-bg2) 52%, var(--gd-bg3) 100%);
+  border-radius: 0;
+}
+.gd-start.arcade-start::before {
+  border-radius: 0; opacity: .28;
+  background: repeating-linear-gradient(180deg, #00000000 0 3px, #00000033 3px 4px);
+}
+.gd-start .arcade-start__kopf { flex: none; }
+.gd-start .arcade-start__marke {
+  color: var(--gd-muted); font-size: 11px; letter-spacing: .22em; margin-bottom: 2px;
+}
+.gd-start .arcade-start__titel {
+  color: var(--gd-gold-hell);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(28px, 5.4vh, 52px); letter-spacing: .05em; line-height: 1.02;
+  text-shadow: 0 2px 0 #000, 0 0 30px rgba(217, 164, 65, .25);
+}
+html[data-stil="maedchen"] .gd-start .arcade-start__titel { text-shadow: 0 2px 0 #000, 0 0 30px rgba(228, 140, 178, .3); }
+html[data-stil="buben"] .gd-start .arcade-start__titel { text-shadow: 0 2px 0 #000, 0 0 30px rgba(120, 160, 210, .28); }
+.gd-start .arcade-start__unterzeile { color: var(--gd-gold); font-size: clamp(11px, 1.7vh, 14px); letter-spacing: .05em; margin-top: 3px; }
+
+.gd-start-mitte {
+  display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(10px, 2vw, 22px); align-items: center;
+  width: min(100%, 960px); margin: 0 auto; min-height: 0;
+}
+.gd-szene {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 6; max-height: 27vh;
+  object-fit: cover; border-radius: 10px; border: 1px solid var(--gd-rand-1);
+  background: #040608; box-shadow: 0 10px 26px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(0, 0, 0, .6);
+}
+.gd-start-wahl { display: flex; flex-direction: column; gap: 8px; text-align: left; min-width: 0; }
+.gd-stil { margin: 0; }
+.gd-stil[hidden] { display: none !important; }
+html body .gd-stil .tg-start-stil {
+  margin: 0 !important; padding: 7px 9px !important; gap: 5px !important;
+  background: rgba(0, 0, 0, .26) !important; border: 1px solid var(--gd-rand-3) !important;
+  box-shadow: none !important; border-radius: 10px !important;
+}
+.gd-wahlzeile { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.gd-wahlgruppe { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gd-wahlgruppe .arcade-start__abschnitt { margin: 0 0 1px; font-size: 10.5px; letter-spacing: .16em; color: var(--gd-muted); }
+.gd-knopfreihe { display: flex; flex-wrap: wrap; gap: 6px; }
+.gd-wahl {
+  font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.15; letter-spacing: .02em;
+  flex: 1 1 auto; min-height: 38px; padding: 8px 10px; cursor: pointer; text-align: center; white-space: nowrap;
+  color: var(--gd-text); background: rgba(255, 255, 255, .055);
+  border: 1px solid var(--gd-rand-1); border-radius: 8px;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+.gd-wahl:hover { border-color: var(--gd-gold); background: rgba(255, 255, 255, .1); }
+.gd-wahl[aria-pressed="true"], .gd-wahl.aktiv {
+  color: var(--gd-knopf-text); border-color: var(--gd-gold-hell);
+  background: linear-gradient(180deg, var(--gd-gold-hell), var(--gd-gold) 60%, var(--gd-gold-2));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+.gd-wahl:focus-visible { outline: 2px solid var(--gd-gold); outline-offset: 2px; }
+
+.gd-start .arcade-start__text.gd-start-text {
+  width: min(100%, 860px); margin: 0 auto; flex: none;
+  font-size: clamp(11px, 1.6vh, 13px); line-height: 1.42; color: var(--gd-text);
+  text-wrap: pretty;
+}
+.gd-start-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; flex: none; }
+.gd-start .arcade-start__fussnote {
+  margin: 0; font-size: clamp(10px, 1.45vh, 11.5px); color: var(--gd-muted); letter-spacing: .02em;
+}
+.gd-start .arcade-knopf--haupt {
+  color: var(--gd-knopf-text);
+  background: linear-gradient(180deg, var(--gd-gold-hell) 0%, var(--gd-gold) 48%, var(--gd-gold-2) 100%);
+  border: 1px solid var(--gd-gold-hell);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .55), 0 0 24px rgba(217, 164, 65, .22), inset 0 1px 0 rgba(255, 255, 255, .55);
+  font-size: clamp(14px, 2.1vh, 17px); letter-spacing: .1em; padding: 12px 24px; border-radius: 11px;
+}
+html[data-stil="buben"] .gd-start .arcade-knopf--haupt,
+html[data-stil="buben"] .gd-blatt .arcade-knopf--haupt {
+  color: #fff; border-color: #ff8a90;
+  background: linear-gradient(180deg, #ee5b62 0%, #d62f37 46%, #9f1820 100%);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .6), 0 0 22px rgba(229, 72, 79, .32), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.gd-start .arcade-knopf, .gd-blatt .arcade-knopf { white-space: normal; }
+.gd-start-knoepfe .tg-regelknopf {
+  flex: 0 0 auto; width: auto; display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 12px; font-weight: 700; padding: 10px 16px; border-radius: 9px; cursor: pointer;
+  color: var(--gd-text); background: transparent; border: 1px solid var(--gd-rand-1); min-height: 38px; margin: 0;
+}
+.tg-regelknopf:hover { border-color: var(--gd-gold); color: var(--gd-gold-hell); }
+
+/* ------------------------------------------------------------ Blätter (Pause, Ende, Warten) */
+.gd-schirm {
+  position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(circle at 50% 45%, rgba(4, 6, 8, .52) 0%, rgba(2, 3, 4, .9) 100%);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+.gd-blatt {
+  width: min(460px, 94vw); max-height: 94%; overflow: auto;
+  background: linear-gradient(180deg, var(--gd-panel), var(--gd-panel-2));
+  border: 1px solid var(--gd-rand); border-radius: 13px;
+  box-shadow: 0 16px 44px var(--gd-schatten-tief), inset 0 1px 0 rgba(255, 255, 255, .07);
+  padding: clamp(14px, 2.6vh, 22px) clamp(14px, 3vw, 24px);
+}
+.gd-warten { width: min(560px, 94vw); }
+.gd-blatt .arcade-blatt__titel {
+  margin: 0 0 6px; font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(21px, 3.6vh, 28px); letter-spacing: .08em; text-transform: none;
+  color: var(--gd-gold-hell); text-shadow: 0 1px 2px #000;
+}
+.gd-blatt .arcade-blatt__text { color: var(--gd-text); font-size: 14px; line-height: 1.5; margin: 0 0 8px; }
+.gd-ende-daten { margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: var(--gd-muted); }
+.gd-ende-daten:empty { display: none; }
+.gd-blatt-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
+.gd-blatt .arcade-knopf { padding: 10px 15px; font-size: 13px; letter-spacing: .04em; text-transform: none; white-space: normal; }
+.gd-blatt .arcade-knopf--haupt { letter-spacing: .06em; }
+.gd-blatt .arcade-knopf--zweit { color: var(--gd-text); border-color: var(--gd-rand-1); }
+.gd-blatt .arcade-knopf--zweit:hover { border-color: var(--gd-gold); color: var(--gd-gold-hell); background: rgba(255, 255, 255, .05); }
+.gd-warten-regeln { margin: 2px 0 10px; font-size: 13px; font-weight: 700; color: var(--gd-gold); letter-spacing: .02em; }
+.gd-warten-host { margin: 4px 0 8px; padding: 10px 12px; border: 1px solid var(--gd-rand-3); border-radius: 10px; background: rgba(0, 0, 0, .22); }
+.gd-warten-host .gd-wahlzeile { gap: 8px; }
+.gd-warten-host .gd-blatt-knoepfe { margin-top: 10px; }
+.gd-warten-host .arcade-knopf { width: 100%; }
+.gd-blatt .arcade-knopf:disabled { opacity: .55; cursor: default; filter: grayscale(.4); }
+.gd-warten-hinweis { margin: 10px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--gd-muted); }
+
+/* ------------------------------------------------------------ Anpassungen */
+@media (max-width: 760px) {
+  .gd-titel { display: none; }
+  .gd-start-mitte { grid-template-columns: 1fr; gap: 8px; }
+  .gd-szene { max-height: 19vh; aspect-ratio: 16 / 5; }
+  .gd-start { gap: 7px; padding: 10px 12px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .gd-start .arcade-start__marke { font-size: 9.5px; letter-spacing: .15em; }
+  .gd-start .arcade-start__titel { font-size: clamp(27px, 5.5vh, 40px); }
+  .gd-start .arcade-start__unterzeile { font-size: 11.5px; }
+  .gd-start-wahl { gap: 6px; }
+  .gd-wahlzeile { gap: 6px; }
+  .gd-wahl { min-height: 40px; padding: 8px 6px; font-size: 12.5px; flex: initial; width: 100%; }
+  #stufeKnoepfe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #laengeKnoepfe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gd-start .arcade-start__text.gd-start-text { font-size: 11.5px; line-height: 1.4; }
+  .gd-start .arcade-knopf--haupt { padding: 11px 18px; width: 100%; max-width: 360px; }
+  .gd-start-knoepfe { gap: 8px; }
+  .gd-start .arcade-start__fussnote { font-size: 10px; line-height: 1.35; }
+  .gd-hud { top: calc(46px + env(safe-area-inset-top, 0px)); left: 6px; right: 6px; font-size: 11.5px; }
+  .gd-hud-links { padding: 4px 8px; }
+  .gd-tiefe { font-size: 10px; }
+  .gd-hud-rechts { font-size: 10.5px; padding: 4px 8px; }
+  .gd-leiste { padding-left: 6px; padding-right: 6px; gap: 4px; }
+  .gd-leiste-knoepfe { gap: 4px; }
+  .gd-knopf { font-size: 11.5px; padding: 6px 7px; min-height: 34px; }
+  html[data-stil] .gd-zurueck.tg-zurueck { padding: 7px 8px; font-size: 11.5px; min-height: 34px; }
+  .gd-blatt { padding: 14px 14px; }
+  .gd-blatt .arcade-blatt__text { font-size: 13px; }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .gd-szene { display: none; }
+  .gd-start { gap: 5px; padding-top: 8px; }
+  .gd-start .arcade-start__titel { font-size: clamp(25px, 5.4vh, 34px); }
+  .gd-start .arcade-start__text.gd-start-text { font-size: 10.5px; line-height: 1.33; }
+  .gd-wahl { min-height: 36px; padding: 6px 5px; font-size: 12px; }
+  .gd-start .arcade-knopf--haupt { padding: 10px 16px; font-size: 14px; }
+  .gd-start .arcade-start__fussnote { font-size: 9.5px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .gd-start {
+    display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.35fr) auto;
+    grid-template-areas: "kopf mitte knoepfe" "text text text";
+    align-items: center; gap: 5px 14px; padding: 8px 14px; overflow: auto;
+  }
+  .gd-start-kopf { grid-area: kopf; text-align: left; }
+  .gd-start .arcade-start__marke { display: none; }
+  .gd-start .arcade-start__titel { font-size: clamp(22px, 7.2vh, 34px); letter-spacing: .03em; }
+  .gd-start .arcade-start__unterzeile { font-size: 10.5px; margin-top: 2px; }
+  .gd-start-mitte { grid-area: mitte; display: block; width: 100%; }
+  .gd-szene { display: none; }
+  .gd-start-wahl { gap: 5px; }
+  .gd-wahlzeile { gap: 5px; }
+  .gd-wahlgruppe { gap: 2px; }
+  .gd-wahlgruppe .arcade-start__abschnitt { font-size: 9px; letter-spacing: .12em; }
+  .gd-wahl { min-height: 32px; padding: 5px 7px; font-size: 11px; border-radius: 7px; }
+  html body .gd-stil .tg-start-stil { padding: 5px 7px !important; }
+  html body .gd-stil .tg-start-stil__knoepfe button[data-stil] { min-height: 34px !important; padding: 4px 4px !important; font-size: 11.5px !important; }
+  .gd-start-knoepfe { grid-area: knoepfe; flex-direction: column; align-items: stretch; gap: 6px; }
+  .gd-start .arcade-knopf--haupt { padding: 10px 14px; font-size: 13px; letter-spacing: .05em; max-width: 190px; white-space: normal; }
+  .gd-start .tg-regelknopf { padding: 6px 10px; min-height: 30px; font-size: 11px; }
+  .gd-start .arcade-start__text.gd-start-text { grid-area: text; width: 100%; margin: 0; font-size: 10px; line-height: 1.32; text-align: left; }
+  .gd-start .arcade-start__fussnote { display: none; }
+  .gd-blatt { padding: 10px 14px; }
+  .gd-blatt .arcade-blatt__titel { font-size: 20px; margin-bottom: 3px; }
+  .gd-blatt .arcade-blatt__text { font-size: 12px; line-height: 1.4; margin-bottom: 6px; }
+  .gd-ende-daten { margin-bottom: 8px; font-size: 11px; }
+  .gd-warten-hinweis { display: none; }
+  .gd-warten-host { padding: 7px 9px; margin: 2px 0 4px; }
+}
+@media (max-height: 480px) {
+  .gd-leiste { padding-top: calc(4px + env(safe-area-inset-top, 0px)); padding-bottom: 6px; }
+  .gd-knopf { min-height: 30px; padding: 5px 7px; font-size: 11px; }
+  .gd-hud { top: calc(38px + env(safe-area-inset-top, 0px)); }
+  .gd-hinweis { bottom: 8px; font-size: 11px; padding: 5px 10px; }
+}
+@media (max-width: 380px) {
+  .gd-leiste-knoepfe { gap: 3px; }
+  .gd-knopf { font-size: 11px; padding: 6px 6px; }
+  html[data-stil] .gd-zurueck.tg-zurueck { padding: 7px 6px; font-size: 11px; }
+  .gd-wahl { font-size: 11.5px; }
+}

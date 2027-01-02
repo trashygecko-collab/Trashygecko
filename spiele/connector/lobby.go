@@ -295,6 +295,7 @@ var lobbySpiele = []lobbySpielEintrag{
 	}, ""},
 	{"weristes", func(r *Room) bool { return r.WerIstEs != nil && lobbyAktiv(r.WerIstEs.Status) }, ""},
 	{"geckolabyrinth", func(r *Room) bool { return r.GeckoLabyrinth != nil && lobbyAktiv(r.GeckoLabyrinth.Status) }, ""},
+	{"geckodungeon", func(r *Room) bool { return r.GeckoDungeon != nil && lobbyAktiv(r.GeckoDungeon.Status) }, ""},
 }
 
 // lobbySpielName liefert den Spielnamen für die Raumliste: Die erste aktive

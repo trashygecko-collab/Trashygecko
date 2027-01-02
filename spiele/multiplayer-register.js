@@ -239,6 +239,8 @@ window.TGMultiplayer = {
       "text": "Schere, Stein, Papier: geheim wählen, gleichzeitig aufdecken und in Best of 3, 5, 10 oder bis 10 Punkte spielen – gegen den Bot oder online zu zweit." },
     { "id": "geckolabyrinth", "name": "Gecko Labyrinth", "kat": "weitere", "pfad": "/spiele/raetsel/gecko-labyrinth/gecko-labyrinth.html", "api": "geckolabyrinth", "fensterApi": "GeckoLabyrinth", "min": 2, "max": 2, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Irrgarten-Duell: Beide laufen durch dasselbe Labyrinth – wer zuerst den Ausgang erreicht, gewinnt." },
+    { "id": "geckodungeon", "name": "Gecko Dungeon Escape", "kat": "weitere", "pfad": "/spiele/arcade/gecko-dungeon/gecko-dungeon.html", "api": "geckodungeon", "fensterApi": "GeckoDungeon", "min": 2, "max": 2, "profil": "echtzeit", "eintritt": "standard", "art": "tisch", "einstellungen": {"schwierigkeit": "normal", "laenge": "mittel"},
+      "text": "Kerker-Flucht mit Taschenlampe: Gemeinsam sucht ihr durch dunkle Gänge die Treppe nach oben – weicht Geistern, Skeletten, Zombies und Riesenspinnen aus." },
     { "id": "kopfoderzahl", "name": "Kopf oder Zahl", "kat": "weitere", "pfad": "/spiele/quiz-und-partyspiele/kopfoderzahl/kopfoderzahl.html", "api": "kopfoderzahl", "fensterApi": "KopfOderZahl", "min": 2, "max": 2, "profil": "runde", "eintritt": "standard", "art": "tisch",
       "text": "Kopf oder Zahl: Münzwurf, Hoch oder Tief und Orakel – drei Modi, allein oder online zu zweit." },
     { "id": "weristes", "name": "Wer ist es?", "kat": "weitere", "pfad": "/spiele/quiz-und-partyspiele/wer-ist-es/wer-ist-es.html", "api": "weristes", "fensterApi": "WerIstEs", "min": 2, "max": 2, "profil": "runde", "eintritt": "standard", "art": "tisch",
