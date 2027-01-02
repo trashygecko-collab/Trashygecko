@@ -1,3 +1,4 @@
+import * as THREE from "./vendor/three.module.min.js";
 (function () {
 "use strict";
 /* ---- 00_kern.js ---- */
@@ -5,7 +6,7 @@
    GECKO DUNGEON ESCAPE – Kern: Konstanten, Zufall, Zustand, Hilfen
    ===================================================================== */
 
-const VERSION = "2.0.0";
+const VERSION = "3.0.0";
 const SPIEL_NAME = "Gecko Dungeon Escape";
 const SPEICHER_TON = "geckodungeon-ton";
 const SPEICHER_LAUT = "geckodungeon-auswahl";
@@ -15,8 +16,11 @@ const GEGNER_TAKT_SEK = 1 / 30;
 const SPIELER_TEMPO = 3.15;          // Kacheln je Sekunde
 const SPIELER_RADIUS = 0.26;
 const KONTAKT_RADIUS = 0.60;
-const LICHT_WEITE = 11.5;            // Kacheln
-const LICHT_WINKEL = 0.68;           // halber Kegelwinkel in Radiant (ca. 39°)
+const LICHT_WEITE = 12.5;            // Kacheln (Taschenlampe)
+const LICHT_WINKEL = 0.60;           // halber Kegelwinkel in Radiant (ca. 34°)
+const WAND_HOEHE = 2.05;             // Kacheln (eine Kachel = ca. 1,5 m), Wand ca. 3,1 m
+const WAND_DICKE = 0.40;             // Kacheln, Wandstaerke ca. 0,6 m
+const FIGUR_HOEHE = 1.14;            // Kacheln (ca. 1,7 m)
 const TOTEN_WARTE_MS = 6000;         // Mitspieler kehrt nach 6 s zurück
 const SCHUTZ_MS = 2500;              // kurzer Schutz nach Wiederkehr
 const START_SCHUTZ_MS = 3000;
@@ -32,6 +36,12 @@ const LAENGEN = {
   endlos: { name: "Endlos", stockwerke: 0 }
 };
 const STILE = ["klassisch", "maedchen", "buben"];
+const SCHATTEN_STUFEN = {
+  niedrig: { name: "Niedrig", groesse: 512 },
+  mittel: { name: "Mittel", groesse: 1024 },
+  hoch: { name: "Hoch", groesse: 2048 }
+};
+const SPEICHER_SCHATTEN = "geckodungeon-schatten";
 const GEGNER_ARTEN = ["geist", "skelett", "zombie", "spinne"];
 const GEGNER_TEMPO = { geist: 1.55, skelett: 1.9, zombie: 1.05, spinne: 3.55 };
 const GEGNER_NAME = { geist: "Geist", skelett: "Skelett", zombie: "Zombie", spinne: "Riesenspinne" };
@@ -96,6 +106,8 @@ var S = {
   stil: "klassisch",
   stilVonAussen: false,
   stilWahl: true,
+  schatten: "mittel",
+  schattenGewaehlt: false,
   stufe: "normal",
   laenge: "mittel",
   level: 1,
@@ -236,12 +248,7 @@ function klangTonSetzen(an) {
   speichernSchreiben(SPEICHER_TON, S.ton ? "1" : "0");
   if (S.ton) { klangResume(); klangInitialisieren(); klangSynchronisieren(); }
   else klangSynchronisieren();
-  var k = $("tonKnopf");
-  if (k) {
-    k.textContent = S.ton ? "♪ Ton" : "♪ Aus";
-    k.setAttribute("aria-pressed", S.ton ? "true" : "false");
-    k.setAttribute("aria-label", S.ton ? "Ton ausblenden" : "Ton einschalten");
-  }
+  if (typeof tonAnzeigeAktualisieren === "function") tonAnzeigeAktualisieren();
 }
 
 function klangHoererAktualisieren() {
@@ -969,6 +976,82 @@ function weltSetzeStartUndTreppe(w, rng) {
   w.wegLaenge = Math.max(0, beste);
 }
 
+/* Kleine Gefaengniszellen in den Zellraeumen: eine Reihe abgetrennter 1x1-Zellen an der
+   Nordwand (Blick zur Kamera) oder ersatzweise an der Westwand. Jede Zelle ist abgesperrt;
+   gelegentlich steht ein Untoter hinter dem Gitter, die uebrigen Zellen bleiben leer. */
+function weltZellenBauen(w) {
+  w.zellen = [];
+  var zrng = mulberry32(saatMischen(w.seed, 8123, 5));
+  for (var ri = 0; ri < w.raeume.length; ri++) {
+    var r = w.raeume[ri];
+    if (r.typ !== "zelle") continue;
+    function nutzbar(x, y, wx, wy) {
+      if (!imFeld(w, x, y) || !imFeld(w, wx, wy)) return false;
+      var i = zellIndex(w, x, y);
+      if (w.felder[i] !== 1 || w.blockiert[i] || w.tuerIdx[i] >= 0) return false;
+      var wi = zellIndex(w, wx, wy);
+      if (w.felder[wi] !== 0 || w.tuerIdx[wi] >= 0) return false;
+      return true;
+    }
+    function laengsterLauf(laenge, hole) {
+      var best = null, start = -1;
+      for (var k = 0; k <= laenge; k++) {
+        var ok = k < laenge && hole(k);
+        if (ok && start < 0) start = k;
+        if (!ok && start >= 0) {
+          if (!best || k - start > best.ende - best.start) best = { start: start, ende: k };
+          start = -1;
+        }
+      }
+      return best;
+    }
+    var laufN = r.h >= 3 ? laengsterLauf(r.w, function (k) { return nutzbar(r.x + k, r.y, r.x + k, r.y - 1); }) : null;
+    var laufW = r.w >= 3 ? laengsterLauf(r.h, function (k) { return nutzbar(r.x, r.y + k, r.x - 1, r.y + k); }) : null;
+    var seite = null, lauf = null;
+    if (laufN && (!laufW || (laufN.ende - laufN.start) >= (laufW.ende - laufW.start))) { seite = "N"; lauf = laufN; }
+    else if (laufW) { seite = "W"; lauf = laufW; }
+    if (!seite) continue;
+    var neu = [];
+    for (var z = lauf.start; z < lauf.ende; z++) {
+      var cx = seite === "N" ? r.x + z : r.x;
+      var cy = seite === "N" ? r.y : r.y + z;
+      neu.push({ x: cx, y: cy, seite: seite, raum: ri, art: "leer", untot: -1, kette: false });
+    }
+    for (var b = 0; b < neu.length; b++) w.blockiert[zellIndex(w, neu[b].x, neu[b].y)] = 1;
+    if (!alleErreichbar(w)) {
+      for (var b2 = 0; b2 < neu.length; b2++) w.blockiert[zellIndex(w, neu[b2].x, neu[b2].y)] = 0;
+      continue;
+    }
+    // Untote: gelegentlich, nie alle Zellen eines Raums
+    for (var u = 0; u < neu.length; u++) {
+      if (zrng() < 0.42) { neu[u].art = "untot"; neu[u].untot = Math.floor(zrng() * 6) % 6; }
+    }
+    var voll = true;
+    for (var v = 0; v < neu.length; v++) if (neu[v].art === "leer") voll = false;
+    if (voll && neu.length > 1) { var leerI = Math.floor(zrng() * neu.length) % neu.length; neu[leerI].art = "leer"; neu[leerI].untot = -1; }
+    for (var k2 = 0; k2 < neu.length; k2++) {
+      if (neu[k2].art === "leer" && zrng() < 0.45) neu[k2].kette = true;
+      w.zellen.push(neu[k2]);
+    }
+  }
+  // Mindestens eine Zelle mit Untotem und eine leere Zelle sicherstellen
+  var hatUntot = false, hatLeer = false;
+  for (var c = 0; c < w.zellen.length; c++) {
+    if (w.zellen[c].art === "untot") hatUntot = true; else hatLeer = true;
+  }
+  if (w.zellen.length > 1 && !hatUntot) { w.zellen[0].art = "untot"; w.zellen[0].untot = Math.floor(zrng() * 6) % 6; w.zellen[0].kette = false; }
+  if (w.zellen.length > 1 && !hatLeer) {
+    // eine Zelle freigeben, damit auch leere Zellen vorkommen (mindestens eine bleibt besetzt)
+    var anzahlUntot = 0;
+    for (var c4 = 0; c4 < w.zellen.length; c4++) if (w.zellen[c4].art === "untot") anzahlUntot++;
+    if (anzahlUntot > 1) {
+      for (var c2 = 0; c2 < w.zellen.length; c2++) {
+        if (w.zellen[c2].art === "untot") { w.zellen[c2].art = "leer"; w.zellen[c2].untot = -1; w.zellen[c2].kette = true; break; }
+      }
+    }
+  }
+}
+
 function weltWandDeko(w, x, y, fx, fy, seite, art, extra) {
   var d = { art: art, x: x, y: y, wand: true, seite: seite, fx: fx, fy: fy };
   if (extra) for (var k in extra) d[k] = extra[k];
@@ -1254,6 +1337,19 @@ function weltPruefen(w, stufeId) {
       if (e.art !== "geist" && dist[gi] >= 0 && dist[gi] < 8) fehler.push("Gegner zu nah am Startweg");
     }
     if (!w.gegner.length) fehler.push("keine Gegner");
+    // Gefaengniszellen: abgesperrt, Untote mit gueltigem Bild, auch leere Zellen
+    var zellenDa = w.zellen || [], zUntot = 0, zLeer = 0;
+    for (var zi = 0; zi < zellenDa.length; zi++) {
+      var ze = zellenDa[zi];
+      if (!imFeld(w, ze.x, ze.y) || w.felder[zellIndex(w, ze.x, ze.y)] === 0) { fehler.push("Zelle kein Boden"); continue; }
+      if (!w.blockiert[zellIndex(w, ze.x, ze.y)]) fehler.push("Zelle nicht abgesperrt");
+      if (ze.art === "untot") {
+        if (!(ze.untot >= 0 && ze.untot <= 5)) fehler.push("Zelle mit unbekanntem Untoten");
+        zUntot++;
+      } else zLeer++;
+    }
+    if (zellenDa.length && !zUntot) fehler.push("keine Zelle mit Untotem");
+    if (zellenDa.length && !zLeer) fehler.push("keine leere Zelle");
     var lvl = w.level || 1;
     if (lvl <= 1) { if (!artenDa.geist || !artenDa.skelett) fehler.push("Arten fehlen (Stufe 1)"); }
     else if (lvl === 2) { for (var a = 0; a < 4; a++) if (!artenDa[GEGNER_ARTEN[a]]) fehler.push("Art fehlt: " + GEGNER_ARTEN[a]); }
@@ -1274,7 +1370,7 @@ function baueWelt(seed, level, versuch, versuchsNr) {
     felder: new Uint8Array(breite * hoehe),
     blockiert: new Uint8Array(breite * hoehe),
     tuerIdx: new Int16Array(breite * hoehe).fill(-1),
-    raeume: [], tueren: [], dekos: [], gegner: [], sackgassen: [],
+    raeume: [], tueren: [], dekos: [], gegner: [], sackgassen: [], zellen: [],
     startZelle: { x: 1, y: 1 }, treppeZelle: { x: 2, y: 2 },
     start: { x: 1.5, y: 1.5 }, treppe: { x: 2.5, y: 2.5 },
     seed: saatMischen(seed, level, versuch, 3), level: level, versuch: versuch,
@@ -1291,6 +1387,7 @@ function baueWelt(seed, level, versuch, versuchsNr) {
   weltSackgassen(w, rng, level);
   weltTuerenSetzen(w, rng);
   weltSetzeStartUndTreppe(w, rng);
+  weltZellenBauen(w);
   // Dekoration und Hindernisse
   var raeumeKopie = w.raeume.slice();
   for (var r = 0; r < raeumeKopie.length; r++) weltDekoFuerRaum(w, rng, raeumeKopie[r]);
@@ -1338,329 +1435,470 @@ function erzeugeWelt(floorSeed, level, stufeId, versuch) {
   return null;
 }
 
-/* ---- 22_deko.js ---- */
+/* ---- 22_deko3d.js ---- */
 /* =====================================================================
-   Prozedurales, regelbasiertes Dekorationssystem
+   Prozedurales, regelbasiertes 3D-Dekorationssystem
    ---------------------------------------------------------------------
-   1. Katalog (DEKO_KATALOG): Jeder Gegenstand traegt Ort, Groesse,
-      Seltenheit, Raumthemen, Blockierung, Ausrichtung, Kosten und
-      moegliche Begleitobjekte. Neue Grafiken brauchen nur einen
-      Katalogeintrag (dekoDefiniere) und eine Zeichenfunktion bzw. ein
-      Bild - die Generierung bleibt unveraendert.
+   1. Bibliothek (DEKO_KATALOG): jeder Gegenstand traegt Name, Kategorie,
+      Masse, Anker, Material, Schattenregeln und Platzierungsregeln.
+      Neue 3D-Modelle: dekoModellRegistrieren(art, bauer, daten) oder ein
+      Eintrag in dekoModell (30_modelle.js).
    2. Ensembles (DEKO_ENSEMBLEN): seltene, bewusst surreale Kombinationen
       fuer die Fiebertraum-Atmosphaere.
-   3. Regeln: Raumstufe (leer / minimal / normal / reich), Raumthema,
-      Budget, Abstand, Ueberlappungsschutz, Erreichbarkeitspruefung.
+   3. Regeln: Raumstufe (leer / minimal / normal / reich), Raumtyp,
+      Budget, Abstand, Tuerabstand, Erreichbarkeit, Ueberlappungsschutz.
+   ===================================================================== */
+
+/* =====================================================================
+   Zentrale, erweiterbare 3D-Dekorationsbibliothek
+   ---------------------------------------------------------------------
+   Jeder Gegenstand wird ueber dekoDefiniere(art, definition) angemeldet.
+   Einheitliche Angaben je Gegenstand:
+     name        Anzeigename
+     kategorie   spur | spielzeug | behaelter | moebel | folter | tragwerk | wand | licht
+     masse       { b, h, t } in Kacheln (1 Kachel = 1,5 m), groesste Ausdehnung
+     anker       boden (Ursprung Zellmitte, y=0) | wand (Ursprung an der Wandflaeche, +z in den Raum)
+     material    Liste der Materialschluessel aus DEKO_MAT
+     schatten    { wirft, empfaengt }
+     modell      { art: "geometrie" | "extern", lods }
+     platzierung { themen, kosten, seltenheit, blockiert, ausrichtung, raster, seite, mindestRaum }
+   Die alten flachen Felder (ort, groesse, themen, blockiert ...) werden fuer
+   die Platzierungsregeln und die API daraus abgeleitet.
+   ===================================================================== */
+
+/* =====================================================================
+   Zentrale, erweiterbare 3D-Dekorationsbibliothek
+   ---------------------------------------------------------------------
+   Jeder Gegenstand wird ueber dekoDefiniere(art, definition) angemeldet.
+   Einheitliche Angaben je Gegenstand:
+     name        Anzeigename
+     kategorie   spur | spielzeug | behaelter | moebel | folter | tragwerk | wand | licht
+     masse       { b, h, t } in Kacheln (1 Kachel = 1,5 m), groesste Ausdehnung
+     anker       boden (Ursprung Zellmitte, y=0) | wand (Ursprung an der Wandflaeche, +z in den Raum)
+     material    Liste der Materialschluessel aus DEKO_MAT
+     schatten    { wirft, empfaengt }
+     modell      { art: "geometrie" | "extern", lods }
+     platzierung { themen, kosten, seltenheit, blockiert, ausrichtung, raster, seite, mindestRaum }
+   Die alten flachen Felder (ort, groesse, themen, blockiert ...) werden fuer
+   die Platzierungsregeln und die API daraus abgeleitet.
    ===================================================================== */
 
 var DEKO_KATALOG = {};
+var DEKO_MODELL_BAUER = {};   // zusaetzliche/Externe Modellbauer: art -> function () -> BufferGeometry
+
+/* Einheitliche Materialdefinitionen (Farbe fuer Vertexfarben, Rauheit/Metall fuer Dokumentation) */
+var DEKO_MAT = {
+  holz:    { farbe: 0x4a3320, rauheit: 0.84, metall: 0.00 },
+  holzD:   { farbe: 0x2f2318, rauheit: 0.88, metall: 0.00 },
+  eisen:   { farbe: 0x3b3f45, rauheit: 0.55, metall: 0.55 },
+  rost:    { farbe: 0x6e4028, rauheit: 0.92, metall: 0.22 },
+  stein:   { farbe: 0x8d9096, rauheit: 0.95, metall: 0.00 },
+  steinD:  { farbe: 0x5c5f66, rauheit: 0.95, metall: 0.00 },
+  knochen: { farbe: 0xd6cdb6, rauheit: 0.72, metall: 0.00 },
+  stoff:   { farbe: 0x7a3347, rauheit: 0.96, metall: 0.00 },
+  haut:    { farbe: 0xb9a58f, rauheit: 0.80, metall: 0.00 },
+  wachs:   { farbe: 0xd9c9a0, rauheit: 0.62, metall: 0.00 },
+  glas:    { farbe: 0xa9bfd0, rauheit: 0.12, metall: 0.10 },
+  blut:    { farbe: 0x3e0807, rauheit: 0.35, metall: 0.00 },
+  wasser:  { farbe: 0x141c22, rauheit: 0.06, metall: 0.05 },
+  stroh:   { farbe: 0x8d7842, rauheit: 0.95, metall: 0.00 },
+  glut:    { farbe: 0xffd070, rauheit: 0.50, metall: 0.00 }
+};
+
+/* Einheitliche Seltenheitsstufen (Zahlenwert = Gewichtsfaktor; niedriger = seltener) */
+var DEKO_SELTENHEIT = { haeufig: 1, normal: 0.9, selten: 0.7, sehrSelten: 0.45, einzigartig: 0.25 };
+/* Ist die Bild-/Modell-Datei im Manifest (src/23_deko_dateien.js, aus seite/deko/) vorhanden? */
+function dekoBildDa(datei) { return typeof DEKO_DATEIEN !== "undefined" && DEKO_DATEIEN.indexOf(datei) >= 0; }
+function dekoDateiFehlt(e) {
+  if (!e) return true;
+  if (e.bild && !dekoBildDa(e.bild.datei)) return true;
+  if (e.modell && e.modell.art === "glb" && !dekoBildDa(e.modell.quelle)) return true;
+  return false;
+}
+/* Kompatibilitaet: ist die Grafiksdatei der Art vorhanden? (API: dekoBildGeladen) */
+function dekoBild(stil, art) { var e = DEKO_KATALOG[art]; return !!e && !dekoDateiFehlt(e); }
 
 function dekoDefiniere(art, daten) {
+  var d = daten || {};
+  var pl = d.platzierung || {};
+  var alt = d.groesse ? [d.groesse[0], d.groesse[1]] : null;
+  var masse = d.masse
+    ? { b: d.masse.b, h: d.masse.h, t: d.masse.t }
+    : { b: alt ? alt[0] : 0.6, h: 0.6, t: alt ? alt[1] : 0.6 };
+  var anker = d.anker || d.ort || "boden";
+  var sch = d.schatten || {};
+  var themen = pl.themen || d.themen || {};
+  var kosten = pl.kosten !== undefined ? pl.kosten : (d.kosten !== undefined ? d.kosten : 1);
+  var seltenheit = pl.seltenheit !== undefined ? pl.seltenheit : (d.seltenheit !== undefined ? d.seltenheit : 1);
+  var seltenheitName = "";
+  if (typeof seltenheit === "string") { seltenheitName = seltenheit; seltenheit = DEKO_SELTENHEIT[seltenheit] || 0.8; }
+  var blockiert = pl.blockiert !== undefined ? !!pl.blockiert : !!d.blockiert;
+  var ausrichtung = pl.ausrichtung || d.ausrichtung || ["h"];
+  var raster = pl.raster || d.raster || 0;
+  var seite = pl.seite || d.seite || null;
+  var mindestRaum = pl.mindestRaum || d.mindestRaum || [0, 0];
+  var kategorie = d.kategorie || (anker === "wand" ? "wand" : "boden");
+  // Bildgrafik (PNG/WebP): Sprite, feste Flaeche, Boden-, Wandgrafik oder Textur auf einfacher Geometrie
+  var bild = null;
+  if (d.bild) {
+    var b0 = d.bild;
+    bild = {
+      datei: b0.datei, typ: b0.typ || "billboard", form: b0.form || "",
+      breite: b0.breite != null ? b0.breite : masse.b, hoehe: b0.hoehe != null ? b0.hoehe : masse.h,
+      tiefe: b0.tiefe != null ? b0.tiefe : masse.t,
+      drehung: b0.drehung || 0, hoeheY: b0.hoeheY != null ? b0.hoeheY : Math.round(masse.h * 0.55 * 100) / 100,
+      transparent: !!b0.transparent, ausschnitt: b0.ausschnitt != null ? b0.ausschnitt : 0.35,
+      doppelseitig: b0.doppelseitig !== false, leuchten: b0.leuchten || 0, kugel: !!b0.kugel,
+      basisY: b0.basisY || 0, traeger: b0.traeger || "", licht: b0.licht || null
+    };
+  }
+  var modell = d.modell || (bild ? { art: (bild.typ === "textur" ? "textur" : "bild"), lods: 1 } : { art: "geometrie", lods: 1 });
   var e = {
-    art: art, ort: "boden", groesse: [0.8, 0.8], seltenheit: 1,
-    themen: {}, blockiert: false, ausrichtung: ["h"], raster: 0,
-    kosten: 1, begleiter: [], seite: null, reihe: null, mindestRaum: [0, 0],
-    grafik: null // optional: Dateiname unter deko/ (z. B. "fass.webp"); sonst gilt die gezeichnete Darstellung
+    art: art, name: d.name || art, kategorie: kategorie,
+    masse: masse, anker: anker,
+    material: (d.material || ["holz"]).slice(),
+    schatten: { wirft: sch.wirft !== undefined ? !!sch.wirft : (anker === "boden" && kategorie !== "spur"), empfaengt: sch.empfaengt !== false },
+    modell: modell, bild: bild, seltenheitName: seltenheitName,
+    platzierung: {
+      themen: themen, kosten: kosten, seltenheit: seltenheit, blockiert: blockiert,
+      ausrichtung: ausrichtung.slice(), raster: raster, seite: seite ? seite.slice() : null, mindestRaum: mindestRaum.slice(),
+      raumtypen: Object.keys(themen)
+    },
+    // Abgeleitete Felder fuer Platzierung und Pruefung
+    ort: anker, groesse: [masse.b, masse.t], themen: themen, kosten: kosten, seltenheit: seltenheit,
+    blockiert: blockiert, ausrichtung: ausrichtung.slice(), raster: raster, seite: seite ? seite.slice() : null, mindestRaum: mindestRaum.slice()
   };
-  if (daten) for (var k in daten) if (Object.prototype.hasOwnProperty.call(daten, k)) e[k] = daten[k];
   DEKO_KATALOG[art] = e;
   return e;
 }
-
-/* ---------- Katalog: Boden-Dekorationen (nicht blockierend) ---------- */
-dekoDefiniere("riss", {
-  groesse: [0.7, 0.7], kosten: 0.7, seltenheit: 1,
-  themen: { keller: 2.4, modrig: 2.2, gefaengnis: 0.8, gruft: 1.2, halle: 0.9, folter: 0.8, lager: 0.9, start: 1.2, treppe: 1.4, kinder: 0.5 }
-});
-dekoDefiniere("kiesel", {
-  groesse: [0.6, 0.6], kosten: 0.7, seltenheit: 1,
-  themen: { keller: 2.2, lager: 1.2, halle: 0.8, modrig: 1.0, gefaengnis: 0.8, start: 1.0, treppe: 1.0, kinder: 0.5 }
-});
-dekoDefiniere("knochen", {
-  groesse: [0.7, 0.7], kosten: 0.8, seltenheit: 0.9,
-  themen: { gruft: 1.8, folter: 1.2, gefaengnis: 1.0, keller: 0.8, kinder: 1.0, modrig: 0.6, wache: 0.4, treppe: 0.5 }
-});
-dekoDefiniere("stroh", {
-  groesse: [0.8, 0.8], kosten: 0.8, seltenheit: 1,
-  themen: { gefaengnis: 3, lager: 1.2, kinder: 1.0 }
-});
-dekoDefiniere("blut", {
-  groesse: [0.8, 0.8], kosten: 0.8, seltenheit: 0.75,
-  themen: { folter: 2.4, gruft: 0.7, kinder: 0.6 }
-});
-dekoDefiniere("pfuetze", {
-  groesse: [0.8, 0.8], kosten: 0.8, seltenheit: 0.9,
-  themen: { modrig: 2.6, keller: 1.4, kinder: 0.6 }
-});
-dekoDefiniere("stuhl", {
-  groesse: [0.46, 0.56], kosten: 0.5, seltenheit: 1, themen: {}
-}); // Stuehle kommen nur als Begleiter von Tischen oder Ensembles
-
-/* ---------- Katalog: Moebel und Hindernisse (blockierend) ---------- */
-dekoDefiniere("fass", {
-  groesse: [0.78, 0.95], blockiert: true, kosten: 1.6, seltenheit: 1,
-  themen: { lager: 3, keller: 2, wache: 1, kinder: 0.7, folter: 0.4, halle: 0.4 },
-  begleiter: [
-    { art: "eimer", chance: 0.3, anzahl: [1, 1], rel: "neben" },
-    { art: "kiste", chance: 0.26, anzahl: [1, 1], rel: "neben" }
-  ]
-});
-dekoDefiniere("kiste", {
-  groesse: [0.86, 0.78], blockiert: true, kosten: 1.6, seltenheit: 1,
-  themen: { lager: 3, keller: 1.6, wache: 0.8, halle: 0.4, kinder: 0.4 },
-  begleiter: [{ art: "sack", chance: 0.3, anzahl: [1, 1], rel: "neben" }]
-});
-dekoDefiniere("sack", {
-  groesse: [0.74, 0.68], blockiert: true, kosten: 1.3, seltenheit: 1,
-  themen: { lager: 3, keller: 1.4, kinder: 0.4 }
-});
-dekoDefiniere("eimer", {
-  groesse: [0.55, 0.62], blockiert: true, kosten: 1.0, seltenheit: 0.9,
-  themen: { folter: 1.6, gefaengnis: 1.8, lager: 1.0, keller: 0.8, kinder: 0.3 }
-});
-dekoDefiniere("sarkophag", {
-  groesse: [0.98, 1.28], blockiert: true, ausrichtung: ["h", "v"], kosten: 3.2, seltenheit: 0.85,
-  themen: { gruft: 4.5, kult: 2, kinder: 0.5 },
-  begleiter: [
-    { art: "kerze", chance: 0.75, anzahl: [1, 2], rel: "wand" },
-    { art: "knochen", chance: 0.35, anzahl: [1, 1], rel: "neben" }
-  ]
-});
-dekoDefiniere("tisch", {
-  groesse: [1.18, 0.86], blockiert: true, ausrichtung: ["h", "v"], kosten: 2.6, seltenheit: 0.95,
-  themen: { wache: 3.2, folter: 1.4, kinder: 1.2, halle: 1.0, lager: 0.6 },
-  begleiter: [
-    { art: "stuhl", chance: 0.85, anzahl: [1, 2], rel: "neben" },
-    { art: "kerze", chance: 0.4, anzahl: [1, 1], rel: "wand" }
-  ]
-});
-dekoDefiniere("truhe", {
-  groesse: [0.86, 0.72], blockiert: true, kosten: 2.0, seltenheit: 0.75,
-  themen: { wache: 2, lager: 2, gruft: 1.2, kinder: 0.7, halle: 0.5 },
-  begleiter: [{ art: "kiste", chance: 0.25, anzahl: [1, 1], rel: "neben" }]
-});
-dekoDefiniere("streckbank", {
-  groesse: [1.18, 0.74], blockiert: true, ausrichtung: ["h", "v"], kosten: 3.0, seltenheit: 0.9,
-  themen: { folter: 4.5, kinder: 0.5 },
-  begleiter: [
-    { art: "blut", chance: 0.7, anzahl: [1, 1], rel: "neben" },
-    { art: "eimer", chance: 0.4, anzahl: [1, 1], rel: "neben" },
-    { art: "kette", chance: 0.5, anzahl: [1, 1], rel: "wand" }
-  ]
-});
-dekoDefiniere("kaefig", {
-  groesse: [0.74, 0.98], blockiert: true, kosten: 2.0, seltenheit: 0.85,
-  themen: { folter: 2.4, gefaengnis: 2.0, lager: 0.7, kinder: 0.8 },
-  begleiter: [
-    { art: "stroh", chance: 0.65, anzahl: [1, 2], rel: "neben" },
-    { art: "knochen", chance: 0.35, anzahl: [1, 1], rel: "neben" }
-  ]
-});
-dekoDefiniere("saeule", {
-  groesse: [0.64, 1.25], blockiert: true, raster: 3, kosten: 2.4, seltenheit: 0.9,
-  themen: { halle: 4.5, kult: 1.2 }
-});
-dekoDefiniere("puppe", {
-  groesse: [0.5, 0.68], blockiert: true, kosten: 1.1, seltenheit: 0.45,
-  themen: { kinder: 2.4, gruft: 0.4, keller: 0.3 }
-});
-dekoDefiniere("wiege", {
-  groesse: [1.05, 0.85], blockiert: true, ausrichtung: ["h", "v"], kosten: 2.8, seltenheit: 0.3,
-  themen: { kinder: 4.5, gruft: 0.7, folter: 0.5 },
-  begleiter: [
-    { art: "puppe", chance: 0.75, anzahl: [1, 1], rel: "neben" },
-    { art: "kerze", chance: 0.5, anzahl: [1, 1], rel: "wand" }
-  ]
-});
-dekoDefiniere("torte", {
-  groesse: [0.55, 0.5], blockiert: true, kosten: 1.1, seltenheit: 0.2,
-  themen: { kinder: 1.2, wache: 0.3 }
-});
-
-/* ---------- Katalog: Wanddekoration ---------- */
-dekoDefiniere("gitter", {
-  ort: "wand", seite: ["N"], groesse: [1.0, 1.0], reihe: [2, 3], kosten: 1.6, seltenheit: 1,
-  themen: { gefaengnis: 4 },
-  begleiter: [{ art: "kette", chance: 0.35, anzahl: [1, 1], rel: "wand" }]
-});
-dekoDefiniere("spinne", {
-  ort: "wand", seite: ["N", "W", "O", "S"], groesse: [0.74, 0.74], kosten: 0.8, seltenheit: 1,
-  themen: { keller: 1.8, gefaengnis: 1.4, gruft: 1.4, lager: 1.2, halle: 0.8, modrig: 1.6, kinder: 0.5, start: 1.0, treppe: 1.0, wache: 0.7, folter: 0.7 }
-});
-dekoDefiniere("kette", {
-  ort: "wand", seite: ["N", "W", "O"], groesse: [0.36, 0.74], kosten: 0.8, seltenheit: 1,
-  themen: { folter: 2.4, gefaengnis: 2.2, gruft: 1.0, wache: 1.0, keller: 0.8, start: 1.2, treppe: 0.6 }
-});
-dekoDefiniere("fackel", {
-  ort: "wand", seite: ["N", "S", "W", "O"], groesse: [0.34, 0.62], kosten: 0.7, seltenheit: 1,
-  themen: { start: 1.5, treppe: 1.6, halle: 1.6, wache: 1.2, folter: 1.2, gruft: 1.0, keller: 1.2, lager: 0.8, gefaengnis: 0.6, modrig: 0.8, kult: 1.0, kinder: 0.6 }
-});
-dekoDefiniere("waffenstaender", {
-  ort: "wand", seite: ["N", "W", "O"], groesse: [0.72, 0.92], kosten: 1.6, seltenheit: 0.8,
-  themen: { wache: 3.2, halle: 1.2, lager: 0.6, kult: 0.5 },
-  begleiter: [{ art: "schild", chance: 0.55, anzahl: [1, 1], rel: "wand" }]
-});
-dekoDefiniere("schild", {
-  ort: "wand", seite: ["N", "S", "W", "O"], groesse: [0.56, 0.72], kosten: 1.0, seltenheit: 0.8,
-  themen: { wache: 1.4, halle: 1.3, kult: 0.9 }
-});
-dekoDefiniere("banner", {
-  ort: "wand", seite: ["N", "S"], groesse: [0.56, 1.02], kosten: 1.2, seltenheit: 0.8,
-  themen: { halle: 2.4, wache: 1.4, kult: 1.6, gruft: 0.6, treppe: 0.8 }
-});
-dekoDefiniere("bogen", {
-  ort: "wand", seite: ["N"], groesse: [0.9, 1.1], kosten: 2.0, seltenheit: 1,
-  themen: { start: 4 }
-});
-dekoDefiniere("kerze", {
-  ort: "wand", seite: ["N", "S", "W", "O"], groesse: [0.28, 0.42], kosten: 0.7, seltenheit: 1,
-  themen: { gruft: 2.4, kult: 2.0, keller: 0.8, kinder: 1.3, treppe: 0.6, start: 0.8, wache: 0.4 },
-  begleiter: [{ art: "kerze", chance: 0.45, anzahl: [1, 2], rel: "wand" }]
-});
-dekoDefiniere("spiegel", {
-  ort: "wand", seite: ["N", "W", "O"], groesse: [0.62, 0.98], kosten: 1.4, seltenheit: 0.4,
-  themen: { gruft: 0.9, kult: 1.5, kinder: 1.2, wache: 0.5, halle: 0.7 }
-});
-
-/* ---------- Raumthemen und Raumstufen ---------- */
-var DEKO_RAUMTHEMEN = {
-  start: [["start", 1]],
-  treppe: [["treppe", 1]],
-  halle: [["halle", 4], ["kult", 1]],
-  zelle: [["gefaengnis", 4]],
-  lager: [["lager", 4], ["keller", 1]],
-  gruft: [["gruft", 4], ["kult", 0.7]],
-  wachraum: [["wache", 4], ["lager", 0.5]],
-  folter: [["folter", 4], ["kinder", 0.3]],
-  gewoelbe: [["keller", 3], ["modrig", 2], ["kult", 1], ["kinder", 0.7], ["wache", 0.6], ["lager", 0.6]]
-};
-
-/* Verteilung der Raumstufen: ein erheblicher Teil bleibt leer oder minimal */
-var DEKO_STUFEN = {
-  start: [["leer", 10], ["minimal", 50], ["normal", 40]],
-  treppe: [["leer", 8], ["minimal", 34], ["normal", 44], ["reich", 14]],
-  zelle: [["leer", 34], ["minimal", 36], ["normal", 25], ["reich", 5]],
-  halle: [["leer", 18], ["minimal", 26], ["normal", 38], ["reich", 18]],
-  gewoelbe: [["leer", 24], ["minimal", 32], ["normal", 32], ["reich", 12]],
-  lager: [["leer", 22], ["minimal", 30], ["normal", 34], ["reich", 14]],
-  gruft: [["leer", 22], ["minimal", 30], ["normal", 34], ["reich", 14]],
-  wachraum: [["leer", 22], ["minimal", 30], ["normal", 34], ["reich", 14]],
-  folter: [["leer", 22], ["minimal", 28], ["normal", 36], ["reich", 14]]
-};
-
-/* Seltene, bewusst surreale Kombinationen (Fiebertraum) */
-var DEKO_ENSEMBLEN = [
-  {
-    id: "gastmahl", name: "Gastmahl", gewicht: 2, minRaum: [4, 4], kosten: 3.2,
-    themen: { wache: 1.2, halle: 1, folter: 1.2, keller: 0.7, kinder: 0.5, lager: 0.5, kult: 1 },
-    teile: [
-      { art: "tisch", anker: true },
-      { art: "stuhl", rel: "neben", anzahl: [1, 2], chance: 0.9 },
-      { art: "torte", rel: "neben", anzahl: [1, 1], chance: 0.85 },
-      { art: "kerze", rel: "wand", anzahl: [1, 2], chance: 0.8 },
-      { art: "knochen", rel: "neben", anzahl: [1, 2], chance: 0.7 },
-      { art: "blut", rel: "neben", anzahl: [1, 1], chance: 0.4 }
-    ]
-  },
-  {
-    id: "wiegenfest", name: "Wiegenfest", gewicht: 2, minRaum: [4, 4], kosten: 3.2,
-    themen: { kinder: 2, gruft: 0.8, keller: 0.6, gefaengnis: 0.4, folter: 0.6 },
-    teile: [
-      { art: "wiege", anker: true },
-      { art: "puppe", rel: "neben", anzahl: [1, 1], chance: 0.85 },
-      { art: "kerze", rel: "wand", anzahl: [2, 2], chance: 0.85 },
-      { art: "torte", rel: "neben", anzahl: [1, 1], chance: 0.7 },
-      { art: "blut", rel: "neben", anzahl: [1, 1], chance: 0.45 }
-    ]
-  },
-  {
-    id: "brautgemach", name: "Brautgemach", gewicht: 2, minRaum: [4, 5], kosten: 4.2,
-    themen: { gruft: 2, kult: 1.2, kinder: 0.6 },
-    teile: [
-      { art: "sarkophag", anker: true },
-      { art: "kerze", rel: "wand", anzahl: [2, 3], chance: 0.9 },
-      { art: "puppe", rel: "neben", anzahl: [1, 1], chance: 0.8 },
-      { art: "spiegel", rel: "wand", anzahl: [1, 1], chance: 0.75 },
-      { art: "blut", rel: "neben", anzahl: [1, 1], chance: 0.5 }
-    ]
-  },
-  {
-    id: "spiegelzimmer", name: "Spiegelzimmer", gewicht: 2, minRaum: [4, 4], kosten: 4.0,
-    themen: { halle: 1.4, wache: 0.8, kult: 1.2, gruft: 0.6, kinder: 0.4, keller: 0.4 },
-    teile: [
-      { art: "spiegel", anker: true, wandAnker: true },
-      { art: "spiegel", rel: "wand", anzahl: [1, 2], chance: 0.8 },
-      { art: "stuhl", rel: "neben", anzahl: [2, 3], chance: 0.85 },
-      { art: "kerze", rel: "wand", anzahl: [1, 2], chance: 0.7 },
-      { art: "puppe", rel: "neben", anzahl: [1, 1], chance: 0.55 }
-    ]
-  }
-];
-
-/* ---------- Grundfunktionen ---------- */
-function dekoEintrag(art) { return DEKO_KATALOG[art] || null; }
-function dekoGroesse(art) { var e = DEKO_KATALOG[art]; return e ? e.groesse : [0.8, 0.8]; }
-
-function dekoWaehleGewichtet(rng, liste) {
-  var summe = 0, i;
-  for (i = 0; i < liste.length; i++) if (liste[i].gewicht > 0) summe += liste[i].gewicht;
-  if (summe <= 0) return null;
-  var r = rng() * summe;
-  for (i = 0; i < liste.length; i++) {
-    if (liste[i].gewicht <= 0) continue;
-    r -= liste[i].gewicht;
-    if (r <= 0) return liste[i].wert;
-  }
-  return liste[liste.length - 1].wert;
+function dekoSchattenWirft(art) { var e = DEKO_KATALOG[art]; return !e || e.schatten.wirft; }
+function dekoEmpfaengtSchatten(art) { var e = DEKO_KATALOG[art]; return !e || e.schatten.empfaengt; }
+function dekoModellRegistrieren(art, bauer, daten) {
+  if (typeof art !== "string" || !art || typeof bauer !== "function") return false;
+  DEKO_MODELL_BAUER[art] = bauer;
+  if (!DEKO_KATALOG[art]) dekoDefiniere(art, daten || {});
+  if (DEKO_GEO_CACHE[art]) delete DEKO_GEO_CACHE[art];
+  return true;
 }
-
-function dekoMischen(rng, liste) {
-  for (var i = liste.length - 1; i > 0; i--) {
-    var j = Math.floor(rng() * (i + 1));
-    var t = liste[i]; liste[i] = liste[j]; liste[j] = t;
+/* Vergleicht die angegebene Groesse mit der tatsaechlichen Geometrie (Huelle). */
+function dekoMassePruefen() {
+  var liste = [];
+  for (var art in DEKO_KATALOG) {
+    if (!Object.prototype.hasOwnProperty.call(DEKO_KATALOG, art)) continue;
+    var e = DEKO_KATALOG[art];
+    if (e.bild || (e.modell && e.modell.art !== "geometrie")) continue;
+    try {
+      var g = dekoModell(art);
+      if (!g.boundingBox) g.computeBoundingBox();
+      var bb = g.boundingBox;
+      var ist = { b: bb.max.x - bb.min.x, h: bb.max.y - bb.min.y, t: bb.max.z - bb.min.z };
+      var abw = {
+        b: Math.round((ist.b - e.masse.b) * 100) / 100,
+        h: Math.round((ist.h - e.masse.h) * 100) / 100,
+        t: Math.round((ist.t - e.masse.t) * 100) / 100
+      };
+      liste.push({ art: art, soll: e.masse, ist: { b: Math.round(ist.b * 100) / 100, h: Math.round(ist.h * 100) / 100, t: Math.round(ist.t * 100) / 100 }, abweichung: abw, ok: Math.abs(abw.b) <= 0.06 && Math.abs(abw.h) <= 0.06 && Math.abs(abw.t) <= 0.06 });
+    } catch (err) {
+      liste.push({ art: art, fehler: String(err && err.message || err), ok: false });
+    }
   }
   return liste;
 }
-
-function dekoMapKopie(m) {
-  var k = {};
-  for (var s in m) if (Object.prototype.hasOwnProperty.call(m, s)) k[s] = m[s];
-  return k;
+/* Kurzbeschreibung der Bibliothek fuer API und Doku */
+function dekoBibliothekWerte() {
+  var objekte = [];
+  for (var art in DEKO_KATALOG) {
+    if (!Object.prototype.hasOwnProperty.call(DEKO_KATALOG, art)) continue;
+    var e = DEKO_KATALOG[art];
+    objekte.push({
+      art: art, name: e.name, kategorie: e.kategorie, masse: e.masse, anker: e.anker, material: e.material,
+      schatten: e.schatten, modell: e.modell, bild: e.bild || null, seltenheitName: e.seltenheitName || "",
+      platzierung: e.platzierung, dateiVorhanden: !dekoDateiFehlt(e),
+      gebaut: !dekoDateiFehlt(e) && e.modell.art !== "extern" 
+    });
+  }
+  return { version: 2, kachelMeter: 1.5, seltenheit: kopie(DEKO_SELTENHEIT), materialien: kopie(DEKO_MAT), objekte: objekte, geplant: kopie(DEKO_GEPLANT), dateien: (typeof DEKO_DATEIEN !== "undefined" ? DEKO_DATEIEN.length : 0), bildTypen: ["billboard", "flaeche", "boden", "wand", "textur", "glb"] };
 }
 
-/* Rechtecke in Kachelkoordinaten, dieselben Bezugspunkte wie im Zeichner */
+/* ---------- Gegenstandstypen (einheitliches Schema) ---------- */
+
+/* Spuren und Abnutzung auf dem Boden (nicht blockierend, werfen keinen Schatten) */
+dekoDefiniere("riss", {
+  name: "Bodenriss", kategorie: "spur", masse: { b: 0.62, h: 0.01, t: 0.48 }, anker: "boden", material: ["fuge"],
+  schatten: { wirft: false, empfaengt: true },
+  platzierung: { kosten: 0.6, themen: { gewoelbe: 1.4, treppe: 1.4, start: 1.1, gruft: 1.0, zelle: 0.8, folter: 0.8, halle: 0.9, lager: 0.6, wachraum: 0.6 } }
+});
+dekoDefiniere("pfuetze", {
+  name: "Pfuetze", kategorie: "spur", masse: { b: 0.71, h: 0.01, t: 0.6 }, anker: "boden", material: ["wasser"],
+  schatten: { wirft: false, empfaengt: true },
+  platzierung: { kosten: 0.7, themen: { gewoelbe: 1.8, lager: 1.0, zelle: 0.8, treppe: 0.8, halle: 0.5, gruft: 0.5 } }
+});
+dekoDefiniere("blut", {
+  name: "Blutlache", kategorie: "spur", masse: { b: 0.71, h: 0.01, t: 0.58 }, anker: "boden", material: ["blut"],
+  schatten: { wirft: false, empfaengt: true },
+  platzierung: { kosten: 0.8, themen: { folter: 2.6, gruft: 0.8, zelle: 0.6, gewoelbe: 0.5 } }
+});
+dekoDefiniere("stroh", {
+  name: "Stroh", kategorie: "spur", masse: { b: 0.9, h: 0.04, t: 0.79 }, anker: "boden", material: ["stroh"],
+  schatten: { wirft: false, empfaengt: true },
+  platzierung: { kosten: 0.8, themen: { zelle: 3.2, lager: 1.3, gewoelbe: 0.6 } }
+});
+dekoDefiniere("knochen", {
+  name: "Knochenhaufen", kategorie: "spur", masse: { b: 0.47, h: 0.19, t: 0.42 }, anker: "boden", material: ["knochen"],
+  platzierung: { kosten: 0.8, themen: { gruft: 2.4, folter: 1.4, zelle: 1.2, gewoelbe: 0.9, lager: 0.5 } }
+});
+dekoDefiniere("puppe", {
+  name: "Puppe", kategorie: "spielzeug", masse: { b: 0.41, h: 0.58, t: 0.54 }, anker: "boden", material: ["haut", "stoff", "holzD"],
+  platzierung: { kosten: 1.2, seltenheit: 0.85, themen: { zelle: 1.6, gewoelbe: 1.3, gruft: 0.9, lager: 0.6, halle: 0.4 } }
+});
+dekoDefiniere("teddy", {
+  name: "Teddybaer", kategorie: "spielzeug", masse: { b: 0.33, h: 0.49, t: 0.5 }, anker: "boden", material: ["stoff", "holzD"],
+  platzierung: { kosten: 1.2, seltenheit: 0.85, themen: { zelle: 1.4, gewoelbe: 1.3, lager: 0.8, gruft: 0.6 } }
+});
+
+/* Hindernisse, Behaelter, Moebel und Foltergeraete (blockierend) */
+dekoDefiniere("fass", {
+  name: "Fass", kategorie: "behaelter", masse: { b: 0.60, h: 0.64, t: 0.60 }, anker: "boden", material: ["holz", "eisen"],
+  platzierung: { kosten: 1.6, blockiert: true, themen: { lager: 3.2, wachraum: 1.0, gewoelbe: 0.8, halle: 0.4 } }
+});
+dekoDefiniere("kiste", {
+  name: "Kiste", kategorie: "behaelter", masse: { b: 0.68, h: 0.54, t: 0.54 }, anker: "boden", material: ["holz", "eisen"],
+  platzierung: { kosten: 1.6, blockiert: true, ausrichtung: ["h", "v"], themen: { lager: 3.2, wachraum: 0.9, gruft: 0.7, gewoelbe: 0.5 } }
+});
+dekoDefiniere("tisch", {
+  name: "Tisch", kategorie: "moebel", masse: { b: 0.96, h: 0.80, t: 0.68 }, anker: "boden", material: ["holz", "holzD", "rost"],
+  platzierung: { kosten: 2.4, seltenheit: 0.95, blockiert: true, ausrichtung: ["h", "v"], themen: { wachraum: 3.2, folter: 1.3, lager: 0.8, halle: 0.7 } }
+});
+dekoDefiniere("stuhl", {
+  name: "Stuhl", kategorie: "moebel", masse: { b: 0.44, h: 0.91, t: 0.44 }, anker: "boden", material: ["holz", "holzD"],
+  platzierung: { kosten: 1.0, seltenheit: 0.9, blockiert: true, ausrichtung: ["h", "v"], themen: { wachraum: 2.2, folter: 1.0, halle: 0.8, lager: 0.4 } }
+});
+dekoDefiniere("sarg", {
+  name: "Sarg", kategorie: "moebel", masse: { b: 0.66, h: 0.52, t: 1.0 }, anker: "boden", material: ["holzD", "eisen"],
+  platzierung: { kosten: 3.0, seltenheit: 0.9, blockiert: true, ausrichtung: ["h", "v"], themen: { gruft: 4.4 } }
+});
+dekoDefiniere("streckbank", {
+  name: "Streckbank", kategorie: "folter", masse: { b: 1.19, h: 0.89, t: 0.64 }, anker: "boden", material: ["holz", "holzD", "eisen", "stoff", "blut"],
+  platzierung: { kosten: 3.0, seltenheit: 0.95, blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 4.6 } }
+});
+dekoDefiniere("kaefig", {
+  name: "Kaefig", kategorie: "folter", masse: { b: 0.62, h: 1.05, t: 0.62 }, anker: "boden", material: ["eisen", "knochen"],
+  platzierung: { kosten: 2.0, seltenheit: 0.9, blockiert: true, themen: { folter: 2.4, zelle: 2.0, lager: 0.6, gruft: 0.5 } }
+});
+dekoDefiniere("saeule", {
+  name: "Steinsaeule", kategorie: "tragwerk", masse: { b: 0.46, h: 2.0, t: 0.46 }, anker: "boden", material: ["stein", "steinD"],
+  platzierung: { kosten: 2.4, seltenheit: 0.9, blockiert: true, raster: 3, themen: { halle: 4.6, gruft: 0.6 } }
+});
+dekoDefiniere("eimer", {
+  name: "Eimer", kategorie: "behaelter", masse: { b: 0.38, h: 0.31, t: 0.38 }, anker: "boden", material: ["eisen", "holzD"],
+  platzierung: { kosten: 1.0, seltenheit: 0.9, blockiert: true, themen: { folter: 1.6, zelle: 1.4, lager: 0.9, wachraum: 0.5 } }
+});
+
+/* Wandstuecke: Ursprung an der Wandflaeche, +z zeigt in den Raum */
+dekoDefiniere("kette", {
+  name: "Kettenpaar", kategorie: "wand", masse: { b: 0.76, h: 0.91, t: 0.22 }, anker: "wand", material: ["eisen"],
+  platzierung: { kosten: 1.2, seltenheit: 0.95, themen: { folter: 3.2, zelle: 2.6, gruft: 0.9, lager: 0.6, treppe: 0.6, gewoelbe: 0.6 } }
+});
+dekoDefiniere("gitter", {
+  name: "Eisengitter", kategorie: "wand", masse: { b: 0.92, h: 1.44, t: 0.08 }, anker: "wand", material: ["eisen"],
+  platzierung: { kosten: 1.4, seltenheit: 0.9, themen: { zelle: 3.4, folter: 0.8 } }
+});
+dekoDefiniere("spiegel", {
+  name: "Spiegel", kategorie: "wand", masse: { b: 0.68, h: 1.2, t: 0.14 }, anker: "wand", material: ["holzD", "glas"],
+  platzierung: { kosten: 1.8, seltenheit: 0.8, themen: { wachraum: 2.4, gruft: 1.2, halle: 1.0, gewoelbe: 0.9 } }
+});
+dekoDefiniere("werkzeug", {
+  name: "Werkzeugbrett", kategorie: "wand", masse: { b: 0.86, h: 0.82, t: 0.08 }, anker: "wand", material: ["holzD", "rost", "eisen"],
+  platzierung: { kosten: 1.2, seltenheit: 0.95, themen: { folter: 3.0, wachraum: 1.2, lager: 0.8 } }
+});
+dekoDefiniere("kerzenhalter", {
+  name: "Kerzenhalter", kategorie: "licht", masse: { b: 0.30, h: 0.52, t: 0.28 }, anker: "wand", material: ["eisen", "wachs", "glut"],
+  platzierung: { kosten: 0.8, themen: { gruft: 1.8, halle: 1.6, wachraum: 1.0, treppe: 0.8, gewoelbe: 0.8, start: 0.6 } }
+});
+
+/* ---------- Geplante Bibliothekserweiterung (noch nicht im Katalog, nicht in der Generierung) ----------
+   bauart: "geometrie" = aus einfachen Grundkoerpern baubar,
+           "modell"    = braucht ein hochwertiges externes 3D-Modell,
+           "textur"    = Geometrie einfach, braucht aber hochwertige Texturen (z. B. Stoff, Gesicht),
+           "beides"    = externes Modell und Texturen.
+   Diese Eintraege sind nur vorgemerkt; die aktuelle Referenzversion erzeugt sie nicht. */
+var DEKO_GEPLANT = [
+  { id: "grossePuppe", name: "Lebensgrosse Porzellanpuppe", kategorie: "spielzeug", anker: "boden", masse: { b: 0.7, h: 1.1, t: 0.6 }, bauart: "beides", material: ["haut", "stoff", "glas"], hinweis: "Gliedmassen und Kleid aus Grundkoerpern moeglich; Gesicht und Porzellanglanz brauchen Modell und Texturen." },
+  { id: "teddyGross", name: "Verwahrloster Teddy (gross)", kategorie: "spielzeug", anker: "boden", masse: { b: 0.8, h: 1.0, t: 0.8 }, bauart: "beides", material: ["stoff"], hinweis: "Fellstruktur, Nahte und Stopfmaterial nur mit Modell und Texturen glaubwuerdig." },
+  { id: "jungfrau", name: "Eiserne Jungfrau", kategorie: "folter", anker: "boden", masse: { b: 0.9, h: 1.9, t: 0.8 }, bauart: "textur", material: ["eisen", "rost", "blut"], hinweis: "Korpus aus einfachen Koerpern; Innenleben, Angeln und Rost brauchen Texturen/Modell." },
+  { id: "fleischerhaken", name: "Fleischerhaken mit Kette", kategorie: "decke", anker: "decke", masse: { b: 0.4, h: 1.2, t: 0.4 }, bauart: "geometrie", material: ["eisen", "rost", "blut"], hinweis: "Haken, Kette und Blutspur aus Zylindern und Ringen; braucht Deckenanker in der Verdeckungslogik." },
+  { id: "folterrad", name: "Folterrad", kategorie: "folter", anker: "boden", masse: { b: 1.1, h: 1.6, t: 0.5 }, bauart: "geometrie", material: ["holz", "holzD", "eisen"], hinweis: "Rad, Speichen, Achse und Streben aus Grundkoerpern gut baubar." },
+  { id: "daumenschraube", name: "Daumenschrauben (Tischgeraet)", kategorie: "folter", anker: "boden", masse: { b: 0.8, h: 0.9, t: 0.6 }, bauart: "geometrie", material: ["holz", "rost", "eisen"], hinweis: "Kleine Mechanik aus Zylindern und Gewinden; im Nahbild feine Details noetig." },
+  { id: "skelettSitzend", name: "Skelett an der Wand", kategorie: "spur", anker: "wand", masse: { b: 0.6, h: 1.4, t: 0.35 }, bauart: "modell", material: ["knochen", "eisen"], hinweis: "Braucht ein echtes Skelettmodell; unsere Knochen sind zu grob." },
+  { id: "kettenstuhl", name: "Stuhl mit Ketten", kategorie: "folter", anker: "boden", masse: { b: 0.6, h: 1.0, t: 0.6 }, bauart: "geometrie", material: ["holzD", "eisen"], hinweis: "Stuhl + Ketten aus dem Katalog kombinieren." },
+  { id: "wiege", name: "Kinderwiege", kategorie: "moebel", anker: "boden", masse: { b: 0.6, h: 0.8, t: 1.1 }, bauart: "geometrie", material: ["holz", "stoff"], hinweis: "Holm, Wanne, Kufen baubar; Windel/Decke als Textur." },
+  { id: "kinderwagen", name: "Alter Kinderwagen", kategorie: "moebel", anker: "boden", masse: { b: 0.7, h: 1.1, t: 1.2 }, bauart: "beides", material: ["stoff", "eisen", "holzD"], hinweis: "Verdeck, Raeder und Gestell brauchen ein Modell." },
+  { id: "dia", name: "Diaprojektor / Laterna magica", kategorie: "licht", anker: "boden", masse: { b: 0.4, h: 0.5, t: 0.5 }, bauart: "geometrie", material: ["eisen", "glas", "glut"], hinweis: "Gehaeuse und Linse baubar; Lichtkegel optional mit Projektor-Textur." },
+  { id: "portraet", name: "Verzerrtes Oelportraet", kategorie: "wand", anker: "wand", masse: { b: 0.8, h: 1.1, t: 0.08 }, bauart: "textur", material: ["holzD", "glas"], hinweis: "Rahmen Geometrie; Bild braucht gemalte Textur (Fiebertraum-Motiv)." },
+  { id: "teppich", name: "Verfleckter Wandteppich", kategorie: "wand", anker: "wand", masse: { b: 1.2, h: 1.6, t: 0.06 }, bauart: "textur", material: ["stoff"], hinweis: "Flaeche Geometrie; Muster, Fransen und Flecken brauchen Textur." },
+  { id: "spinnweben", name: "Spinnweben", kategorie: "decke", anker: "decke", masse: { b: 1.0, h: 1.0, t: 1.0 }, bauart: "textur", material: ["glas"], hinweis: "Alpha-Textur noetig; als billboard/Flaeche in Ecken." },
+  { id: "grabstein", name: "Grabstein / Sarkophagdeckel", kategorie: "tragwerk", anker: "boden", masse: { b: 0.7, h: 1.0, t: 0.3 }, bauart: "geometrie", material: ["stein"], hinweis: "Steinplatte mit abgerundetem Kopf; Inschrift als Textur optional." },
+  { id: "opferaltar", name: "Opferaltar", kategorie: "moebel", anker: "boden", masse: { b: 1.2, h: 0.95, t: 0.7 }, bauart: "geometrie", material: ["stein", "blut", "wachs"], hinweis: "Blockaltar mit Platte, Rinnsteinen und Kerzen baubar." },
+  { id: "kandeleber", name: "Kandelaber", kategorie: "licht", anker: "boden", masse: { b: 0.5, h: 1.6, t: 0.5 }, bauart: "geometrie", material: ["eisen", "wachs", "glut"], hinweis: "Staender mit mehreren Kerzen aus Grundkoerpern; Lichtquelle optional." },
+  { id: "regal", name: "Regal mit Glaesern", kategorie: "moebel", anker: "wand", masse: { b: 1.2, h: 1.8, t: 0.25 }, bauart: "geometrie", material: ["holz", "glas"], hinweis: "Bretter, Pfosten und Glaeser baubar; Glaeser mit Glas-Material." },
+  { id: "seil", name: "Seil mit Schlinge", kategorie: "decke", anker: "decke", masse: { b: 0.3, h: 1.4, t: 0.3 }, bauart: "geometrie", material: ["stroh", "holzD"], hinweis: "Seil als Zylinderkette, Schlinge als Ring." },
+];
+
+
+/* ---------- Seltene Fiebertraum-Ensembles (nur nicht blockierende Teile) ---------- */
+var DEKO_ENSEMBLEN = [
+  {
+    id: "puppenkreis", name: "Puppenkreis", raeume: ["halle", "gewoelbe", "gruft", "lager", "zelle"],
+    boden: [["puppe", 0, 0], ["puppe", 1, 0], ["puppe", -1, 0], ["teddy", 0, 1], ["teddy", 0, -1]], wand: []
+  },
+  {
+    id: "spiegelkammer", name: "Spiegelkammer", raeume: ["wachraum", "halle", "gruft", "gewoelbe"],
+    boden: [["riss", 0, 0]], wand: [["spiegel", 0], ["spiegel", 1], ["kerzenhalter", 0], ["kerzenhalter", 1]]
+  },
+  {
+    id: "kettenkammer", name: "Kettenkammer", raeume: ["folter", "zelle", "gruft", "gewoelbe"],
+    boden: [["knochen", 0, 0], ["knochen", 1, 0], ["blut", 0, 1]], wand: [["kette", 0], ["kette", 1], ["kette", 2]]
+  },
+  {
+    id: "puppenstube", name: "Puppenstube", raeume: ["zelle", "gewoelbe", "gruft", "wachraum"],
+    boden: [["teddyBild", 0, 0], ["clownpuppeBild", 1, 0], ["matratzeBild", 0, 1], ["blutfuesse", 1, 1]],
+    wand: [["spinnwebenEcke", 0], ["handabdruck", 1], ["wandKratzer", 2]]
+  },
+  {
+    id: "folterkammerBild", name: "Folterkammer (Bilderraum)", raeume: ["folter", "zelle", "gruft"],
+    boden: [["werkzeugkastenBild", 0, 0], ["blutLacheBild", 1, 0], ["blutfuesse", 0, 1]],
+    wand: [["hakenBild", 0], ["kettenstrangBild", 1], ["blutschrift", 2]]
+  },
+  {
+    id: "altarraum", name: "Altarraum", raeume: ["gruft", "halle", "folter"],
+    boden: [["ritualkreis", 0, 0], ["kerzenkreis", 1, 0], ["schaedelhaufenBild", 0, 1]],
+    wand: [["ritualzeichen", 0], ["spinnwebenEcke", 1]]
+  },
+  {
+    id: "spiegelzimmer", name: "Spiegelzimmer", raeume: ["wachraum", "halle", "gruft", "gewoelbe"],
+    boden: [["blutLacheBild", 0, 0], ["schaedelhaufenBild", 1, 0]],
+    wand: [["spiegelBild", 0], ["spiegelBild", 1], ["hakenBild", 2]]
+  },
+  {
+    id: "martergalerie", name: "Martergalerie", raeume: ["folter", "gruft", "halle"],
+    boden: [["blut", 0, 0], ["blutfuesse", 1, 0]],
+    wand: [["kreuzigung", 0], ["fackel", 1]]
+  },
+  {
+    id: "kettenzelle", name: "Kettenzelle", raeume: ["zelle", "folter"],
+    boden: [["knochen", 0, 0]],
+    wand: [["kettenhalter", 0], ["wandring", 1]]
+  }
+];
+
+/* ---------- Hilfen ---------- */
+function dekoEintrag(art) { return DEKO_KATALOG[art] || null; }
+function dekoGroesse(art) { var e = DEKO_KATALOG[art]; return e ? e.groesse : [0.6, 0.6]; }
+function dekoGewicht(e, typ) {
+  if (!e.themen || !(e.themen[typ] > 0)) return 0;
+  if (dekoDateiFehlt(e)) return 0;
+  return e.themen[typ] * (e.seltenheit == null ? 1 : e.seltenheit);
+}
+function dekoWaehle(rng, typ, filter) {
+  var liste = [], summe = 0, art;
+  for (art in DEKO_KATALOG) {
+    if (!Object.prototype.hasOwnProperty.call(DEKO_KATALOG, art)) continue;
+    var e = DEKO_KATALOG[art];
+    if (filter && !filter(e)) continue;
+    var g = dekoGewicht(e, typ);
+    if (g <= 0) continue;
+    liste.push([art, g]); summe += g;
+  }
+  if (!liste.length) return null;
+  var r = rng() * summe;
+  for (var i = 0; i < liste.length; i++) { r -= liste[i][1]; if (r <= 0) return liste[i][0]; }
+  return liste[liste.length - 1][0];
+}
 function dekoMischRechteck(a, b, rand) {
-  rand = rand || 0;
-  return !(a.x1 + rand <= b.x0 || a.x0 - rand >= b.x1 || a.y1 + rand <= b.y0 || a.y0 - rand >= b.y1);
+  return a.x0 < b.x1 + rand && a.x1 > b.x0 - rand && a.y0 < b.y1 + rand && a.y1 > b.y0 - rand;
 }
 function dekoBodenRechteck(x, y, bw, bh, ausr) {
-  var cx = x + 0.5, cy = y + 0.68 - bh / 2;
-  if (ausr === "v") return { x0: cx - bh / 2, y0: cy - bw / 2, x1: cx + bh / 2, y1: cy + bw / 2 };
-  return { x0: cx - bw / 2, y0: cy - bh / 2, x1: cx + bw / 2, y1: cy + bh / 2 };
+  var cx = x + 0.5, cy = y + 0.5;
+  var hx = (ausr === "v" ? bh : bw) / 2, hy = (ausr === "v" ? bw : bh) / 2;
+  return { x0: cx - hx, x1: cx + hx, y0: cy - hy, y1: cy + hy };
 }
 function dekoWandRechteck(x, y, seite, bw, bh) {
-  var cx = x + 0.5, cy = y + 0.5;
-  if (seite === "N") return { x0: cx - bw / 2, y0: y + 1 - bh, x1: cx + bw / 2, y1: y + 1 };
-  if (seite === "S") return { x0: cx - bw / 2, y0: y - bh * 0.28, x1: cx + bw / 2, y1: y + bh * 0.72 };
-  if (seite === "W") return { x0: x + 1 - bw * 0.72, y0: cy - bh / 2, x1: x + 1 + bw * 0.28, y1: cy + bh / 2 };
-  return { x0: x - bw * 0.28, y0: cy - bh / 2, x1: x + bw * 0.72, y1: cy + bh / 2 };
+  // schmale Projektion an der Wand (nur fuer Abstand und Pruefung)
+  if (seite === "N") return { x0: x + 0.5 - bw / 2, x1: x + 0.5 + bw / 2, y0: y + 1 - 0.12, y1: y + 1 + 0.12 };
+  if (seite === "S") return { x0: x + 0.5 - bw / 2, x1: x + 0.5 + bw / 2, y0: y - 0.12, y1: y + 0.12 };
+  if (seite === "W") return { x0: x + 1 - 0.12, x1: x + 1 + 0.12, y0: y + 0.5 - bh / 2, y1: y + 0.5 + bh / 2 };
+  return { x0: x - 0.12, x1: x + 0.12, y0: y + 0.5 - bh / 2, y1: y + 0.5 + bh / 2 };
 }
-
-/* ---------- Raumvorbereitung ---------- */
-function dekoThemaWaehlen(rng, r) {
-  var quelle = DEKO_RAUMTHEMEN[r.typ] || DEKO_RAUMTHEMEN.gewoelbe;
-  var liste = [];
-  for (var i = 0; i < quelle.length; i++) liste.push({ wert: quelle[i][0], gewicht: quelle[i][1] });
-  return dekoWaehleGewichtet(rng, liste) || "keller";
+function dekoKontext(w, rng, r, ri) {
+  return {
+    w: w, rng: rng, r: r, ri: ri,
+    belegt: {}, wandBelegt: {}, wandFront: {}, rechtecke: [],
+    punkte: 0, anzahlBlock: 0, anzahlWand: 0, anzahlBoden: 0,
+    budget: 0, maxBlock: 0, maxWand: 0, maxBoden: 0
+  };
 }
-function dekoStufeWaehlen(rng, r) {
-  var quelle = DEKO_STUFEN[r.typ] || DEKO_STUFEN.gewoelbe;
-  var liste = [];
-  for (var i = 0; i < quelle.length; i++) liste.push({ wert: quelle[i][0], gewicht: quelle[i][1] });
-  return dekoWaehleGewichtet(rng, liste) || "normal";
+function dekoBodenFrei(ctx, x, y) {
+  var w = ctx.w, r = ctx.r;
+  if (x < r.x || x >= r.x + r.w || y < r.y || y >= r.y + r.h) return false;
+  if (!imFeld(w, x, y)) return false;
+  var i = zellIndex(w, x, y);
+  if (w.felder[i] !== 1 || w.blockiert[i]) return false;
+  if (x === w.startZelle.x && y === w.startZelle.y) return false;
+  if (x === w.treppeZelle.x && y === w.treppeZelle.y) return false;
+  if (ctx.belegt[x + ":" + y]) return false;
+  for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+    var nx = x + dx, ny = y + dy;
+    if (imFeld(w, nx, ny) && w.felder[zellIndex(w, nx, ny)] === 2) return false;
+  }
+  return true;
 }
-
-function dekoWandKandidatenRaum(w, r) {
+function dekoBlockFrei(ctx, x, y) {
+  if (!dekoBodenFrei(ctx, x, y)) return false;
+  var w = ctx.w;
+  for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy) continue;
+    var nx = x + dx, ny = y + dy;
+    if (imFeld(w, nx, ny) && w.blockiert[zellIndex(w, nx, ny)]) return false;
+  }
+  return true;
+}
+function dekoBlockPlatzieren(ctx, x, y, art, ausr, herkunft) {
+  var e = DEKO_KATALOG[art];
+  if (!e || !e.blockiert || e.ort !== "boden") return false;
+  if (ctx.anzahlBlock >= ctx.maxBlock) return false;
+  if (!dekoBlockFrei(ctx, x, y)) return false;
+  var liste = e.ausrichtung || ["h"];
+  if (liste.indexOf(ausr) < 0) ausr = liste[0];
+  var rect = dekoBodenRechteck(x, y, e.groesse[0], e.groesse[1], ausr);
+  var r = ctx.r;
+  if (rect.x0 < r.x + 0.02 || rect.x1 > r.x + r.w - 0.02) return false;
+  if (rect.y0 < r.y + 0.02 || rect.y1 > r.y + r.h - 0.02) return false;
+  for (var i = 0; i < ctx.rechtecke.length; i++) if (dekoMischRechteck(rect, ctx.rechtecke[i], 0.12)) return false;
+  var w = ctx.w, zi = zellIndex(w, x, y);
+  w.blockiert[zi] = 1;
+  if (!alleErreichbar(w)) { w.blockiert[zi] = 0; return false; }
+  var d = { art: art, x: x, y: y, wand: false, raum: ctx.ri, thema: ctx.r.thema, herkunft: herkunft || "thema" };
+  if (ausr === "v") d.ausr = "v";
+  w.dekos.push(d);
+  ctx.rechtecke.push(rect);
+  ctx.belegt[x + ":" + y] = 1;
+  ctx.anzahlBlock++;
+  ctx.punkte += e.kosten || 1;
+  return true;
+}
+function dekoBodenPlatzieren(ctx, x, y, art, herkunft) {
+  var e = DEKO_KATALOG[art];
+  if (!e || e.ort !== "boden" || e.blockiert) return false;
+  if (ctx.anzahlBoden >= ctx.maxBoden) return false;
+  if (!dekoBodenFrei(ctx, x, y)) return false;
+  var d = { art: art, x: x, y: y, wand: false, raum: ctx.ri, thema: ctx.r.thema, herkunft: herkunft || "thema" };
+  ctx.w.dekos.push(d);
+  ctx.belegt[x + ":" + y] = 1;
+  ctx.anzahlBoden++;
+  ctx.punkte += e.kosten || 1;
+  return true;
+}
+function dekoWandKandidaten(w, r) {
   var liste = [];
   function istWand(x, y) { return imFeld(w, x, y) && w.felder[zellIndex(w, x, y)] === 0; }
   for (var x = r.x; x < r.x + r.w; x++) {
@@ -1673,650 +1911,329 @@ function dekoWandKandidatenRaum(w, r) {
   }
   return liste;
 }
-
-function dekoKontext(w, rng, r, ri) {
-  return {
-    w: w, rng: rng, r: r, ri: ri,
-    furn: [], wand: [], blockListe: [],
-    wandZellen: {}, wandVergeben: {}, wandFront: {}, decalZellen: {},
-    punkte: 0, budget: 0, anzahlBlock: 0, anzahlWand: 0, anzahlDecal: 0,
-    maxBlock: 99, maxWand: 99, maxDecal: 99,
-    thema: "", stufe: "", ensembleId: null, _reihe: false,
-    wandListe: dekoWandKandidatenRaum(w, r)
-  };
-}
-
-/* ---------- Pruefungen fuer einen Platz ---------- */
-function dekoZellFreiFuerBlock(ctx, x, y) {
-  var w = ctx.w;
-  if (!imFeld(w, x, y)) return false;
-  var i = zellIndex(w, x, y);
-  if (w.felder[i] !== 1 || w.blockiert[i]) return false;
-  if (x === w.startZelle.x && y === w.startZelle.y) return false;
-  if (x === w.treppeZelle.x && y === w.treppeZelle.y) return false;
-  // Tuerzellen und ihre Nachbarschaft freihalten
-  for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
-    var nx = x + dx, ny = y + dy;
-    if (!imFeld(w, nx, ny)) continue;
-    if (w.felder[zellIndex(w, nx, ny)] === 2) return false;
-  }
-  // mindestens eine freie Zelle Abstand zu anderen Hindernissen
-  for (var dy2 = -1; dy2 <= 1; dy2++) for (var dx2 = -1; dx2 <= 1; dx2++) {
-    if (!dx2 && !dy2) continue;
-    var mx = x + dx2, my = y + dy2;
-    if (!imFeld(w, mx, my)) continue;
-    if (w.blockiert[zellIndex(w, mx, my)]) return false;
-  }
-  return true;
-}
-
-function dekoWandFrei(ctx, k) {
-  var w = ctx.w;
-  var key = k.x + ":" + k.y;
-  if (ctx.wandVergeben[key]) return false;
-  if (!ctx._reihe && ctx.wandZellen[key]) return false;
+function dekoWandFrei(ctx, k, art) {
+  var w = ctx.w, e = DEKO_KATALOG[art];
+  if (ctx.wandBelegt[k.x + ":" + k.y] || ctx.wandFront[k.fx + ":" + k.fy]) return false;
+  if (!imFeld(w, k.x, k.y) || w.felder[zellIndex(w, k.x, k.y)] !== 0) return false;
   if (!imFeld(w, k.fx, k.fy)) return false;
   var fi = zellIndex(w, k.fx, k.fy);
   if (w.felder[fi] !== 1 || w.blockiert[fi]) return false;
   if ((k.fx === w.startZelle.x && k.fy === w.startZelle.y) || (k.fx === w.treppeZelle.x && k.fy === w.treppeZelle.y)) return false;
-  if (ctx.wandFront[k.fx + ":" + k.fy]) return false;
-  // nicht direkt an einer Tuer (Boden davor oder Wandstueck daneben)
   for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
     var nx = k.fx + dx, ny = k.fy + dy;
     if (imFeld(w, nx, ny) && w.felder[zellIndex(w, nx, ny)] === 2) return false;
     var wx = k.x + dx, wy = k.y + dy;
     if (imFeld(w, wx, wy) && w.felder[zellIndex(w, wx, wy)] === 2) return false;
   }
+  // kein benachbartes Wandstueck in derselben Wandflucht
+  var nx2 = (k.seite === "N" || k.seite === "S") ? 1 : 0, ny2 = nx2 ? 0 : 1;
+  if (ctx.wandBelegt[(k.x + nx2) + ":" + (k.y + ny2)] || ctx.wandBelegt[(k.x - nx2) + ":" + (k.y - ny2)]) return false;
   return true;
 }
-
-function dekoDecalFrei(ctx, x, y) {
-  var w = ctx.w, r = ctx.r;
-  if (x < r.x || x >= r.x + r.w || y < r.y || y >= r.y + r.h) return false;
-  if (!imFeld(w, x, y)) return false;
-  var i = zellIndex(w, x, y);
-  if (w.felder[i] !== 1 || w.blockiert[i]) return false;
-  if (x === w.startZelle.x && y === w.startZelle.y) return false;
-  if (x === w.treppeZelle.x && y === w.treppeZelle.y) return false;
-  if (ctx.decalZellen[x + ":" + y]) return false;
-  for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
-    var nx = x + dx, ny = y + dy;
-    if (imFeld(w, nx, ny) && w.felder[zellIndex(w, nx, ny)] === 2) return false;
-  }
-  return true;
-}
-
-/* ---------- Merken und Zuruecknehmen (fuer Ensembles und Reihen) ---------- */
-function dekoMerken(ctx) {
-  return {
-    dekoLen: ctx.w.dekos.length, furnLen: ctx.furn.length, wandLen: ctx.wand.length,
-    blockLen: ctx.blockListe.length, punkte: ctx.punkte, anzahlBlock: ctx.anzahlBlock,
-    anzahlWand: ctx.anzahlWand, anzahlDecal: ctx.anzahlDecal, maxWand: ctx.maxWand,
-    wandZellen: dekoMapKopie(ctx.wandZellen), wandVergeben: dekoMapKopie(ctx.wandVergeben),
-    wandFront: dekoMapKopie(ctx.wandFront), decalZellen: dekoMapKopie(ctx.decalZellen)
-  };
-}
-function dekoZurueck(ctx, m) {
-  while (ctx.w.dekos.length > m.dekoLen) ctx.w.dekos.pop();
-  while (ctx.blockListe.length > m.blockLen) {
-    var i = ctx.blockListe.pop();
-    ctx.w.blockiert[i] = 0;
-  }
-  ctx.furn.length = m.furnLen; ctx.wand.length = m.wandLen;
-  ctx.punkte = m.punkte; ctx.anzahlBlock = m.anzahlBlock; ctx.anzahlWand = m.anzahlWand;
-  ctx.anzahlDecal = m.anzahlDecal; ctx.maxWand = m.maxWand;
-  ctx.wandZellen = m.wandZellen; ctx.wandVergeben = m.wandVergeben;
-  ctx.wandFront = m.wandFront; ctx.decalZellen = m.decalZellen;
-  ctx.ensembleId = null;
-}
-
-/* ---------- Platzieren ---------- */
-function dekoSetzeBlock(ctx, x, y, art, ausr, extra) {
+function dekoWandPlatzieren(ctx, k, art, herkunft) {
   var e = DEKO_KATALOG[art];
-  if (!e || !e.blockiert || e.ort !== "boden") return false;
-  if (ctx.anzahlBlock >= ctx.maxBlock) return false;
-  if (!dekoZellFreiFuerBlock(ctx, x, y)) return false;
-  if (ctx.wandFront[x + ":" + y]) return false;
-  var ausrListe = e.ausrichtung || ["h"];
-  if (ausrListe.indexOf(ausr) < 0) ausr = ausrListe[0];
-  var g = dekoGroesse(art);
-  var rect = dekoBodenRechteck(x, y, g[0], g[1], ausr);
-  var r = ctx.r;
-  if (rect.x0 < r.x - 0.02 || rect.x1 > r.x + r.w + 0.02) return false;
-  if (rect.y0 < r.y - 0.24 || rect.y1 > r.y + r.h - 0.04) return false;
-  for (var i = 0; i < ctx.furn.length; i++) if (dekoMischRechteck(rect, ctx.furn[i], 0.1)) return false;
-  for (var j = 0; j < ctx.wand.length; j++) if (dekoMischRechteck(rect, ctx.wand[j].rect, 0.03)) return false;
-  var w = ctx.w, zi = zellIndex(w, x, y);
-  w.blockiert[zi] = 1;
-  if (!alleErreichbar(w)) { w.blockiert[zi] = 0; return false; }
-  var d = { art: art, x: x, y: y, wand: false, thema: ctx.thema, raum: ctx.ri };
-  if (ausr === "v") d.ausr = "v";
-  if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) d[k] = extra[k];
-  w.dekos.push(d);
-  ctx.furn.push(rect);
-  ctx.blockListe.push(zi);
-  ctx.anzahlBlock++;
-  ctx.punkte += e.kosten || 1;
-  return true;
-}
-
-function dekoSetzeDecal(ctx, x, y, art, extra) {
-  var e = DEKO_KATALOG[art];
-  if (!e || e.ort !== "boden" || e.blockiert) return false;
-  if (ctx.anzahlDecal >= ctx.maxDecal) return false;
-  if (!dekoDecalFrei(ctx, x, y)) return false;
-  var d = { art: art, x: x, y: y, wand: false, thema: ctx.thema, raum: ctx.ri };
-  if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) d[k] = extra[k];
-  ctx.w.dekos.push(d);
-  ctx.decalZellen[x + ":" + y] = 1;
-  ctx.anzahlDecal++;
-  ctx.punkte += e.kosten || 1;
-  return true;
-}
-
-function dekoSetzeWand(ctx, k, art, extra) {
-  var e = DEKO_KATALOG[art];
-  if (!e || e.ort !== "wand" || !k) return false;
+  if (!e || e.ort !== "wand") return false;
   if (ctx.anzahlWand >= ctx.maxWand) return false;
   if (e.seite && e.seite.indexOf(k.seite) < 0) return false;
-  if (!dekoWandFrei(ctx, k)) return false;
-  var g = dekoGroesse(art);
-  var rect = dekoWandRechteck(k.x, k.y, k.seite, g[0], g[1]);
-  for (var i = 0; i < ctx.furn.length; i++) if (dekoMischRechteck(rect, ctx.furn[i], 0.03)) return false;
-  for (var j = 0; j < ctx.wand.length; j++) if (dekoMischRechteck(rect, ctx.wand[j].rect, 0.02)) return false;
-  var d = { art: art, x: k.x, y: k.y, wand: true, seite: k.seite, fx: k.fx, fy: k.fy, thema: ctx.thema, raum: ctx.ri };
-  if (extra) for (var kk in extra) if (Object.prototype.hasOwnProperty.call(extra, kk)) d[kk] = extra[kk];
+  if (!dekoWandFrei(ctx, k, art)) return false;
+  var d = { art: art, x: k.x, y: k.y, wand: true, seite: k.seite, fx: k.fx, fy: k.fy, raum: ctx.ri, thema: ctx.r.thema, herkunft: herkunft || "thema" };
   ctx.w.dekos.push(d);
-  var key = k.x + ":" + k.y;
-  ctx.wandVergeben[key] = 1;
-  if (!ctx._reihe) {
-    var nx = (k.seite === "N" || k.seite === "S") ? 1 : 0, ny = nx ? 0 : 1;
-    ctx.wandZellen[(k.x + nx) + ":" + (k.y + ny)] = 1;
-    ctx.wandZellen[(k.x - nx) + ":" + (k.y - ny)] = 1;
-  }
+  ctx.wandBelegt[k.x + ":" + k.y] = 1;
   ctx.wandFront[k.fx + ":" + k.fy] = 1;
-  ctx.wand.push({ rect: rect, k: k, art: art });
   ctx.anzahlWand++;
   ctx.punkte += e.kosten || 1;
   return true;
 }
-
-function dekoGewichtFuerThema(e, thema) {
-  var g = e.themen && e.themen[thema] ? e.themen[thema] : 0;
-  if (g <= 0) return 0;
-  return g * (e.seltenheit || 1);
-}
-
-function dekoArtWaehlen(ctx, filter) {
-  var liste = [];
-  for (var art in DEKO_KATALOG) {
-    if (!Object.prototype.hasOwnProperty.call(DEKO_KATALOG, art)) continue;
-    var e = DEKO_KATALOG[art];
-    var gew = dekoGewichtFuerThema(e, ctx.thema);
-    if (gew <= 0) continue;
-    if (filter && !filter(e)) continue;
-    liste.push({ wert: art, gewicht: gew });
-  }
-  return dekoWaehleGewichtet(ctx.rng, liste);
-}
-
-/* ---------- Zufaellige Plaetze ---------- */
-function dekoRaumZellenListe(w, r) {
-  var liste = [];
-  for (var y = r.y; y < r.y + r.h; y++) for (var x = r.x; x < r.x + r.w; x++) {
-    if (w.felder[zellIndex(w, x, y)] === 1) liste.push({ x: x, y: y });
-  }
-  return liste;
-}
-
-function dekoZufallsBlock(ctx, art, versuche, extra, nahe) {
-  var e = DEKO_KATALOG[art];
-  if (!e || !e.blockiert) return false;
-  var zellen = dekoRaumZellenListe(ctx.w, ctx.r);
-  if (nahe) zellen = zellen.filter(function (z) { return Math.max(Math.abs(z.x - nahe.x), Math.abs(z.y - nahe.y)) <= nahe.max; });
-  dekoMischen(ctx.rng, zellen);
-  var ausrListe = e.ausrichtung || ["h"];
-  var max = Math.min(versuche || 24, zellen.length);
-  for (var n = 0; n < max; n++) {
-    var z = zellen[n];
-    var ausr = ausrListe[Math.floor(ctx.rng() * ausrListe.length)] || "h";
-    if (dekoSetzeBlock(ctx, z.x, z.y, art, ausr, extra)) return true;
+function dekoZufallsBlock(ctx, art, versuche) {
+  var r = ctx.r, rng = ctx.rng;
+  for (var v = 0; v < (versuche || 16); v++) {
+    var x = r.x + 1 + Math.floor(rng() * Math.max(1, r.w - 2));
+    var y = r.y + 1 + Math.floor(rng() * Math.max(1, r.h - 2));
+    var ausr = rng() < 0.5 ? "h" : "v";
+    if (dekoBlockPlatzieren(ctx, x, y, art, ausr)) return true;
   }
   return false;
 }
-
-function dekoZufallsDecal(ctx, art, extra, nahe) {
-  var e = DEKO_KATALOG[art];
-  if (!e || e.blockiert || e.ort !== "boden") return false;
-  var zellen = dekoRaumZellenListe(ctx.w, ctx.r);
-  if (nahe) zellen = zellen.filter(function (z) { return Math.max(Math.abs(z.x - nahe.x), Math.abs(z.y - nahe.y)) <= nahe.max; });
-  dekoMischen(ctx.rng, zellen);
-  for (var n = 0; n < zellen.length; n++) {
-    if (dekoSetzeDecal(ctx, zellen[n].x, zellen[n].y, art, extra)) return true;
+function dekoZufallsBoden(ctx, art, versuche) {
+  var r = ctx.r, rng = ctx.rng;
+  for (var v = 0; v < (versuche || 14); v++) {
+    var x = r.x + Math.floor(rng() * r.w);
+    var y = r.y + Math.floor(rng() * r.h);
+    if (dekoBodenPlatzieren(ctx, x, y, art)) return true;
   }
   return false;
 }
-
-function dekoZufallsWand(ctx, art, extra, nahe) {
-  var e = DEKO_KATALOG[art];
-  if (!e || e.ort !== "wand") return false;
-  var kands = [];
-  for (var i = 0; i < ctx.wandListe.length; i++) {
-    var k = ctx.wandListe[i];
-    if (e.seite && e.seite.indexOf(k.seite) < 0) continue;
-    if (!dekoWandFrei(ctx, k)) continue;
-    if (nahe && Math.max(Math.abs(k.fx - nahe.x), Math.abs(k.fy - nahe.y)) > nahe.max) continue;
-    kands.push(k);
-  }
-  if (!kands.length) return false;
-  dekoMischen(ctx.rng, kands);
-  for (var n = 0; n < Math.min(8, kands.length); n++) {
-    if (dekoSetzeWand(ctx, kands[n], art, extra)) return true;
+function dekoZufallsWand(ctx, art, versuche) {
+  var rng = ctx.rng, kand = dekoWandKandidaten(ctx.w, ctx.r);
+  for (var v = 0; v < (versuche || 10) && kand.length; v++) {
+    var k = kand[Math.floor(rng() * kand.length)];
+    if (dekoWandPlatzieren(ctx, k, art)) return true;
   }
   return false;
 }
-
-/* Ganze Reihe eines Wandstuecks (z. B. Gitter in einer Gefaengniszelle) */
-function dekoWandReihe(ctx, art, extra) {
-  var e = DEKO_KATALOG[art];
-  if (!e || e.ort !== "wand" || !e.reihe) return false;
-  var seiten = e.seite || ["N", "S", "W", "O"];
-  for (var s = 0; s < seiten.length; s++) {
-    var seite = seiten[s];
-    var kands = ctx.wandListe.filter(function (k) { return k.seite === seite; });
-    if (!kands.length) continue;
-    kands.sort(function (a, b) { return (seite === "N" || seite === "S") ? a.x - b.x : a.y - b.y; });
-    var bezahlbar = Math.floor((ctx.budget - ctx.punkte + 0.6) / (e.kosten || 1));
-    var len = Math.min(e.reihe[1], kands.length, Math.max(1, bezahlbar));
-    if (len < e.reihe[0]) len = Math.min(e.reihe[0], kands.length, Math.max(1, bezahlbar));
-    var starts = [];
-    for (var i = 0; i + len <= kands.length; i++) {
-      var ok = true;
-      for (var j = 0; j < len && ok; j++) {
-        var k = kands[i + j];
-        if (j > 0) {
-          var pv = kands[i + j - 1];
-          var d = (seite === "N" || seite === "S") ? (k.x - pv.x) : (k.y - pv.y);
-          if (d !== 1) ok = false;
-        }
-        if (!dekoWandFrei(ctx, k)) ok = false;
-      }
-      if (ok) starts.push(i);
-    }
-    if (!starts.length) continue;
-    // mittlere Reihe bevorzugen, zwischen den zwei mittigsten leicht waehlen
-    starts.sort(function (a, b) { return Math.abs(a - (kands.length - len) / 2) - Math.abs(b - (kands.length - len) / 2); });
-    var start = starts[Math.min(starts.length - 1, Math.floor(ctx.rng() * Math.min(2, starts.length)))];
-    ctx._reihe = true;
-    ctx.maxWand = Math.max(ctx.maxWand, ctx.anzahlWand + len);
-    var gesetzt = 0;
-    for (var q = 0; q < len; q++) {
-      if (dekoSetzeWand(ctx, kands[start + q], art, extra)) gesetzt++;
-    }
-    ctx._reihe = false;
-    if (gesetzt > 0) return true;
-  }
-  return false;
-}
-
-/* ---------- Begleiter ---------- */
-function dekoBegleiterSetzen(ctx, art, bc, cx, cy, extraBasis) {
-  var e = DEKO_KATALOG[art];
-  if (!e) return 0;
-  var anzahl = bc.anzahl ? (bc.anzahl[0] + Math.floor(ctx.rng() * (bc.anzahl[1] - bc.anzahl[0] + 1))) : 1;
-  var gesetzt = 0;
-  for (var n = 0; n < anzahl; n++) {
-    var extra = {};
-    if (extraBasis) for (var k in extraBasis) if (Object.prototype.hasOwnProperty.call(extraBasis, k)) extra[k] = extraBasis[k];
-    var ok = false;
-    if (e.ort === "wand") {
-      ok = dekoZufallsWand(ctx, art, extra, { x: cx, y: cy, max: bc.rel === "wand" ? 5 : 3 });
-    } else if (e.blockiert) {
-      ok = dekoZufallsBlock(ctx, art, 12, extra, { x: cx, y: cy, max: bc.rel === "neben" ? 1 : 2 });
-    } else {
-      ok = dekoZufallsDecal(ctx, art, extra, { x: cx, y: cy, max: bc.rel === "neben" ? 1 : 2 });
-    }
-    if (ok) gesetzt++;
-  }
-  return gesetzt;
-}
-
-function dekoBegleiterAnwenden(ctx, art, x, y) {
-  var e = DEKO_KATALOG[art];
-  if (!e || !e.begleiter) return;
-  for (var i = 0; i < e.begleiter.length; i++) {
-    var bc = e.begleiter[i];
-    if (ctx.rng() > (bc.chance == null ? 1 : bc.chance)) continue;
-    var extra = { herkunft: "begleiter" };
-    if (ctx.ensembleId) extra.ensemble = ctx.ensembleId;
-    dekoBegleiterSetzen(ctx, bc.art, bc, x, y, extra);
-  }
-}
-
-/* ---------- Surreale Ensembles ---------- */
-function dekoEnsembleWaehlen(ctx) {
-  var r = ctx.r, liste = [];
-  for (var i = 0; i < DEKO_ENSEMBLEN.length; i++) {
-    var ens = DEKO_ENSEMBLEN[i];
-    if (ens.minRaum && (r.w < ens.minRaum[0] || r.h < ens.minRaum[1])) continue;
-    var g = ens.themen && ens.themen[ctx.thema] ? ens.themen[ctx.thema] : 0;
-    if (g <= 0) continue;
-    liste.push({ wert: ens, gewicht: g * ens.gewicht });
-  }
-  return dekoWaehleGewichtet(ctx.rng, liste);
-}
-
 function dekoEnsembleSetzen(ctx, ens) {
-  var w = ctx.w, rng = ctx.rng;
-  var merker = dekoMerken(ctx);
-  ctx.ensembleId = ens.id;
-  var ankerTeil = null;
-  for (var a = 0; a < ens.teile.length; a++) if (ens.teile[a].anker) { ankerTeil = ens.teile[a]; break; }
-  if (!ankerTeil) { dekoZurueck(ctx, merker); return false; }
-  var eA = DEKO_KATALOG[ankerTeil.art];
-  if (!eA) { dekoZurueck(ctx, merker); return false; }
-  // Budget fuer den Anker sicherstellen (Ensemble hat Vorrang)
-  ctx.budget = Math.max(ctx.budget, ctx.punkte + (ens.kosten || 3) + 1.5);
-  ctx.maxBlock = Math.max(ctx.maxBlock, ctx.anzahlBlock + 2);
-  ctx.maxWand = Math.max(ctx.maxWand, ctx.anzahlWand + 3);
-  var okAnker = false;
-  var extra = { herkunft: "ensemble", ensemble: ens.id };
-  for (var t = 0; t < 6 && !okAnker; t++) {
-    if (eA.ort === "wand") okAnker = dekoZufallsWand(ctx, ankerTeil.art, extra, null);
-    else okAnker = dekoZufallsBlock(ctx, ankerTeil.art, 14, extra, null);
-  }
-  if (!okAnker) { dekoZurueck(ctx, merker); return false; }
-  var anker = w.dekos[w.dekos.length - 1];
-  var cx = anker.wand ? anker.fx : anker.x, cy = anker.wand ? anker.fy : anker.y;
-  var teile = 0;
-  for (var i = 0; i < ens.teile.length; i++) {
-    var teil = ens.teile[i];
-    if (teil.anker) continue;
-    if (rng() > (teil.chance == null ? 1 : teil.chance)) continue;
-    var extra2 = { herkunft: "ensemble", ensemble: ens.id };
-    var bc = { anzahl: teil.anzahl || [1, 1], rel: teil.rel || "neben" };
-    teile += dekoBegleiterSetzen(ctx, teil.art, bc, cx, cy, extra2);
-  }
-  if (teile < 1) { dekoZurueck(ctx, merker); return false; }
-  // Ensembles zaehlen pauschal, damit das Budget nicht gesprengt wird
-  ctx.punkte = Math.max(ctx.punkte, merker.punkte + (ens.kosten || 3));
-  return true;
-}
-
-/* ---------- Saeulenraster in der Halle ---------- */
-function dekoSaeulenRaster(ctx, art, maxAnz) {
-  var e = DEKO_KATALOG[art];
-  if (!e || !e.raster) return 0;
-  var r = ctx.r, rng = ctx.rng, r2 = ctx.r;
-  var felder = [];
-  var dx0 = 2 + Math.floor(rng() * 1.01);
-  var dy0 = 2 + Math.floor(rng() * 1.01);
-  for (var yy = r.y + dy0; yy < r.y + r.h - 1; yy += e.raster) {
-    for (var xx = r.x + dx0; xx < r.x + r.w - 1; xx += e.raster) felder.push({ x: xx, y: yy });
-  }
-  dekoMischen(rng, felder);
-  var gesetzt = 0;
-  for (var i = 0; i < felder.length && gesetzt < maxAnz; i++) {
-    if (rng() < 0.22) continue;
-    if (dekoSetzeBlock(ctx, felder[i].x, felder[i].y, art, "h", { herkunft: "thema" })) gesetzt++;
-  }
-  return gesetzt;
-}
-
-/* ---------- Auffuellen nach Thema und Budget ---------- */
-function dekoAuffuellen(ctx, stufe) {
-  var w = ctx.w, r = ctx.r;
-  var maxItems = stufe === "minimal" ? 2 : Math.max(3, Math.min(16, Math.floor((r.w * r.h) / 4)));
-  var fehl = 0;
-  while (ctx.punkte < ctx.budget - 0.35 && fehl < 10 && (ctx.anzahlBlock + ctx.anzahlWand + ctx.anzahlDecal) < maxItems) {
-    var art = dekoArtWaehlen(ctx, function (e) {
-      if ((e.kosten || 1) > ctx.budget - ctx.punkte + 0.01) return false;
-      if (stufe === "minimal" && (e.kosten || 1) > 1.3) return false;
-      if (e.ort === "wand") return ctx.anzahlWand < ctx.maxWand;
-      if (e.blockiert) return ctx.anzahlBlock < ctx.maxBlock && !e.raster;
-      return ctx.anzahlDecal < ctx.maxDecal;
-    });
-    if (!art) { fehl++; continue; }
-    var e = DEKO_KATALOG[art];
-    var extra = { herkunft: "thema" };
-    var ok = false;
-    if (e.ort === "wand") {
-      if (stufe !== "minimal" && e.reihe) ok = dekoWandReihe(ctx, art, extra) || dekoZufallsWand(ctx, art, extra);
-      else ok = dekoZufallsWand(ctx, art, extra);
-    } else if (e.blockiert) {
-      ok = dekoZufallsBlock(ctx, art, 14, extra, null);
-    } else {
-      ok = dekoZufallsDecal(ctx, art, extra, null);
+  var rng = ctx.rng, r = ctx.r, w = ctx.w;
+  if (r.w < 5 || r.h < 4) return false;
+  for (var versuch = 0; versuch < 6; versuch++) {
+    var merke = {
+      dekoLen: w.dekos.length, belegt: Object.assign({}, ctx.belegt), wandBelegt: Object.assign({}, ctx.wandBelegt),
+      wandFront: Object.assign({}, ctx.wandFront), punkte: ctx.punkte,
+      anzahlWand: ctx.anzahlWand, anzahlBoden: ctx.anzahlBoden, maxWand: ctx.maxWand, maxBoden: ctx.maxBoden
+    };
+    var cx = r.x + 1 + Math.floor(rng() * Math.max(1, r.w - 2));
+    var cy = r.y + 1 + Math.floor(rng() * Math.max(1, r.h - 2));
+    ctx.maxBoden = Math.max(ctx.maxBoden, ctx.anzahlBoden + ens.boden.length);
+    ctx.maxWand = Math.max(ctx.maxWand, ctx.anzahlWand + ens.wand.length);
+    var ok = true;
+    for (var i = 0; i < ens.boden.length && ok; i++) {
+      var b = ens.boden[i];
+      if (!dekoBodenPlatzieren(ctx, cx + b[1], cy + b[2], b[0], "ensemble")) ok = false;
+    }
+    if (ok && ens.wand.length) {
+      var kand = dekoWandKandidaten(w, r);
+      var schon = {};
+      for (var j = 0; j < ens.wand.length && ok; j++) {
+        var wunsch = ens.wand[j][0], gesetzt = false;
+        for (var t = 0; t < 12 && !gesetzt; t++) {
+          var k = kand[Math.floor(rng() * kand.length)];
+          if (!k || schon[k.x + ":" + k.y]) continue;
+          var alt = ctx.w.dekos.slice();
+          if (dekoWandPlatzieren(ctx, k, wunsch, "ensemble")) {
+            schon[k.x + ":" + k.y] = 1;
+            ctx.w.dekos[ctx.w.dekos.length - 1].ensemble = ens.id;
+            gesetzt = true;
+          }
+        }
+        if (!gesetzt) {
+          // Ersatzstueck: nur ein Bodenstueck verlangen, Wandteil darf fehlen
+          if (j === ens.wand.length - 1 && ens.wand.length <= 2) break;
+          ok = false;
+        }
+      }
     }
     if (ok) {
-      fehl = 0;
-      if (stufe !== "minimal" && (e.ort === "wand" || e.blockiert)) {
-        var nd = w.dekos[w.dekos.length - 1];
-        dekoBegleiterAnwenden(ctx, art, nd.wand ? nd.fx : nd.x, nd.wand ? nd.fy : nd.y);
+      for (var q = merke.dekoLen; q < w.dekos.length; q++) {
+        w.dekos[q].ensemble = ens.id;
+        w.dekos[q].herkunft = "ensemble";
       }
-    } else fehl++;
+      return true;
+    }
+    while (w.dekos.length > merke.dekoLen) w.dekos.pop();
+    ctx.belegt = merke.belegt; ctx.wandBelegt = merke.wandBelegt; ctx.wandFront = merke.wandFront;
+    ctx.punkte = merke.punkte; ctx.anzahlWand = merke.anzahlWand; ctx.anzahlBoden = merke.anzahlBoden;
+    ctx.maxWand = merke.maxWand; ctx.maxBoden = merke.maxBoden;
   }
+  return false;
+}
+function dekoStufeWaehlen(rng, typ) {
+  var x = rng();
+  if (typ === "start" || typ === "treppe") return x < 0.35 ? "minimal" : "normal";
+  if (x < 0.07) return "leer";
+  if (x < 0.28) return "minimal";
+  if (x < 0.76) return "normal";
+  return "reich";
 }
 
 /* ---------- Hauptfunktion fuer einen Raum ---------- */
 function weltDekoFuerRaum(w, rng, r) {
   var ri = w.raeume.indexOf(r);
   if (ri < 0) return;
-  if (!r.thema) r.thema = dekoThemaWaehlen(rng, r);
-  var stufe = dekoStufeWaehlen(rng, r);
+  if (!r.thema) r.thema = r.typ;
+  var stufe = dekoStufeWaehlen(rng, r.typ);
   r.dekoStufe = stufe;
   if (r.fiebertraum == null) r.fiebertraum = "";
   if (stufe === "leer") return;
   var ctx = dekoKontext(w, rng, r, ri);
-  ctx.thema = r.thema; ctx.stufe = stufe;
   var flaeche = r.w * r.h;
   if (stufe === "minimal") {
-    ctx.budget = 1.9;
-    ctx.maxBlock = r.typ === "start" ? 0 : 1;
-    ctx.maxWand = 1;
-    ctx.maxDecal = 2;
+    ctx.budget = 1.8; ctx.maxBlock = (r.typ === "start" || r.typ === "treppe") ? 0 : 1;
+    ctx.maxWand = 1; ctx.maxBoden = 2;
   } else {
-    ctx.budget = stufe === "reich" ? 6.5 + Math.min(6, flaeche / 11) : 3.4 + Math.min(4, flaeche / 13);
-    if (r.typ === "zelle") ctx.budget = Math.min(ctx.budget, 3.8);
-    if (r.typ === "start") ctx.budget = Math.min(ctx.budget, 3.0);
-    if (r.typ === "halle") ctx.budget += 1.2;
-    ctx.maxBlock = Math.max(1, Math.floor(flaeche * 0.17));
-    if (r.typ === "zelle") ctx.maxBlock = 1;
-    if (r.typ === "start") ctx.maxBlock = 0;
-    if (r.typ === "halle") ctx.maxBlock = Math.max(2, Math.floor(flaeche * 0.16));
+    ctx.budget = stufe === "reich" ? 7.6 + Math.min(5.5, flaeche / 10) : 3.9 + Math.min(4.0, flaeche / 13);
+    if (r.typ === "zelle") ctx.budget = Math.min(ctx.budget, 3.6);
+    if (r.typ === "start" || r.typ === "treppe") { ctx.budget = Math.min(ctx.budget, 2.6); ctx.maxBlock = 0; }
+    else ctx.maxBlock = Math.max(1, Math.floor(flaeche * 0.15));
+    if (r.typ === "halle") { ctx.maxBlock = Math.max(2, Math.floor(flaeche * 0.14)); ctx.budget += 1.0; }
     ctx.maxWand = Math.max(2, Math.min(5, Math.floor(flaeche / 10) + 1));
-    ctx.maxDecal = Math.max(1, Math.min(4, Math.floor(flaeche / 11) + 1));
+    ctx.maxBoden = Math.max(1, Math.min(5, Math.floor(flaeche / 9) + 1));
   }
 
   // 1. Halle: Saeulen in einem regelmaessigen Raster
   if (r.typ === "halle" && stufe !== "minimal") {
-    var saeulen = Math.max(1, Math.floor((ctx.budget * 0.55) / 2.4));
-    dekoSaeulenRaster(ctx, "saeule", Math.min(saeulen, ctx.maxBlock));
-  }
-
-  // 2. Seltener Fiebertraum: surreales Ensemble ersetzt die normale Einrichtung
-  var ensGesetzt = false;
-  if (stufe !== "minimal" && r.typ !== "start" && r.typ !== "treppe" && rng() < (stufe === "reich" ? 0.12 : 0.07)) {
-    var ens = dekoEnsembleWaehlen(ctx);
-    if (ens && dekoEnsembleSetzen(ctx, ens)) {
-      r.fiebertraum = ens.name;
-      ctx.budget = Math.min(ctx.budget, ctx.punkte + 0.9);
-      ensGesetzt = true;
-    }
-  }
-
-  // 3. Themenanker: blockierende Moebel passend zum Raumthema
-  if (stufe !== "minimal" && !ensGesetzt) {
-    var ankerZahl = stufe === "reich" ? (rng() < 0.7 ? 2 : 1) : (rng() < 0.4 ? 2 : 1);
-    for (var a = 0; a < ankerZahl; a++) {
-      var okA = false;
-      for (var v = 0; v < 4 && !okA; v++) {
-        var art = dekoArtWaehlen(ctx, function (e) {
-          if (e.ort !== "boden" || !e.blockiert) return false;
-          if (e.raster) return false;
-          if ((e.kosten || 1) > ctx.budget - ctx.punkte) return false;
-          if (Math.max(e.groesse[0], e.groesse[1]) > 1.3 && flaeche < 20) return false;
-          return true;
-        });
-        if (!art) break;
-        okA = dekoZufallsBlock(ctx, art, 16, { herkunft: "thema" }, null);
-        if (okA) {
-          var nd = w.dekos[w.dekos.length - 1];
-          dekoBegleiterAnwenden(ctx, art, nd.x, nd.y);
+    for (var sy = r.y + 1; sy < r.y + r.h - 1; sy += 3) {
+      for (var sx = r.x + 1; sx < r.x + r.w - 1; sx += 3) {
+        if (rng() < 0.7 && ctx.anzahlBlock < ctx.maxBlock && ctx.punkte + 2.4 <= ctx.budget + 1.0) {
+          dekoBlockPlatzieren(ctx, sx, sy, "saeule", "h");
         }
       }
     }
-    // Gefaengniszelle: Gitterreihe an der Rueckwand; Start: Bogen, wenn moeglich
-    if (r.typ === "zelle" && rng() < 0.7) {
-      ctx.budget = Math.max(ctx.budget, ctx.punkte + 2.6);
-      ctx.maxWand = Math.max(ctx.maxWand, 3);
-      dekoWandReihe(ctx, "gitter", { herkunft: "thema" });
-    } else if (r.typ === "start" && rng() < 0.55) {
-      dekoZufallsWand(ctx, "bogen", { herkunft: "thema" }, null);
+  }
+
+  // 2. Selten: surreales Ensemble (Fiebertraum)
+  var ensGesetzt = false;
+  if (stufe !== "minimal" && r.typ !== "start" && r.typ !== "treppe" && flaeche >= 16 && rng() < (stufe === "reich" ? 0.22 : 0.11)) {
+    var moegliche = DEKO_ENSEMBLEN.filter(function (e) { return e.raeume.indexOf(r.typ) >= 0; });
+    if (moegliche.length) {
+      var ens = moegliche[Math.floor(rng() * moegliche.length)];
+      if (dekoEnsembleSetzen(ctx, ens)) {
+        r.fiebertraum = ens.name;
+        ensGesetzt = true;
+        ctx.budget = Math.min(ctx.budget, ctx.punkte + 0.8);
+      }
     }
   }
 
-  // 4. Mit thematischen Stuecken und Begleitern auffuellen
-  dekoAuffuellen(ctx, stufe);
+  // 3. Themenanker: passende Hindernisse / Foltergeraete
+  if (!ensGesetzt && r.typ !== "start" && r.typ !== "treppe") {
+    var ankerZahl = stufe === "reich" ? (rng() < 0.65 ? 2 : 1) : 1;
+    for (var a = 0; a < ankerZahl; a++) {
+      for (var v = 0; v < 3; v++) {
+        var art = dekoWaehle(rng, r.typ, function (e) {
+          if (e.ort !== "boden" || !e.blockiert || e.raster) return false;
+          if ((e.kosten || 1) > ctx.budget - ctx.punkte) return false;
+          if (Math.max(e.groesse[0], e.groesse[1]) > 1.0 && flaeche < 16) return false;
+          return true;
+        });
+        if (!art) break;
+        if (dekoZufallsBlock(ctx, art, 14)) break;
+      }
+    }
+  }
+
+  // 3b. Erhoehte Horror-Requisiten: untere drei Motive auf Holzgestellen, gelegentlich in Folter/Gruft/Halle
+  if (stufe !== "minimal" && !ensGesetzt && (r.typ === "folter" || r.typ === "gruft" || r.typ === "halle") && flaeche >= 14 && rng() < 0.55) {
+    var hochArt = dekoWaehle(rng, r.typ, function (e) {
+      return e.ort === "boden" && e.blockiert && e.bild && e.bild.traeger === "gestell" && (e.kosten || 1) <= ctx.budget - ctx.punkte + 2.0;
+    });
+    var blockGrenze = Math.max(1, Math.floor(flaeche * 0.2));
+    if (hochArt && ctx.anzahlBlock < Math.min(ctx.maxBlock + 1, blockGrenze)) dekoZufallsBlock(ctx, hochArt, 50);
+  }
+
+  // 4. Wanddekoration: Ketten, Gitter, Spiegel, Werkzeug, Kerzen
+  var wandZahl = Math.min(ctx.maxWand, stufe === "minimal" ? 1 : Math.max(1, Math.floor((ctx.budget - ctx.punkte) / 1.6) + 1));
+  for (var wv = 0; wv < wandZahl; wv++) {
+    var wart = dekoWaehle(rng, r.typ, function (e) { return e.ort === "wand" && (e.kosten || 1) <= ctx.budget - ctx.punkte + 0.6; });
+    if (!wart) break;
+    if (!dekoZufallsWand(ctx, wart, 10)) {
+      var fallback = dekoWaehle(rng, r.typ, function (e) { return e.ort === "wand"; });
+      if (!fallback || !dekoZufallsWand(ctx, fallback, 8)) break;
+    }
+  }
+
+  // 5. Bodenstuecke (Spuren, Puppen, Teddys, Knochen) auffuellen
+  var bodenZaehler = 0;
+  while (ctx.anzahlBoden < ctx.maxBoden && ctx.punkte < ctx.budget + 1.2 && bodenZaehler < 6) {
+    bodenZaehler++;
+    var bart = dekoWaehle(rng, r.typ, function (e) { return e.ort === "boden" && !e.blockiert && (e.kosten || 1) <= ctx.budget - ctx.punkte + 0.9; });
+    if (!bart) break;
+    if (!dekoZufallsBoden(ctx, bart, 10)) {
+      if (bodenZaehler >= 3) break;
+    }
+  }
 }
 
-/* ---------- Gaenge: sparsame, themenfreie Wegzeichen ---------- */
+/* ---------- Gaenge: sparsame Wegzeichen ---------- */
 function weltGangDeko(w, rng) {
-  var b = w.breite, h = w.hoehe;
-  var wandBesetzt = {};
-  function sperreWand(x, y) {
-    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) wandBesetzt[(x + dx) + ":" + (y + dy)] = 1;
+  var b = w.breite, h = w.hoehe, besetzt = {};
+  function sperre(x, y) {
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) besetzt[(x + dx) + ":" + (y + dy)] = 1;
   }
-  for (var i = 0; i < w.dekos.length; i++) if (w.dekos[i].wand) sperreWand(w.dekos[i].x, w.dekos[i].y);
-  function istGang(x, y) {
+  for (var i = 0; i < w.dekos.length; i++) if (w.dekos[i].wand) sperre(w.dekos[i].x, w.dekos[i].y);
+  function gangZelle(x, y) {
     if (!imFeld(w, x, y)) return false;
     var idx = zellIndex(w, x, y);
-    if (w.felder[idx] !== 1 || w.blockiert[idx]) return false;
-    return raumIndexAt(w, x, y) < 0;
+    return w.felder[idx] === 1 && !w.blockiert[idx] && raumIndexAt(w, x, y) < 0;
   }
-  function beiTuer(x, y, rad) {
-    for (var dy = -rad; dy <= rad; dy++) for (var dx = -rad; dx <= rad; dx++) {
-      var nx = x + dx, ny = y + dy;
-      if (imFeld(w, nx, ny) && w.felder[zellIndex(w, nx, ny)] === 2) return true;
+  var zellen = [];
+  for (var y = 1; y < h - 1; y++) for (var x = 1; x < b - 1; x++) if (gangZelle(x, y)) zellen.push({ x: x, y: y });
+  var seiten = [["N", 0, -1], ["S", 0, 1], ["W", -1, 0], ["O", 1, 0]];
+  var anzahlWand = Math.min(10, Math.max(2, Math.floor(zellen.length / 16)));
+  var gesetzt = 0;
+  for (var versuch = 0; versuch < zellen.length * 2 && gesetzt < anzahlWand; versuch++) {
+    var z = zellen[Math.floor(rng() * zellen.length)];
+    if (!z || besetzt[z.x + ":" + z.y]) continue;
+    var s = seiten[Math.floor(rng() * 4)];
+    var wx = z.x + s[1], wy = z.y + s[2];
+    if (!imFeld(w, wx, wy) || w.felder[zellIndex(w, wx, wy)] !== 0) continue;
+    var k = { x: wx, y: wy, fx: z.x, fy: z.y, seite: s[0] };
+    var art = rng() < 0.5 ? "kette" : (rng() < 0.65 ? "kerzenhalter" : "spiegel");
+    // nicht direkt vor Tueren
+    var beiTuer = false;
+    for (var dy = -1; dy <= 1 && !beiTuer; dy++) for (var dx = -1; dx <= 1; dx++) {
+      if (imFeld(w, z.x + dx, z.y + dy) && w.felder[zellIndex(w, z.x + dx, z.y + dy)] === 2) { beiTuer = true; break; }
     }
-    return false;
-  }
-  var gang = [];
-  for (var y = 1; y < h - 1; y++) for (var x = 1; x < b - 1; x++) if (istGang(x, y)) gang.push({ x: x, y: y });
-  if (!gang.length) return;
-  var seiten = [["N", 0, -1], ["W", -1, 0], ["O", 1, 0], ["S", 0, 1]];
-  var wandKand = [];
-  for (var g = 0; g < gang.length; g++) {
-    var z = gang[g];
-    if (z.x === w.startZelle.x && z.y === w.startZelle.y) continue;
-    if (beiTuer(z.x, z.y, 1)) continue;
-    for (var s = 0; s < 4; s++) {
-      var wx = z.x + seiten[s][1], wy = z.y + seiten[s][2];
-      if (!imFeld(w, wx, wy) || w.felder[zellIndex(w, wx, wy)] !== 0) continue;
-      if (wandBesetzt[wx + ":" + wy]) continue;
-      wandKand.push({ x: wx, y: wy, fx: z.x, fy: z.y, seite: seiten[s][0] });
-    }
-  }
-  var frontFrei = {};
-  var anzahl = Math.min(6, 2 + Math.floor(rng() * 3));
-  var versuche = 0, gesetzt = 0;
-  while (gesetzt < anzahl && versuche < 80 && wandKand.length) {
-    versuche++;
-    var k = wandKand[Math.floor(rng() * wandKand.length)];
-    if (frontFrei[k.fx + ":" + k.fy]) continue;
-    if (wandBesetzt[k.x + ":" + k.y]) continue;
-    var r2 = rng();
-    var art = r2 < 0.55 ? "fackel" : (r2 < 0.8 ? "kette" : (r2 < 0.94 ? "spinne" : "spiegel"));
-    var e = DEKO_KATALOG[art];
-    if (e.seite && e.seite.indexOf(k.seite) < 0) continue;
-    w.dekos.push({ art: art, x: k.x, y: k.y, wand: true, seite: k.seite, fx: k.fx, fy: k.fy, herkunft: "gang", raum: -1 });
-    frontFrei[k.fx + ":" + k.fy] = 1;
-    sperreWand(k.x, k.y);
+    if (beiTuer) continue;
+    var ctx = {
+      w: w, rng: rng, r: { x: z.x, y: z.y, w: 1, h: 1, thema: "gang" }, ri: -1,
+      belegt: {}, wandBelegt: besetzt, wandFront: besetzt, rechtecke: [],
+      punkte: 0, anzahlBlock: 0, anzahlWand: 0, anzahlBoden: 0, budget: 9, maxBlock: 0, maxWand: 99, maxBoden: 0
+    };
+    var d = { art: art, x: k.x, y: k.y, wand: true, seite: k.seite, fx: k.fx, fy: k.fy, raum: -1, thema: "gang", herkunft: "gang" };
+    w.dekos.push(d);
+    besetzt[wx + ":" + wy] = 1; besetzt[z.x + ":" + z.y] = 1;
     gesetzt++;
   }
-  // staubige Spuren auf dem Gangboden
-  var belegt = {};
-  for (var d = 0; d < w.dekos.length; d++) if (!w.dekos[d].wand) belegt[w.dekos[d].x + ":" + w.dekos[d].y] = 1;
-  var boden = Math.min(8, 3 + Math.floor(rng() * 4));
-  var bVersuche = 0, bGesetzt = 0;
-  while (bGesetzt < boden && bVersuche < 80) {
-    bVersuche++;
-    var bz = gang[Math.floor(rng() * gang.length)];
-    if (belegt[bz.x + ":" + bz.y]) continue;
-    if ((bz.x === w.startZelle.x && bz.y === w.startZelle.y) || (bz.x === w.treppeZelle.x && bz.y === w.treppeZelle.y)) continue;
-    if (beiTuer(bz.x, bz.y, 1)) continue;
-    var r3 = rng();
-    var art2 = r3 < 0.36 ? "riss" : (r3 < 0.6 ? "kiesel" : (r3 < 0.74 ? "pfuetze" : (r3 < 0.86 ? "knochen" : "stroh")));
-    w.dekos.push({ art: art2, x: bz.x, y: bz.y, wand: false, herkunft: "gang", raum: -1 });
-    belegt[bz.x + ":" + bz.y] = 1; bGesetzt++;
-  }
-  // Sackgassen bekommen ein kleines Zeichen
-  for (var q = 0; q < w.sackgassen.length; q++) {
-    var sg = w.sackgassen[q];
-    if (!istGang(sg.x, sg.y)) continue;
-    if (belegt[sg.x + ":" + sg.y]) continue;
-    var sa = rng() < 0.5 ? "knochen" : "kiesel";
-    w.dekos.push({ art: sa, x: sg.x, y: sg.y, wand: false, herkunft: "gang", raum: -1 });
-    belegt[sg.x + ":" + sg.y] = 1;
+  // wenige Spuren auf dem Gangboden
+  var anzahlBoden = Math.min(8, Math.floor(zellen.length / 22));
+  for (var q = 0; q < anzahlBoden; q++) {
+    var bz = zellen[Math.floor(rng() * zellen.length)];
+    if (!bz) continue;
+    var key = bz.x + ":" + bz.y;
+    if (besetzt[key]) continue;
+    var belegt = false;
+    for (var di = 0; di < w.dekos.length; di++) {
+      var dd = w.dekos[di];
+      if (!dd.wand && dd.x === bz.x && dd.y === bz.y) { belegt = true; break; }
+    }
+    if (belegt) continue;
+    var beiT = false;
+    for (var dy2 = -1; dy2 <= 1 && !beiT; dy2++) for (var dx2 = -1; dx2 <= 1; dx2++) {
+      if (imFeld(w, bz.x + dx2, bz.y + dy2) && w.felder[zellIndex(w, bz.x + dx2, bz.y + dy2)] === 2) { beiT = true; break; }
+    }
+    if (beiT) continue;
+    var bArt = rng() < 0.6 ? "riss" : "pfuetze";
+    w.dekos.push({ art: bArt, x: bz.x, y: bz.y, wand: false, raum: -1, thema: "gang", herkunft: "gang" });
+    besetzt[key] = 1;
   }
 }
 
-/* ---------- Pruefung der Einrichtung (fuer weltPruefen und Tests) ---------- */
+/* ---------- Pruefung der Einrichtung ---------- */
 function dekoPruefen(w, fehler) {
-  var dekoArten = {};
-  var wandFront = {}, decalZellen = {}, blockZellen = {}, wandPos = {};
-  var raumAnzahl = w.raeume.length;
-  var rechtecke = [];
+  var wandFront = {}, wandPos = {}, bodenZellen = {}, blockZellen = {};
   var ensembleIds = {};
   for (var ei = 0; ei < DEKO_ENSEMBLEN.length; ei++) ensembleIds[DEKO_ENSEMBLEN[ei].id] = 1;
   var proRaum = [], blockProRaum = [];
-  for (var ri = 0; ri < raumAnzahl; ri++) { proRaum.push(0); blockProRaum.push(0); }
-
+  for (var ri = 0; ri < w.raeume.length; ri++) { proRaum.push(0); blockProRaum.push(0); }
   for (var i = 0; i < w.dekos.length; i++) {
     var d = w.dekos[i];
     var e = DEKO_KATALOG[d.art];
     if (!e) { fehler.push("unbekannte Deko-Art: " + d.art); continue; }
-    dekoArten[d.art] = true;
-    if (d.raum == null || d.raum < -1 || d.raum >= raumAnzahl) { fehler.push("Deko ohne gueltigen Raum"); continue; }
+    if (d.raum == null || d.raum < -1 || d.raum >= w.raeume.length) { fehler.push("Deko ohne gueltigen Raum"); continue; }
     if (d.raum >= 0) proRaum[d.raum]++;
-    if (d.herkunft === "ensemble") {
-      if (!ensembleIds[d.ensemble]) fehler.push("unbekanntes Ensemble: " + d.ensemble);
-      else if (d.raum < 0) fehler.push("Ensemble im Gang");
-    }
-    if (d.herkunft === "thema" && d.raum >= 0) {
-      var th = w.raeume[d.raum].thema;
-      if (!e.themen || !(e.themen[th] > 0)) fehler.push("Deko passt nicht zum Raumthema: " + d.art + " / " + th);
-    }
+    if (d.ensemble && !ensembleIds[d.ensemble]) fehler.push("unbekanntes Ensemble: " + d.ensemble);
+    if (d.ensemble && d.raum < 0) fehler.push("Ensemble im Gang");
     if (d.wand) {
       if (e.ort !== "wand") { fehler.push("Wanddeko falscher Ort: " + d.art); continue; }
       if (!imFeld(w, d.x, d.y) || w.felder[zellIndex(w, d.x, d.y)] !== 0) { fehler.push("Wanddeko nicht in Wand: " + d.art); continue; }
       if (!imFeld(w, d.fx, d.fy) || w.felder[zellIndex(w, d.fx, d.fy)] === 0) { fehler.push("Wanddeko ohne Boden davor: " + d.art); continue; }
       if (e.seite && e.seite.indexOf(d.seite) < 0) fehler.push("Wanddeko falsche Seite: " + d.art);
-      var frontKey = d.fx + ":" + d.fy;
-      if (wandFront[frontKey]) fehler.push("zwei Wanddekos vor derselben Zelle");
-      wandFront[frontKey] = d;
-      var wpKey = d.x + ":" + d.y;
-      if (wandPos[wpKey]) fehler.push("zwei Wanddekos in derselben Wandzelle");
-      wandPos[wpKey] = d;
+      if (wandFront[d.fx + ":" + d.fy]) fehler.push("zwei Wanddekos vor derselben Zelle");
+      wandFront[d.fx + ":" + d.fy] = d;
+      if (wandPos[d.x + ":" + d.y]) fehler.push("zwei Wanddekos in derselben Wandzelle");
+      wandPos[d.x + ":" + d.y] = d;
       if (w.blockiert[zellIndex(w, d.fx, d.fy)]) fehler.push("Wanddeko hinter Hindernis: " + d.art);
       if (d.raum >= 0) {
-        var rr = w.raeume[d.raum];
-        if (!istImRaum(rr, d.fx, d.fy)) fehler.push("Wanddeko zeigt nicht in ihren Raum: " + d.art);
-      } else if (raumIndexAt(w, d.fx, d.fy) >= 0) {
-        fehler.push("Gang-Wanddeko zeigt in einen Raum: " + d.art);
-      }
-      var wr = dekoWandRechteck(d.x, d.y, d.seite, e.groesse[0], e.groesse[1]);
-      rechtecke.push({ rect: wr, art: d.art });
+        if (!istImRaum(w.raeume[d.raum], d.fx, d.fy)) fehler.push("Wanddeko zeigt nicht in ihren Raum: " + d.art);
+        if (d.herkunft === "thema" && d.art !== "kette" && !(e.themen && e.themen[w.raeume[d.raum].typ] > 0)) fehler.push("Wanddeko passt nicht zum Raumthema: " + d.art);
+      } else if (raumIndexAt(w, d.fx, d.fy) >= 0) fehler.push("Gang-Wanddeko zeigt in einen Raum: " + d.art);
     } else {
       if (!imFeld(w, d.x, d.y)) { fehler.push("Deko ausserhalb der Karte"); continue; }
-      var di = zellIndex(w, d.x, d.y);
-      var feld = w.felder[di];
+      var di = zellIndex(w, d.x, d.y), feld = w.felder[di];
       if (feld === 0) { fehler.push("Bodendeko in Wand: " + d.art); continue; }
       if (feld === 2) { fehler.push("Bodendeko auf Tuer: " + d.art); continue; }
       if ((d.x === w.startZelle.x && d.y === w.startZelle.y) || (d.x === w.treppeZelle.x && d.y === w.treppeZelle.y)) fehler.push("Deko auf Start oder Treppe: " + d.art);
       var dkey = d.x + ":" + d.y;
       if (e.blockiert) {
-        if (e.ort !== "boden") fehler.push("Bodendeko falscher Ort: " + d.art);
         if (!w.blockiert[di]) fehler.push("blockierende Deko blockiert nicht: " + d.art);
         if (blockZellen[dkey]) fehler.push("zwei Hindernisse in einer Zelle");
         blockZellen[dkey] = 1;
@@ -2330,2255 +2247,2807 @@ function dekoPruefen(w, fehler) {
           var nx = d.x + dx, ny = d.y + dy;
           if (imFeld(w, nx, ny) && w.felder[zellIndex(w, nx, ny)] === 2) fehler.push("Hindernis an einer Tuer: " + d.art);
         }
-        var br = dekoBodenRechteck(d.x, d.y, e.groesse[0], e.groesse[1], d.ausr === "v" ? "v" : "h");
-        rechtecke.push({ rect: br, art: d.art });
       } else {
         if (w.blockiert[di]) fehler.push("Bodendeko auf Hindernis: " + d.art);
-        if (decalZellen[dkey]) fehler.push("zwei Bodendekos in einer Zelle");
-        decalZellen[dkey] = 1;
+        if (bodenZellen[dkey]) fehler.push("zwei Bodendekos in einer Zelle");
+        bodenZellen[dkey] = 1;
         for (var dy2 = -1; dy2 <= 1; dy2++) for (var dx2 = -1; dx2 <= 1; dx2++) {
           var nx2 = d.x + dx2, ny2 = d.y + dy2;
           if (imFeld(w, nx2, ny2) && w.felder[zellIndex(w, nx2, ny2)] === 2) fehler.push("Bodendeko an einer Tuer: " + d.art);
         }
         if (d.raum >= 0) {
           if (!istImRaum(w.raeume[d.raum], d.x, d.y)) fehler.push("Bodendeko ausserhalb ihres Raums: " + d.art);
+          if (d.herkunft === "thema" && !(e.themen && e.themen[w.raeume[d.raum].typ] > 0)) fehler.push("Deko passt nicht zum Raumthema: " + d.art);
         } else if (raumIndexAt(w, d.x, d.y) >= 0) fehler.push("Gang-Deko in einem Raum: " + d.art);
       }
     }
   }
-
-  // Wandabstand: nur eine Reihe gleicher Art (Gitter) darf dicht nebeneinander liegen
-  for (var wk in wandPos) {
-    if (!Object.prototype.hasOwnProperty.call(wandPos, wk)) continue;
-    var wd = wandPos[wk];
-    var teile = wk.split(":");
-    var nx = Number(teile[0]) + ((wd.seite === "N" || wd.seite === "S") ? 1 : 0);
-    var ny = Number(teile[1]) + ((wd.seite === "N" || wd.seite === "S") ? 0 : 1);
-    var nachbar = wandPos[nx + ":" + ny];
-    if (!nachbar) continue;
-    var e2 = DEKO_KATALOG[nachbar.art];
-    if (nachbar.art !== wd.art || !e2 || !e2.reihe || nachbar.seite !== wd.seite) fehler.push("Wanddeko zu dicht: " + wd.art);
-  }
-
-  // Grafiken duerfen sich nicht ueberlappen
-  for (var a = 0; a < rechtecke.length; a++) {
-    for (var b2 = a + 1; b2 < rechtecke.length; b2++) {
-      if (dekoMischRechteck(rechtecke[a].rect, rechtecke[b2].rect, 0.015)) {
-        fehler.push("Grafiken ueberlappen: " + rechtecke[a].art + " / " + rechtecke[b2].art);
-      }
-    }
-  }
-
-  // Raumstufen: leer bleibt leer, minimal bleibt sparsam, nie ueberfuellt
-  for (var q = 0; q < raumAnzahl; q++) {
-    var r2 = w.raeume[q];
-    var stufe = r2.dekoStufe;
+  for (var q = 0; q < w.raeume.length; q++) {
+    var r = w.raeume[q], stufe = r.dekoStufe;
     if (["leer", "minimal", "normal", "reich"].indexOf(stufe) < 0) { fehler.push("Raumstufe fehlt"); continue; }
-    var flaeche = r2.w * r2.h;
-    if (stufe === "leer") {
-      if (proRaum[q] !== 0) fehler.push("leerer Raum hat Deko");
-      if (r2.fiebertraum) fehler.push("leerer Raum hat ein Ensemble");
-      continue;
-    }
-    if (stufe === "minimal" && proRaum[q] > 2) fehler.push("minimaler Raum zu voll");
-    if (stufe !== "minimal") {
-      var blockCap = r2.typ === "start" ? 0 : (r2.typ === "zelle" ? 1 : Math.max(1, Math.floor(flaeche * 0.2)));
-      if (blockProRaum[q] > blockCap) fehler.push("zu viele Hindernisse im Raum");
-      if (proRaum[q] > Math.max(3, Math.floor(flaeche / 2))) fehler.push("Raum ueberfuellt");
-    }
-    if (r2.fiebertraum) {
-      var hatEns = false;
-      for (var d3 = 0; d3 < w.dekos.length; d3++) {
-        if (w.dekos[d3].raum === q && w.dekos[d3].herkunft === "ensemble") { hatEns = true; break; }
-      }
-      if (!hatEns) fehler.push("Fiebertraum ohne Ensemble");
-    }
+    if (stufe === "leer" && proRaum[q] !== 0) fehler.push("leerer Raum hat Deko");
+    if (stufe === "leer" && r.fiebertraum) fehler.push("leerer Raum hat ein Ensemble");
+    if (blockProRaum[q] > Math.max(1, Math.floor(r.w * r.h * 0.2))) fehler.push("Raum ueberfuellt");
   }
-  return dekoArten;
 }
 
-/* ---- 30_sicht.js ---- */
+/* ---- 23_deko_dateien.js ---- */
+/* automatisch von bauen.py erzeugt: Dateien unter seite/deko/ */
+var DEKO_DATEIEN = [
+  "billboard/bluttisch.webp",
+  "billboard/buecherregal.webp",
+  "billboard/clownpuppe.webp",
+  "billboard/fass_auge.webp",
+  "billboard/folterstuhl.webp",
+  "billboard/gargoyle_statue.webp",
+  "billboard/haengekaefig.webp",
+  "billboard/hexenkessel.webp",
+  "billboard/holzgestell.webp",
+  "billboard/kaefig.webp",
+  "billboard/kaefig_klein.webp",
+  "billboard/kaefigkorb.webp",
+  "billboard/kandelaber.webp",
+  "billboard/kapuzenfigur.webp",
+  "billboard/kerzenleuchter.webp",
+  "billboard/kette_haengend.webp",
+  "billboard/kettenstuhl.webp",
+  "billboard/kiste_fleisch.webp",
+  "billboard/kriechende.webp",
+  "billboard/kugelkette.webp",
+  "billboard/leiche_haengend.webp",
+  "billboard/opferaltar.webp",
+  "billboard/pfahl.webp",
+  "billboard/puppe_stehend.webp",
+  "billboard/rollstuhl.webp",
+  "billboard/sarg_offen.webp",
+  "billboard/schaedelhaufen.webp",
+  "billboard/schattenfigur.webp",
+  "billboard/streckbank.webp",
+  "billboard/teddy.webp",
+  "billboard/untot_beterin.webp",
+  "billboard/untot_gesicht.webp",
+  "billboard/untot_gruen.webp",
+  "billboard/untot_haare.webp",
+  "billboard/untot_ketten.webp",
+  "billboard/untot_schief.webp",
+  "boden/blutfuesse.webp",
+  "boden/blutlache.webp",
+  "boden/kerzenkreis.webp",
+  "boden/kratzer.webp",
+  "boden/matratze.webp",
+  "boden/ritualkreis.webp",
+  "boden/werkzeugkasten.webp",
+  "flaeche/kinderzeichnung.webp",
+  "flaeche/tafel_gemaelde.webp",
+  "flaeche/tafel_verbot.webp",
+  "modelle/gargoyle.glb",
+  "wand/blutschrift.webp",
+  "wand/dornenthron.webp",
+  "wand/fackel.webp",
+  "wand/gittertuer.webp",
+  "wand/haken.webp",
+  "wand/handabdruck.webp",
+  "wand/kettenhalter.webp",
+  "wand/kettennische.webp",
+  "wand/kettenstrang.webp",
+  "wand/kratzer.webp",
+  "wand/kreuzigung.webp",
+  "wand/ritualzeichen.webp",
+  "wand/spiegel.webp",
+  "wand/spinnweben.webp",
+  "wand/wandring.webp"
+];
+
+/* ---- 24_bilddeko.js ---- */
 /* =====================================================================
-   Darstellung: Steinplatten, gemauerte Wände, Einrichtung, Figuren,
-   Gegner und die geometrische Lichtmaske (Sichtpolygone mit DDA-
-   Strahlen gegen Wände und geschlossene Türen).
+   Hybrides Grafik- und Dekorationssystem (Bildgrafiken + GLB-Modelle)
+   ---------------------------------------------------------------------
+   Unterstuetzt sechs Objekttypen, alle ueber DEKO_KATALOG-Eintraege mit
+   dem Feld "bild" bzw. modell.art = "glb":
+     billboard  kameragerechte Bildflaeche (zylindrisch oder kugelfoermig)
+     flaeche    fest ausgerichtete, stehende transparente Bildflaeche
+     boden      flach auf dem Boden liegende Grafik (Decal)
+     wand       Wandgrafik/Wanddekoration an der Wandflaeche
+     textur     einfache 3D-Geometrie (Quader/Zylinder/Tafel) mit Bildtextur
+     glb        vollstaendiges GLB-/glTF-Modell (GLTFLoader, drei.js 0.188)
+   Alle Bildflaechen nutzen MeshStandardMaterial mit map und reagieren damit
+   auf die Taschenlampe (SpotLight mit Schatten), das Eigenlicht und werden
+   von Waenden ueber den Tiefentest verdeckt. Schatten: Alpha-Schnitt
+   (customDepthMaterial) oder vereinfachter Schattenkoerper (schatten.koerper).
+   Dateien liegen unter seite/deko/ und werden nach dist/deko/ kopiert; das
+   Manifest DEKO_DATEIEN (src/23_deko_dateien.js) wird beim Bauen erzeugt.
    ===================================================================== */
 
-var PALETTEN = {
-  klassisch: {
-    lamp: [255, 222, 166],
-    boden: ["#54524c", "#484641", "#5d5a53"],
-    bodenFuge: "#23221f",
-    wand: ["#625d54", "#4f4b44", "#6d675c"],
-    wandFuge: "#1d1b18",
-    holz: ["#5a3d25", "#3c2817", "#7a5632"],
-    eisen: "#2b2d30",
-    stoff: "#5a2620",
-    akzent: "#d8b46a",
-    dunkel: "#020303"
-  },
-  maedchen: {
-    lamp: [255, 205, 222],
-    boden: ["#544650", "#473b44", "#5f4f5b"],
-    bodenFuge: "#221a20",
-    wand: ["#5f505b", "#4c3f49", "#6c5a67"],
-    wandFuge: "#1c151a",
-    holz: ["#55384a", "#38232f", "#735068"],
-    eisen: "#312a33",
-    stoff: "#6b2646",
-    akzent: "#e2a3bc",
-    dunkel: "#050305"
-  },
-  buben: {
-    lamp: [218, 232, 255],
-    boden: ["#434e5a", "#37414c", "#4c5866"],
-    bodenFuge: "#141a20",
-    wand: ["#4d5865", "#3c4652", "#5a6675"],
-    wandFuge: "#11161c",
-    holz: ["#4b3a2c", "#30241a", "#6a523b"],
-    eisen: "#242b33",
-    stoff: "#5c1c1d",
-    akzent: "#e0483f",
-    dunkel: "#020407"
-  }
-};
+var DEKO_BILD_BASIS = "deko/";
+var DEKO_TEXTUREN = {};      // datei -> { tex, status: "laedt"|"fertig"|"fehler", fehler }
+var DEKO_BILD_MAT = {};      // Material je Bild + Einstellungen
+var DEKO_SCHATTEN_MAT = {};  // Alpha-Schnitt-Tiefenmaterial fuer Schattenwurf
+var DEKO_GEO_BILD = {};      // Geometrie-Cache fuer Textur-Geometrien
+var DEKO_GLB = {};           // quelle -> { status, szene, fehler, wartend }
+var DEKO_GLTF_P = null;      // dynamischer Import des GLTFLoader-Moduls
 
-var TEXTE = {};
-var SPRITES = {};
-var DEKO_BILDER = {};
-var SZENE = null, LICHT = null, SZENE_CTX = null, LICHT_CTX = null;
-var HAUPT = null, HAUPT_CTX = null;
-var WELT_ZU_BILD = { x: 0, y: 0, t: 1 };
-
-/* ---------- Bilddateien unter grafik/ (fehlt eine, bleibt die Zeichnung) ---------- */
-var GRAFIK_PFAD = "grafik/";
-var GRAFIK_DATEIEN = {
-  boden: ["boden-steine.webp", "boden-pflaster.webp", "boden-erde.webp"],
-  wand: ["wand-front.webp", "wand-krone.webp"],
-  kante: "wand-kante.webp",
-  treppe: "treppe.webp",
-  tuerBlatt: "tuer-blatt.webp",
-  tuerRahmen: "tuer-rahmen.webp",
-  tuerGitter: "tuer-gitter.webp",
-  junge: "spieler-junge.webp",
-  maedchen: "spieler-maedchen.webp",
-  tot: "spieler-tot.webp",
-  geist: "gegner-geist.webp",
-  skelett: "gegner-skelett.webp",
-  zombie: "gegner-zombie.webp",
-  spinne: "gegner-spinne.webp"
-};
-var GRAFIK_TINT = {
-  klassisch: "rgb(255,244,228)",
-  maedchen: "rgb(238,198,222)",
-  buben: "rgb(190,206,236)"
-};
-var GRAFIK = { bilder: {}, geladen: 0, gestartet: false, zwischen: {} };
-
-function grafikLaden() {
-  if (GRAFIK.gestartet || typeof Image === "undefined") return;
-  GRAFIK.gestartet = true;
-  var liste = [];
-  for (var k in GRAFIK_DATEIEN) {
-    var v = GRAFIK_DATEIEN[k];
-    if (typeof v === "string") liste.push(v);
-    else for (var i = 0; i < v.length; i++) liste.push(v[i]);
-  }
-  for (var n = 0; n < liste.length; n++) {
-    (function (datei) {
-      var img = new Image();
-      img.onload = function () {
-        if (!img.naturalWidth || !img.naturalHeight) return;
-        GRAFIK.bilder[datei] = img;
-        GRAFIK.geladen++;
-        GRAFIK.zwischen = {};
-        TEXTE = {};
-        if (S.phase === "start") startVorschauZeichnen();
-      };
-      img.onerror = function () { /* Rückfall: gezeichnete Darstellung bleibt */ };
-      img.src = GRAFIK_PFAD + datei;
-    })(liste[n]);
-  }
-}
-function grafikBild(name, index) {
-  var datei = GRAFIK_DATEIEN[name];
-  if (typeof datei !== "string") datei = (datei && datei[index | 0]) || null;
-  return (datei && GRAFIK.bilder[datei]) || null;
-}
-function grafikGetoent(name, stil, index) {
-  var img = grafikBild(name, index);
-  if (!img) return null;
-  var key = stil + ":" + name + ":" + (index | 0);
-  if (GRAFIK.zwischen[key]) return GRAFIK.zwischen[key];
-  var c = document.createElement("canvas");
-  c.width = img.naturalWidth; c.height = img.naturalHeight;
-  var x = c.getContext("2d");
-  x.drawImage(img, 0, 0);
-  var tint = GRAFIK_TINT[stil];
-  if (tint) {
-    x.globalCompositeOperation = "multiply";
-    x.fillStyle = tint; x.fillRect(0, 0, c.width, c.height);
-    x.globalCompositeOperation = "destination-in";
-    x.drawImage(img, 0, 0);
-    x.globalCompositeOperation = "source-over";
-  }
-  GRAFIK.zwischen[key] = c;
-  return c;
-}
-function richtungsZeile(aim) {
-  var dx = Math.cos(aim || 0), dy = Math.sin(aim || 0);
-  if (Math.abs(dx) >= Math.abs(dy)) return dx < 0 ? 1 : 2;
-  return dy < 0 ? 3 : 0;
+function dekoTextur(datei) {
+  var e = DEKO_TEXTUREN[datei];
+  if (e) return e.tex;
+  e = { tex: null, status: "laedt", fehler: "" };
+  var tex = new THREE.TextureLoader().load(DEKO_BILD_BASIS + datei, function () { e.status = "fertig"; }, undefined, function () {
+    e.status = "fehler"; e.fehler = "Bild nicht ladbar: " + datei;
+  });
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+  e.tex = tex; DEKO_TEXTUREN[datei] = e;
+  return tex;
 }
 
-function mulberryText(seed) { return mulberry32((seed >>> 0) || 1); }
-
-
-var SCHATTEN_BILDER = null;
-function schattenSicherstellen() {
-  if (SCHATTEN_BILDER) return SCHATTEN_BILDER;
-  function streifen(w, h, vert, stops) {
-    var c = document.createElement("canvas"); c.width = w; c.height = h;
-    var x = c.getContext("2d");
-    var g = vert ? x.createLinearGradient(0, 0, 0, h) : x.createLinearGradient(0, 0, w, 0);
-    for (var i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
-    x.fillStyle = g; x.fillRect(0, 0, w, h);
-    return c;
-  }
-  SCHATTEN_BILDER = {
-    sued: streifen(4, 32, true, [[0, "rgba(0,0,0,0.74)"], [0.42, "rgba(0,0,0,0.36)"], [1, "rgba(0,0,0,0)"]]),
-    krone: streifen(4, 32, true, [[0, "rgba(0,0,0,0.32)"], [0.55, "rgba(0,0,0,0.14)"], [1, "rgba(0,0,0,0.03)"]]),
-    flaeche: streifen(4, 48, true, [[0, "rgba(0,0,0,0.0)"], [0.45, "rgba(0,0,0,0.15)"], [1, "rgba(0,0,0,0.56)"]]),
-    ost: streifen(32, 4, false, [[0, "rgba(0,0,0,0.56)"], [1, "rgba(0,0,0,0)"]]),
-    west: streifen(32, 4, false, [[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0.56)"]])
-  };
-  return SCHATTEN_BILDER;
+/* Material fuer Bildflaechen und Textur-Geometrien: beleuchtet, transparent per Alpha-Schnitt */
+function dekoBildMaterial(datei, e) {
+  var b = e.bild || {};
+  var trans = !!b.transparent;
+  var schnitt = trans ? 0.02 : (b.ausschnitt != null ? b.ausschnitt : 0.35);
+  var doppelt = b.doppelseitig !== false;
+  var leuchten = b.leuchten || 0;
+  var schluessel = datei + "|" + schnitt + "|" + (trans ? 1 : 0) + "|" + (doppelt ? 1 : 0) + "|" + leuchten + "|" + (b.metall || 0);
+  if (DEKO_BILD_MAT[schluessel]) return DEKO_BILD_MAT[schluessel];
+  var tex = dekoTextur(datei);
+  var mat = new THREE.MeshStandardMaterial({
+    map: tex, roughness: b.rauheit != null ? b.rauheit : 0.92, metalness: b.metall || 0,
+    side: doppelt ? THREE.DoubleSide : THREE.FrontSide,
+    transparent: trans, alphaTest: schnitt, depthWrite: !trans
+  });
+  if (leuchten > 0) { mat.emissive = new THREE.Color(0xffffff); mat.emissiveMap = tex; mat.emissiveIntensity = leuchten; }
+  mat.name = "dekoBild:" + datei;
+  DEKO_BILD_MAT[schluessel] = mat;
+  return mat;
 }
 
-/* Rückfall nur, falls eine neue Texturdatei fehlt: nahtlose 512er-Kachel zeichnen. */
-function baueBodenKachelFallback(pal, art) {
-  var c = document.createElement("canvas"); c.width = 512; c.height = 512;
-  var x = c.getContext("2d");
-  var rng = mulberryText(4000 + art * 97);
-  x.fillStyle = art === 2 ? "#2e261d" : pal.bodenFuge; x.fillRect(0, 0, 512, 512);
-  if (art === 2) {
-    for (var i = 0; i < 520; i++) {
-      x.fillStyle = rng() < 0.5 ? "rgba(0,0,0,0.10)" : "rgba(255,240,215,0.05)";
-      var r2 = 2 + rng() * 14;
-      x.beginPath(); x.arc(rng() * 512, rng() * 512, r2, 0, Math.PI * 2); x.fill();
+/* Tiefenmaterial mit Alpha-Schnitt: Bildflaechen werfen ihre eigene Umrissform als Schatten */
+function dekoSchattenMaterial(datei, e) {
+  var b = e.bild || {};
+  if (b.transparent) return null;
+  var schnitt = b.ausschnitt != null ? b.ausschnitt : 0.35;
+  var schluessel = datei + "|" + schnitt;
+  if (DEKO_SCHATTEN_MAT[schluessel]) return DEKO_SCHATTEN_MAT[schluessel];
+  var m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: dekoTextur(datei), alphaTest: schnitt });
+  DEKO_SCHATTEN_MAT[schluessel] = m;
+  return m;
+}
+
+/* Vereinfachter Schattenkoerper (unsichtbar, nur Schattenwurf) aus der Bibliothek: schatten.koerper */
+function dekoSchattenHuelle(d, e, gruppe) {
+  var k = e.schatten && e.schatten.koerper;
+  if (!k) return;
+  var geo = eigenGeo(new THREE.BoxGeometry(k.b, k.h, k.t));
+  geo.translate(0, k.h / 2, 0);
+  var m = new THREE.Mesh(geo, MAT.schattenNur);
+  var v = k.versatz || [0, 0, 0];
+  m.position.set(d.x + 0.5 + v[0], v[1], d.y + 0.5 + v[2]);
+  if (d.ausr === "v") m.rotation.y = Math.PI / 2;
+  m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false;
+  gruppe.add(m);
+}
+
+/* ---------- GLB-/glTF-Modelle ---------- */
+function gltfLoaderHolen() {
+  if (!DEKO_GLTF_P) {
+    var url = new URL("gltf-loader.js", document.baseURI).href;
+    DEKO_GLTF_P = import(url).then(function (m) { return m.GLTFLoader; });
+  }
+  return DEKO_GLTF_P;
+}
+
+function dekoGlbLaden(quelle, cb) {
+  if (!dekoBildDa(quelle)) { cb(null, "Modelldatei fehlt: " + quelle); return; }
+  var g = DEKO_GLB[quelle];
+  if (g && g.status === "fertig") { cb(g.szene, ""); return; }
+  if (g && g.status === "fehler") { cb(null, g.fehler); return; }
+  if (!g) {
+    g = DEKO_GLB[quelle] = { status: "laedt", szene: null, fehler: "", wartend: [] };
+    gltfLoaderHolen().then(function (L) {
+      var loader = new L();
+      loader.load(DEKO_BILD_BASIS + quelle, function (gltf) {
+        g.szene = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+        g.status = "fertig";
+        var w = g.wartend; g.wartend = [];
+        for (var i = 0; i < w.length; i++) w[i](g.szene, "");
+      }, undefined, function (err) {
+        g.status = "fehler";
+        g.fehler = "GLB nicht ladbar: " + quelle + (err && err.message ? " (" + err.message + ")" : "");
+        var w2 = g.wartend; g.wartend = [];
+        for (var i = 0; i < w2.length; i++) w2[i](null, g.fehler);
+      });
+    }).catch(function (err) {
+      g.status = "fehler";
+      g.fehler = "GLTFLoader nicht verfuegbar: " + (err && err.message || err);
+      var w3 = g.wartend; g.wartend = [];
+      for (var i = 0; i < w3.length; i++) w3[i](null, g.fehler);
+    });
+  }
+  g.wartend.push(cb);
+}
+
+function dekoGlbBauen(d, e, gruppe) {
+  var art = d.art, quelle = e.modell.quelle;
+  var halter = new THREE.Group();
+  halter.position.set(d.x + 0.5, 0, d.y + 0.5);
+  halter.rotation.y = (d.ausr === "v" ? Math.PI / 2 : 0) + (e.modell.drehung || 0) * Math.PI / 180;
+  gruppe.add(halter);
+  var eintrag = { art: art, typ: "glb", x: d.x, y: d.y, hybrid: !!d.hybrid, geladen: false, fehler: "" };
+  if (R3.dekoGrafik) { R3.dekoGrafik.objekte.push(eintrag); R3.dekoGrafik.zahl.glb++; }
+  dekoGlbLaden(quelle, function (szene, fehler) {
+    if (!szene) { eintrag.fehler = fehler; return; }
+    var modell = szene.clone(true);
+    if (e.modell.normalisieren) {
+      var bb = new THREE.Box3().setFromObject(modell);
+      var hh = bb.max.y - bb.min.y;
+      if (hh > 1e-4) modell.scale.multiplyScalar(e.masse.h / hh);
+      var bb2 = new THREE.Box3().setFromObject(modell);
+      modell.position.x -= (bb2.min.x + bb2.max.x) / 2;
+      modell.position.z -= (bb2.min.z + bb2.max.z) / 2;
+      modell.position.y -= bb2.min.y;
     }
-  } else {
-    var spalten = art === 1 ? 10 : 6, kachel = 512 / spalten, fuge = art === 1 ? 7 : 6;
-    var farben = [pal.boden[0], pal.boden[1], pal.boden[2]];
-    for (var ry = 0; ry < spalten; ry++) {
-      for (var rx = 0; rx < spalten; rx++) {
-        var ox = (ry % 2 ? kachel * 0.5 : 0);
-        var bx = rx * kachel + ox, by = ry * kachel;
-        var ton = 0.82 + rng() * 0.32;
-        var farbe = farben[Math.floor(rng() * farben.length)];
-        for (var wy = -1; wy <= 0; wy++) for (var wx = -1; wx <= 0; wx++) {
-          if (wx) continue;
-          if (!wy || by + kachel <= 512) {
-            x.globalAlpha = Math.min(1, ton * 0.9);
-            x.fillStyle = farbe;
-            x.fillRect(bx + fuge / 2, by + wy * 0 + (wy ? -512 : 0) + fuge / 2, kachel - fuge, kachel - fuge);
-            x.globalAlpha = 1;
-            x.fillStyle = "rgba(255,255,255,0.08)";
-            x.fillRect(bx + fuge / 2, by + (wy ? -512 : 0) + fuge / 2, kachel - fuge, 2);
-            x.fillStyle = "rgba(0,0,0,0.22)";
-            x.fillRect(bx + fuge / 2, by + (wy ? -512 : 0) + kachel - fuge / 2 - 3, kachel - fuge, 3);
-          }
-        }
-        if (bx + kachel > 512) {
-          x.globalAlpha = Math.min(1, ton * 0.9);
-          x.fillStyle = farbe;
-          x.fillRect(bx - 512 + fuge / 2, by + fuge / 2, kachel - fuge, kachel - fuge);
-          x.globalAlpha = 1;
-        }
-      }
-    }
-  }
-  for (var k = 0; k < 1400; k++) {
-    x.fillStyle = rng() < 0.5 ? "rgba(0,0,0,0.09)" : "rgba(255,255,255,0.045)";
-    x.fillRect(rng() * 512, rng() * 512, 1 + rng() * 2.2, 1 + rng() * 2.2);
-  }
-  return c;
-}
-function baueWandFrontFallback(pal) {
-  var c = document.createElement("canvas"); c.width = 512; c.height = 512;
-  var x = c.getContext("2d"); var rng = mulberryText(5201);
-  x.fillStyle = pal.wandFuge; x.fillRect(0, 0, 512, 512);
-  var rh = 64;
-  for (var r = 0; r < 8; r++) {
-    var y0 = r * rh, px = -(r % 2 ? 60 : 0);
-    while (px < 512) {
-      var bw = 110 + Math.floor(rng() * 60);
-      x.fillStyle = pal.wand[Math.floor(rng() * pal.wand.length)];
-      x.fillRect(px + 3, y0 + 3, bw - 6, rh - 6);
-      x.fillStyle = "rgba(255,255,255,0.12)"; x.fillRect(px + 3, y0 + 3, bw - 6, 2.4);
-      x.fillStyle = "rgba(0,0,0,0.34)"; x.fillRect(px + 3, y0 + rh - 6, bw - 6, 3);
-      px += bw;
-    }
-  }
-  for (var k = 0; k < 900; k++) {
-    x.fillStyle = rng() < 0.55 ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.05)";
-    var sr = 1 + rng() * 4;
-    x.beginPath(); x.arc(rng() * 512, rng() * 512, sr, 0, Math.PI * 2); x.fill();
-  }
-  return c;
-}
-function baueWandKroneFallback(pal) {
-  var c = document.createElement("canvas"); c.width = 256; c.height = 256;
-  var x = c.getContext("2d"); var rng = mulberryText(5301);
-  x.fillStyle = pal.wandFuge; x.fillRect(0, 0, 256, 256);
-  for (var r = 0; r < 4; r++) for (var sc = 0; sc < 4; sc++) {
-    x.fillStyle = pal.boden[Math.floor(rng() * pal.boden.length)];
-    x.fillRect(sc * 64 + 3, r * 64 + 3, 58, 58);
-    x.fillStyle = "rgba(255,255,255,0.07)"; x.fillRect(sc * 64 + 3, r * 64 + 3, 58, 2);
-    x.fillStyle = "rgba(0,0,0,0.26)"; x.fillRect(sc * 64 + 3, r * 64 + 59, 58, 2.5);
-  }
-  for (var k = 0; k < 500; k++) {
-    x.fillStyle = rng() < 0.55 ? "rgba(0,0,0,0.14)" : "rgba(255,255,255,0.04)";
-    x.fillRect(rng() * 256, rng() * 256, 1 + rng() * 3, 1 + rng() * 3);
-  }
-  return c;
+    modell.traverse(function (o) {
+      if (!o.isMesh && !o.isInstancedMesh) return;
+      o.castShadow = dekoSchattenWirft(art);
+      o.receiveShadow = dekoEmpfaengtSchatten(art);
+      if (o.geometry) eigenGeo(o.geometry);
+      var mat = o.material;
+      if (mat && mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+    });
+    halter.add(modell);
+    eintrag.geladen = true;
+  });
+  dekoSchattenHuelle(d, e, gruppe);
 }
 
-function baueTreppenTextur(pal) {
-  var c = document.createElement("canvas"); c.width = 96; c.height = 96;
-  var x = c.getContext("2d");
-  x.fillStyle = pal.bodenFuge; x.fillRect(0, 0, 96, 96);
-  // Steinstufen, die nach oben (hinten) schmaler und heller werden
-  for (var i2 = 0; i2 < 7; i2++) {
-    var t = i2 / 6;
-    var y0 = 8 + t * 76;
-    var hh = 9 + t * 4;
-    var rand = 18 * (1 - t) + 5;
-    x.fillStyle = i2 % 2 ? "#6f6c66" : "#5e5b55";
-    x.fillRect(rand, y0, 96 - rand * 2, hh - 1.5);
-    x.fillStyle = "rgba(255,255,255,0.16)";
-    x.fillRect(rand, y0, 96 - rand * 2, 1.6);
-    x.fillStyle = "rgba(0,0,0,0.35)";
-    x.fillRect(rand, y0 + hh - 2.8, 96 - rand * 2, 2.6);
-  }
-  // dunkler Schacht oben
-  var gr = x.createLinearGradient(0, 0, 0, 30);
-  gr.addColorStop(0, "rgba(0,0,0,0.92)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-  x.fillStyle = gr; x.fillRect(0, 0, 96, 36);
-  return c;
-}
-
-function texturenSicherstellen() {
-  var stil = S.stil;
-  if (TEXTE[stil]) return;
-  var pal = PALETTEN[stil] || PALETTEN.klassisch;
-  var t = { boden: [], wandFront: null, wandKrone: null, treppe: null, kante: null, pal: pal };
-  for (var b = 0; b < 3; b++) t.boden.push(grafikGetoent("boden", stil, b) || baueBodenKachelFallback(pal, b));
-  t.wandFront = grafikGetoent("wand", stil, 0) || baueWandFrontFallback(pal);
-  t.wandKrone = grafikGetoent("wand", stil, 1) || baueWandKroneFallback(pal);
-  t.kante = grafikGetoent("kante", stil);
-  t.treppe = grafikGetoent("treppe", stil) || baueTreppenTextur(pal);
-  TEXTE[stil] = t;
-}
-
-/* ---------- Einrichtungs-Sprites (prozedural, je Stil zwischengespeichert) ---------- */
-var DEKO_MASSE = {
-  fass: [0.78, 0.95], kiste: [0.86, 0.78], sack: [0.74, 0.68], eimer: [0.55, 0.62],
-  sarkophag: [0.98, 1.28], tisch: [1.18, 0.86], stuhl: [0.46, 0.56], truhe: [0.86, 0.72],
-  streckbank: [1.18, 0.74], kaefig: [0.74, 0.98], saeule: [0.64, 1.25],
-  spinne: [0.74, 0.74], kette: [0.36, 0.74], gitter: [1.0, 1.0], fackel: [0.34, 0.62],
-  waffenstaender: [0.72, 0.92], schild: [0.56, 0.72], banner: [0.56, 1.02], bogen: [0.9, 1.1],
-  kerze: [0.28, 0.42]
-};
-// Groessen kommen aus dem Dekorationskatalog (22_deko.js): neue Gegenstaende
-// brauchen nur dort einen Eintrag, der Zeichner uebernimmt sie automatisch.
-for (var dekoName in DEKO_KATALOG) {
-  if (Object.prototype.hasOwnProperty.call(DEKO_KATALOG, dekoName)) DEKO_MASSE[dekoName] = DEKO_KATALOG[dekoName].groesse;
-}
-
-function rrPfad(x, a, b, c, d, r) {
-  x.beginPath();
-  x.moveTo(a + r, b); x.lineTo(a + c - r, b); x.quadraticCurveTo(a + c, b, a + c, b + r);
-  x.lineTo(a + c, b + d - r); x.quadraticCurveTo(a + c, b + d, a + c - r, b + d);
-  x.lineTo(a + r, b + d); x.quadraticCurveTo(a, b + d, a, b + d - r);
-  x.lineTo(a, b + r); x.quadraticCurveTo(a, b, a + r, b); x.closePath();
-}
-
-/* Optionale Bilddatei unter deko/<grafik>: nur Arten mit Katalogeintrag "grafik"
-   werden geladen; fehlt sie, bleibt die gezeichnete Darstellung. */
-function dekoBild(stil, art) {
-  var e = DEKO_KATALOG[art];
-  if (!e || !e.grafik) return null;
-  var key = stil + ":" + art;
-  if (DEKO_BILDER[key]) return DEKO_BILDER[key];
-  var rohKey = "@" + art;
-  if (DEKO_BILDER[rohKey] === undefined) {
-    if (typeof Image === "undefined") { DEKO_BILDER[rohKey] = null; return null; }
-    var img = new Image();
-    DEKO_BILDER[rohKey] = null;
-    img.onload = function () {
-      if (!img.naturalWidth || !img.naturalHeight) return;
-      DEKO_BILDER[rohKey] = img;
-      for (var k in DEKO_BILDER) if (k !== rohKey && k.slice(-(art.length + 1)) === ":" + art) delete DEKO_BILDER[k];
-      for (var sk in SPRITES) if (sk.slice(-(art.length + 1)) === ":" + art) delete SPRITES[sk];
-      if (typeof startVorschauZeichnen === "function" && S.phase === "start") startVorschauZeichnen();
-    };
-    img.onerror = function () { /* Rueckfall: gezeichnete Darstellung bleibt */ };
-    img.src = "deko/" + e.grafik;
-    return null;
-  }
-  var roh = DEKO_BILDER[rohKey];
-  if (!roh) return null;
-  var c = document.createElement("canvas");
-  c.width = roh.naturalWidth; c.height = roh.naturalHeight;
-  var x = c.getContext("2d");
-  x.drawImage(roh, 0, 0);
-  var tint = GRAFIK_TINT[stil];
-  if (tint) {
-    x.globalCompositeOperation = "multiply"; x.fillStyle = tint; x.fillRect(0, 0, c.width, c.height);
-    x.globalCompositeOperation = "destination-in"; x.drawImage(roh, 0, 0);
-    x.globalCompositeOperation = "source-over";
-  }
-  DEKO_BILDER[key] = c;
-  return c;
-}
-
-function baueDekoSprite(stil, art) {
-  var schluessel = stil + ":" + art;
-  if (SPRITES[schluessel]) return SPRITES[schluessel];
-  var dekoExtern = dekoBild(stil, art);
-  if (dekoExtern) return dekoExtern;
-  var pal = PALETTEN[stil] || PALETTEN.klassisch;
-  var c = document.createElement("canvas"); c.width = 128; c.height = 160;
-  var x = c.getContext("2d");
-  var rng = mulberryText(9000 + art.length * 71 + stil.length * 17);
-  var holz = pal.holz;
-  function schatten(w2, h2) {
-    x.fillStyle = "rgba(0,0,0,0.42)";
-    x.beginPath(); x.ellipse(64, 150, w2, h2, 0, 0, Math.PI * 2); x.fill();
-  }
-  if (art === "fass") {
-    schatten(40, 10);
-    x.fillStyle = holz[1];
-    rrPfad(x, 24, 42, 80, 108, 16); x.fill();
-    x.fillStyle = holz[2];
-    for (var s = 0; s < 5; s++) { x.fillRect(26 + s * 15.5, 44, 11, 104); }
-    x.fillStyle = "rgba(0,0,0,0.3)";
-    for (var s2 = 0; s2 < 5; s2++) x.fillRect(36 + s2 * 15.5, 44, 2, 104);
-    x.fillStyle = pal.eisen;
-    for (var b = 0; b < 3; b++) { rrPfad(x, 22, 54 + b * 34, 84, 10, 3); x.fill(); }
-    x.fillStyle = "rgba(255,255,255,0.12)"; x.fillRect(30, 46, 6, 100);
-    x.fillStyle = holz[2];
-    x.beginPath(); x.ellipse(64, 43, 40, 12, 0, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = holz[1]; x.lineWidth = 4; x.stroke();
-    x.fillStyle = "rgba(0,0,0,0.3)";
-    x.beginPath(); x.ellipse(64, 43, 27, 7, 0, 0, Math.PI * 2); x.fill();
-  } else if (art === "kiste") {
-    schatten(42, 9);
-    x.fillStyle = holz[1]; rrPfad(x, 16, 56, 96, 86, 3); x.fill();
-    x.fillStyle = holz[2];
-    for (var k = 0; k < 5; k++) { x.fillRect(18, 60 + k * 16, 92, 13); }
-    x.fillStyle = "rgba(0,0,0,0.33)";
-    for (var k2 = 0; k2 < 5; k2++) x.fillRect(18, 72 + k2 * 16, 92, 2.5);
-    x.strokeStyle = pal.eisen; x.lineWidth = 7;
-    x.strokeRect(22, 61, 84, 75);
-    x.beginPath(); x.moveTo(22, 61); x.lineTo(106, 136); x.moveTo(106, 61); x.lineTo(22, 136); x.stroke();
-    x.fillStyle = "rgba(255,255,255,0.14)"; x.fillRect(28, 62, 8, 70);
-    x.fillStyle = "#b89b52"; x.beginPath(); x.arc(64, 98, 6, 0, Math.PI * 2); x.fill();
-  } else if (art === "sack") {
-    schatten(34, 9);
-    x.fillStyle = "#7b6a4d";
-    x.beginPath(); x.ellipse(64, 108, 44, 42, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#8f7c5b"; x.beginPath(); x.ellipse(54, 96, 24, 26, -0.3, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#6a5a40"; x.beginPath(); x.moveTo(46, 68); x.lineTo(82, 68); x.lineTo(72, 46); x.lineTo(56, 46); x.closePath(); x.fill();
-    x.strokeStyle = "#3e3222"; x.lineWidth = 5; x.beginPath(); x.moveTo(45, 68); x.lineTo(83, 68); x.stroke();
-    x.fillStyle = "rgba(0,0,0,0.3)"; x.beginPath(); x.ellipse(64, 148, 46, 8, 0, 0, Math.PI * 2); x.fill();
-  } else if (art === "eimer") {
-    schatten(26, 7);
-    x.fillStyle = holz[1]; x.beginPath(); x.moveTo(32, 70); x.lineTo(96, 70); x.lineTo(86, 144); x.lineTo(42, 144); x.closePath(); x.fill();
-    x.fillStyle = holz[2]; x.beginPath(); x.moveTo(36, 74); x.lineTo(48, 74); x.lineTo(54, 140); x.lineTo(44, 140); x.closePath(); x.fill();
-    x.fillStyle = pal.eisen; x.fillRect(31, 88, 66, 7); x.fillRect(36, 126, 56, 7);
-    x.strokeStyle = pal.eisen; x.lineWidth = 4; x.beginPath(); x.arc(64, 70, 32, Math.PI, 0); x.stroke();
-    x.fillStyle = "#1e1d1c"; x.beginPath(); x.ellipse(64, 70, 32, 8, 0, 0, Math.PI * 2); x.fill();
-  } else if (art === "sarkophag") {
-    schatten(54, 11);
-    x.fillStyle = pal.wand[1]; rrPfad(x, 14, 34, 100, 118, 10); x.fill();
-    x.fillStyle = pal.wand[0]; rrPfad(x, 20, 38, 88, 106, 8); x.fill();
-    x.strokeStyle = "rgba(0,0,0,0.45)"; x.lineWidth = 3; x.stroke();
-    // Deckelrelief: Schwert
-    x.fillStyle = "rgba(0,0,0,0.28)"; x.fillRect(60, 52, 8, 72);
-    x.fillRect(42, 82, 44, 7);
-    x.fillStyle = "#9c8f73"; x.beginPath(); x.arc(64, 48, 9, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "rgba(255,255,255,0.1)"; x.fillRect(22, 40, 6, 98);
-    x.fillStyle = "rgba(0,0,0,0.25)"; x.fillRect(15, 140, 98, 8);
-    if (pal === PALETTEN.maedchen) {
-      x.strokeStyle = pal.akzent; x.lineWidth = 3;
-      x.beginPath(); x.moveTo(64, 112); x.bezierCurveTo(46, 98, 54, 84, 64, 92); x.bezierCurveTo(74, 84, 82, 98, 64, 112); x.stroke();
+/* ---------- Bau aller Bildtypen; wird aus dekoBauen (35_szene3d.js) gerufen ---------- */
+function dekoGrafikBauen(d, e, gruppe) {
+  if (!e) return false;
+  var art = d.art, b = e.bild, typ = e.modell && e.modell.art === "glb" ? "glb" : (b ? b.typ : "");
+  if (typ === "glb") { dekoGlbBauen(d, e, gruppe); return true; }
+  if (!b) return false;
+  if (!R3.dekoGrafik) R3.dekoGrafik = { zahl: { billboard: 0, flaeche: 0, boden: 0, wand: 0, textur: 0, glb: 0 }, objekte: [] };
+  var mesh, geo, w = b.breite, h = b.hoehe, tiefe = b.tiefe;
+  var mat = dekoBildMaterial(b.datei, e);
+  if (typ === "textur") {
+    // Einfache 3D-Geometrie mit Bildtextur
+    var schluessel = art + "|" + b.form + "|" + w + "|" + h + "|" + tiefe;
+    geo = DEKO_GEO_BILD[schluessel];
+    if (!geo) {
+      if (b.form === "zylinder") { geo = new THREE.CylinderGeometry(0.5, 0.5, 1, 20, 1, false); geo.scale(w, h, tiefe); geo.translate(0, h / 2, 0); }
+      else if (b.form === "kugel") { geo = new THREE.SphereGeometry(0.5, 20, 14); geo.scale(w, h, tiefe); geo.translate(0, h / 2, 0); }
+      else if (b.form === "tafel") { geo = new THREE.BoxGeometry(w, h, tiefe); geo.translate(0, h / 2, 0); }
+      else { geo = new THREE.BoxGeometry(w, h, tiefe); geo.translate(0, h / 2, 0); }
+      geo = eigenGeo(geo); DEKO_GEO_BILD[schluessel] = geo;
     }
-  } else if (art === "tisch") {
-    schatten(58, 11);
-    x.fillStyle = holz[1];
-    x.fillRect(14, 76, 16, 66); x.fillRect(98, 76, 16, 66);
-    x.fillStyle = holz[0]; rrPfad(x, 8, 54, 112, 34, 4); x.fill();
-    x.fillStyle = holz[2]; x.fillRect(12, 58, 104, 8);
-    x.fillStyle = "rgba(0,0,0,0.28)";
-    for (var p = 0; p < 3; p++) x.fillRect(18 + p * 34, 62, 30, 2.5);
-    // Kerze und Becher
-    x.fillStyle = "#d8cfae"; x.fillRect(28, 34, 8, 22);
-    x.fillStyle = "#ffd27a"; x.beginPath(); x.ellipse(32, 30, 4, 7, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = pal.eisen; x.fillRect(88, 42, 14, 14);
-    x.fillStyle = "rgba(255,255,255,0.1)"; x.fillRect(10, 56, 100, 3);
-  } else if (art === "stuhl") {
-    schatten(20, 6);
-    x.fillStyle = holz[1]; x.fillRect(30, 86, 9, 58); x.fillRect(88, 86, 9, 58);
-    x.fillRect(30, 52, 9, 40); x.fillRect(88, 52, 9, 40);
-    x.fillRect(34, 52, 60, 9); x.fillRect(34, 72, 60, 7);
-    x.fillStyle = holz[0]; rrPfad(x, 26, 92, 76, 16, 3); x.fill();
-  } else if (art === "truhe") {
-    schatten(42, 9);
-    x.fillStyle = holz[1]; rrPfad(x, 14, 68, 100, 76, 5); x.fill();
-    x.fillStyle = holz[0]; x.beginPath(); x.moveTo(14, 70); x.quadraticCurveTo(64, 32, 114, 70); x.closePath(); x.fill();
-    x.strokeStyle = pal.eisen; x.lineWidth = 7;
-    x.beginPath(); x.moveTo(24, 68); x.lineTo(24, 140); x.moveTo(104, 68); x.lineTo(104, 140); x.moveTo(14, 76); x.lineTo(114, 76); x.stroke();
-    x.fillStyle = "#c9a24a"; rrPfad(x, 54, 68, 20, 24, 4); x.fill();
-    x.fillStyle = "#3a2c14"; x.beginPath(); x.arc(64, 82, 3.5, 0, Math.PI * 2); x.fill();
-  } else if (art === "streckbank") {
-    schatten(60, 12);
-    x.fillStyle = holz[1]; x.fillRect(16, 96, 14, 48); x.fillRect(98, 96, 14, 48);
-    x.fillStyle = holz[0]; rrPfad(x, 8, 66, 112, 46, 5); x.fill();
-    x.fillStyle = holz[2]; x.fillRect(12, 74, 104, 8);
-    // Ledergurte
-    x.fillStyle = "#4b2c20"; x.fillRect(38, 62, 10, 54); x.fillRect(80, 62, 10, 54);
-    x.fillStyle = "#8b7a5c"; x.fillRect(35, 86, 16, 6); x.fillRect(77, 86, 16, 6);
-    // Kurbel
-    x.strokeStyle = pal.eisen; x.lineWidth = 6;
-    x.beginPath(); x.moveTo(118, 92); x.lineTo(136, 80); x.stroke();
-    x.fillStyle = pal.eisen; x.beginPath(); x.arc(118, 92, 8, 0, Math.PI * 2); x.fill();
-  } else if (art === "kaefig") {
-    schatten(34, 9);
-    x.strokeStyle = pal.eisen; x.lineWidth = 6;
-    x.beginPath(); x.arc(64, 150, 40, Math.PI, 0); x.stroke();
-    x.fillStyle = "rgba(10,10,12,0.75)";
-    x.beginPath(); x.moveTo(24, 150); x.lineTo(24, 92); x.quadraticCurveTo(64, 22, 104, 92); x.lineTo(104, 150); x.closePath(); x.fill();
-    x.strokeStyle = "#5f6870"; x.lineWidth = 4;
-    for (var g = 0; g < 6; g++) {
-      var bx = 30 + g * 14;
-      x.beginPath(); x.moveTo(bx, 150); x.lineTo(bx, 92 - Math.sin(g / 5 * Math.PI) * 34); x.stroke();
-    }
-    x.beginPath(); x.moveTo(24, 100); x.lineTo(104, 100); x.moveTo(28, 122); x.lineTo(100, 122); x.stroke();
-    x.strokeStyle = pal.eisen; x.lineWidth = 7; x.beginPath(); x.arc(64, 34, 12, Math.PI, 0); x.stroke();
-  } else if (art === "saeule") {
-    schatten(28, 9);
-    x.fillStyle = pal.wand[1]; x.fillRect(30, 26, 68, 120);
-    x.fillStyle = pal.wand[0]; x.fillRect(36, 32, 20, 108);
-    x.fillStyle = "rgba(0,0,0,0.25)"; x.fillRect(82, 32, 14, 108);
-    x.fillStyle = pal.wand[2]; rrPfad(x, 22, 14, 84, 18, 4); x.fill(); rrPfad(x, 22, 136, 84, 18, 4); x.fill();
-    x.strokeStyle = "rgba(0,0,0,0.35)"; x.lineWidth = 2;
-    for (var f = 0; f < 4; f++) { x.beginPath(); x.moveTo(38 + f * 14, 36); x.lineTo(38 + f * 14, 134); x.stroke(); }
-    x.fillStyle = "rgba(255,255,255,0.09)"; x.fillRect(48, 34, 6, 102);
-  } else if (art === "spinne") {
-    // Spinnweben an der Wand
-    x.strokeStyle = "rgba(225,228,232,0.5)"; x.lineWidth = 2;
-    for (var a = 0; a < 5; a++) {
-      var w2 = a * 0.34;
-      x.beginPath(); x.moveTo(2, 2); x.lineTo(2 + Math.cos(w2) * 120, 2 + Math.sin(w2) * 120); x.stroke();
-    }
-    for (var bogen = 0; bogen < 4; bogen++) {
-      var rr = 26 + bogen * 24;
-      x.beginPath();
-      for (var s3 = 0; s3 < 5; s3++) {
-        var w3 = s3 * 0.34;
-        x.lineTo(2 + Math.cos(w3) * rr, 2 + Math.sin(w3) * rr);
-        if (s3 < 4) {
-          var wm = (s3 + 0.5) * 0.34;
-          x.quadraticCurveTo(2 + Math.cos(wm) * rr * 0.86, 2 + Math.sin(wm) * rr * 0.86, 2 + Math.cos((s3 + 1) * 0.34) * rr, 2 + Math.sin((s3 + 1) * 0.34) * rr);
-        }
-      }
-      x.stroke();
-    }
-  } else if (art === "kette") {
-    x.strokeStyle = "#4a4f55"; x.lineWidth = 6;
-    for (var k3 = 0; k3 < 5; k3++) {
-      x.beginPath(); x.ellipse(64, 20 + k3 * 26, 10, 15, 0, 0, Math.PI * 2); x.stroke();
-      x.strokeStyle = k3 % 2 ? "#5c626a" : "#3d4247";
-    }
-    x.fillStyle = "#2a2e32"; x.beginPath(); x.arc(64, 148, 12, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = "#5c626a"; x.lineWidth = 5; x.beginPath(); x.arc(64, 148, 17, 0, Math.PI * 2); x.stroke();
-  } else if (art === "gitter") {
-    x.fillStyle = "rgba(8,9,11,0.85)"; x.fillRect(6, 20, 116, 124);
-    x.strokeStyle = "#4d555d"; x.lineWidth = 8;
-    for (var gi = 0; gi < 7; gi++) { x.beginPath(); x.moveTo(14 + gi * 17, 16); x.lineTo(14 + gi * 17, 148); x.stroke(); }
-    x.lineWidth = 9;
-    x.beginPath(); x.moveTo(2, 26); x.lineTo(126, 26); x.moveTo(2, 86); x.lineTo(126, 86); x.moveTo(2, 144); x.lineTo(126, 144); x.stroke();
-    x.fillStyle = "rgba(255,255,255,0.14)"; x.fillRect(10, 20, 3, 124);
-  } else if (art === "fackel") {
-    x.fillStyle = "#3a2a1a"; x.fillRect(56, 54, 16, 72);
-    x.fillStyle = pal.eisen; x.fillRect(48, 92, 32, 12);
-    x.fillStyle = "#2a2e32"; x.beginPath(); x.moveTo(46, 52); x.lineTo(82, 52); x.lineTo(72, 74); x.lineTo(56, 74); x.closePath(); x.fill();
-    // rußige Spitze, kein brennendes Licht
-    x.fillStyle = "#1b1815"; x.beginPath(); x.ellipse(64, 50, 12, 8, 0, 0, Math.PI * 2); x.fill();
-  } else if (art === "waffenstaender") {
-    x.fillStyle = holz[1]; x.fillRect(14, 42, 100, 12); x.fillRect(22, 128, 84, 12);
-    x.strokeStyle = "#8a9298"; x.lineWidth = 6;
-    x.beginPath(); x.moveTo(36, 128); x.lineTo(36, 36); x.stroke();
-    x.fillStyle = "#9aa3aa"; x.beginPath(); x.moveTo(36, 14); x.lineTo(50, 42); x.lineTo(36, 52); x.lineTo(22, 42); x.closePath(); x.fill();
-    x.strokeStyle = "#7b8388"; x.lineWidth = 5;
-    x.beginPath(); x.moveTo(68, 128); x.lineTo(68, 30); x.stroke();
-    x.beginPath(); x.moveTo(68, 30); x.quadraticCurveTo(94, 34, 94, 64); x.stroke();
-    x.strokeStyle = "#6e5a3f"; x.lineWidth = 6;
-    x.beginPath(); x.moveTo(100, 128); x.lineTo(96, 56); x.stroke();
-    x.fillStyle = "#7a848a"; x.beginPath(); x.moveTo(96, 44); x.lineTo(112, 62); x.lineTo(96, 68); x.lineTo(82, 58); x.closePath(); x.fill();
-  } else if (art === "schild") {
-    x.fillStyle = pal.eisen; x.beginPath(); x.moveTo(16, 26); x.lineTo(112, 26); x.lineTo(112, 92); x.quadraticCurveTo(64, 156, 16, 92); x.closePath(); x.fill();
-    x.strokeStyle = pal.holz[2]; x.lineWidth = 8; x.stroke();
-    x.fillStyle = pal.akzent; x.beginPath(); x.moveTo(64, 44); x.lineTo(82, 74); x.lineTo(64, 114); x.lineTo(46, 74); x.closePath(); x.fill();
-  } else if (art === "banner") {
-    x.fillStyle = holz[1]; x.fillRect(8, 10, 112, 10);
-    x.fillStyle = pal.stoff; x.beginPath(); x.moveTo(24, 22); x.lineTo(104, 22); x.lineTo(104, 146); x.lineTo(84, 128); x.lineTo(64, 148); x.lineTo(44, 128); x.lineTo(24, 146); x.closePath(); x.fill();
-    x.fillStyle = "rgba(0,0,0,0.25)"; x.beginPath(); x.moveTo(70, 22); x.lineTo(104, 22); x.lineTo(104, 146); x.lineTo(88, 132); x.lineTo(70, 144); x.closePath(); x.fill();
-    x.fillStyle = pal.akzent;
-    if (stil === "maedchen") { x.beginPath(); x.moveTo(64, 92); x.bezierCurveTo(42, 72, 54, 54, 64, 66); x.bezierCurveTo(74, 54, 86, 72, 64, 92); x.fill(); }
-    else { x.beginPath(); x.moveTo(64, 52); x.lineTo(80, 86); x.lineTo(64, 112); x.lineTo(48, 86); x.closePath(); x.fill(); }
-  } else if (art === "bogen") {
-    x.fillStyle = pal.wand[1]; rrPfad(x, 2, 2, 124, 156, 8); x.fill();
-    x.fillStyle = pal.wandFuge; rrPfad(x, 16, 14, 96, 142, 30); x.fill();
-    x.fillStyle = holz[1]; rrPfad(x, 22, 22, 84, 132, 26); x.fill();
-    x.strokeStyle = pal.eisen; x.lineWidth = 7;
-    x.beginPath(); x.moveTo(24, 58); x.lineTo(104, 58); x.moveTo(24, 112); x.lineTo(104, 112); x.moveTo(64, 24); x.lineTo(64, 152); x.stroke();
-    x.fillStyle = "#171a1e"; x.fillRect(30, 26, 68, 130);
-    x.fillStyle = "rgba(255,255,255,0.08)"; x.fillRect(26, 26, 4, 124);
-  } else if (art === "kerze") {
-    x.fillStyle = pal.eisen; x.fillRect(44, 130, 40, 12);
-    x.fillStyle = "#d7cfb4"; x.fillRect(54, 60, 20, 72);
-    x.fillStyle = "rgba(255,255,255,0.2)"; x.fillRect(57, 64, 4, 62);
-    x.fillStyle = "#2b241a"; x.fillRect(62, 46, 4, 14);
-    // erloschener Docht, kleiner Wachstropfen
-    x.fillStyle = "#c9bfa2"; x.beginPath(); x.ellipse(58, 92, 5, 12, 0, 0, Math.PI * 2); x.fill();
-  } else if (art === "spiegel") {
-    // Wandspiegel mit Sprung und dunklem Schatten darin
-    x.fillStyle = pal.eisen; rrPfad(x, 20, 8, 88, 142, 36); x.fill();
-    var grSp = x.createLinearGradient(32, 20, 96, 130);
-    grSp.addColorStop(0, "#7f9aa3"); grSp.addColorStop(0.45, "#c9d8da"); grSp.addColorStop(0.55, "#5e727b"); grSp.addColorStop(1, "#9db2b6");
-    x.fillStyle = grSp; rrPfad(x, 30, 18, 68, 122, 28); x.fill();
-    x.strokeStyle = "rgba(255,255,255,0.35)"; x.lineWidth = 4;
-    x.beginPath(); x.moveTo(42, 38); x.lineTo(60, 62); x.stroke();
-    x.strokeStyle = "rgba(20,28,32,0.6)"; x.lineWidth = 2;
-    x.beginPath(); x.moveTo(64, 40); x.lineTo(56, 66); x.lineTo(70, 78); x.lineTo(62, 104); x.stroke();
-    x.fillStyle = "rgba(30,36,42,0.55)"; x.beginPath(); x.ellipse(80, 104, 9, 13, 0.3, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "rgba(240,235,225,0.22)"; x.beginPath(); x.ellipse(48, 98, 14, 26, -0.2, 0, Math.PI * 2); x.fill();
-    x.fillStyle = pal.akzent; x.beginPath(); x.arc(64, 12, 6, 0, Math.PI * 2); x.fill();
-  } else if (art === "wiege") {
-    // Alte Holzwiege mit Kissen und Decke
-    schatten(52, 11);
-    x.strokeStyle = holz[1]; x.lineWidth = 9; x.lineCap = "round";
-    x.beginPath(); x.moveTo(14, 144); x.quadraticCurveTo(64, 132, 114, 144); x.stroke();
-    x.beginPath(); x.moveTo(22, 150); x.quadraticCurveTo(64, 140, 106, 150); x.stroke();
-    x.fillStyle = holz[0]; rrPfad(x, 12, 80, 98, 48, 12); x.fill();
-    x.fillStyle = holz[2];
-    for (var wr = 0; wr < 6; wr++) x.fillRect(20 + wr * 15, 88, 9, 34);
-    x.fillStyle = "rgba(0,0,0,0.28)";
-    for (var wr2 = 0; wr2 < 6; wr2++) x.fillRect(29 + wr2 * 15, 88, 2, 34);
-    x.fillStyle = holz[1]; x.beginPath(); x.moveTo(78, 82); x.quadraticCurveTo(96, 22, 124, 78); x.closePath(); x.fill();
-    x.fillStyle = "rgba(0,0,0,0.22)"; x.beginPath(); x.moveTo(92, 82); x.quadraticCurveTo(102, 36, 122, 78); x.closePath(); x.fill();
-    x.fillStyle = "#e9e1cf"; x.beginPath(); x.ellipse(34, 84, 20, 11, -0.1, 0, Math.PI * 2); x.fill();
-    x.fillStyle = pal === PALETTEN.maedchen ? "#e78bb8" : (pal === PALETTEN.buben ? "#3fb8c9" : pal.stoff);
-    x.beginPath(); x.moveTo(48, 82); x.quadraticCurveTo(76, 72, 96, 88); x.lineTo(92, 114); x.quadraticCurveTo(68, 104, 46, 110); x.closePath(); x.fill();
-    x.fillStyle = "rgba(255,255,255,0.16)"; x.fillRect(50, 84, 3, 22);
-    x.fillStyle = pal === PALETTEN.maedchen ? "#ffe08a" : "#cfd7de"; x.beginPath(); x.arc(74, 32, 5, 0, Math.PI * 2); x.fill();
-  } else if (art === "puppe") {
-    // Sitzende Puppe mit Knopfaugen und genaehtem Mund
-    schatten(24, 6);
-    x.fillStyle = pal === PALETTEN.maedchen ? "#d9679e" : "#6b3f4a";
-    x.beginPath(); x.moveTo(46, 92); x.lineTo(82, 92); x.lineTo(98, 142); x.lineTo(30, 142); x.closePath(); x.fill();
-    x.fillStyle = "rgba(255,255,255,0.14)"; x.beginPath(); x.moveTo(52, 96); x.lineTo(60, 96); x.lineTo(54, 140); x.lineTo(42, 140); x.closePath(); x.fill();
-    x.fillStyle = "#ece4d4";
-    for (var sp = 0; sp < 5; sp++) { x.beginPath(); x.arc(50 + sp * 7, 92, 5, 0, Math.PI); x.fill(); }
-    x.fillStyle = "#efd9c4"; x.beginPath(); x.arc(64, 66, 24, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#4a2f24"; x.beginPath(); x.arc(64, 58, 25, Math.PI, 0); x.fill();
-    x.beginPath(); x.ellipse(38, 74, 8, 16, 0.2, 0, Math.PI * 2); x.fill();
-    x.beginPath(); x.ellipse(90, 74, 8, 16, -0.2, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#1a1412"; x.beginPath(); x.arc(54, 68, 4.6, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(74, 68, 4.6, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#f4f0e8"; x.beginPath(); x.arc(55.5, 66.5, 1.4, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(75.5, 66.5, 1.4, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = "#8c2f33"; x.lineWidth = 1.8; x.beginPath(); x.moveTo(56, 80); x.lineTo(60, 78); x.lineTo(64, 80); x.lineTo(68, 78); x.lineTo(72, 80); x.stroke();
-    x.strokeStyle = "rgba(60,40,30,0.65)"; x.lineWidth = 1.6; x.beginPath(); x.moveTo(82, 68); x.lineTo(88, 76); x.lineTo(84, 82); x.stroke();
-    x.fillStyle = "#efd9c4"; x.fillRect(44, 142, 8, 10); x.fillRect(76, 142, 8, 10);
-    x.fillStyle = "#2a2320"; x.beginPath(); x.ellipse(47, 153, 8, 4, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(81, 153, 8, 4, 0, 0, Math.PI * 2); x.fill();
-  } else if (art === "torte") {
-    // Geburtstagstorte mit einer Kerze
-    schatten(34, 8);
-    x.fillStyle = "#cfd4d6"; x.beginPath(); x.ellipse(64, 138, 46, 11, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#eef0f0"; x.beginPath(); x.ellipse(64, 134, 42, 9, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#e8c99a"; rrPfad(x, 24, 100, 80, 34, 6); x.fill();
-    x.fillStyle = "rgba(0,0,0,0.12)"; x.fillRect(24, 118, 80, 3);
-    x.fillStyle = "#f3a9c4"; x.beginPath(); x.moveTo(24, 102); x.quadraticCurveTo(40, 92, 56, 100); x.quadraticCurveTo(72, 108, 88, 98); x.quadraticCurveTo(98, 94, 104, 102); x.lineTo(104, 112); x.quadraticCurveTo(88, 122, 70, 114); x.quadraticCurveTo(52, 106, 34, 116); x.lineTo(24, 112); x.closePath(); x.fill();
-    x.fillStyle = "#f6e3c2"; rrPfad(x, 38, 70, 52, 34, 6); x.fill();
-    x.fillStyle = "#f7bfd4"; x.beginPath(); x.ellipse(64, 70, 26, 9, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#b3263a"; x.beginPath(); x.arc(64, 62, 5, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "rgba(255,255,255,0.3)"; x.beginPath(); x.arc(62, 60, 1.6, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#e9e2cf"; x.fillRect(60, 32, 8, 26);
-    x.fillStyle = "rgba(255,160,60,0.45)"; x.beginPath(); x.ellipse(64, 24, 10, 14, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = "#ffd27a"; x.beginPath(); x.ellipse(64, 24, 5, 9, 0, 0, Math.PI * 2); x.fill();
-  } else {
-    x.fillStyle = pal.wand[1]; rrPfad(x, 34, 50, 60, 80, 8); x.fill();
+    mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(d.x + 0.5, 0, d.y + 0.5);
+    mesh.rotation.y = d.ausr === "v" ? Math.PI / 2 : 0;
+  } else if (typ === "wand") {
+    geo = eigenGeo(new THREE.PlaneGeometry(w, h));
+    mesh = new THREE.Mesh(geo, mat);
+    var px, pz, ry;
+    if (d.seite === "N") { px = d.fx + 0.5; pz = d.fy; ry = 0; }
+    else if (d.seite === "S") { px = d.fx + 0.5; pz = d.fy + 1; ry = Math.PI; }
+    else if (d.seite === "W") { px = d.fx; pz = d.fy + 0.5; ry = Math.PI / 2; }
+    else { px = d.fx + 1; pz = d.fy + 0.5; ry = -Math.PI / 2; }
+    mesh.position.set(px, b.hoeheY, pz);
+    mesh.rotation.y = ry;
+    mesh.translateZ(0.025); // 2,5 cm vor der Wandflaeche
+    if (R3.dekoWandBild) R3.dekoWandBild.push({ mesh: mesh, wx: d.x, wy: d.y, art: art });
+  } else if (typ === "boden") {
+    geo = new THREE.PlaneGeometry(w, tiefe);
+    geo.rotateX(-Math.PI / 2);
+    mesh = new THREE.Mesh(eigenGeo(geo), mat);
+    mesh.position.set(d.x + 0.5, 0.012, d.y + 0.5);
+    mesh.rotation.y = (b.drehung || 0) * Math.PI / 180;
+  } else if (typ === "flaeche") {
+    geo = new THREE.PlaneGeometry(w, h);
+    geo.translate(0, h / 2, 0);
+    mesh = new THREE.Mesh(eigenGeo(geo), mat);
+    mesh.position.set(d.x + 0.5, b.basisY || 0, d.y + 0.5);
+    mesh.rotation.y = (d.ausr === "v" ? Math.PI / 2 : 0) + (b.drehung || 0) * Math.PI / 180;
+  } else { // billboard
+    geo = new THREE.PlaneGeometry(w, h);
+    geo.translate(0, h / 2, 0);
+    mesh = new THREE.Mesh(eigenGeo(geo), mat);
+    mesh.position.set(d.x + 0.5, b.basisY || 0, d.y + 0.5);
+    if (R3.billboards) R3.billboards.push({ mesh: mesh, art: art, kugel: !!b.kugel });
   }
-  SPRITES[schluessel] = c;
-  return c;
-}
-
-/* ---------- Sicht und Licht ---------- */
-function sichtLinieWelt(w, x0, y0, x1, y1) {
-  var dx = x1 - x0, dy = y1 - y0;
-  var zx = Math.floor(x1), zy = Math.floor(y1);
-  if (!imFeld(w, zx, zy)) return false;
-  // DDA durch die Zellen
-  var cx = Math.floor(x0), cy = Math.floor(y0);
-  if (cx === zx && cy === zy) return true;
-  var schrittX = dx > 0 ? 1 : -1, schrittY = dy > 0 ? 1 : -1;
-  var tDeltaX = dx === 0 ? Infinity : Math.abs(1 / dx);
-  var tDeltaY = dy === 0 ? Infinity : Math.abs(1 / dy);
-  var tMaxX = dx === 0 ? Infinity : ((dx > 0 ? (cx + 1 - x0) : (x0 - cx)) / Math.abs(dx));
-  var tMaxY = dy === 0 ? Infinity : ((dy > 0 ? (cy + 1 - y0) : (y0 - cy)) / Math.abs(dy));
-  var schutz = 0;
-  while (schutz++ < 300) {
-    if (tMaxX < tMaxY) { cx += schrittX; tMaxX += tDeltaX; }
-    else { cy += schrittY; tMaxY += tDeltaY; }
-    if (cx === zx && cy === zy) return true;
-    if (tuerBlockiertLicht(w, cx, cy)) return false;
+  mesh.castShadow = dekoSchattenWirft(art);
+  mesh.receiveShadow = dekoEmpfaengtSchatten(art);
+  if (typ !== "textur" && b.transparent) mesh.castShadow = false; // weiche Transparenz wirft keinen harten Schnitt
+  if (mesh.castShadow && typ !== "textur") {
+    var sm = dekoSchattenMaterial(b.datei, e);
+    if (sm) mesh.customDepthMaterial = sm;
   }
+  gruppe.add(mesh);
+  dekoSchattenHuelle(d, e, gruppe);
+  dekoTraegerBauen(d, e, gruppe, mesh);
+  dekoLichtMerken(d, e, mesh);
+  var daten = { art: art, typ: typ, x: d.x, y: d.y, datei: b.datei, hybrid: !!d.hybrid, basisY: b.basisY || 0, geladen: false, fehler: "" };
+  if (typ === "wand") { daten.seite = d.seite; daten.fx = d.fx; daten.fy = d.fy; }
+  R3.dekoGrafik.objekte.push(daten);
+  R3.dekoGrafik.zahl[typ]++;
   return true;
 }
 
-function imLicht(ox, oy, aim, x, y, radius, halb, rand) {
-  var dx = x - ox, dy = y - oy;
-  var d = Math.sqrt(dx * dx + dy * dy);
-  if (d > radius + (rand || 0)) return false;
-  if (d < 0.35) return true;
-  var a = Math.atan2(dy, dx);
-  return Math.abs(winkelDifferenz(a, aim)) <= halb + 0.1;
+/* ---------- Holztraeger, Deckenketten und dynamische Lichtquellen der Bilddekoration ---------- */
+var DEKO_BAU_MAT = null;
+function dekoBauMaterial(art) {
+  if (!DEKO_BAU_MAT) DEKO_BAU_MAT = {
+    holz: new THREE.MeshStandardMaterial({ color: 0x3b2a1b, roughness: 0.9, metalness: 0.04 }),
+    holzD: new THREE.MeshStandardMaterial({ color: 0x261b12, roughness: 0.92, metalness: 0.04 }),
+    eisen: new THREE.MeshStandardMaterial({ color: 0x25272b, roughness: 0.62, metalness: 0.5 }),
+    rost: new THREE.MeshStandardMaterial({ color: 0x4a3a2e, roughness: 0.9, metalness: 0.25 }),
+    stein: null
+  };
+  return DEKO_BAU_MAT[art];
 }
-
-/* Sichtpolygon eines Lichtkegels (Weltkoordinaten).
-   Strahlen laufen zusätzlich zu festen Winkeln exakt durch die Ecken der
-   blockierenden Zellen (Wände, geschlossene Türen). Dadurch bleiben Schatten-
-   kanten beim Laufen und Drehen ruhig, statt zwischen Zellen zu springen.
-   Trifft ein Strahl auf eine Wand, leuchtet er die Wandfläche selbst bis knapp
-   an deren Rückseite aus – dahinter bleibt es dunkel. */
-function sichtPolygonWelt(w, ox, oy, aim, radius, halb, strahlen) {
-  var treffer = [];
-  var rel = [];
-  var n = Math.max(8, Math.round(strahlen || 40));
-  for (var i = 1; i < n; i++) rel.push(-halb + (2 * halb) * (i / n));
-  rel.push(-halb, halb);
-  var eps = 0.0009;
-  var r2 = (radius + 1.6) * (radius + 1.6);
-  var rx0 = Math.max(0, Math.floor(ox - radius - 1.5)), rx1 = Math.min(w.breite - 1, Math.floor(ox + radius + 1.5));
-  var ry0 = Math.max(0, Math.floor(oy - radius - 1.5)), ry1 = Math.min(w.hoehe - 1, Math.floor(oy + radius + 1.5));
-  var ecken = [[0, 0], [1, 0], [0, 1], [1, 1]];
-  for (var cy2 = ry0; cy2 <= ry1; cy2++) {
-    for (var cx2 = rx0; cx2 <= rx1; cx2++) {
-      if (!tuerBlockiertLicht(w, cx2, cy2)) continue;
-      for (var e2 = 0; e2 < 4; e2++) {
-        var ex = cx2 + ecken[e2][0] - ox, ey = cy2 + ecken[e2][1] - oy;
-        if (ex * ex + ey * ey > r2) continue;
-        var ed = winkelDifferenz(Math.atan2(ey, ex), aim);
-        if (Math.abs(ed) > halb + eps) continue;
-        if (ed - eps >= -halb) rel.push(ed - eps);
-        if (ed + eps <= halb) rel.push(ed + eps);
-      }
-    }
-  }
-  rel.sort(function (a, b2) { return a - b2; });
-  var punkte = [[ox, oy]];
-  var letzte = -99;
-  for (var ri = 0; ri < rel.length; ri++) {
-    var dr = rel[ri];
-    if (dr - letzte < 0.00004) continue;
-    letzte = dr;
-    var a = aim + dr;
-    var dx = Math.cos(a), dy = Math.sin(a);
-    var cx = Math.floor(ox), cy = Math.floor(oy);
-    var sx = dx >= 0 ? 1 : -1, sy = dy >= 0 ? 1 : -1;
-    var tdx = dx === 0 ? Infinity : Math.abs(1 / dx);
-    var tdy = dy === 0 ? Infinity : Math.abs(1 / dy);
-    var tmx = dx === 0 ? Infinity : ((dx > 0 ? (cx + 1 - ox) : (ox - cx)) / Math.abs(dx));
-    var tmy = dy === 0 ? Infinity : ((dy > 0 ? (cy + 1 - oy) : (oy - cy)) / Math.abs(dy));
-    var t = radius;
-    var blockiert = false, tEnde = 0;
-    var schutz = 0;
-    while (schutz++ < 260) {
-      var stepX = tmx <= tmy;
-      var tn = stepX ? tmx : tmy;
-      if (blockiert) {
-        if (tn >= tEnde - 0.0005) { t = tEnde; break; }
-      } else if (tn > radius + 0.45) { t = radius; break; }
-      if (stepX) { cx += sx; tmx += tdx; } else { cy += sy; tmy += tdy; }
-      if (tuerBlockiertLicht(w, cx, cy)) {
-        if (!blockiert) {
-          // Erste Wandzelle: Licht leuchtet die Wandfläche selbst aus, bis zu einer
-          // Kacheltiefe entlang des Strahls, nie durch die Wand hindurch.
-          blockiert = true;
-          tEnde = Math.min(radius + 0.4, tn + 1.0);
-          var ht = tn + Math.min(0.24, (tEnde - tn) * 0.5);
-          treffer.push([ox + dx * ht, oy + dy * ht, tn]);
-        }
-        t = tn;
-        if (tn >= tEnde - 0.0005) { t = tEnde; break; }
-        continue;
-      }
-      if (blockiert) { t = tn; break; } // Wand endet hier: Licht endet an der Wandfläche
-      t = tn;
-    }
-    punkte.push([ox + dx * t, oy + dy * t]);
-  }
-  punkte.treffer = treffer;
-  return punkte;
+function dekoTraegerKasten(gruppe, geo, mat, x, y0, z, sx, sy, sz) {
+  var m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y0, z);
+  m.scale.set(sx, sy, sz);
+  m.castShadow = true; m.receiveShadow = true;
+  m.updateMatrix(); m.matrixAutoUpdate = false;
+  gruppe.add(m);
+  return m;
 }
-
-
-/* ---------- Weltdarstellung: Bodenbelag je Raum, Abnutzung, Wände ---------- */
-var RAUM_PX = 40;
-var GANG_CHUNK = 8, GANG_PX = 32;
-var CAP_ANTEIL = 0.36;
-
-function raumBodenMaterial(w, r, ri) {
-  var th = r.thema || "";
-  var h = mische32((w.seed ^ ((ri + 1) * 2654435761) ^ (r.x * 73856093) ^ (r.y * 19349663)) >>> 0);
-  if (th === "lager" || th === "keller") return (h % 4 === 0) ? 1 : 2;
-  if (th === "gruft" || th === "kult") return (h % 3 === 0) ? 2 : 0;
-  if (th === "gefaengnis") return (h % 4 === 0) ? 0 : 1;
-  if (th === "folter") return (h % 3 === 0) ? 1 : 0;
-  if (th === "halle") return (h % 4 === 0) ? 1 : 0;
-  if (th === "wache") return (h % 5 === 0) ? 2 : 0;
-  if (th === "start" || th === "treppe") return (h % 3 === 0) ? 1 : 0;
-  if (r.typ === "zelle") return 1;
-  if (r.typ === "halle") return 0;
-  return h % 3;
-}
-
-function weltDarstellung(w) {
-  if (w._darstellung) return w._darstellung;
-  var n = w.felder.length;
-  var d = { mat: new Uint8Array(n), raumVon: new Int16Array(n), overlays: {}, gangChunks: {} };
-  d.raumVon.fill(-1);
-  for (var ri = 0; ri < w.raeume.length; ri++) {
-    var r = w.raeume[ri];
-    var mat = raumBodenMaterial(w, r, ri);
-    for (var y = r.y; y < r.y + r.h; y++) {
-      for (var x = r.x; x < r.x + r.w; x++) {
-        if (x < 0 || y < 0 || x >= w.breite || y >= w.hoehe) continue;
-        var i = zellIndex(w, x, y);
-        if (w.felder[i] === 0) continue;
-        d.raumVon[i] = ri;
-        d.mat[i] = mat;
-      }
+function dekoTraegerBauen(d, e, gruppe, mesh) {
+  var b = e.bild; if (!b || !b.traeger) return;
+  var geo = DEKO_GEO_BILD["traegerQuader"];
+  if (!geo) { geo = eigenGeo(new THREE.BoxGeometry(1, 1, 1)); geo.translate(0, 0.5, 0); DEKO_GEO_BILD["traegerQuader"] = geo; }
+  var holz = dekoBauMaterial("holz"), holzD = dekoBauMaterial("holzD"), eisen = dekoBauMaterial("eisen");
+  var halter = new THREE.Group();
+  if (b.traeger === "gestell") {
+    // Erhoehte Holzkonstruktion: Pfosten, Planken, Rueckwandstreben bis oben
+    halter.position.set(mesh.position.x, 0, mesh.position.z);
+    halter.rotation.y = mesh.rotation.y;
+    var bw = b.breite + 0.10, bd = Math.max(0.40, Math.min(0.58, b.tiefe ? b.tiefe : 0.5));
+    var oben = b.basisY || 0;
+    dekoTraegerKasten(halter, geo, holz, 0, oben - 0.07, 0, bw, 0.07, bd);
+    var px = bw / 2 - 0.08, pz = bd / 2 - 0.08;
+    for (var ix = -1; ix <= 1; ix += 2) for (var iz = -1; iz <= 1; iz += 2) {
+      var h = (iz < 0) ? WAND_HOEHE : Math.max(0.1, oben - 0.07);
+      dekoTraegerKasten(halter, geo, holzD, ix * px, 0, iz * pz, 0.09, h, 0.09);
     }
-  }
-  for (var k = 0; k < n; k++) {
-    if (w.felder[k] !== 0 && d.raumVon[k] < 0) d.mat[k] = 1;
-  }
-  w._darstellung = d;
-  return d;
-}
-
-function malWeicherFleck(x, px, py, rx, ry, rot, r, g, b, a) {
-  if (a <= 0.002 || rx <= 0 || ry <= 0) return;
-  x.save();
-  x.translate(px, py);
-  if (rot) x.rotate(rot);
-  x.scale(rx, ry);
-  var gr = x.createRadialGradient(0, 0, 0, 0, 0, 1);
-  gr.addColorStop(0, "rgba(" + r + "," + g + "," + b + "," + a.toFixed(3) + ")");
-  gr.addColorStop(0.55, "rgba(" + r + "," + g + "," + b + "," + (a * 0.55).toFixed(3) + ")");
-  gr.addColorStop(1, "rgba(" + r + "," + g + "," + b + ",0)");
-  x.fillStyle = gr;
-  x.beginPath(); x.arc(0, 0, 1, 0, Math.PI * 2); x.fill();
-  x.restore();
-}
-
-function malRiss(x, rng, sx, sy, zellPx, alpha) {
-  var px = sx, py = sy, winkel = rng() * Math.PI * 2;
-  var schritte = 5 + Math.floor(rng() * 6);
-  var pts = [[px, py]];
-  var zweige = [];
-  for (var i = 0; i < schritte; i++) {
-    winkel += (rng() - 0.5) * 1.05;
-    var l = zellPx * (0.09 + rng() * 0.17);
-    px += Math.cos(winkel) * l; py += Math.sin(winkel) * l;
-    pts.push([px, py]);
-    if (rng() < 0.24) {
-      var zw = [[px, py]], w2 = winkel + (rng() < 0.5 ? 1 : -1) * (0.5 + rng() * 0.6);
-      var qx = px, qy = py;
-      for (var j = 0; j < 3; j++) {
-        w2 += (rng() - 0.5) * 0.7;
-        var l2 = zellPx * (0.06 + rng() * 0.12);
-        qx += Math.cos(w2) * l2; qy += Math.sin(w2) * l2;
-        zw.push([qx, qy]);
-      }
-      zweige.push(zw);
-    }
-  }
-  x.save();
-  x.lineJoin = "round"; x.lineCap = "round";
-  x.strokeStyle = "rgba(8,7,6," + alpha.toFixed(3) + ")";
-  x.lineWidth = Math.max(1, zellPx * 0.032);
-  x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
-  for (var k = 1; k < pts.length; k++) x.lineTo(pts[k][0], pts[k][1]);
-  x.stroke();
-  x.strokeStyle = "rgba(225,218,200,0.07)";
-  x.lineWidth = Math.max(0.7, zellPx * 0.014);
-  x.beginPath(); x.moveTo(pts[0][0] - 1, pts[0][1] - 1);
-  for (var k2 = 1; k2 < pts.length; k2++) x.lineTo(pts[k2][0] - 1, pts[k2][1] - 1);
-  x.stroke();
-  x.strokeStyle = "rgba(8,7,6," + (alpha * 0.8).toFixed(3) + ")";
-  x.lineWidth = Math.max(0.8, zellPx * 0.024);
-  for (var z = 0; z < zweige.length; z++) {
-    var zw2 = zweige[z];
-    x.beginPath(); x.moveTo(zw2[0][0], zw2[0][1]);
-    for (var q = 1; q < zw2.length; q++) x.lineTo(zw2[q][0], zw2[q][1]);
-    x.stroke();
-  }
-  x.restore();
-}
-
-function malMoos(x, rng, cx, cy, zellPx, stil) {
-  var farben = stil === "maedchen" ? [[72, 94, 50], [102, 90, 72]] : (stil === "buben" ? [[44, 82, 68], [78, 98, 80]] : [[50, 90, 34], [90, 104, 46]]);
-  var n = 12 + Math.floor(rng() * 14);
-  for (var i = 0; i < n; i++) {
-    var a = rng() * 6.283, d = Math.pow(rng(), 0.7) * zellPx * (0.26 + rng() * 0.52);
-    var fx = cx + Math.cos(a) * d, fy = cy + Math.sin(a) * d * 0.72;
-    var r = zellPx * (0.04 + rng() * 0.11);
-    var f = farben[Math.floor(rng() * farben.length)];
-    malWeicherFleck(x, fx, fy, r * 1.5, r, rng() * 3, f[0], f[1], f[2], 0.20 + rng() * 0.20);
-  }
-}
-
-function malPfuetze(x, rng, cx, cy, zellPx) {
-  var basis = zellPx * (0.42 + rng() * 0.55);
-  var k = 3 + Math.floor(rng() * 4);
-  for (var p = 0; p < k; p++) {
-    var pa = rng() * 6.283, pd = basis * rng() * 0.7;
-    malWeicherFleck(x, cx + Math.cos(pa) * pd, cy + Math.sin(pa) * pd * 0.7, basis * (0.55 + rng() * 0.5), basis * (0.3 + rng() * 0.25), rng() * 3, 10, 22, 24, 0.18 + rng() * 0.14);
-  }
-  x.save();
-  x.strokeStyle = "rgba(185,208,214,0.07)"; x.lineWidth = Math.max(1, zellPx * 0.026);
-  x.beginPath(); x.ellipse(cx - basis * 0.1, cy - basis * 0.08, basis * 0.32, basis * 0.12, 0, 0, Math.PI); x.stroke();
-  x.restore();
-}
-
-function malSchaden(x, rng, cx, cy, zellPx) {
-  var n = 5 + Math.floor(rng() * 4), r = zellPx * (0.24 + rng() * 0.18);
-  var pts = [], w0 = rng() * 6.283;
-  for (var i = 0; i < n; i++) {
-    var a = w0 + i / n * 6.283;
-    var rr = r * (0.62 + rng() * 0.55);
-    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.78]);
-  }
-  x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
-  for (var k = 1; k < pts.length; k++) x.lineTo(pts[k][0], pts[k][1]);
-  x.closePath();
-  x.fillStyle = "rgba(12,11,10,0.62)"; x.fill();
-  x.strokeStyle = "rgba(196,188,170,0.16)"; x.lineWidth = Math.max(1, zellPx * 0.03);
-  x.stroke();
-  for (var s = 0; s < 8; s++) {
-    var a2 = rng() * 6.283, d2 = r * (1.1 + rng() * 0.8);
-    x.fillStyle = rng() < 0.5 ? "rgba(120,114,102,0.5)" : "rgba(30,28,25,0.55)";
-    x.beginPath(); x.ellipse(cx + Math.cos(a2) * d2, cy + Math.sin(a2) * d2 * 0.8, zellPx * (0.02 + rng() * 0.035), zellPx * (0.015 + rng() * 0.025), rng() * 3, 0, Math.PI * 2); x.fill();
-  }
-}
-
-function baueRaumOverlay(w, d, ri, r) {
-  var key = ri + ":" + S.stil;
-  if (d.overlays[key] !== undefined) return d.overlays[key];
-  var px = RAUM_PX, cw = Math.max(32, Math.round(r.w * px)), ch = Math.max(32, Math.round(r.h * px));
-  var c = document.createElement("canvas"); c.width = cw; c.height = ch;
-  var x = c.getContext("2d");
-  var seed = mische32((w.seed ^ ((ri + 1) * 2654435761) ^ (r.x * 73856093) ^ (r.y * 19349663)) >>> 0);
-  var rng = mulberry32(seed);
-  var flaeche = r.w * r.h, i, n, fx, fy, rr;
-  // großflächige Tönung, Schmutz und Ablaufspuren
-  n = Math.round(6 + flaeche * 0.55);
-  for (i = 0; i < n; i++) {
-    fx = rng() * cw; fy = rng() * ch;
-    rr = px * (0.55 + rng() * 1.3);
-    if (rng() < 0.22) malWeicherFleck(x, fx, fy, rr, rr * 0.8, rng() * 3, 255, 246, 228, 0.028 + rng() * 0.03);
-    else malWeicherFleck(x, fx, fy, rr, rr * 0.75, rng() * 3, 10, 9, 8, 0.07 + rng() * 0.12);
-  }
-  // Staub und Schmutz an den Wandrändern
-  for (i = 0; i < Math.round(flaeche * 0.42); i++) {
-    var seite = Math.floor(rng() * 4), t = rng();
-    if (seite === 0) { fx = t * cw; fy = rng() * px * 0.32; }
-    else if (seite === 1) { fx = t * cw; fy = ch - rng() * px * 0.32; }
-    else if (seite === 2) { fx = rng() * px * 0.32; fy = t * ch; }
-    else { fx = cw - rng() * px * 0.32; fy = t * ch; }
-    rr = px * (0.28 + rng() * 0.5);
-    malWeicherFleck(x, fx, fy, rr * 1.25, rr * 0.7, rng() * 3, 34, 28, 20, 0.09 + rng() * 0.11);
-  }
-  // Feuchtigkeit
-  n = Math.round((0.6 + flaeche * 0.09) * (0.5 + rng()));
-  for (i = 0; i < n; i++) {
-    fx = px * (0.7 + rng() * Math.max(0.1, r.w - 1.4));
-    fy = px * (0.7 + rng() * Math.max(0.1, r.h - 1.4));
-    malPfuetze(x, rng, fx, fy, px);
-  }
-  // Moos: bevorzugt an Ecken und Wandrändern
-  n = (rng() < 0.85 ? 1 : 0) + Math.floor(rng() * 2 + flaeche * 0.06);
-  for (i = 0; i < n; i++) {
-    if (rng() < 0.55) {
-      fx = (rng() < 0.5) ? px * (0.3 + rng() * 0.8) : cw - px * (0.3 + rng() * 0.8);
-      fy = (rng() < 0.5) ? rng() * px * 1.1 : ch - rng() * px * 1.1;
-    } else {
-      fx = px * (0.4 + rng() * Math.max(0.1, r.w - 0.8));
-      fy = px * (0.4 + rng() * Math.max(0.1, r.h - 0.8));
-    }
-    malMoos(x, rng, fx, fy, px, S.stil);
-  }
-  // Risse
-  n = 1 + Math.floor(flaeche / 26) + (rng() < 0.35 ? 1 : 0);
-  for (i = 0; i < n; i++) {
-    fx = px * (0.45 + rng() * Math.max(0.1, r.w - 0.9));
-    fy = px * (0.45 + rng() * Math.max(0.1, r.h - 0.9));
-    malRiss(x, rng, fx, fy, px, 0.52 + rng() * 0.24);
-  }
-  // beschädigte / fehlende Steinplatten
-  n = (flaeche > 15 ? 1 : 0) + (rng() < 0.55 ? 1 : 0);
-  for (i = 0; i < n; i++) {
-    fx = px * (0.8 + rng() * Math.max(0.1, r.w - 1.6));
-    fy = px * (0.8 + rng() * Math.max(0.1, r.h - 1.6));
-    malSchaden(x, rng, fx, fy, px);
-  }
-  // Sand und Krümel
-  n = Math.round(flaeche * 0.5);
-  for (i = 0; i < n; i++) {
-    fx = rng() * cw; fy = rng() * ch;
-    x.fillStyle = rng() < 0.5 ? "rgba(20,18,15,0.22)" : "rgba(190,180,160,0.12)";
-    x.fillRect(fx, fy, 1 + (rng() < 0.25 ? 1 : 0), 1);
-  }
-  // thematische Spuren
-  var th = r.thema || "";
-  if (th === "lager" || th === "keller") {
-    x.save(); x.strokeStyle = "rgba(168,146,88,0.20)"; x.lineWidth = Math.max(0.8, px * 0.02);
-    for (i = 0; i < Math.round(flaeche * 0.35); i++) {
-      fx = rng() * cw; fy = rng() * ch;
-      var w4 = rng() * 6.283, l4 = px * (0.1 + rng() * 0.16);
-      x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx + Math.cos(w4) * l4, fy + Math.sin(w4) * l4); x.stroke();
-    }
-    x.restore();
-  } else if (th === "folter" || th === "kult") {
-    for (i = 0; i < 2; i++) if (rng() < 0.6) {
-      fx = px * (0.8 + rng() * Math.max(0.1, r.w - 1.6));
-      fy = px * (0.8 + rng() * Math.max(0.1, r.h - 1.6));
-      malWeicherFleck(x, fx, fy, px * (0.35 + rng() * 0.3), px * (0.24 + rng() * 0.2), rng() * 3, 72, 20, 16, 0.16);
-    }
-  }
-  d.overlays[key] = c;
-  return c;
-}
-
-function baueGangChunk(w, d, cx, cy) {
-  var key = cx + ":" + cy;
-  if (d.gangChunks[key] !== undefined) return d.gangChunks[key];
-  var px = GANG_PX, cw = GANG_CHUNK * px, ch = cw;
-  var c = document.createElement("canvas"); c.width = cw; c.height = ch;
-  var x = c.getContext("2d");
-  var rng = mulberry32(mische32((w.seed ^ ((cx + 97) * 73856093) ^ ((cy + 57) * 19349663)) >>> 0));
-  var hat = false, cells = [];
-  for (var gy = cy * GANG_CHUNK; gy < (cy + 1) * GANG_CHUNK; gy++) {
-    for (var gx = cx * GANG_CHUNK; gx < (cx + 1) * GANG_CHUNK; gx++) {
-      if (gx < 0 || gy < 0 || gx >= w.breite || gy >= w.hoehe) continue;
-      var i = zellIndex(w, gx, gy);
-      if (w.felder[i] === 0 || d.raumVon[i] >= 0) continue;
-      hat = true; cells.push([gx - cx * GANG_CHUNK, gy - cy * GANG_CHUNK, gx, gy]);
-    }
-  }
-  if (!hat) { d.gangChunks[key] = null; return null; }
-  for (var n = 0; n < cells.length; n++) {
-    var ox = cells[n][0] * px, oy = cells[n][1] * px, gxx = cells[n][2], gyy = cells[n][3];
-    if (rng() < 0.75) {
-      var rr = px * (0.35 + rng() * 0.5);
-      malWeicherFleck(x, ox + rng() * px, oy + rng() * px, rr, rr * 0.8, rng() * 3, 12, 10, 9, 0.06 + rng() * 0.09);
-    }
-    var randO = gyy > 0 && w.felder[zellIndex(w, gxx, gyy - 1)] === 0;
-    var randS = gyy < w.hoehe - 1 && w.felder[zellIndex(w, gxx, gyy + 1)] === 0;
-    var randW = gxx > 0 && w.felder[zellIndex(w, gxx - 1, gyy)] === 0;
-    var randE = gxx < w.breite - 1 && w.felder[zellIndex(w, gxx + 1, gyy)] === 0;
-    if (randO) malWeicherFleck(x, ox + px * 0.5, oy + px * 0.18, px * 0.62, px * 0.2, 0, 24, 20, 15, 0.22);
-    if (randS) malWeicherFleck(x, ox + px * 0.5, oy + px * 0.84, px * 0.62, px * 0.22, 0, 10, 9, 8, 0.26);
-    if (randW) malWeicherFleck(x, ox + px * 0.15, oy + px * 0.5, px * 0.22, px * 0.62, 0, 24, 20, 15, 0.22);
-    if (randE) malWeicherFleck(x, ox + px * 0.85, oy + px * 0.5, px * 0.22, px * 0.62, 0, 24, 20, 15, 0.22);
-    if (rng() < 0.10) malRiss(x, rng, ox + px * (0.2 + rng() * 0.6), oy + px * (0.2 + rng() * 0.6), px * 0.85, 0.42 + rng() * 0.2);
-    if (rng() < 0.08) malPfuetze(x, rng, ox + px * 0.5, oy + px * 0.5, px * 0.8);
-    if (rng() < 0.14) malMoos(x, rng, ox + px * rng(), oy + px * (randO ? 0.2 : 0.8), px * 0.8, S.stil);
-    if (rng() < 0.2) {
-      for (var s = 0; s < 4; s++) { x.fillStyle = "rgba(190,180,160,0.10)"; x.fillRect(ox + rng() * px, oy + rng() * px, 1, 1); }
-    }
-  }
-  d.gangChunks[key] = c;
-  return c;
-}
-
-/* ---------- Szene zeichnen ---------- */
-function zeichneSzene(ctx, w, A, jetzt) {
-  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
-  var tex = TEXTE[S.stil];
-  if (!tex) return;
-  var TS = A.kachel, cam = S.kamera;
-  var b = A.b, h = A.h;
-  var sch = schattenSicherstellen();
-  var dar = weltDarstellung(w);
-  ctx.fillStyle = pal.dunkel; ctx.fillRect(0, 0, b, h);
-  var x0 = Math.max(0, Math.floor(cam.x - b / (2 * TS)) - 2);
-  var y0 = Math.max(0, Math.floor(cam.y - h / (2 * TS)) - 2);
-  var x1 = Math.min(w.breite - 1, Math.ceil(cam.x + b / (2 * TS)) + 2);
-  var y1 = Math.min(w.hoehe - 1, Math.ceil(cam.y + h / (2 * TS)) + 2);
-  function zx(px) { return (px - cam.x) * TS + b / 2; }
-  function zy(py) { return (py - cam.y) * TS + h / 2; }
-
-  // 1. Boden: eine zusammenhängende Textur je Raum (Gänge: Pflaster), keine Kachel-Zufallsauswahl
-  for (var gy = y0; gy <= y1; gy++) {
-    for (var gx = x0; gx <= x1; gx++) {
-      var i = zellIndex(w, gx, gy);
-      var f = w.felder[i];
-      if (f === 0) continue;
-      var px = zx(gx), py = zy(gy);
-      var mat = dar.mat[i];
-      if (mat > 2) mat = 0;
-      var bt = tex.boden[mat] || tex.boden[0];
-      var bsx = ((gx * 128) % 512 + 512) % 512;
-      var bsy = ((gy * 128) % 512 + 512) % 512;
-      ctx.drawImage(bt, bsx, bsy, 128, 128, px - 0.5, py - 0.5, TS + 1.5, TS + 1.5);
-    }
-  }
-  // 1a. Treppen
-  for (var ty2 = y0; ty2 <= y1; ty2++) {
-    for (var tx2 = x0; tx2 <= x1; tx2++) {
-      var ti2 = zellIndex(w, tx2, ty2);
-      if (w.felder[ti2] !== 3) continue;
-      var tpx = zx(tx2), tpy = zy(ty2);
-      ctx.drawImage(tex.treppe, tpx, tpy, TS, TS);
-      ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.lineWidth = Math.max(1, TS * 0.04);
-      ctx.strokeRect(tpx + 1, tpy + 1, TS - 2, TS - 2);
-    }
-  }
-  // 1b. Großflächige Abnutzung: Raum-Ebenen (Risse, Schmutz, Feuchte, Moos, Staub, Schäden)
-  for (var ri = 0; ri < w.raeume.length; ri++) {
-    var rr0 = w.raeume[ri];
-    if (rr0.x > x1 + 1 || rr0.x + rr0.w < x0 - 1 || rr0.y > y1 + 1 || rr0.y + rr0.h < y0 - 1) continue;
-    var ov = baueRaumOverlay(w, dar, ri, rr0);
-    ctx.drawImage(ov, zx(rr0.x), zy(rr0.y), rr0.w * TS, rr0.h * TS);
-  }
-  // 1c. Gang-Abnutzung in 8x8-Kacheln
-  var gx0 = Math.floor(x0 / GANG_CHUNK), gx1 = Math.floor(x1 / GANG_CHUNK);
-  var gyc0 = Math.floor(y0 / GANG_CHUNK), gyc1 = Math.floor(y1 / GANG_CHUNK);
-  for (var ccy = gyc0; ccy <= gyc1; ccy++) {
-    for (var ccx = gx0; ccx <= gx1; ccx++) {
-      var cv = baueGangChunk(w, dar, ccx, ccy);
-      if (cv) ctx.drawImage(cv, zx(ccx * GANG_CHUNK), zy(ccy * GANG_CHUNK), GANG_CHUNK * TS, GANG_CHUNK * TS);
-    }
-  }
-  // 1d. Boden-Dekorationen (Knochen, Stroh, Blut, Stühle …)
-  for (var di = 0; di < w.dekos.length; di++) {
-    var d = w.dekos[di];
-    if (d.wand) continue;
-    if (d.x < x0 - 1 || d.x > x1 + 1 || d.y < y0 - 1 || d.y > y1 + 1) continue;
-    if (w.blockiert[zellIndex(w, d.x, d.y)]) continue;
-    var ddx = zx(d.x), ddy = zy(d.y);
-    zeichneBodenDeko(ctx, d.art, ddx, ddy, TS, pal);
-  }
-
-  // 2. Wände: Nordwände mit sichtbarer Wandfläche, Mauerkante, Sockel und Schattenwurf;
-  //    Seiten- und Südmauern als durchgehende dunkle Mauerkrone mit Lichtkante und Schatten.
-  var capH = TS * CAP_ANTEIL;
-  var faceH = TS - capH;
-  for (var wi = 0; wi < w.wandZellen.length; wi++) {
-    var wz = w.wandZellen[wi];
-    if (wz.x < x0 - 1 || wz.x > x1 + 1 || wz.y < y0 - 1 || wz.y > y1 + 1) continue;
-    var gx2 = wz.x, gy2 = wz.y;
-    var wx = zx(gx2), wy = zy(gy2);
-    var si = (gy2 + 1 < w.hoehe) ? zellIndex(w, gx2, gy2 + 1) : -1;
-    var southFloor = si >= 0 && w.felder[si] !== 0;
-    var nordFloor = gy2 > 0 && w.felder[zellIndex(w, gx2, gy2 - 1)] !== 0;
-    var ostFloor = gx2 + 1 < w.breite && w.felder[zellIndex(w, gx2 + 1, gy2)] !== 0;
-    var westFloor = gx2 > 0 && w.felder[zellIndex(w, gx2 - 1, gy2)] !== 0;
-    if (southFloor) ctx.drawImage(sch.sued, wx - 0.5, wy + TS, TS + 1, TS * 0.40);
-    if (ostFloor) ctx.drawImage(sch.ost, wx + TS, wy, TS * 0.21, TS);
-    if (westFloor) ctx.drawImage(sch.west, wx - TS * 0.21, wy, TS * 0.21, TS);
-    ctx.fillStyle = pal.wandFuge; ctx.fillRect(wx - 0.5, wy - 0.5, TS + 1, TS + 1);
-    var ksx = ((gx2 * 128) % 256 + 256) % 256;
-    var ksy = ((gy2 * 128) % 256 + 256) % 256;
-    if (southFloor) {
-      // Nordwand: dunkle Krone oben, gemauerte Wandfläche unten
-      ctx.drawImage(tex.wandKrone, ksx, ksy, 128, 128, wx - 0.5, wy - 0.5, TS + 1, capH + 1);
-      ctx.fillStyle = "rgba(6,8,10,0.16)";
-      ctx.fillRect(wx - 0.5, wy - 0.5, TS + 1, capH + 1);
-      ctx.drawImage(sch.krone, wx - 0.5, wy - 0.5, TS + 1, capH + 1);
-      var fsx = ((gx2 * 256) % 512 + 512) % 512;
-      var fsy = ((gy2 * 256) % 512 + 512) % 512;
-      var fsh = Math.max(32, Math.round((faceH / TS) * 256));
-      ctx.drawImage(tex.wandFront, fsx, fsy, 256, fsh, wx - 0.5, wy + capH - 0.5, TS + 1, faceH + 1);
-      ctx.drawImage(sch.flaeche, wx - 0.5, wy + capH - 0.5, TS + 1, faceH + 1);
-      // Mauerkante (heller Sims) mit Schattenfuge darunter
-      var kantenH = Math.max(1.3, TS * 0.048);
-      ctx.fillStyle = "rgba(255,244,224,0.26)";
-      ctx.fillRect(wx - 0.5, wy + capH - 0.5, TS + 1, kantenH);
-      ctx.fillStyle = "rgba(0,0,0,0.46)";
-      ctx.fillRect(wx - 0.5, wy + capH - 0.5 + kantenH, TS + 1, Math.max(1, TS * 0.04));
-      // dunkler Sockel am Boden
-      var sockH = Math.max(2, TS * 0.075);
-      ctx.fillStyle = "rgba(0,0,0,0.62)";
-      ctx.fillRect(wx - 0.5, wy + TS - sockH, TS + 1, sockH);
-      // schräge Lichtkante der Krone
-      ctx.fillStyle = "rgba(255,246,228,0.10)";
-      ctx.fillRect(wx, wy, TS - 1, Math.max(1, TS * 0.025));
-    } else {
-      // durchgehende dunkle Mauerkrone (Seitenmauern, Südmauern, Mauerecken)
-      ctx.drawImage(tex.wandKrone, ksx, ksy, 128, 128, wx - 0.5, wy - 0.5, TS + 1, TS + 1);
-      ctx.fillStyle = "rgba(6,8,10,0.14)";
-      ctx.fillRect(wx - 0.5, wy - 0.5, TS + 1, TS + 1);
-      ctx.drawImage(sch.krone, wx - 0.5, wy - 0.5, TS + 1, TS + 1);
-      if (ostFloor) {
-        var rimW = Math.max(1.2, TS * 0.038);
-        ctx.fillStyle = "rgba(255,244,224,0.22)";
-        ctx.fillRect(wx + TS - rimW, wy, rimW, TS);
-        ctx.fillStyle = "rgba(0,0,0,0.36)";
-        ctx.fillRect(wx + TS - rimW - Math.max(1, TS * 0.022), wy, Math.max(1, TS * 0.022), TS);
-      }
-      if (westFloor) {
-        ctx.fillStyle = "rgba(255,244,224,0.16)";
-        ctx.fillRect(wx, wy, Math.max(1.2, TS * 0.038), TS);
-      }
-      if (nordFloor) {
-        ctx.fillStyle = "rgba(0,0,0,0.36)";
-        ctx.fillRect(wx, wy, TS + 0.5, Math.max(1.5, TS * 0.055));
-      }
-    }
-  }
-
-  // 3. Sichtbarkeit für Figuren und Einrichtung (Lichtursprung an der Lampe)
-  function sichtObj(x, y, aim, radius, halb) {
-    var u = lichtUrsprung(w, x, y, aim);
-    return { x: u.x, y: u.y, aim: aim, r: radius, h: halb };
-  }
-  var lOwn = sichtObj(S.spieler.x, S.spieler.y, S.spieler.aim, LICHT_WEITE, LICHT_WINKEL);
-  var lPar = S.partner ? sichtObj(S.partner.x, S.partner.y, S.partner.aim || 0, LICHT_WEITE, LICHT_WINKEL) : null;
-  if (S.spieler.tot && S.partner && !S.partner.tot) {
-    lOwn = sichtObj(S.partner.x, S.partner.y, S.partner.aim || 0, LICHT_WEITE, LICHT_WINKEL);
-    lPar = null;
-  }
-  var sichtbarCache = {};
-  function sichtbarBei(x, y, boden) {
-    var key = Math.floor(x) + ":" + Math.floor(y) + (boden ? "b" : "");
-    if (sichtbarCache[key] != null) return sichtbarCache[key];
-    var ok = false;
-    if (sichtLinieWelt(w, lOwn.x, lOwn.y, x, y) && imLicht(lOwn.x, lOwn.y, lOwn.aim, x, y, lOwn.r, lOwn.h, 0.4)) ok = true;
-    else if (lPar && sichtLinieWelt(w, lPar.x, lPar.y, x, y) && imLicht(lPar.x, lPar.y, lPar.aim, x, y, lPar.r, lPar.h, 0.4)) ok = true;
-    sichtbarCache[key] = ok;
-    return ok;
-  }
-
-  // 4. Wandeinrichtung (Ketten, Gitter, Fackeln, Banner, Spinnweben …)
-  for (var wd = 0; wd < w.dekos.length; wd++) {
-    var wdk = w.dekos[wd];
-    if (!wdk.wand) continue;
-    if (wdk.x < x0 - 2 || wdk.x > x1 + 2 || wdk.y < y0 - 2 || wdk.y > y1 + 2) continue;
-    if (!sichtbarBei(wdk.fx + 0.5, wdk.fy + 0.5, true)) continue;
-    var spr = baueDekoSprite(S.stil, wdk.art);
-    var mass = DEKO_MASSE[wdk.art] || [0.7, 0.7];
-    var bw = TS * mass[0], bh = TS * mass[1];
-    var cx = zx(wdk.x + 0.5), cy = zy(wdk.y + 0.5);
-    var px2 = cx - bw / 2, py2 = cy - bh / 2;
-    if (wdk.seite === "N" || wdk.seite === "S") { py2 = zy(wdk.y + 1) - bh; }
-    else if (wdk.seite === "W") { px2 = zx(wdk.x + 1) - bw * 0.72; }
-    else if (wdk.seite === "O") { px2 = zx(wdk.x) - bw * 0.28; }
-    ctx.globalAlpha = wdk.art === "spinne" ? 0.82 : 0.96;
-    ctx.drawImage(spr, px2, py2, bw, bh);
-    ctx.globalAlpha = 1;
-  }
-
-  // 5. Türen und 6. Möbel einsammeln (nach Grundlinie sortiert)
-  var objekte = [];
-  for (var ti = 0; ti < w.tueren.length; ti++) {
-    var tu = w.tueren[ti];
-    if (tu.x < x0 - 1 || tu.x > x1 + 1 || tu.y < y0 - 1 || tu.y > y1 + 1) continue;
-    var seiteT = tuerSeite(w, tu);
-    var syT = (seiteT === "W" || seiteT === "O") ? tu.y + 0.5 : tu.y + 0.95;
-    objekte.push({ art: "tuer", x: tu.x + 0.5, y: syT, tu: tu });
-  }
-  for (var od = 0; od < w.dekos.length; od++) {
-    var dk = w.dekos[od];
-    if (dk.wand) continue;
-    if (dk.x < x0 - 2 || dk.x > x1 + 2 || dk.y < y0 - 2 || dk.y > y1 + 2) continue;
-    if (!w.blockiert[zellIndex(w, dk.x, dk.y)]) continue;
-    objekte.push({ art: "deko", x: dk.x + 0.5, y: dk.y + 0.64, w: dk });
-  }
-  // 7. Figuren sammeln
-  var figuren = [];
-  if (S.partner && S.partner.sichtbar && sichtbarBei(S.partner.x, S.partner.y, false)) {
-    figuren.push({ art: "partner", x: S.partner.x, y: S.partner.y, partner: S.partner });
-  }
-  for (var gi = 0; gi < w.gegner.length; gi++) {
-    var e = w.gegner[gi];
-    if (e.x < x0 - 1 || e.x > x1 + 2 || e.y < y0 - 1 || e.y > y1 + 2) continue;
-    if (!sichtbarBei(e.x, e.y, false)) continue;
-    var rest = S.gegnerRest || 0;
-    var ex = e.vonX + (e.x - e.vonX) * rest;
-    var ey = e.vonY + (e.y - e.vonY) * rest;
-    figuren.push({ art: "gegner", typ: e.art, x: ex, y: ey, e: e });
-  }
-  figuren.sort(function (a, b2) { return a.y - b2.y; });
-  var alle = objekte.concat(figuren.map(function (f) { return { art: f.art === "gegner" ? "gegner" : "partner", x: f.x, y: f.y, f: f }; }));
-  alle.sort(function (a, b2) { return a.y - b2.y; });
-  for (var ai = 0; ai < alle.length; ai++) {
-    var ob = alle[ai];
-    if (ob.art === "tuer") {
-      zeichneTuer(ctx, ob.tu, w, zx, zy, TS, pal, jetzt);
-      continue;
-    }
-    var sx = zx(ob.x), sy = zy(ob.y);
-    if (ob.art === "gegner") {
-      zeichneGegner(ctx, ob.f.typ, sx, sy, TS, ob.f.e, jetzt);
-    } else if (ob.art === "partner") {
-      var p = ob.f.partner;
-      zeichneFigur(ctx, sx, sy, TS, !!p.bewegt, p.schrittPhase || 0, p.aim || 0, p.tot ? "tot" : (p.rolle === "girl" ? "girl" : "boy"), "partner", p);
-    } else {
-      // Möbelstück: Fußpunkt auf der Bodenebene, Schatten direkt darunter
-      var dkOb = ob.w;
-      if (!dkOb) continue;
-      if (!sichtbarBei(dkOb.x + 0.5, dkOb.y + 0.5, true)) continue;
-      var spr2 = baueDekoSprite(S.stil, dkOb.art);
-      var mass2 = DEKO_MASSE[dkOb.art] || [0.8, 0.8];
-      var bw2 = TS * mass2[0], bh2 = TS * mass2[1];
-      var quer = dkOb.ausr === "v";
-      ctx.fillStyle = "rgba(0,0,0,0.42)";
-      ctx.beginPath();
-      ctx.ellipse(sx, sy - TS * 0.03, (quer ? bh2 : bw2) * 0.4, TS * 0.15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (quer) {
-        ctx.save();
-        ctx.translate(sx, sy - bw2 * 0.5);
-        ctx.rotate(Math.PI / 2);
-        ctx.drawImage(spr2, -bw2 / 2, -bh2 / 2, bw2, bh2);
-        ctx.restore();
-      } else {
-        ctx.drawImage(spr2, sx - bw2 / 2, sy - bh2, bw2, bh2);
-      }
-    }
-  }
-}
-
-function zeichneBodenDeko(ctx, art, x, y, TS, pal) {
-  var cx = x + TS / 2, cy = y + TS / 2;
-  ctx.save();
-  var dekoExt = typeof dekoBild === "function" ? dekoBild(S.stil, art) : null;
-  if (dekoExt) {
-    var gm = DEKO_MASSE[art] || [0.7, 0.7];
-    ctx.globalAlpha = 0.92;
-    ctx.drawImage(dekoExt, cx - TS * gm[0] / 2, cy - TS * gm[1] / 2, TS * gm[0], TS * gm[1]);
-    ctx.restore();
+    dekoTraegerKasten(halter, geo, holzD, 0, WAND_HOEHE - 0.06, -pz, bw, 0.07, 0.09);
+    dekoTraegerKasten(halter, geo, holz, -px, Math.max(0.2, oben - 0.42), bd / 2 - 0.06, 0.06, 0.06, pz * 2);
+    dekoTraegerKasten(halter, geo, holz, px, Math.max(0.2, oben - 0.42), bd / 2 - 0.06, 0.06, 0.06, pz * 2);
+    gruppe.add(halter);
     return;
   }
+  if (b.traeger === "kette") {
+    // Aufhaengung: Kette vom Motiv bis zur Decke (Wandoberkante)
+    var top = (e.bild.typ === "wand" ? b.hoeheY + b.hoehe / 2 : (b.basisY || 0) + b.hoehe);
+    var len = WAND_HOEHE - top;
+    if (len < 0.03) return;
+    var mx = mesh.position.x, mz = mesh.position.z;
+    if (e.bild.typ === "wand" && d.seite) {
+      // an der Wandflaeche bleiben
+      if (d.seite === "N") mz = d.fy; else if (d.seite === "S") mz = d.fy + 1;
+      else if (d.seite === "W") mx = d.fx; else mx = d.fx + 1;
+    }
+    halter.position.set(mx, top, mz);
+    dekoTraegerKasten(halter, geo, eisen, 0, len * 0.5 - 0.025, 0, 0.05, 0.05, 0.05);
+    dekoTraegerKasten(halter, geo, eisen, 0, 0, 0, 0.036, len, 0.036);
+    gruppe.add(halter);
+  }
+}
+function dekoLichtMerken(d, e, mesh) {
+  var b = e.bild;
+  if (!b || !b.licht) return;
+  if (!R3.dekoLichter) R3.dekoLichter = [];
+  var l = b.licht;
+  var lx = mesh.position.x, ly, lz = mesh.position.z;
+  if (b.typ === "wand") {
+    var nx = 0, nz = 0;
+    if (d.seite === "N") nz = 1; else if (d.seite === "S") nz = -1;
+    else if (d.seite === "W") nx = 1; else nx = -1;
+    lx += nx * 0.26; lz += nz * 0.26;
+    ly = l.y != null ? l.y : b.hoeheY + 0.12;
+  } else {
+    ly = (b.basisY || 0) + (l.y != null ? l.y : b.hoehe * 0.6);
+  }
+  R3.dekoLichter.push({
+    art: d.art, x: Math.round(lx * 100) / 100, y: Math.round(ly * 100) / 100, z: Math.round(lz * 100) / 100,
+    farbe: l.farbe || 0xffa552, leistung: l.leistung != null ? l.leistung : 7, radius: l.radius || 4.4,
+    phase: (d.x * 1.71 + d.y * 2.37) % 6.283
+  });
+}
+
+/* Billboards zur Kamera ausrichten (zylindrisch: nur Hochachse, kugel: volle Kamerapose) */
+function dekoBildAusrichten() {
+  if (!R3.billboards || !R3.billboards.length || !R3.kamera) return;
+  var cam = R3.kamera.position;
+  for (var i = 0; i < R3.billboards.length; i++) {
+    var b = R3.billboards[i], m = b.mesh;
+    if (b.kugel) m.quaternion.copy(R3.kamera.quaternion);
+    else m.rotation.set(0, Math.atan2(cam.x - m.position.x, cam.z - m.position.z), 0);
+  }
+}
+
+/* Zustand der Bild-/Modell-Dateien und der gebauten Grafikobjekte */
+function dekoGrafikInfo() {
+  var g = R3.dekoGrafik || { zahl: { billboard: 0, flaeche: 0, boden: 0, wand: 0, textur: 0, glb: 0 }, objekte: [] };
+  var tex = { dateien: 0, fertig: 0, laedt: 0, fehler: [] }, glb = { dateien: 0, fertig: 0, laedt: 0, fehler: [] };
+  var k;
+  for (k in DEKO_TEXTUREN) {
+    if (!Object.prototype.hasOwnProperty.call(DEKO_TEXTUREN, k)) continue;
+    tex.dateien++;
+    var t = DEKO_TEXTUREN[k];
+    if (t.status === "fertig") tex.fertig++; else if (t.status === "laedt") tex.laedt++; else tex.fehler.push(t.fehler || k);
+  }
+  for (k in DEKO_GLB) {
+    if (!Object.prototype.hasOwnProperty.call(DEKO_GLB, k)) continue;
+    glb.dateien++;
+    var q = DEKO_GLB[k];
+    if (q.status === "fertig") glb.fertig++; else if (q.status === "laedt") glb.laedt++; else glb.fehler.push(q.fehler || k);
+  }
+  var fehler = tex.fehler.concat(glb.fehler);
+  for (var i = 0; i < g.objekte.length; i++) if (g.objekte[i].fehler) fehler.push(g.objekte[i].fehler);
+  var geladen = 0, objekte = [];
+  for (var j = 0; j < g.objekte.length; j++) {
+    var o = g.objekte[j];
+    var fertig = false;
+    if (o.typ === "glb") fertig = !!o.geladen;
+    else { var te = DEKO_TEXTUREN[o.datei]; fertig = !!(te && te.status === "fertig"); }
+    if (fertig) geladen++;
+    objekte.push({ art: o.art, typ: o.typ, x: o.x, y: o.y, seite: o.seite || null, fx: o.fx, fy: o.fy, hybrid: !!o.hybrid, datei: o.datei || (DEKO_KATALOG[o.art] && DEKO_KATALOG[o.art].modell.quelle) || "", fertig: fertig, fehler: o.fehler || "" });
+  }
+  return {
+    typen: kopie(g.zahl), objekte: objekte, objekteFertig: geladen,
+    texturDateien: tex.dateien, texturFertig: tex.fertig, texturLaeuft: tex.laedt, texturFehler: tex.fehler,
+    glbDateien: glb.dateien, glbFertig: glb.fertig, glbLaeuft: glb.laedt, glbFehler: glb.fehler,
+    fehler: fehler, manifestDateien: (typeof DEKO_DATEIEN !== "undefined" ? DEKO_DATEIEN.length : 0),
+    billboards: R3.billboards ? R3.billboards.length : 0,
+    lichter: kopie(R3.dekoLichter || []), lichterAktiv: R3.dekoLichtAktiv || 0,
+    wandBilder: R3.dekoWandBild ? R3.dekoWandBild.length : 0,
+    wandBilderSichtbar: (function () { var n = 0; if (R3.dekoWandBild) for (var z = 0; z < R3.dekoWandBild.length; z++) if (R3.dekoWandBild[z].mesh.visible) n++; return n; })()
+  };
+}
+
+/* =====================================================================
+   Bild- und Modell-Deko der Bibliothek (Dateien unter seite/deko/)
+   ===================================================================== */
+
+/* --- Kameragerechte Billboards (transparente WebP, stehen auf dem Boden) --- */
+dekoDefiniere("puppeStehend", {
+  name: "Stehende Puppe (Bild)", kategorie: "spielzeug", masse: { b: 0.42, h: 1.02, t: 0.42 }, anker: "boden",
+  material: ["haut", "stoff", "holzD"],
+  bild: { datei: "billboard/puppe_stehend.webp", typ: "billboard", breite: 0.42, hoehe: 1.02, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.2, seltenheit: "selten", blockiert: true, themen: { zelle: 1.6, gewoelbe: 1.2, gruft: 0.8, wachraum: 0.6, halle: 0.4 } }
+});
+dekoDefiniere("schattenfigur", {
+  name: "Schattenfigur (Bild)", kategorie: "spielzeug", masse: { b: 0.60, h: 1.36, t: 0.60 }, anker: "boden",
+  material: ["glas", "stoff"],
+  bild: { datei: "billboard/schattenfigur.webp", typ: "billboard", breite: 0.60, hoehe: 1.36, transparent: true, ausschnitt: 0.15 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.8, seltenheit: "sehrSelten", blockiert: false, themen: { gewoelbe: 1.4, gruft: 1.3, halle: 1.0, zelle: 0.8, treppe: 0.6 } }
+});
+dekoDefiniere("kapuzenfigur", {
+  name: "Kapuzenfigur (Bild)", kategorie: "spielzeug", masse: { b: 0.50, h: 1.30, t: 0.50 }, anker: "boden",
+  material: ["stoff", "haut"],
+  bild: { datei: "billboard/kapuzenfigur.webp", typ: "billboard", breite: 0.50, hoehe: 1.30, ausschnitt: 0.4 },
+  schatten: { wirft: true, koerper: { b: 0.34, h: 1.2, t: 0.34 } },
+  platzierung: { kosten: 1.6, seltenheit: "selten", blockiert: true, themen: { folter: 1.5, gruft: 1.2, halle: 0.8, gewoelbe: 0.6, wachraum: 0.5 } }
+});
+dekoDefiniere("leicheHaengend", {
+  name: "Haengende Leiche (Bild)", kategorie: "spielzeug", masse: { b: 0.40, h: 1.35, t: 0.24 }, anker: "boden",
+  material: ["haut", "stoff", "stroh"],
+  bild: { datei: "billboard/leiche_haengend.webp", typ: "billboard", breite: 0.40, hoehe: 1.35, transparent: true, ausschnitt: 0.2 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.0, seltenheit: "sehrSelten", blockiert: false, themen: { folter: 1.8, gruft: 1.2, wachraum: 0.9, zelle: 0.7 } }
+});
+dekoDefiniere("kettenstuhlBild", {
+  name: "Stuhl mit Ketten (Bild)", kategorie: "folter", masse: { b: 0.74, h: 0.86, t: 0.74 }, anker: "boden",
+  material: ["holz", "eisen", "blut"],
+  bild: { datei: "billboard/kettenstuhl.webp", typ: "billboard", breite: 0.72, hoehe: 0.84, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.8, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 2.6, zelle: 1.2, gruft: 0.6, wachraum: 0.4 } }
+});
+dekoDefiniere("streckbankBild", {
+  name: "Streckbank (Bild)", kategorie: "folter", masse: { b: 1.28, h: 0.86, t: 0.72 }, anker: "boden",
+  material: ["holz", "eisen", "blut"],
+  bild: { datei: "billboard/streckbank.webp", typ: "billboard", breite: 1.28, hoehe: 0.84, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 2.2, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 3.0, gruft: 0.5 } }
+});
+dekoDefiniere("kaefigBild", {
+  name: "Haengekaefig (Bild)", kategorie: "folter", masse: { b: 0.56, h: 1.06, t: 0.56 }, anker: "boden",
+  material: ["eisen", "knochen", "blut"],
+  bild: { datei: "billboard/kaefig.webp", typ: "billboard", breite: 0.56, hoehe: 1.06, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.6, seltenheit: "selten", blockiert: true, themen: { folter: 2.0, zelle: 1.5, gruft: 0.6, halle: 0.4 } }
+});
+dekoDefiniere("kandelaberBild", {
+  name: "Kandelaber (Bild)", kategorie: "licht", masse: { b: 0.52, h: 0.94, t: 0.52 }, anker: "boden",
+  material: ["eisen", "wachs", "glut"],
+  bild: { datei: "billboard/kandelaber.webp", typ: "billboard", breite: 0.52, hoehe: 0.94, ausschnitt: 0.4, leuchten: 0.35 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.4, seltenheit: "selten", blockiert: true, themen: { gruft: 1.6, halle: 1.4, wachraum: 1.0, folter: 0.8, start: 0.4 } }
+});
+dekoDefiniere("bluttischBild", {
+  name: "Blutiger Tisch (Bild)", kategorie: "moebel", masse: { b: 1.10, h: 0.79, t: 0.74 }, anker: "boden",
+  material: ["holz", "blut", "eisen"],
+  bild: { datei: "billboard/bluttisch.webp", typ: "billboard", breite: 1.10, hoehe: 0.79, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 2.0, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 2.2, wachraum: 0.8, lager: 0.6, gruft: 0.4 } }
+});
+dekoDefiniere("schaedelhaufenBild", {
+  name: "Schaedelhaufen (Bild)", kategorie: "spur", masse: { b: 0.86, h: 0.68, t: 0.86 }, anker: "boden",
+  material: ["knochen", "blut"],
+  bild: { datei: "billboard/schaedelhaufen.webp", typ: "billboard", breite: 0.86, hoehe: 0.68, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 0.9, seltenheit: "normal", blockiert: false, themen: { gruft: 2.2, folter: 1.2, zelle: 0.8, gewoelbe: 0.8, halle: 0.4 } }
+});
+dekoDefiniere("teddyBild", {
+  name: "Teddybaer (Bild)", kategorie: "spielzeug", masse: { b: 0.46, h: 0.56, t: 0.46 }, anker: "boden",
+  material: ["stoff", "blut"],
+  bild: { datei: "billboard/teddy.webp", typ: "billboard", breite: 0.46, hoehe: 0.56, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.0, seltenheit: "normal", blockiert: false, themen: { zelle: 1.8, gewoelbe: 1.0, lager: 0.8, gruft: 0.5, wachraum: 0.4 } }
+});
+dekoDefiniere("clownpuppeBild", {
+  name: "Clownpuppe (Bild)", kategorie: "spielzeug", masse: { b: 0.72, h: 0.70, t: 0.72 }, anker: "boden",
+  material: ["stoff", "haut", "blut"],
+  bild: { datei: "billboard/clownpuppe.webp", typ: "billboard", breite: 0.72, hoehe: 0.70, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.2, seltenheit: "selten", blockiert: false, themen: { zelle: 1.6, gewoelbe: 1.0, halle: 0.6, gruft: 0.5, wachraum: 0.5 } }
+});
+dekoDefiniere("rollstuhlBild", {
+  name: "Rollstuhl (Bild)", kategorie: "moebel", masse: { b: 0.66, h: 0.74, t: 0.66 }, anker: "boden",
+  material: ["eisen", "stoff", "blut"],
+  bild: { datei: "billboard/rollstuhl.webp", typ: "billboard", breite: 0.66, hoehe: 0.74, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.4, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { wachraum: 1.6, halle: 0.9, gewoelbe: 0.8, folter: 0.7, gruft: 0.4 } }
+});
+dekoDefiniere("opferaltarBild", {
+  name: "Opferaltar (Bild)", kategorie: "moebel", masse: { b: 1.06, h: 0.82, t: 0.74 }, anker: "boden",
+  material: ["stein", "knochen", "wachs", "blut"],
+  bild: { datei: "billboard/opferaltar.webp", typ: "billboard", breite: 1.06, hoehe: 0.82, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 2.2, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { gruft: 2.2, folter: 1.0, halle: 0.8 } }
+});
+dekoDefiniere("buecherregalBild", {
+  name: "Buecherregal (Bild)", kategorie: "moebel", masse: { b: 0.80, h: 0.90, t: 0.40 }, anker: "boden",
+  material: ["holz", "holzD", "knochen"],
+  bild: { datei: "billboard/buecherregal.webp", typ: "billboard", breite: 0.80, hoehe: 0.90, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.6, seltenheit: "selten", blockiert: true, themen: { wachraum: 1.5, halle: 0.9, gewoelbe: 0.8, lager: 0.5, gruft: 0.4 } }
+});
+dekoDefiniere("sargOffenBild", {
+  name: "Offener Sarg (Bild)", kategorie: "moebel", masse: { b: 0.98, h: 0.86, t: 0.78 }, anker: "boden",
+  material: ["holzD", "blut", "knochen"],
+  bild: { datei: "billboard/sarg_offen.webp", typ: "billboard", breite: 0.98, hoehe: 0.86, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 2.0, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { gruft: 2.6, folter: 0.8, gewoelbe: 0.6 } }
+});
+dekoDefiniere("kesselBild", {
+  name: "Blutkessel (Bild)", kategorie: "folter", masse: { b: 0.96, h: 0.84, t: 0.84 }, anker: "boden",
+  material: ["eisen", "glut", "blut"],
+  bild: { datei: "billboard/hexenkessel.webp", typ: "billboard", breite: 0.96, hoehe: 0.84, ausschnitt: 0.4, leuchten: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.8, seltenheit: "selten", blockiert: true, themen: { folter: 1.6, gruft: 1.1, halle: 0.7, gewoelbe: 0.5 } }
+});
+dekoDefiniere("gargoyleStatueBild", {
+  name: "Wasserspeier-Statue (Bild)", kategorie: "tragwerk", masse: { b: 0.86, h: 0.66, t: 0.66 }, anker: "boden",
+  material: ["stein"],
+  bild: { datei: "billboard/gargoyle_statue.webp", typ: "billboard", breite: 0.86, hoehe: 0.66, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.8, seltenheit: "sehrSelten", blockiert: true, ausrichtung: ["h", "v"], themen: { gruft: 1.1, halle: 1.0, gewoelbe: 0.7, treppe: 0.5 } }
+});
+
+/* --- Fest ausgerichtete, stehende Bildflaechen --- */
+dekoDefiniere("tafelGemaelde", {
+  name: "Gemaeldetafel (Bildflaeche)", kategorie: "moebel", masse: { b: 0.72, h: 0.74, t: 0.16 }, anker: "boden",
+  material: ["holz", "glas"],
+  bild: { datei: "flaeche/tafel_gemaelde.webp", typ: "flaeche", breite: 0.72, hoehe: 0.74, tiefe: 0.16, drehung: 0, ausschnitt: 0.4 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.6, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { wachraum: 1.5, halle: 1.0, gewoelbe: 0.8, gruft: 0.6, zelle: 0.4 } }
+});
+dekoDefiniere("kinderzeichnung", {
+  name: "Kinderzeichnung (Bildflaeche)", kategorie: "moebel", masse: { b: 0.78, h: 0.86, t: 0.20 }, anker: "boden",
+  material: ["holz"],
+  bild: { datei: "flaeche/kinderzeichnung.webp", typ: "flaeche", breite: 0.78, hoehe: 0.86, tiefe: 0.20, drehung: 0, ausschnitt: 0.4 },
+  schatten: { wirft: true, koerper: { b: 0.62, h: 0.80, t: 0.08 } },
+  platzierung: { kosten: 1.4, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { zelle: 1.6, lager: 0.8, gewoelbe: 0.7, wachraum: 0.6, gruft: 0.4 } }
+});
+dekoDefiniere("tafelVerbot", {
+  name: "Verbotsschild (Bildflaeche)", kategorie: "moebel", masse: { b: 0.92, h: 0.70, t: 0.10 }, anker: "boden",
+  material: ["holz"],
+  bild: { datei: "flaeche/tafel_verbot.webp", typ: "flaeche", breite: 0.92, hoehe: 0.70, tiefe: 0.10, drehung: 0, ausschnitt: 0.3 },
+  schatten: { wirft: true, koerper: { b: 0.84, h: 0.64, t: 0.08 } },
+  platzierung: { kosten: 1.0, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { gewoelbe: 1.2, start: 0.7, treppe: 0.9, halle: 0.5, wachraum: 0.5, lager: 0.4 } }
+});
+
+/* --- Flach auf dem Boden liegende Grafiken --- */
+dekoDefiniere("ritualkreis", {
+  name: "Ritualkreis (Bodenbild)", kategorie: "spur", masse: { b: 1.5, h: 0.02, t: 1.5 }, anker: "boden",
+  material: ["blut", "wachs"],
+  bild: { datei: "boden/ritualkreis.webp", typ: "boden", breite: 1.5, tiefe: 1.5, transparent: true, ausschnitt: 0.05, drehung: 0 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.0, seltenheit: "sehrSelten", blockiert: false, themen: { gruft: 1.6, folter: 1.4, halle: 0.8, gewoelbe: 0.6 } }
+});
+dekoDefiniere("blutfuesse", {
+  name: "Blutige Fussspuren (Bodenbild)", kategorie: "spur", masse: { b: 0.86, h: 0.02, t: 0.86 }, anker: "boden",
+  material: ["blut"],
+  bild: { datei: "boden/blutfuesse.webp", typ: "boden", breite: 0.86, tiefe: 0.86, transparent: true, ausschnitt: 0.05, drehung: 0 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.7, seltenheit: "normal", blockiert: false, themen: { folter: 1.6, gruft: 1.0, zelle: 0.8, gewoelbe: 0.8, treppe: 0.6, lager: 0.5 } }
+});
+dekoDefiniere("bodenKratzer", {
+  name: "Kratzspuren (Bodenbild)", kategorie: "spur", masse: { b: 0.8, h: 0.02, t: 0.8 }, anker: "boden",
+  material: ["fuge"],
+  bild: { datei: "boden/kratzer.webp", typ: "boden", breite: 0.8, tiefe: 0.8, transparent: true, ausschnitt: 0.05, drehung: 0 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.6, seltenheit: "normal", blockiert: false, themen: { zelle: 1.4, folter: 1.2, gewoelbe: 1.0, lager: 0.8, gruft: 0.5 } }
+});
+dekoDefiniere("kerzenkreis", {
+  name: "Kerzenkreis (Bodenbild)", kategorie: "spur", masse: { b: 1.0, h: 0.02, t: 1.0 }, anker: "boden",
+  material: ["wachs", "glut"],
+  bild: { datei: "boden/kerzenkreis.webp", typ: "boden", breite: 1.0, tiefe: 1.0, transparent: true, ausschnitt: 0.05, leuchten: 0.35 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.9, seltenheit: "selten", blockiert: false, themen: { gruft: 1.6, folter: 1.2, halle: 0.8, gewoelbe: 0.6 } }
+});
+dekoDefiniere("blutLacheBild", {
+  name: "Blutlache (Bodenbild)", kategorie: "spur", masse: { b: 0.9, h: 0.02, t: 0.9 }, anker: "boden",
+  material: ["blut"],
+  bild: { datei: "boden/blutlache.webp", typ: "boden", breite: 0.9, tiefe: 0.9, transparent: true, ausschnitt: 0.05, drehung: 0 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.7, seltenheit: "normal", blockiert: false, themen: { folter: 1.8, gruft: 1.0, zelle: 0.9, gewoelbe: 0.7, lager: 0.5 } }
+});
+dekoDefiniere("werkzeugkastenBild", {
+  name: "Werkzeugkasten (Bodenbild)", kategorie: "folter", masse: { b: 0.72, h: 0.02, t: 0.64 }, anker: "boden",
+  material: ["eisen", "rost", "blut"],
+  bild: { datei: "boden/werkzeugkasten.webp", typ: "boden", breite: 0.72, tiefe: 0.64, transparent: true, ausschnitt: 0.05, drehung: 0 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.8, seltenheit: "normal", blockiert: false, themen: { folter: 1.8, wachraum: 0.9, lager: 0.7, zelle: 0.4 } }
+});
+dekoDefiniere("matratzeBild", {
+  name: "Blutige Matratze (Bodenbild)", kategorie: "moebel", masse: { b: 1.24, h: 0.02, t: 0.72 }, anker: "boden",
+  material: ["stoff", "blut"],
+  bild: { datei: "boden/matratze.webp", typ: "boden", breite: 1.24, tiefe: 0.72, transparent: true, ausschnitt: 0.05, drehung: 0 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.9, seltenheit: "normal", blockiert: false, themen: { zelle: 2.0, folter: 0.9, gewoelbe: 0.6, lager: 0.6, gruft: 0.4 } }
+});
+
+/* --- Wandgrafiken und Wanddekorationen --- */
+dekoDefiniere("handabdruck", {
+  name: "Blutiger Handabdruck", kategorie: "wand", masse: { b: 0.40, h: 0.62, t: 0.03 }, anker: "wand",
+  material: ["blut"],
+  bild: { datei: "wand/handabdruck.webp", typ: "wand", breite: 0.40, hoehe: 0.62, hoeheY: 1.28, transparent: true, ausschnitt: 0.06 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.8, seltenheit: "normal", themen: { zelle: 1.6, folter: 1.8, gewoelbe: 1.0, gruft: 0.8, treppe: 0.6, lager: 0.4 } }
+});
+dekoDefiniere("blutschrift", {
+  name: "Blutschrift", kategorie: "wand", masse: { b: 1.05, h: 0.52, t: 0.03 }, anker: "wand",
+  material: ["blut"],
+  bild: { datei: "wand/blutschrift.webp", typ: "wand", breite: 1.05, hoehe: 0.52, hoeheY: 1.25, transparent: true, ausschnitt: 0.08 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.9, seltenheit: "selten", themen: { zelle: 1.8, folter: 1.4, gewoelbe: 1.0, gruft: 0.8, wachraum: 0.5 } }
+});
+dekoDefiniere("spinnwebenEcke", {
+  name: "Spinnweben", kategorie: "wand", masse: { b: 0.78, h: 0.78, t: 0.03 }, anker: "wand",
+  material: ["glas"],
+  bild: { datei: "wand/spinnweben.webp", typ: "wand", breite: 0.78, hoehe: 0.78, hoeheY: 1.62, transparent: true, ausschnitt: 0.04 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.6, seltenheit: "normal", themen: { gewoelbe: 1.6, gruft: 1.4, lager: 1.2, zelle: 0.9, treppe: 0.7, halle: 0.5 } }
+});
+dekoDefiniere("ritualzeichen", {
+  name: "Ritualzeichen (Wand)", kategorie: "wand", masse: { b: 0.66, h: 0.66, t: 0.03 }, anker: "wand",
+  material: ["blut", "knochen"],
+  bild: { datei: "wand/ritualzeichen.webp", typ: "wand", breite: 0.66, hoehe: 0.66, hoeheY: 1.38, transparent: true, ausschnitt: 0.06 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.8, seltenheit: "selten", themen: { gruft: 1.5, folter: 0.9, halle: 0.7, gewoelbe: 0.6, wachraum: 0.4 } }
+});
+dekoDefiniere("wandKratzer", {
+  name: "Kratzspuren (Wand)", kategorie: "wand", masse: { b: 0.70, h: 0.62, t: 0.03 }, anker: "wand",
+  material: ["stein"],
+  bild: { datei: "wand/kratzer.webp", typ: "wand", breite: 0.70, hoehe: 0.62, hoeheY: 1.24, transparent: true, ausschnitt: 0.06 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.6, seltenheit: "normal", themen: { zelle: 1.2, gewoelbe: 1.2, lager: 0.8, treppe: 0.5, folter: 0.6 } }
+});
+dekoDefiniere("spiegelBild", {
+  name: "Spiegel (Wandbild)", kategorie: "wand", masse: { b: 0.58, h: 0.82, t: 0.05 }, anker: "wand",
+  material: ["glas", "eisen"],
+  bild: { datei: "wand/spiegel.webp", typ: "wand", breite: 0.58, hoehe: 0.82, hoeheY: 1.34, ausschnitt: 0.4 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.2, seltenheit: "selten", themen: { wachraum: 1.6, gruft: 1.2, halle: 1.0, gewoelbe: 0.9, zelle: 0.5 } }
+});
+dekoDefiniere("hakenBild", {
+  name: "Fleischerhaken (Wandbild)", kategorie: "wand", masse: { b: 0.72, h: 0.78, t: 0.05 }, anker: "wand",
+  material: ["eisen", "rost", "blut"],
+  bild: { datei: "wand/haken.webp", typ: "wand", breite: 0.72, hoehe: 0.78, hoeheY: 1.52, ausschnitt: 0.4 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.0, seltenheit: "normal", themen: { folter: 2.2, zelle: 1.3, gruft: 0.6, lager: 0.5, gewoelbe: 0.4 } }
+});
+dekoDefiniere("kettenstrangBild", {
+  name: "Kettenstrang (Wandbild)", kategorie: "wand", masse: { b: 0.18, h: 0.68, t: 0.03 }, anker: "wand",
+  material: ["eisen", "rost"],
+  bild: { datei: "wand/kettenstrang.webp", typ: "wand", breite: 0.18, hoehe: 0.68, hoeheY: 1.68, ausschnitt: 0.4 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.5, seltenheit: "normal", themen: { folter: 1.5, zelle: 1.3, gewoelbe: 0.9, treppe: 0.5, lager: 0.5 } }
+});
+
+/* --- Kisten und Faesser als Bild-Billboards (Ersatz fuer die Texturgeometrien) --- */
+dekoDefiniere("kistenBemalt", {
+  name: "Fleischkiste (Bild)", kategorie: "behaelter", masse: { b: 0.74, h: 0.58, t: 0.60 }, anker: "boden",
+  material: ["holz", "blut"],
+  bild: { datei: "billboard/kiste_fleisch.webp", typ: "billboard", breite: 0.74, hoehe: 0.58, ausschnitt: 0.4 },
+  schatten: { wirft: true, koerper: { b: 0.66, h: 0.52, t: 0.52 } },
+  platzierung: { kosten: 1.4, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { lager: 1.8, folter: 0.8, gewoelbe: 0.7, gruft: 0.5, zelle: 0.4 } }
+});
+dekoDefiniere("fassBemalt", {
+  name: "Augenfaess (Bild)", kategorie: "behaelter", masse: { b: 0.58, h: 0.72, t: 0.58 }, anker: "boden",
+  material: ["holz", "eisen", "blut"],
+  bild: { datei: "billboard/fass_auge.webp", typ: "billboard", breite: 0.58, hoehe: 0.72, ausschnitt: 0.4 },
+  schatten: { wirft: true, koerper: { b: 0.52, h: 0.66, t: 0.52 } },
+  platzierung: { kosten: 1.4, seltenheit: "selten", blockiert: true, themen: { lager: 1.5, folter: 0.8, gewoelbe: 0.7, halle: 0.4, gruft: 0.4 } }
+});
+
+/* =====================================================================
+   Neue Motive aus den drei Vorlagen: stehende Untote, Gefaengnis-Requisiten
+   (Ketten, Kaefige, Gittertuer, Wandhalter, Holzgestell, Stuhl, Fackel,
+   Kerzenleuchter) sowie mittelalterliche Horror-Requisiten.
+   ===================================================================== */
+/* --- Sechs stehende Untote (Figuren; in Zellen hinter Gittern und als eigenstaendige Figur) --- */
+var DEKO_UNTOTE = [
+  ["untot_ketten", "Untote mit Handketten"], ["untot_gesicht", "Untote mit Haenden am Gesicht"],
+  ["untot_gruen", "Untote im gruenen Kleid"], ["untot_haare", "Untote mit verhangenem Haar"],
+  ["untot_beterin", "Betende Untote"], ["untot_schief", "Untote mit schiefem Kopf"]
+];
+for (var _u = 0; _u < DEKO_UNTOTE.length; _u++) {
+  dekoDefiniere("untot" + (_u + 1), {
+    name: DEKO_UNTOTE[_u][1] + " (Bild)", kategorie: "figur", masse: { b: 0.42, h: 1.42, t: 0.42 }, anker: "boden",
+    material: ["haut", "stoff", "eisen"],
+    bild: { datei: "billboard/" + DEKO_UNTOTE[_u][0] + ".webp", typ: "billboard", breite: 0.44, hoehe: 1.42, ausschnitt: 0.3 },
+    schatten: { wirft: false },
+    platzierung: { kosten: 1.4, seltenheit: "selten", blockiert: true, themen: {} }
+  });
+}
+
+/* --- Requisiten aus der Dungeon-Vorlage (eigenstaendige Dekorationen) --- */
+dekoDefiniere("fackel", {
+  name: "Wandfackel (Licht)", kategorie: "licht", masse: { b: 0.30, h: 0.58, t: 0.30 }, anker: "wand",
+  material: ["eisen", "glut"],
+  bild: { datei: "wand/fackel.webp", typ: "wand", breite: 0.30, hoehe: 0.58, hoeheY: 1.42, leuchten: 0.55, ausschnitt: 0.25, licht: { farbe: 0xffa24a, leistung: 8, radius: 4.6, y: 1.56 } },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.0, seltenheit: "normal", themen: { gewoelbe: 1.2, halle: 1.2, zelle: 1.1, folter: 1.4, gruft: 1.3, start: 0.8, treppe: 0.8, lager: 0.9, wachraum: 1.0, gang: 0 } }
+});
+dekoDefiniere("wandring", {
+  name: "Wandring", kategorie: "wand", masse: { b: 0.24, h: 0.44, t: 0.06 }, anker: "wand",
+  material: ["eisen", "rost"],
+  bild: { datei: "wand/wandring.webp", typ: "wand", breite: 0.24, hoehe: 0.44, hoeheY: 1.40, ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.6, seltenheit: "normal", themen: { zelle: 1.8, folter: 1.7, gruft: 1.1, gewoelbe: 1.0, lager: 0.8, wachraum: 0.8, halle: 0.7 } }
+});
+dekoDefiniere("kettenhalter", {
+  name: "Kettenhalter", kategorie: "wand", masse: { b: 0.30, h: 0.52, t: 0.08 }, anker: "wand",
+  material: ["eisen", "rost"],
+  bild: { datei: "wand/kettenhalter.webp", typ: "wand", breite: 0.30, hoehe: 0.52, hoeheY: 1.46, ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.7, seltenheit: "normal", themen: { zelle: 1.8, folter: 1.8, gruft: 1.0, gewoelbe: 0.9, lager: 0.8, halle: 0.6 } }
+});
+dekoDefiniere("gittertuerBild", {
+  name: "Rostige Gittertuer (Wand)", kategorie: "wand", masse: { b: 0.68, h: 0.92, t: 0.06 }, anker: "wand",
+  material: ["eisen", "rost"],
+  bild: { datei: "wand/gittertuer.webp", typ: "wand", breite: 0.68, hoehe: 0.92, hoeheY: 0.52, ausschnitt: 0.35 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.4, seltenheit: "selten", themen: { zelle: 1.5, folter: 1.0, gruft: 0.5 } }
+});
+dekoDefiniere("ketteHaengend", {
+  name: "Herunterhaengende Kette", kategorie: "decke", masse: { b: 0.20, h: 1.26, t: 0.20 }, anker: "boden",
+  material: ["eisen", "rost"],
+  bild: { datei: "billboard/kette_haengend.webp", typ: "billboard", breite: 0.20, hoehe: 1.26, basisY: 0.76, traeger: "kette", ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 0.6, seltenheit: "normal", blockiert: false, themen: { folter: 1.7, zelle: 1.7, gruft: 1.2, gewoelbe: 1.0, halle: 0.7, lager: 0.5, wachraum: 0.6 } }
+});
+dekoDefiniere("haengekaefigGross", {
+  name: "Haengekaefig (gross)", kategorie: "folter", masse: { b: 0.56, h: 1.18, t: 0.56 }, anker: "boden",
+  material: ["eisen", "rost"],
+  bild: { datei: "billboard/haengekaefig.webp", typ: "billboard", breite: 0.56, hoehe: 1.18, basisY: 0.80, traeger: "kette", ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.6, seltenheit: "selten", blockiert: false, themen: { folter: 1.9, zelle: 1.3, gruft: 0.9, halle: 0.7, gewoelbe: 0.5 } }
+});
+dekoDefiniere("kaefigKlein", {
+  name: "Kleiner Haengekaefig", kategorie: "folter", masse: { b: 0.34, h: 0.90, t: 0.34 }, anker: "boden",
+  material: ["eisen", "rost"],
+  bild: { datei: "billboard/kaefig_klein.webp", typ: "billboard", breite: 0.34, hoehe: 0.90, basisY: 1.06, traeger: "kette", ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.2, seltenheit: "normal", blockiert: false, themen: { zelle: 1.5, folter: 1.4, gruft: 0.9, gewoelbe: 0.7, halle: 0.5 } }
+});
+dekoDefiniere("kaefigkorb", {
+  name: "Haengekorb aus Eisen", kategorie: "folter", masse: { b: 0.46, h: 0.95, t: 0.46 }, anker: "boden",
+  material: ["eisen", "rost"],
+  bild: { datei: "billboard/kaefigkorb.webp", typ: "billboard", breite: 0.46, hoehe: 0.95, basisY: 1.02, traeger: "kette", ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.3, seltenheit: "normal", blockiert: false, themen: { folter: 1.4, zelle: 1.4, gruft: 1.0, gewoelbe: 0.8, halle: 0.5, lager: 0.5 } }
+});
+dekoDefiniere("holzgestell", {
+  name: "Holzgestell mit Ketten", kategorie: "folter", masse: { b: 1.0, h: 0.86, t: 0.5 }, anker: "boden",
+  material: ["holz", "eisen", "rost"],
+  bild: { datei: "billboard/holzgestell.webp", typ: "billboard", breite: 1.0, hoehe: 0.86, ausschnitt: 0.3 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.8, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 1.8, wachraum: 1.0, lager: 0.9, halle: 0.6, gruft: 0.6 } }
+});
+dekoDefiniere("folterstuhlBild", {
+  name: "Folterstuhl mit Ketten", kategorie: "folter", masse: { b: 0.56, h: 0.92, t: 0.56 }, anker: "boden",
+  material: ["holz", "eisen", "rost"],
+  bild: { datei: "billboard/folterstuhl.webp", typ: "billboard", breite: 0.56, hoehe: 0.92, ausschnitt: 0.3 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 1.8, seltenheit: "selten", blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 2.2, zelle: 1.2, gruft: 0.8, wachraum: 0.5 } }
+});
+dekoDefiniere("kerzenleuchter", {
+  name: "Haengender Kerzenleuchter (Licht)", kategorie: "licht", masse: { b: 0.72, h: 0.83, t: 0.72 }, anker: "boden",
+  material: ["eisen", "wachs", "glut"],
+  bild: { datei: "billboard/kerzenleuchter.webp", typ: "billboard", breite: 0.72, hoehe: 0.83, basisY: 1.18, traeger: "kette", leuchten: 0.45, ausschnitt: 0.25, licht: { farbe: 0xffb866, leistung: 9, radius: 5.0, y: 0.34 } },
+  schatten: { wirft: false },
+  platzierung: { kosten: 1.2, seltenheit: "normal", blockiert: false, themen: { gruft: 1.8, halle: 1.5, wachraum: 1.0, folter: 1.0, gewoelbe: 0.8, start: 0.5, zelle: 0.5 } }
+});
+
+/* --- Mittelalterliche Horror-Requisiten: obere drei erhoeht an der Wand --- */
+dekoDefiniere("kreuzigung", {
+  name: "Gekreuzigte (Wandmotive)", kategorie: "folter", masse: { b: 1.04, h: 1.38, t: 0.10 }, anker: "wand",
+  material: ["haut", "stoff", "holz", "eisen", "stein"],
+  bild: { datei: "wand/kreuzigung.webp", typ: "wand", breite: 1.04, hoehe: 1.38, hoeheY: 1.24, traeger: "kette", ausschnitt: 0.3 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 2.4, seltenheit: "selten", themen: { folter: 2.6, gruft: 1.6, halle: 0.8, zelle: 0.6 } }
+});
+dekoDefiniere("kettennische", {
+  name: "Kettennische mit Frau (Wandmotiv)", kategorie: "folter", masse: { b: 1.06, h: 1.27, t: 0.12 }, anker: "wand",
+  material: ["stein", "haut", "stoff", "eisen"],
+  bild: { datei: "wand/kettennische.webp", typ: "wand", breite: 1.06, hoehe: 1.27, hoeheY: 1.30, traeger: "kette", ausschnitt: 0.3 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 2.4, seltenheit: "selten", themen: { folter: 2.0, gruft: 2.0, halle: 0.8, zelle: 0.7 } }
+});
+dekoDefiniere("dornenthron", {
+  name: "Dornenthron (Wandmotiv)", kategorie: "folter", masse: { b: 0.88, h: 1.38, t: 0.12 }, anker: "wand",
+  material: ["holzD", "eisen", "stoff", "haut"],
+  bild: { datei: "wand/dornenthron.webp", typ: "wand", breite: 0.88, hoehe: 1.38, hoeheY: 1.24, traeger: "kette", ausschnitt: 0.3 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 2.4, seltenheit: "selten", themen: { gruft: 2.2, folter: 1.9, halle: 0.8, zelle: 0.5 } }
+});
+
+/* --- Untere drei Motive: weit oben auf erhoehten Holzgestellen --- */
+dekoDefiniere("kriechende", {
+  name: "Kriechende Gefangene (Grafik)", kategorie: "folter", masse: { b: 1.26, h: 1.04, t: 0.56 }, anker: "boden",
+  material: ["haut", "stoff", "stein", "eisen"],
+  bild: { datei: "billboard/kriechende.webp", typ: "flaeche", breite: 1.26, hoehe: 1.04, basisY: 1.0, traeger: "gestell", ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 2.6, seltenheit: "sehrSelten", blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 1.8, gruft: 1.2, halle: 0.9, lager: 0.6, zelle: 0.6 } }
+});
+dekoDefiniere("kugelkette", {
+  name: "Gefangene mit Kugelkette (Grafik)", kategorie: "folter", masse: { b: 0.86, h: 1.13, t: 0.50 }, anker: "boden",
+  material: ["haut", "stoff", "stein", "eisen"],
+  bild: { datei: "billboard/kugelkette.webp", typ: "flaeche", breite: 0.86, hoehe: 1.13, basisY: 0.90, traeger: "gestell", ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 2.6, seltenheit: "sehrSelten", blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 1.7, gruft: 1.3, zelle: 1.0, halle: 0.8, lager: 0.6 } }
+});
+dekoDefiniere("pfahl", {
+  name: "An den Pfahl Gebundene (Grafik)", kategorie: "folter", masse: { b: 1.10, h: 1.16, t: 0.55 }, anker: "boden",
+  material: ["haut", "stoff", "holz", "stein", "stroh"],
+  bild: { datei: "billboard/pfahl.webp", typ: "flaeche", breite: 1.10, hoehe: 1.16, basisY: 0.88, traeger: "gestell", ausschnitt: 0.3 },
+  schatten: { wirft: false },
+  platzierung: { kosten: 2.6, seltenheit: "sehrSelten", blockiert: true, ausrichtung: ["h", "v"], themen: { folter: 1.6, gruft: 1.4, halle: 0.8, zelle: 0.8, lager: 0.6 } }
+});
+
+/* --- Vollstaendige GLB-/glTF-Modelle --- */
+dekoDefiniere("gargoyle", {
+  name: "Wasserspeier (GLB-Modell)", kategorie: "tragwerk", masse: { b: 0.55, h: 1.15, t: 0.55 }, anker: "boden",
+  material: ["stein"],
+  modell: { art: "glb", quelle: "modelle/gargoyle.glb", normalisieren: true, lods: 1 },
+  schatten: { wirft: true },
+  platzierung: { kosten: 2.6, seltenheit: "sehrSelten", blockiert: true, ausrichtung: ["h", "v"], themen: { gruft: 1.0, halle: 1.0, gewoelbe: 0.6, treppe: 0.5 } }
+});
+
+/* =====================================================================
+   Technische Testszene in einem zufaelligen Kerker
+   ---------------------------------------------------------------------
+   Platziert je einen Vertreter aller Objekttypen (Billboard, feste Flaeche,
+   Bodenbild, Wandgrafik, Texturgeometrie, GLB-Modell) in den groessten Raum
+   und stellt den Spieler in die Naehe. Wird ueber _test.hybridSzene() gerufen.
+   ===================================================================== */
+var DEKO_HYBRID_PLAN = [
+  "blutschrift", "spinnwebenEcke", "handabdruck", "hakenBild", "spiegelBild", "kettenstrangBild",
+  "ritualkreis", "blutfuesse", "bodenKratzer", "werkzeugkastenBild",
+  "puppeStehend", "schattenfigur", "kapuzenfigur", "teddyBild",
+  "kistenBemalt", "tafelGemaelde", "kinderzeichnung",
+  "gargoyle", "kerzenkreis", "kesselBild"
+];
+function dekoHybridSzene(w) {
+  if (!w || !w.raeume || !w.raeume.length || !w.dekos) return null;
+  // Frueheren Testaufbau entfernen (Wiederholung moeglich)
+  if (w.hybridZellen) {
+    for (var hz = 0; hz < w.hybridZellen.length; hz++) {
+      var hzz = w.hybridZellen[hz];
+      if (hzz.blockiert && imFeld(w, hzz.x, hzz.y)) w.blockiert[zellIndex(w, hzz.x, hzz.y)] = 0;
+    }
+  }
+  w.dekos = w.dekos.filter(function (d) { return !d.hybrid; });
+  w.hybridZellen = [];
+  // Groesster Raum, Startraum leicht bevorzugt; mindestens 25 Zellen fuer 5 Hindernisse
+  var ri = 0, beste = -1;
+  for (var i = 0; i < w.raeume.length; i++) {
+    var r0 = w.raeume[i], fl = r0.w * r0.h;
+    var sc = fl + (r0.typ === "start" ? 6 : 0) + (fl >= 25 ? 100 : 0);
+    if (sc > beste) { beste = sc; ri = i; }
+  }
+  var r = w.raeume[ri];
+  var rng = mulberry32(saatMischen(w.floorSeed || w.seed || 1, 777, 3, 0));
+  var ctx = dekoKontext(w, rng, r, ri);
+  ctx.maxBlock = 99; ctx.maxBoden = 99; ctx.maxWand = 99; ctx.budget = 999;
+  // Bereits vorhandene Deko in die Platzierung uebernehmen
+  for (var k = 0; k < w.dekos.length; k++) {
+    var d0 = w.dekos[k];
+    if (!d0.wand) { ctx.belegt[d0.x + ":" + d0.y] = 1; if (d0.raum === ri) ctx.anzahlBoden++; }
+    else if (d0.raum === ri) { ctx.wandBelegt[d0.x + ":" + d0.y] = 1; ctx.wandFront[d0.fx + ":" + d0.fy] = 1; ctx.anzahlWand++; }
+  }
+  var gesetzt = [], fehlend = [];
+  for (var p = 0; p < DEKO_HYBRID_PLAN.length; p++) {
+    var art = DEKO_HYBRID_PLAN[p], e = DEKO_KATALOG[art];
+    if (!e) { fehlend.push(art + ": nicht im Katalog"); continue; }
+    if (dekoDateiFehlt(e)) { fehlend.push(art + ": Datei fehlt (" + (e.bild ? e.bild.datei : e.modell.quelle) + ")"); continue; }
+    var ok = false;
+    if (e.ort === "wand") ok = dekoZufallsWand(ctx, art, 80);
+    else if (e.blockiert) ok = dekoZufallsBlock(ctx, art, 200);
+    else ok = dekoZufallsBoden(ctx, art, 160);
+    if (!ok) { fehlend.push(art + ": kein Platz im Raum"); continue; }
+    var d = w.dekos[w.dekos.length - 1];
+    d.herkunft = "hybrid"; d.hybrid = 1;
+    if (e.blockiert) w.hybridZellen.push({ x: d.x, y: d.y, blockiert: 1 });
+    gesetzt.push({ art: art, typ: e.bild ? e.bild.typ : "glb", x: d.x, y: d.y, wand: !!d.wand, blockiert: !!e.blockiert });
+  }
+  // Freie Zelle nahe der Raummitte fuer den Spieler
+  var cx = r.zentrumX, cy = r.zentrumY, besteZelle = null, bestAbstand = 1e9;
+  for (var y = r.y; y < r.y + r.h; y++) for (var x = r.x; x < r.x + r.w; x++) {
+    if (w.felder[zellIndex(w, x, y)] !== 1 || w.blockiert[zellIndex(w, x, y)]) continue;
+    var ab = (x + 0.5 - cx) * (x + 0.5 - cx) + (y + 0.5 - cy) * (y + 0.5 - cy);
+    if (ab < bestAbstand) { bestAbstand = ab; besteZelle = { x: x + 0.5, y: y + 0.5 }; }
+  }
+  if (!besteZelle) besteZelle = { x: cx, y: cy };
+  // Blickrichtung: zur am weitesten entfernten Wandgrafik/Plakat (damit die Lampe sie zeigt)
+  var blick = 0, ziel = null, zAb = -1;
+  for (var g = 0; g < gesetzt.length; g++) {
+    var gz = gesetzt[g];
+    if (gz.typ !== "wand" && gz.art !== "tafelGemaelde" && gz.art !== "kinderzeichnung" && gz.typ !== "glb") continue;
+    var dx = (gz.wand ? gz.x + 0.5 : gz.x + 0.5) - besteZelle.x, dy = (gz.wand ? gz.y + 0.5 : gz.y + 0.5) - besteZelle.y;
+    var ab2 = dx * dx + dy * dy;
+    if (ab2 > zAb) { zAb = ab2; ziel = { x: gz.x + 0.5, y: gz.y + 0.5 }; }
+  }
+  if (ziel) blick = Math.atan2(ziel.y - besteZelle.y, ziel.x - besteZelle.x);
+  return { raum: ri, raumTyp: r.typ, raumGroesse: [r.w, r.h], mitte: { x: r.zentrumX, y: r.zentrumY }, spieler: besteZelle, blick: blick, gesetzt: gesetzt, fehlend: fehlend };
+}
+
+/* ---- 30_modelle.js ---- */
+/* =====================================================================
+   3D-Modelle und Materialien (three.js)
+   ---------------------------------------------------------------------
+   - Prozedurale Texturen (Canvas): Steinplatten, Pflaster, Erde, Mauer,
+     Mauerkrone. Keine externen Bilddateien noetig.
+   - Figuren, Gegner, Tueren und Deko-Modelle werden aus einfachen
+     Grundkoerpern zusammengesetzt und zu je einem BufferGeometry mit
+     Vertexfarben verschmolzen (wenige Zeichenaufrufe, Instancing moeglich).
+   ===================================================================== */
+
+var MAT = {};
+var TEX = {};
+var G = {};
+var DEKO_MODELLE = {};
+var DEKO_GEO_CACHE = {};
+
+/* ---------- Zufall fuer Texturen ---------- */
+function texturRng(seed) { return mulberry32(seed || 12345); }
+
+/* ---------- Geometrie-Grundkoerper ---------- */
+function basenSichern() {
+  if (G.box) return;
+  G.box = new THREE.BoxGeometry(1, 1, 1);
+  G.kugel = new THREE.SphereGeometry(0.5, 10, 8);
+  G.zyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
+  G.zylSpitz = new THREE.CylinderGeometry(0.5, 0.32, 1, 10);
+  G.kegel = new THREE.ConeGeometry(0.5, 1, 10);
+  G.ring = new THREE.TorusGeometry(0.5, 0.09, 6, 12);
+  G.scheibe = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+}
+
+function geoTeil(liste, basis, farbe, x, y, z, rx, ry, rz, sx, sy, sz) {
+  var g = basis.clone();
+  var m = new THREE.Matrix4().compose(
+    new THREE.Vector3(x || 0, y || 0, z || 0),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)),
+    new THREE.Vector3(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz)
+  );
+  g.applyMatrix4(m);
+  var c = new THREE.Color(farbe);
+  var n = g.attributes.position.count;
+  var arr = new Float32Array(n * 3);
+  for (var i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+  liste.push(g);
+  return g;
+}
+
+/* Strecke (Zylinder) zwischen zwei Punkten, optional mit Versatz */
+function geoStrecke(liste, farbe, x1, y1, z1, x2, y2, z2, dicke, basis) {
+  var dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+  var len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  if (len < 1e-6) return;
+  var g = (basis || G.zyl).clone();
+  var q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
+  var m = new THREE.Matrix4().compose(
+    new THREE.Vector3((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), q,
+    new THREE.Vector3(dicke, len, dicke)
+  );
+  g.applyMatrix4(m);
+  var c = new THREE.Color(farbe);
+  var n = g.attributes.position.count;
+  var arr = new Float32Array(n * 3);
+  for (var i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+  g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+  liste.push(g);
+}
+
+function verschmelze(teile) {
+  var ganz = [], i, g, gesamt = 0;
+  for (i = 0; i < teile.length; i++) {
+    g = teile[i].index ? teile[i].toNonIndexed() : teile[i];
+    ganz.push(g);
+    gesamt += g.attributes.position.count;
+  }
+  var pos = new Float32Array(gesamt * 3), nor = new Float32Array(gesamt * 3), col = new Float32Array(gesamt * 3);
+  var o = 0;
+  for (i = 0; i < ganz.length; i++) {
+    g = ganz[i];
+    pos.set(g.attributes.position.array, o * 3);
+    if (g.attributes.normal) nor.set(g.attributes.normal.array, o * 3);
+    if (g.attributes.color) col.set(g.attributes.color.array, o * 3);
+    o += g.attributes.position.count;
+    g.dispose();
+  }
+  for (i = 0; i < teile.length; i++) if (teile[i].dispose && teile[i] !== ganz[i]) teile[i].dispose();
+  var out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  out.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  out.computeBoundingSphere();
+  return out;
+}
+
+function meshAus(geo, material, schatten) {
+  var m = new THREE.Mesh(geo, material || MAT.figur);
+  m.castShadow = schatten !== false;
+  m.receiveShadow = true;
+  return m;
+}
+
+/* =====================================================================
+   Prozedurale Texturen
+   ===================================================================== */
+function texturMalen(groesse, maler) {
+  var c = document.createElement("canvas");
+  c.width = groesse; c.height = groesse;
+  var x = c.getContext("2d");
+  maler(x, groesse);
+  var t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function koernung(x, rng, groesse, anzahl, farben, maxR) {
+  for (var i = 0; i < anzahl; i++) {
+    var px = rng() * groesse, py = rng() * groesse;
+    var r = 1 + rng() * (maxR || 3);
+    x.fillStyle = farben[Math.floor(rng() * farben.length)];
+    x.fillRect(px, py, r, r);
+  }
+}
+
+function texturenErzeugen() {
+  if (TEX.mauer) return;
+
+  /* Verwittertes graues Mauerwerk: unregelmaessige Kurse, ausgebrochene Kanten,
+     Moertel, Russ- und Feuchtigkeitslaeufer, Salzausbluehungen, Risse. */
+  TEX.mauer = texturMalen(512, function (x, s) {
+    var rng = texturRng(101);
+    x.fillStyle = "#15161a"; x.fillRect(0, 0, s, s);
+    koernung(x, rng, s, 6000, ["rgba(0,0,0,0.35)", "rgba(90,90,95,0.25)"], 2.2);
+    var reihen = 8, bh = s / reihen;
+    for (var r = 0; r < reihen; r++) {
+      var by = r * bh, hoehe = bh - 5 - rng() * 2;
+      var bx = -rng() * 60, ende = s + 20;
+      while (bx < ende) {
+        var bw = 62 + rng() * 78;
+        var ton = 88 + Math.floor(rng() * 46);
+        var blau = Math.floor(rng() * 8) - 2, warm = Math.floor(rng() * 6) - 2;
+        var rr = Math.min(ton + warm, 255), gg = ton + 2, bb = Math.min(ton + 5 + blau, 255);
+        // Steinflaeche mit leichter Woelbung (heller oben links, dunkler unten rechts)
+        var g = x.createLinearGradient(bx, by, bx + bw, by + hoehe);
+        g.addColorStop(0, "rgb(" + Math.min(rr + 14, 255) + "," + Math.min(gg + 14, 255) + "," + Math.min(bb + 14, 255) + ")");
+        g.addColorStop(0.55, "rgb(" + rr + "," + gg + "," + bb + ")");
+        g.addColorStop(1, "rgb(" + Math.max(rr - 22, 0) + "," + Math.max(gg - 22, 0) + "," + Math.max(bb - 22, 0) + ")");
+        x.fillStyle = g;
+        var px = bx + 2.5, py = by + 2.5, pw = bw - 5, ph = hoehe - 3;
+        // ausgebrochene Ecken
+        var e1 = rng() < 0.35 ? 3 + rng() * 6 : 0, e2 = rng() < 0.3 ? 3 + rng() * 6 : 0;
+        x.beginPath();
+        x.moveTo(px + e1, py); x.lineTo(px + pw - e2 * 0.4, py); x.lineTo(px + pw, py + e2 * 0.5);
+        x.lineTo(px + pw, py + ph - e1 * 0.5); x.lineTo(px + pw - e2, py + ph); x.lineTo(px + e1 * 0.5, py + ph); x.lineTo(px, py + ph - e1);
+        x.lineTo(px, py + e1 * 0.6); x.closePath(); x.fill();
+        // Lichtkante oben, Schattenkante unten
+        x.fillStyle = "rgba(255,255,255,0.10)"; x.fillRect(px + e1 + 1, py, pw - e1 - e2 - 2, 2.2);
+        x.fillStyle = "rgba(0,0,0,0.32)"; x.fillRect(px + 1, py + ph - 3, pw - 2, 3);
+        // Poren und Flecken
+        for (var f = 0; f < 26; f++) {
+          x.fillStyle = rng() < 0.6 ? "rgba(0,0,0,0.13)" : "rgba(255,255,255,0.06)";
+          var fx = px + 3 + rng() * (pw - 8), fy = py + 3 + rng() * (ph - 8), fr = 0.6 + rng() * 2.2;
+          x.beginPath(); x.ellipse(fx, fy, fr * 1.6, fr, 0, 0, Math.PI * 2); x.fill();
+        }
+        if (rng() < 0.22) { // dunkler feuchter Stein
+          x.fillStyle = "rgba(12,20,16,0.28)"; x.fillRect(px, py, pw, ph);
+        }
+        if (rng() < 0.3) { // Riss im Stein
+          x.strokeStyle = "rgba(10,10,12,0.6)"; x.lineWidth = 1 + rng() * 0.9;
+          x.beginPath(); var sx = px + rng() * pw, sy = py;
+          x.moveTo(sx, sy);
+          x.lineTo(sx + (rng() - 0.5) * 24, sy + ph * (0.3 + rng() * 0.3));
+          x.lineTo(sx + (rng() - 0.5) * 34, sy + ph * (0.6 + rng() * 0.3));
+          x.lineTo(sx + (rng() - 0.5) * 30, py + ph); x.stroke();
+        }
+        bx += bw + 1.5 + rng() * 2;
+      }
+    }
+    // Feuchtigkeit: dunkle Laeufer von oben, Salzraender, moosiger Sockel
+    for (var d = 0; d < 9; d++) {
+      var dx = rng() * s, dw = 14 + rng() * 34, dh = 90 + rng() * 260;
+      var gg2 = x.createLinearGradient(0, 0, 0, dh);
+      gg2.addColorStop(0, "rgba(6,10,9,0.42)"); gg2.addColorStop(0.7, "rgba(8,14,12,0.20)"); gg2.addColorStop(1, "rgba(8,14,12,0)");
+      x.fillStyle = gg2; x.fillRect(dx, 0, dw, dh);
+    }
+    for (var d2 = 0; d2 < 7; d2++) {
+      var dxx = rng() * s, dww = 6 + rng() * 16, dhh = 120 + rng() * 220;
+      var gs = x.createLinearGradient(0, dhh, 0, dhh + 90);
+      gs.addColorStop(0, "rgba(210,214,205,0)"); gs.addColorStop(0.75, "rgba(200,206,196,0.10)"); gs.addColorStop(1, "rgba(200,206,196,0)");
+      x.fillStyle = gs; x.fillRect(dxx, dhh, dww, 90);
+    }
+    var gb = x.createLinearGradient(0, s * 0.72, 0, s);
+    gb.addColorStop(0, "rgba(10,18,14,0)"); gb.addColorStop(1, "rgba(10,20,15,0.42)");
+    x.fillStyle = gb; x.fillRect(0, s * 0.72, s, s * 0.28);
+    for (var m = 0; m < 260; m++) {
+      var my = s * (0.74 + rng() * 0.26);
+      x.fillStyle = rng() < 0.5 ? "rgba(34,48,30,0.35)" : "rgba(18,26,18,0.45)";
+      x.beginPath(); x.ellipse(rng() * s, my, 1 + rng() * 3.5, 1 + rng() * 2.2, 0, 0, Math.PI * 2); x.fill();
+    }
+    koernung(x, rng, s, 11000, ["rgba(0,0,0,0.12)", "rgba(255,255,255,0.05)"], 2.0);
+  });
+
+  /* Mauerkrone: abgetretene grosse Deckplatten mit Moos in den Fugen */
+  TEX.krone = texturMalen(256, function (x, s) {
+    var rng = texturRng(202);
+    x.fillStyle = "#101310"; x.fillRect(0, 0, s, s);
+    for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) {
+      var ton = 112 + Math.floor(rng() * 30);
+      var ox = i * s / 2 + 4, oy = j * s / 2 + 4, bw = s / 2 - 8;
+      var g = x.createLinearGradient(ox, oy, ox + bw, oy + bw);
+      g.addColorStop(0, "rgb(" + (ton + 12) + "," + (ton + 13) + "," + (ton + 12) + ")");
+      g.addColorStop(1, "rgb(" + (ton - 12) + "," + (ton - 11) + "," + (ton - 12) + ")");
+      x.fillStyle = g; x.fillRect(ox, oy, bw, bw);
+      x.fillStyle = "rgba(255,255,255,0.10)"; x.fillRect(ox, oy, bw, 3);
+      x.fillStyle = "rgba(0,0,0,0.36)"; x.fillRect(ox, oy + bw - 4, bw, 4);
+      for (var f = 0; f < 90; f++) {
+        x.fillStyle = rng() < 0.6 ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.06)";
+        x.fillRect(ox + rng() * bw, oy + rng() * bw, 1 + rng() * 5, 1 + rng() * 4);
+      }
+      for (var c = 0; c < 2; c++) {
+        x.strokeStyle = "rgba(8,8,10,0.55)"; x.lineWidth = 1.2;
+        x.beginPath(); var sx = ox + rng() * bw, sy = oy + rng() * bw;
+        x.moveTo(sx, sy); x.lineTo(sx + (rng() - 0.5) * 60, sy + (rng() - 0.5) * 50); x.stroke();
+      }
+    }
+    for (var m = 0; m < 70; m++) { // Moos in den Fugen
+      var mx = (rng() < 0.5 ? rng() * 12 : s - rng() * 12) + (rng() < 0.3 ? s / 2 + (rng() - 0.5) * 10 : 0);
+      x.fillStyle = rng() < 0.5 ? "rgba(44,58,34,0.5)" : "rgba(22,32,20,0.6)";
+      x.beginPath(); x.ellipse(mx, rng() * s, 1.5 + rng() * 4, 1.2 + rng() * 3, 0, 0, Math.PI * 2); x.fill();
+    }
+    koernung(x, rng, s, 4000, ["rgba(0,0,0,0.12)", "rgba(255,255,255,0.06)"], 2);
+  });
+
+  /* Boden: unregelmaessige grosse Steinplatten (2x2 Kacheln je Textur),
+     Risse, Schmutz, feuchte Stellen, abgetretene Kanten. */
+  TEX.steine = texturMalen(512, function (x, s) {
+    var rng = texturRng(303);
+    x.fillStyle = "#13140f"; x.fillRect(0, 0, s, s);
+    koernung(x, rng, s, 5000, ["rgba(30,38,24,0.5)", "rgba(0,0,0,0.5)"], 2.5);
+    // Gitterpunkte: Ecken fest, Mittelpunkt verschoben, Kanten periodisch
+    var jx = (rng() - 0.5) * 44, jy = (rng() - 0.5) * 44;
+    var ex1 = 40 + rng() * 44, ex2 = 150 + rng() * 44;   // Zwischenpunkte oben/unten (x)
+    var ey1 = 38 + rng() * 44, ey2 = 148 + rng() * 44;   // Zwischenpunkte links/rechts (y)
+    var P = [
+      [[0, 0], [ex1, 0], [s, 0]],
+      [[0, ey1], [s / 2 + jx * 0.5, ey1 + jy], [s, ey2]],
+      [[0, s], [ex2, s], [s, s]]
+    ];
+    function schrumpf(pt, cx, cy, d) { var vx = cx - pt[0], vy = cy - pt[1], l = Math.sqrt(vx * vx + vy * vy) || 1; return [pt[0] + vx / l * d, pt[1] + vy / l * d]; }
+    for (var j3 = 0; j3 < 2; j3++) for (var i3 = 0; i3 < 2; i3++) {
+      var A = P[j3][i3], B = P[j3][i3 + 1], C = P[j3 + 1][i3 + 1], D = P[j3 + 1][i3];
+      var cx = (A[0] + B[0] + C[0] + D[0]) / 4, cy = (A[1] + B[1] + C[1] + D[1]) / 4;
+      var ton = 92 + Math.floor(rng() * 34), warm = Math.floor(rng() * 10) - 4;
+      var q = [schrumpf(A, cx, cy, 3.5), schrumpf(B, cx, cy, 3.5), schrumpf(C, cx, cy, 3.5), schrumpf(D, cx, cy, 3.5)];
+      var g = x.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
+      g.addColorStop(0, "rgb(" + (ton + 12 + warm) + "," + (ton + 10) + "," + (ton + 4) + ")");
+      g.addColorStop(0.5, "rgb(" + (ton + warm) + "," + (ton - 1) + "," + (ton - 4) + ")");
+      g.addColorStop(1, "rgb(" + (ton - 16 + warm) + "," + (ton - 17) + "," + (ton - 19) + ")");
+      x.beginPath(); x.moveTo(q[0][0], q[0][1]); x.lineTo(q[1][0], q[1][1]); x.lineTo(q[2][0], q[2][1]); x.lineTo(q[3][0], q[3][1]); x.closePath();
+      x.fillStyle = g; x.fill();
+      x.save(); x.clip();
+      // abgetretene helle und dunkle Stellen
+      for (var p = 0; p < 4; p++) {
+        var rx0 = cx + (rng() - 0.5) * 200, ry0 = cy + (rng() - 0.5) * 200, rr0 = 30 + rng() * 55;
+        var rg = x.createRadialGradient(rx0, ry0, 2, rx0, ry0, rr0);
+        rg.addColorStop(0, rng() < 0.5 ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.17)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+        x.fillStyle = rg; x.fillRect(0, 0, s, s);
+      }
+      for (var f = 0; f < 240; f++) {
+        x.fillStyle = rng() < 0.6 ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.06)";
+        x.fillRect(cx + (rng() - 0.5) * 300, cy + (rng() - 0.5) * 300, 1 + rng() * 6, 1 + rng() * 4);
+      }
+      // Risse
+      var risse = 1 + Math.floor(rng() * 2);
+      for (var r = 0; r < risse; r++) {
+        x.strokeStyle = "rgba(9,9,10,0.62)"; x.lineWidth = 1 + rng() * 1.4;
+        x.beginPath(); var rx = cx + (rng() - 0.5) * 160, ry = cy + (rng() - 0.5) * 160;
+        x.moveTo(rx, ry);
+        for (var seg = 0; seg < 4; seg++) { rx += (rng() - 0.5) * 46 + 10; ry += (rng() - 0.5) * 40 + 8; x.lineTo(rx, ry); }
+        x.stroke();
+        x.strokeStyle = "rgba(255,255,255,0.05)"; x.lineWidth = 1; x.beginPath(); x.moveTo(rx + 1.5, ry + 1.5); x.lineTo(rx + 6, ry + 4); x.stroke();
+      }
+      // abgeplatzte Ecke
+      if (rng() < 0.6) {
+        var eck = [A, B, C, D][Math.floor(rng() * 4)];
+        x.fillStyle = "rgba(18,18,16,0.7)";
+        x.beginPath(); x.moveTo(eck[0], eck[1]);
+        x.lineTo(eck[0] + (cx - eck[0]) * 0.18 + (rng() - 0.5) * 10, eck[1] + (cy - eck[1]) * 0.10);
+        x.lineTo(eck[0] + (cx - eck[0]) * 0.10, eck[1] + (cy - eck[1]) * 0.2); x.closePath(); x.fill();
+      }
+      x.restore();
+      // Kanten: Licht oben links, Schatten unten rechts
+      x.strokeStyle = "rgba(255,255,255,0.10)"; x.lineWidth = 1.6;
+      x.beginPath(); x.moveTo(q[3][0], q[3][1]); x.lineTo(q[0][0], q[0][1]); x.lineTo(q[1][0], q[1][1]); x.stroke();
+      x.strokeStyle = "rgba(0,0,0,0.45)"; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(q[1][0], q[1][1]); x.lineTo(q[2][0], q[2][1]); x.lineTo(q[3][0], q[3][1]); x.stroke();
+    }
+    // Schmutz- und Feuchtschleier ueber allem
+    for (var d = 0; d < 7; d++) {
+      var dx = rng() * s, dy = rng() * s, dr = 60 + rng() * 110;
+      var dg = x.createRadialGradient(dx, dy, 4, dx, dy, dr);
+      dg.addColorStop(0, "rgba(10,14,10,0.28)"); dg.addColorStop(1, "rgba(10,14,10,0)");
+      x.fillStyle = dg; x.fillRect(dx - dr, dy - dr, dr * 2, dr * 2);
+    }
+    koernung(x, rng, s, 9000, ["rgba(0,0,0,0.11)", "rgba(255,255,255,0.045)"], 2.2);
+  });
+
+  /* Boden: Kopfsteinpflaster, eng gepackt, Moos und Dreck in den Fugen */
+  TEX.pflaster = texturMalen(512, function (x, s) {
+    var rng = texturRng(404);
+    x.fillStyle = "#16180f"; x.fillRect(0, 0, s, s);
+    koernung(x, rng, s, 4000, ["rgba(34,44,26,0.5)", "rgba(0,0,0,0.5)"], 2.5);
+    var n = 6, z = s / n;
+    for (var j = 0; j < n; j++) for (var i = -1; i <= n; i++) {
+      var ton = 88 + Math.floor(rng() * 38), warm = Math.floor(rng() * 8) - 4;
+      var cx = ((i + 0.5 + (j % 2) * 0.5) * z + (rng() - 0.5) * 5 + s) % s, cy = (j + 0.5) * z + (rng() - 0.5) * 5;
+      var rr = z * (0.46 + rng() * 0.05);
+      if (rng() < 0.05) { // fehlender Stein: dunkles Loch
+        x.fillStyle = "#0d0e0b"; x.beginPath(); x.ellipse(cx, cy, rr * 0.9, rr * 0.8, 0, 0, Math.PI * 2); x.fill(); continue;
+      }
+      var g = x.createRadialGradient(cx - rr * 0.25, cy - rr * 0.3, 1, cx, cy, rr * 1.1);
+      g.addColorStop(0, "rgb(" + (ton + 22 + warm) + "," + (ton + 20) + "," + (ton + 14) + ")");
+      g.addColorStop(0.7, "rgb(" + (ton + warm) + "," + (ton - 1) + "," + (ton - 5) + ")");
+      g.addColorStop(1, "rgb(" + (ton - 22) + "," + (ton - 23) + "," + (ton - 25) + ")");
+      x.fillStyle = g;
+      x.beginPath(); x.ellipse(cx, cy, rr * (0.94 + rng() * 0.08), rr * (0.86 + rng() * 0.1), (rng() - 0.5) * 0.4, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "rgba(255,255,255,0.10)";
+      x.beginPath(); x.ellipse(cx - rr * 0.24, cy - rr * 0.30, rr * 0.36, rr * 0.2, 0, 0, Math.PI * 2); x.fill();
+    }
+    for (var m = 0; m < 240; m++) {
+      x.fillStyle = rng() < 0.5 ? "rgba(40,54,30,0.5)" : "rgba(12,14,10,0.6)";
+      x.beginPath(); x.ellipse(rng() * s, rng() * s, 1 + rng() * 3, 1 + rng() * 2, 0, 0, Math.PI * 2); x.fill();
+    }
+    for (var d = 0; d < 6; d++) {
+      var dx = rng() * s, dy = rng() * s, dr = 60 + rng() * 110;
+      var dg = x.createRadialGradient(dx, dy, 4, dx, dy, dr);
+      dg.addColorStop(0, "rgba(8,12,8,0.30)"); dg.addColorStop(1, "rgba(8,12,8,0)");
+      x.fillStyle = dg; x.fillRect(dx - dr, dy - dr, dr * 2, dr * 2);
+    }
+    koernung(x, rng, s, 7000, ["rgba(0,0,0,0.11)", "rgba(255,255,255,0.05)"], 2.2);
+  });
+
+  /* Boden: festgetretene, feuchte Erde mit Steinen und Kiesel */
+  TEX.erde = texturMalen(512, function (x, s) {
+    var rng = texturRng(505);
+    x.fillStyle = "#2a2119"; x.fillRect(0, 0, s, s);
+    for (var d = 0; d < 14; d++) { // feuchte dunkle Stellen
+      var dx = rng() * s, dy = rng() * s, dr = 30 + rng() * 80;
+      var dg = x.createRadialGradient(dx, dy, 2, dx, dy, dr);
+      dg.addColorStop(0, "rgba(12,10,8,0.55)"); dg.addColorStop(1, "rgba(12,10,8,0)");
+      x.fillStyle = dg; x.fillRect(dx - dr, dy - dr, dr * 2, dr * 2);
+    }
+    koernung(x, rng, s, 16000, ["rgba(70,52,36,0.5)", "rgba(24,18,13,0.55)", "rgba(96,74,52,0.35)", "rgba(14,11,9,0.4)"], 5);
+    for (var k = 0; k < 110; k++) { // Steine und Kiesel mit Schatten
+      var px = rng() * s, py = rng() * s, r = 2 + rng() * 6, ton = 96 + rng() * 44;
+      x.fillStyle = "rgba(0,0,0,0.45)"; x.beginPath(); x.ellipse(px + r * 0.25, py + r * 0.3, r, r * 0.68, rng() * 3, 0, Math.PI * 2); x.fill();
+      x.fillStyle = "rgb(" + (ton + 6) + "," + (ton + 2) + "," + (ton - 4) + ")"; x.beginPath(); x.ellipse(px, py, r * 0.9, r * 0.6, rng() * 3, 0, Math.PI * 2); x.fill();
+    }
+    for (var m = 0; m < 70; m++) { // duerre Halme
+      x.strokeStyle = rng() < 0.5 ? "rgba(110,92,52,0.5)" : "rgba(60,48,28,0.5)"; x.lineWidth = 1;
+      var hx = rng() * s, hy = rng() * s, hw = (rng() - 0.5) * 16;
+      x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx + hw, hy - 6 - rng() * 10); x.stroke();
+    }
+  });
+}
+
+function materialienErzeugen() {
+  if (MAT.figur) return;
+  basenSichern();
+  texturenErzeugen();
+  MAT.figur = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.02 });
+  MAT.deko = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.06 });
+  MAT.geist = new THREE.MeshStandardMaterial({
+    color: 0xbcd4ff, emissive: 0x5f7fd0, emissiveIntensity: 0.6,
+    transparent: true, opacity: 0.5, roughness: 0.9, depthWrite: false
+  });
+  MAT.wand = new THREE.MeshStandardMaterial({
+    map: TEX.mauer, bumpMap: TEX.mauer, bumpScale: 3.2, roughness: 0.94, metalness: 0.0, color: 0xbfc1c4
+  });
+  MAT.krone = new THREE.MeshStandardMaterial({ map: TEX.krone, bumpMap: TEX.krone, bumpScale: 1.6, roughness: 0.93, metalness: 0.0, color: 0xb9bdc2 });
+  MAT.boden = {
+    steine: new THREE.MeshStandardMaterial({ map: TEX.steine, bumpMap: TEX.steine, bumpScale: 2.4, roughness: 0.90, metalness: 0.0, vertexColors: true, color: 0xd2d1ce }),
+    pflaster: new THREE.MeshStandardMaterial({ map: TEX.pflaster, bumpMap: TEX.pflaster, bumpScale: 2.0, roughness: 0.88, metalness: 0.0, vertexColors: true, color: 0xd0d0cc }),
+    erde: new THREE.MeshStandardMaterial({ map: TEX.erde, bumpMap: TEX.erde, bumpScale: 1.8, roughness: 0.97, metalness: 0.0, vertexColors: true, color: 0xe2dcd4 })
+  };
+  // Unsichtbare Schattenwerfer fuer abgesenkte Waende (Schattenpass zaehlt, Hauptbild nicht)
+  MAT.schattenNur = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  MAT.glut = new THREE.MeshBasicMaterial({ color: 0xffb25e });
+}
+
+/* =====================================================================
+   Spielfiguren (Junge / Maedchen), facing +x, Fuesse auf y=0
+   ===================================================================== */
+function modellFigur(rolle) {
+  basenSicherin();
+  var maedchen = rolle === "girl";
+  var haupt = [], beinL = [], beinR = [], armFrei = [];
+  var haut = 0xdcae88, shirt = maedchen ? 0x9a3560 : 0x3f6690, hose = maedchen ? 0x41283a : 0x2d3442;
+  var haar = maedchen ? 0x5a2f1e : 0x2c211a, schuh = 0x1e1815;
+  geoTeil(haupt, G.box, shirt, 0, 0.69, 0, 0, 0, 0, 0.20, 0.32, 0.30);
+  geoTeil(haupt, G.kugel, shirt, 0, 0.845, 0, 0, 0, 0, 0.27, 0.17, 0.32);
+  if (maedchen) geoTeil(haupt, G.kegel, shirt, 0, 0.50, 0, 0, 0, 0, 0.44, 0.28, 0.38);
+  geoTeil(haupt, G.zyl, haut, 0, 0.905, 0, 0, 0, 0, 0.085, 0.07, 0.085);
+  geoTeil(haupt, G.kugel, haut, 0, 1.0, 0, 0, 0, 0, 0.215, 0.235, 0.205);
+  geoTeil(haupt, G.kugel, haar, -0.02, 1.035, 0, 0, 0, 0, 0.235, 0.19, 0.225);
+  if (maedchen) {
+    geoTeil(haupt, G.kugel, haar, -0.10, 1.05, 0.115, 0, 0, 0, 0.10, 0.17, 0.10);
+    geoTeil(haupt, G.kugel, haar, -0.10, 1.05, -0.115, 0, 0, 0, 0.10, 0.17, 0.10);
+    geoTeil(haupt, G.box, haar, -0.095, 0.86, 0, 0, 0, 0, 0.06, 0.26, 0.18);
+  }
+  geoTeil(haupt, G.box, 0x120e0c, 0.098, 1.01, 0.055, 0, 0, 0, 0.02, 0.03, 0.035);
+  geoTeil(haupt, G.box, 0x120e0c, 0.098, 1.01, -0.055, 0, 0, 0, 0.02, 0.03, 0.035);
+  // Lampenarm mit Taschenlampe (rechte Seite = -z)
+  geoTeil(haupt, G.zyl, shirt, 0.10, 0.78, -0.19, 0, 0, -1.25, 0.075, 0.36, 0.075);
+  geoTeil(haupt, G.kugel, haut, 0.27, 0.76, -0.19, 0, 0, 0, 0.085, 0.085, 0.085);
+  geoTeil(haupt, G.zyl, 0x2a2e35, 0.375, 0.76, -0.19, 0, 0, Math.PI / 2, 0.07, 0.17, 0.07);
+  geoTeil(haupt, G.zyl, 0x4c525a, 0.47, 0.76, -0.19, 0, 0, Math.PI / 2, 0.095, 0.05, 0.095);
+  geoTeil(haupt, G.zyl, 0xfff0c0, 0.50, 0.76, -0.19, 0, 0, Math.PI / 2, 0.075, 0.012, 0.075);
+  // freier Arm
+  geoTeil(armFrei, G.zyl, shirt, 0, -0.16, 0, 0, 0, 0, 0.075, 0.32, 0.075);
+  geoTeil(armFrei, G.kugel, haut, 0, -0.33, 0, 0, 0, 0, 0.082, 0.082, 0.082);
+  // Beine
+  geoTeil(beinL, G.zyl, hose, 0, -0.22, 0, 0, 0, 0, 0.095, 0.44, 0.095);
+  geoTeil(beinL, G.box, schuh, 0.045, -0.47, 0, 0, 0, 0, 0.17, 0.075, 0.10);
+  geoTeil(beinR, G.zyl, hose, 0, -0.22, 0, 0, 0, 0, 0.095, 0.44, 0.095);
+  geoTeil(beinR, G.box, schuh, 0.045, -0.47, 0, 0, 0, 0, 0.17, 0.075, 0.10);
+  var gruppe = new THREE.Group();
+  var koerper = meshAus(verschmelze(haupt)); gruppe.add(koerper);
+  var l = meshAus(verschmelze(beinL)); l.position.set(0, 0.52, 0.085); gruppe.add(l);
+  var r = meshAus(verschmelze(beinR)); r.position.set(0, 0.52, -0.085); gruppe.add(r);
+  var a = meshAus(verschmelze(armFrei)); a.position.set(0, 0.84, 0.19); gruppe.add(a);
+  return { gruppe: gruppe, koerper: koerper, beinL: l, beinR: r, arm: a };
+}
+function basenSicherin() { basenSichern(); }
+
+/* =====================================================================
+   Gegner-Modelle
+   ===================================================================== */
+function modellGegner(art) {
+  basenSichern();
+  if (art === "geist") return modellGeist();
+  if (art === "spinne") return modellSpinne();
+  var haupt = [], beinL = [], beinR = [];
+  if (art === "skelett") {
+    var kno = 0xd9d2bd, dunkel = 0x3a3630;
+    geoTeil(haupt, G.box, dunkel, 0, 0.54, 0, 0, 0, 0, 0.15, 0.12, 0.26);
+    geoTeil(haupt, G.zyl, kno, 0, 0.70, 0, 0, 0, 0, 0.07, 0.26, 0.07);
+    for (var i = 0; i < 3; i++) geoTeil(haupt, G.box, kno, 0.01, 0.64 + i * 0.07, 0, 0, 0, 0, 0.20, 0.035, 0.27 - i * 0.015);
+    geoTeil(haupt, G.box, kno, 0, 0.87, 0, 0, 0, 0, 0.10, 0.05, 0.34);
+    geoTeil(haupt, G.zyl, kno, 0, 0.90, 0, 0, 0, 0, 0.06, 0.07, 0.06);
+    geoTeil(haupt, G.kugel, kno, 0.01, 1.02, 0, 0, 0, 0, 0.20, 0.22, 0.19);
+    geoTeil(haupt, G.box, kno, 0.07, 0.93, 0, 0, 0, 0, 0.10, 0.06, 0.13);
+    geoTeil(haupt, G.box, 0x0e0c0a, 0.105, 1.04, 0.045, 0, 0, 0, 0.03, 0.045, 0.045);
+    geoTeil(haupt, G.box, 0x0e0c0a, 0.105, 1.04, -0.045, 0, 0, 0, 0.03, 0.045, 0.045);
+    // Arme (haengend, leicht nach vorn)
+    geoTeil(haupt, G.zyl, kno, 0.04, 0.70, 0.20, 0, 0, -0.25, 0.055, 0.38, 0.055);
+    geoTeil(haupt, G.zyl, kno, 0.04, 0.70, -0.20, 0, 0, -0.25, 0.055, 0.38, 0.055);
+    geoTeil(beinL, G.zyl, kno, 0, -0.24, 0, 0, 0, 0, 0.06, 0.48, 0.06);
+    geoTeil(beinR, G.zyl, kno, 0, -0.24, 0, 0, 0, 0, 0.06, 0.48, 0.06);
+  } else {
+    // Zombie: gedrungen, vorgestreckte Arme, gruene Haut, Fetzenkleidung
+    var haut = 0x7f9670, hemd = 0x4a4238, hose = 0x2a2e35;
+    geoTeil(haupt, G.box, hemd, 0.04, 0.72, 0, 0, 0, -0.28, 0.24, 0.36, 0.34);
+    geoTeil(haupt, G.box, hose, 0, 0.52, 0, 0, 0, 0, 0.20, 0.14, 0.30);
+    geoTeil(haupt, G.kugel, haut, 0.19, 0.98, 0, 0, 0, -0.2, 0.22, 0.23, 0.21);
+    geoTeil(haupt, G.kugel, 0x241c14, 0.17, 1.05, 0, 0, 0, 0, 0.22, 0.12, 0.215);
+    geoTeil(haupt, G.box, 0x0f0c0a, 0.28, 1.0, 0.055, 0, 0, 0, 0.03, 0.035, 0.04);
+    geoTeil(haupt, G.box, 0x0f0c0a, 0.28, 1.0, -0.055, 0, 0, 0, 0.03, 0.035, 0.04);
+    geoTeil(haupt, G.zyl, haut, 0.30, 0.86, 0.20, 0, 0, Math.PI / 2 - 0.15, 0.08, 0.42, 0.08);
+    geoTeil(haupt, G.zyl, haut, 0.34, 0.82, -0.20, 0, 0, Math.PI / 2 - 0.05, 0.08, 0.44, 0.08);
+    geoTeil(beinL, G.zyl, hose, 0, -0.22, 0, 0, 0, 0, 0.10, 0.44, 0.10);
+    geoTeil(beinL, G.box, 0x1a1613, 0.045, -0.47, 0, 0, 0, 0, 0.17, 0.075, 0.105);
+    geoTeil(beinR, G.zyl, hose, 0, -0.22, 0, 0, 0, 0, 0.10, 0.44, 0.10);
+    geoTeil(beinR, G.box, 0x1a1613, 0.045, -0.47, 0, 0, 0, 0, 0.17, 0.075, 0.105);
+  }
+  var gruppe = new THREE.Group();
+  var koerper = meshAus(verschmelze(haupt)); gruppe.add(koerper);
+  var l = meshAus(verschmelze(beinL)); l.position.set(0, 0.52, 0.09); gruppe.add(l);
+  var r = meshAus(verschmelze(beinR)); r.position.set(0, 0.52, -0.09); gruppe.add(r);
+  return { gruppe: gruppe, koerper: koerper, beinL: l, beinR: r };
+}
+
+function modellGeist() {
+  var teile = [];
+  var blass = 0xc4d8f5, augen = 0x101624;
+  geoTeil(teile, G.kugel, blass, 0, 0.68, 0, 0, 0, 0, 0.46, 0.50, 0.42);
+  geoTeil(teile, G.kegel, blass, 0, 0.34, 0, Math.PI, 0, 0, 0.52, 0.55, 0.46);
+  geoTeil(teile, G.kugel, blass, 0.02, 0.95, 0, 0, 0, 0, 0.30, 0.32, 0.30);
+  geoTeil(teile, G.kugel, blass, 0.05, 0.72, 0.27, 0, 0, 0.9, 0.13, 0.30, 0.13);
+  geoTeil(teile, G.kugel, blass, 0.05, 0.72, -0.27, 0, 0, 0.9, 0.13, 0.30, 0.13);
+  geoTeil(teile, G.box, augen, 0.155, 0.98, 0.07, 0, 0, 0, 0.03, 0.06, 0.06);
+  geoTeil(teile, G.box, augen, 0.155, 0.98, -0.07, 0, 0, 0, 0.03, 0.06, 0.06);
+  geoTeil(teile, G.box, augen, 0.16, 0.88, 0, 0, 0, 0, 0.03, 0.03, 0.09);
+  var gruppe = new THREE.Group();
+  var k = meshAus(verschmelze(teile), MAT.geist, false);
+  gruppe.add(k);
+  return { gruppe: gruppe, koerper: k, geist: true };
+}
+
+function modellSpinne() {
+  var koerper = [];
+  var dunkel = 0x2b2320, bauch = 0x362a25, rot = 0xb42014;
+  geoTeil(koerper, G.kugel, bauch, -0.12, 0.23, 0, 0, 0, 0, 0.34, 0.27, 0.30);
+  geoTeil(koerper, G.kugel, dunkel, 0.12, 0.20, 0, 0, 0, 0, 0.22, 0.18, 0.20);
+  geoTeil(koerper, G.box, rot, 0.225, 0.24, 0.05, 0, 0, 0, 0.02, 0.035, 0.035);
+  geoTeil(koerper, G.box, rot, 0.225, 0.24, -0.05, 0, 0, 0, 0.02, 0.035, 0.035);
+  geoTeil(koerper, G.box, rot, 0.215, 0.28, 0, 0, 0, 0, 0.02, 0.03, 0.03);
+  var gruppe = new THREE.Group();
+  var k = meshAus(verschmelze(koerper)); gruppe.add(k);
+  function beinSeite(vorzeichen) {
+    var teile = [];
+    var xs = [0.17, 0.07, -0.04, -0.15];
+    for (var i = 0; i < 4; i++) {
+      var x = xs[i], zk = vorzeichen * (0.40 + (i === 0 || i === 3 ? -0.04 : 0.04));
+      geoStrecke(teile, dunkel, x, 0.22, vorzeichen * 0.08, x + (i < 2 ? 0.05 : -0.05), 0.40, zk, 0.045);
+      geoStrecke(teile, dunkel, x + (i < 2 ? 0.05 : -0.05), 0.40, zk, x + (i < 2 ? 0.09 : -0.09), 0.02, zk + vorzeichen * 0.14, 0.035);
+    }
+    return meshAus(verschmelze(teile));
+  }
+  var bl = beinSeite(1), br = beinSeite(-1);
+  gruppe.add(bl); gruppe.add(br);
+  return { gruppe: gruppe, koerper: k, beinL: bl, beinR: br, spinne: true };
+}
+
+/* =====================================================================
+   Tuer: Rahmen + bewegliches Blatt (Drehachse am Pfosten)
+   ===================================================================== */
+function modellTuer() {
+  basenSichern();
+  var rahmen = [], blatt = [];
+  var stein = 0x474a50, steinD = 0x393b40;
+  // Pfosten und Sturz: schliessen den Durchgang bis zur Wandkrone (Gesamthoehe 2,06)
+  geoTeil(rahmen, G.box, stein, -0.455, 0.90, 0, 0, 0, 0, 0.13, 1.80, 0.24);
+  geoTeil(rahmen, G.box, stein, 0.455, 0.90, 0, 0, 0, 0, 0.13, 1.80, 0.24);
+  geoTeil(rahmen, G.box, stein, 0, 1.77, 0, 0, 0, 0, 1.04, 0.09, 0.27);
+  geoTeil(rahmen, G.box, steinD, 0, 1.92, 0, 0, 0, 0, 1.06, 0.21, 0.30);
+  geoTeil(rahmen, G.box, 0x33353a, 0, 2.03, 0, 0, 0, 0, 1.12, 0.05, 0.34);
+  var holz = [0x35261a, 0x2f2117, 0x3a2a1c];
+  for (var i = 0; i < 3; i++) geoTeil(blatt, G.box, holz[i], 0.15 + i * 0.28, 0.80, 0, 0, 0, 0, 0.26, 1.56, 0.075);
+  geoTeil(blatt, G.box, 0x2f343a, 0.43, 0.34, 0, 0, 0, 0, 0.84, 0.085, 0.095);
+  geoTeil(blatt, G.box, 0x2f343a, 0.43, 1.26, 0, 0, 0, 0, 0.84, 0.085, 0.095);
+  geoTeil(blatt, G.zyl, 0x363b42, 0.70, 0.80, 0.075, 0, 0, 0, 0.09, 0.035, 0.09);
+  geoTeil(blatt, G.ring, 0x363b42, 0.70, 0.73, 0.085, 0, 0, 0, 0.13, 0.13, 0.05);
+  var gruppe = new THREE.Group();
+  gruppe.add(meshAus(verschmelze(rahmen)));
+  var dreh = new THREE.Group();
+  dreh.position.set(-0.44, 0, 0.045);
+  var blattMesh = meshAus(verschmelze(blatt));
+  dreh.add(blattMesh);
+  gruppe.add(dreh);
+  return { gruppe: gruppe, dreh: dreh, blatt: blattMesh };
+}
+
+/* =====================================================================
+   Treppe nach oben (Sichtzeichen im Treppenraum)
+   ===================================================================== */
+function modellTreppe() {
+  basenSichern();
+  var teile = [];
+  var stein = 0x8d9096, stein2 = 0x74777d, seite = 0x5c5f66, rahmen = 0x3e4046;
+  // Sechs offene Stufen, die nach +x ansteigen; oben ein dunkles Tor mit warmem Schein
+  for (var i = 0; i < 6; i++) {
+    var top = 0.16 * (i + 1);
+    geoTeil(teile, G.box, i % 2 ? stein : stein2, -0.40 + i * 0.165, top / 2, 0, 0, 0, 0, 0.17, top, 0.82);
+  }
+  geoTeil(teile, G.box, rahmen, -0.43, 0.06, 0.42, 0, 0, 0, 0.06, 0.12, 0.06);
+  geoTeil(teile, G.box, rahmen, -0.43, 0.06, -0.42, 0, 0, 0, 0.06, 0.12, 0.06);
+  // Torbogen am oberen Ende (etwas niedriger als die Wand)
+  geoTeil(teile, G.box, rahmen, 0.52, 1.36, 0.40, 0, 0, 0, 0.14, 0.80, 0.12);
+  geoTeil(teile, G.box, rahmen, 0.52, 1.36, -0.40, 0, 0, 0, 0.14, 0.80, 0.12);
+  geoTeil(teile, G.box, rahmen, 0.50, 1.82, 0, 0, 0, 0, 0.18, 0.14, 0.94);
+  geoTeil(teile, G.box, 0x26282d, 0.50, 1.34, 0, 0, 0, 0, 0.10, 0.76, 0.68);
+  var gruppe = new THREE.Group();
+  gruppe.add(meshAus(verschmelze(teile)));
+  var licht = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.72), MAT.glut);
+  licht.position.set(0.448, 1.34, 0);
+  licht.rotation.y = Math.PI / 2;
+  gruppe.add(licht);
+  return gruppe;
+}
+
+/* =====================================================================
+   Deko-Modelle (Boden: Ursprung in Zellmitte, y=0;
+   Wand: Ursprung an der Wandflaeche, Blick nach +z)
+   ===================================================================== */
+function dekoModell(art) {
+  if (DEKO_GEO_CACHE[art]) return DEKO_GEO_CACHE[art];
+  // Angemeldete Modellbauer haben Vorrang (Bibliothek, auch extern geladene Modelle)
+  if (typeof DEKO_MODELL_BAUER !== "undefined" && DEKO_MODELL_BAUER[art]) {
+    var eigen = DEKO_MODELL_BAUER[art]();
+    if (eigen) { DEKO_GEO_CACHE[art] = eigen; return eigen; }
+  }
+  basenSicherin();
+  var t = [], ausschnitt = null;
+  // Einheitliche Farben aus der Bibliothek (DEKO_MAT in 22_deko3d.js)
+  var holz = 0x4a3320, holzD = 0x2f2318, eisen = 0x3b3f45, rost = 0x6e4028, kno = 0xd6cdb6;
+  if (typeof DEKO_MAT !== "undefined") { holz = DEKO_MAT.holz.farbe; holzD = DEKO_MAT.holzD.farbe; eisen = DEKO_MAT.eisen.farbe; rost = DEKO_MAT.rost.farbe; kno = DEKO_MAT.knochen.farbe; }
   if (art === "riss") {
-    ctx.strokeStyle = "rgba(0,0,0,0.42)"; ctx.lineWidth = Math.max(1, TS * 0.035);
-    ctx.beginPath(); ctx.moveTo(cx - TS * 0.3, cy - TS * 0.1);
-    ctx.lineTo(cx - TS * 0.08, cy + TS * 0.05); ctx.lineTo(cx + TS * 0.1, cy - TS * 0.05); ctx.lineTo(cx + TS * 0.32, cy + TS * 0.18);
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,255,255,0.06)"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(cx - TS * 0.3, cy - TS * 0.12); ctx.lineTo(cx - TS * 0.08, cy + TS * 0.03); ctx.stroke();
-  } else if (art === "kiesel") {
-    for (var i = 0; i < 5; i++) {
-      var a = i * 1.7;
-      ctx.fillStyle = i % 2 ? "rgba(0,0,0,0.32)" : "rgba(200,200,195,0.16)";
-      ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * TS * (0.1 + i * 0.035), cy + Math.sin(a) * TS * 0.16, TS * 0.045, TS * 0.028, a, 0, Math.PI * 2); ctx.fill();
+    for (var i = 0; i < 5; i++) geoTeil(t, G.box, 0x121110, -0.2 + i * 0.1, 0.008, (i % 2 ? 0.04 : -0.05), 0, i * 0.5 - 0.5, 0, 0.42, 0.006, 0.022);
+  } else if (art === "pfuetze") {
+    geoTeil(t, G.scheibe, 0x141c22, 0.05, 0.012, -0.04, 0, 0.4, 0, 0.72, 0.010, 0.56);
+    geoTeil(t, G.scheibe, 0x0f1519, -0.14, 0.014, 0.12, 0, 0, 0, 0.36, 0.010, 0.30);
+  } else if (art === "blut") {
+    geoTeil(t, G.scheibe, 0x3e0807, 0, 0.012, 0, 0, 0, 0, 0.66, 0.010, 0.58);
+    geoTeil(t, G.scheibe, 0x4a0b09, 0.26, 0.013, 0.14, 0, 0.6, 0, 0.26, 0.010, 0.20);
+    geoTeil(t, G.scheibe, 0x350706, -0.22, 0.013, -0.18, 0, 1.0, 0, 0.22, 0.010, 0.17);
+  } else if (art === "stroh") {
+    var rngS = texturRng(77);
+    for (var s = 0; s < 12; s++) {
+      geoTeil(t, G.box, s % 3 ? 0x8d7842 : 0xa08a4e, (rngS() - 0.5) * 0.6, 0.02 + s * 0.002, (rngS() - 0.5) * 0.6, 0, rngS() * 3.14, 0, 0.30 + rngS() * 0.14, 0.016, 0.022);
     }
   } else if (art === "knochen") {
-    ctx.strokeStyle = "rgba(214,208,190,0.62)"; ctx.lineWidth = Math.max(1.5, TS * 0.055); ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(cx - TS * 0.2, cy + TS * 0.04); ctx.lineTo(cx + TS * 0.18, cy - TS * 0.08); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - TS * 0.12, cy + TS * 0.22); ctx.lineTo(cx + TS * 0.2, cy + TS * 0.16); ctx.stroke();
-    ctx.fillStyle = "rgba(214,208,190,0.6)";
-    ctx.beginPath(); ctx.arc(cx - TS * 0.24, cy + TS * 0.03, TS * 0.05, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(cx - TS * 0.01, cy - TS * 0.09, TS * 0.045, 0, Math.PI * 2); ctx.fill();
-  } else if (art === "stroh") {
-    ctx.strokeStyle = "rgba(170,146,80,0.42)"; ctx.lineWidth = Math.max(1, TS * 0.025);
-    for (var s = 0; s < 9; s++) {
-      var w2 = (s * 1.31 + x * 0.1) % 3;
-      ctx.beginPath(); ctx.moveTo(cx - TS * 0.32 + s * TS * 0.075, cy + TS * 0.2 * Math.sin(s * 2.1));
-      ctx.lineTo(cx - TS * 0.22 + s * TS * 0.075, cy - TS * 0.15 + TS * 0.18 * Math.cos(s * 1.7));
-      ctx.stroke();
-    }
-  } else if (art === "blut") {
-    ctx.fillStyle = "rgba(70,12,12,0.42)";
-    ctx.beginPath(); ctx.ellipse(cx, cy, TS * 0.28, TS * 0.17, 0.4, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx + TS * 0.22, cy + TS * 0.12, TS * 0.09, TS * 0.06, 0.2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx - TS * 0.25, cy - TS * 0.14, TS * 0.06, TS * 0.04, 0.6, 0, Math.PI * 2); ctx.fill();
-  } else if (art === "pfuetze") {
-    ctx.fillStyle = "rgba(30,42,48,0.4)";
-    ctx.beginPath(); ctx.ellipse(cx, cy + TS * 0.05, TS * 0.3, TS * 0.16, 0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(190,210,220,0.12)"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.ellipse(cx - TS * 0.05, cy, TS * 0.14, TS * 0.06, 0.1, 0, Math.PI * 2); ctx.stroke();
+    geoStrecke(t, kno, -0.22, 0.05, 0.08, 0.22, 0.05, 0.02, 0.055);
+    geoStrecke(t, kno, -0.12, 0.04, -0.16, 0.16, 0.04, -0.22, 0.05);
+    geoStrecke(t, kno, 0.02, 0.04, 0.16, 0.20, 0.18, -0.06, 0.045);
+    geoTeil(t, G.kugel, kno, -0.16, 0.10, -0.16, 0, 0, 0, 0.17, 0.16, 0.18);
+    geoTeil(t, G.box, 0x120f0c, -0.105, 0.115, -0.12, 0, 0, 0, 0.04, 0.045, 0.045);
+    geoTeil(t, G.box, 0x120f0c, -0.105, 0.115, -0.20, 0, 0, 0, 0.04, 0.045, 0.045);
+  } else if (art === "puppe") {
+    geoTeil(t, G.kugel, 0xb9a58f, 0, 0.24, 0, 0, 0.4, 0.12, 0.20, 0.30, 0.16);
+    geoTeil(t, G.box, 0x7a3347, 0, 0.12, 0, 0, 0.4, 0.12, 0.20, 0.22, 0.24);
+    geoTeil(t, G.kugel, 0xd8cbb8, 0.05, 0.42, 0.03, 0, 0.4, 0.12, 0.24, 0.24, 0.22);
+    geoTeil(t, G.kugel, 0x3e1a14, -0.02, 0.49, 0, 0, 0.4, 0.12, 0.25, 0.17, 0.22);
+    geoTeil(t, G.box, 0x141010, 0.16, 0.44, 0.085, 0, 0.4, 0.12, 0.02, 0.035, 0.04);
+    geoTeil(t, G.box, 0x141010, 0.16, 0.44, 0.0, 0, 0.4, 0.12, 0.02, 0.035, 0.04);
+    geoStrecke(t, 0xb9a58f, 0.13, 0.20, 0.10, 0.24, 0.05, 0.24, 0.05);
+    geoStrecke(t, 0xb9a58f, 0.13, 0.20, -0.08, 0.18, 0.05, -0.26, 0.05);
+  } else if (art === "teddy") {
+    var br = 0x6b5138, brD = 0x4a3724;
+    geoTeil(t, G.kugel, br, 0, 0.15, 0, 0, 0, 0, 0.30, 0.28, 0.24);
+    geoTeil(t, G.kugel, br, 0.02, 0.35, 0.02, 0, 0, 0, 0.24, 0.23, 0.23);
+    geoTeil(t, G.kugel, brD, -0.01, 0.46, 0.10, 0, 0, 0, 0.09, 0.09, 0.06);
+    geoTeil(t, G.kugel, brD, -0.01, 0.46, -0.07, 0, 0, 0, 0.09, 0.09, 0.06);
+    geoTeil(t, G.kugel, 0x8f7452, 0.13, 0.33, 0.02, 0, 0, 0, 0.10, 0.09, 0.09);
+    geoTeil(t, G.box, 0x14100c, 0.138, 0.33, 0.02, 0, 0, 0, 0.02, 0.035, 0.06);
+    geoTeil(t, G.kugel, br, 0.05, 0.10, 0.19, 0.5, 0, 0, 0.11, 0.16, 0.11);
+    geoTeil(t, G.kugel, br, 0.05, 0.10, -0.19, -0.5, 0, 0, 0.11, 0.16, 0.11);
+  } else if (art === "fass") {
+    geoTeil(t, G.zyl, holz, 0, 0.31, 0, 0, 0, 0, 0.54, 0.62, 0.54);
+    geoTeil(t, G.zyl, eisen, 0, 0.14, 0, 0, 0, 0, 0.57, 0.045, 0.57);
+    geoTeil(t, G.zyl, eisen, 0, 0.48, 0, 0, 0, 0, 0.57, 0.045, 0.57);
+    geoTeil(t, G.zyl, holzD, 0, 0.625, 0, 0, 0, 0, 0.48, 0.02, 0.48);
+  } else if (art === "kiste") {
+    geoTeil(t, G.box, holz, 0, 0.25, 0, 0, 0, 0, 0.66, 0.50, 0.52);
+    geoTeil(t, G.box, eisen, -0.18, 0.25, 0, 0, 0, 0, 0.06, 0.52, 0.54);
+    geoTeil(t, G.box, eisen, 0.18, 0.25, 0, 0, 0, 0, 0.06, 0.52, 0.54);
+    geoTeil(t, G.box, holzD, 0, 0.51, 0, 0, 0, 0, 0.68, 0.05, 0.54);
+  } else if (art === "tisch") {
+    geoTeil(t, G.box, holz, 0, 0.72, 0, 0, 0, 0, 0.96, 0.06, 0.68);
+    geoTeil(t, G.box, holzD, -0.40, 0.36, 0.26, 0, 0, 0, 0.07, 0.72, 0.07);
+    geoTeil(t, G.box, holzD, 0.40, 0.36, 0.26, 0, 0, 0, 0.07, 0.72, 0.07);
+    geoTeil(t, G.box, holzD, -0.40, 0.36, -0.26, 0, 0, 0, 0.07, 0.72, 0.07);
+    geoTeil(t, G.box, holzD, 0.40, 0.36, -0.26, 0, 0, 0, 0.07, 0.72, 0.07);
+    geoTeil(t, G.box, rost, 0.18, 0.78, 0.08, 0, 0.4, 0, 0.26, 0.03, 0.035);
   } else if (art === "stuhl") {
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.beginPath(); ctx.ellipse(cx, cy + TS * 0.12, TS * 0.2, TS * 0.07, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = pal.holz[1]; ctx.fillRect(cx - TS * 0.16, cy - TS * 0.05, TS * 0.32, TS * 0.22);
-    ctx.fillStyle = pal.holz[2]; ctx.fillRect(cx - TS * 0.16, cy - TS * 0.18, TS * 0.32, TS * 0.06);
-    ctx.fillRect(cx - TS * 0.16, cy - TS * 0.18, TS * 0.06, TS * 0.35);
-    ctx.fillRect(cx + TS * 0.1, cy - TS * 0.18, TS * 0.06, TS * 0.35);
-  }
-  ctx.restore();
-}
-
-
-function tuerSeite(w, tu) {
-  var r = w.raeume && w.raeume[tu.raum];
-  if (!r) return tu.achse === "x" ? "W" : "N";
-  if (tu.y === r.y) return "N";
-  if (tu.y === r.y + r.h - 1) return "S";
-  if (tu.x === r.x) return "W";
-  if (tu.x === r.x + r.w - 1) return "O";
-  return tu.achse === "x" ? "W" : "N";
-}
-
-/* Türen: Nord/Süd stehen als Türblatt in der Türzelle (Blick auf die Fläche),
-   West/Ost liegen als Schwelle im Durchgang zwischen den Wandpfeilern. */
-function zeichneTuer(ctx, tu, w, zx, zy, TS, pal, jetzt) {
-  var seite = tuerSeite(w, tu);
-  var offen = Math.max(0, Math.min(1, tu.oeffnung || 0));
-  var raum = w.raeume && w.raeume[tu.raum];
-  var blattBild = grafikGetoent("tuerBlatt", S.stil);
-  if (blattBild && raum && raum.typ === "zelle") blattBild = grafikGetoent("tuerGitter", S.stil) || blattBild;
-  var winkel = offen * 1.25;
-  var cx = zx(tu.x + 0.5), cy = zy(tu.y + 0.5);
-  var seiteSign = ((tu.x + tu.y) & 1) ? 1 : -1;
-  if (seite === "N" || seite === "S") {
-    var basis = zy(tu.y + 1) + 0.5;
-    var tH = TS * 0.96, tB = TS * 0.66;
-    // Kontaktschatten auf dem Boden
-    ctx.fillStyle = "rgba(0,0,0,0.36)";
-    ctx.beginPath(); ctx.ellipse(cx, basis - 1, tB * 0.62, TS * 0.10, 0, 0, Math.PI * 2); ctx.fill();
-    // dunkler Durchgang hinter dem Blatt
-    ctx.fillStyle = "#070605";
-    ctx.fillRect(cx - tB * 0.56, basis - tH, tB * 1.12, tH);
-    // steinerner Türrahmen (Pfosten und Sturz)
-    var pf = TS * 0.15;
-    ctx.fillStyle = pal.wand[1];
-    ctx.fillRect(cx - tB / 2 - pf, basis - tH - pf * 0.35, pf, tH + pf * 0.35);
-    ctx.fillRect(cx + tB / 2, basis - tH - pf * 0.35, pf, tH + pf * 0.35);
-    ctx.fillRect(cx - tB / 2 - pf, basis - tH - pf * 0.9, tB + pf * 2, pf * 0.9);
-    ctx.fillStyle = "rgba(255,245,225,0.15)";
-    ctx.fillRect(cx - tB / 2 - pf, basis - tH - pf * 0.9, tB + pf * 2, Math.max(1.2, TS * 0.035));
-    ctx.fillStyle = "rgba(0,0,0,0.34)";
-    ctx.fillRect(cx - tB / 2 - pf, basis - tH - pf * 0.35, pf, Math.max(1, TS * 0.04));
-    ctx.fillRect(cx + tB / 2, basis - tH - pf * 0.35, pf, Math.max(1, TS * 0.04));
-    // Türblatt (schwenkt bei Annäherung zur Seite)
-    var skala = Math.max(0.14, Math.cos(winkel));
-    var schatten = 0.22 + 0.3 * (1 - skala);
-    ctx.save();
-    ctx.translate(cx, basis);
-    if (seiteSign > 0) {
-      ctx.translate(-tB / 2, 0);
-      ctx.scale(skala, 1);
-    } else {
-      ctx.translate(tB / 2, 0);
-      ctx.scale(-skala, 1);
-      ctx.translate(-tB, 0);
+    geoTeil(t, G.box, holz, 0, 0.42, 0, 0, 0, 0, 0.40, 0.05, 0.40);
+    geoTeil(t, G.box, holzD, -0.15, 0.66, 0, 0, 0, 0, 0.05, 0.50, 0.38);
+    geoTeil(t, G.box, holzD, -0.17, 0.20, 0.16, 0, 0, 0, 0.05, 0.40, 0.05);
+    geoTeil(t, G.box, holzD, 0.17, 0.20, 0.16, 0, 0, 0, 0.05, 0.40, 0.05);
+    geoTeil(t, G.box, holzD, -0.17, 0.20, -0.16, 0, 0, 0, 0.05, 0.40, 0.05);
+    geoTeil(t, G.box, holzD, 0.17, 0.20, -0.16, 0, 0, 0, 0.05, 0.40, 0.05);
+  } else if (art === "sarg") {
+    geoTeil(t, G.box, 0x352c25, 0, 0.22, 0, 0, 0, 0, 0.64, 0.42, 0.96);
+    geoTeil(t, G.box, 0x40352c, 0, 0.45, 0, 0, 0, 0, 0.60, 0.07, 0.92);
+    geoTeil(t, G.box, eisen, 0, 0.49, 0.30, 0, 0, 0, 0.64, 0.03, 0.05);
+    geoTeil(t, G.box, eisen, 0, 0.49, -0.30, 0, 0, 0, 0.64, 0.03, 0.05);
+    geoTeil(t, G.box, eisen, 0, 0.492, 0, 0, 0, 0, 0.06, 0.02, 0.42);
+    geoTeil(t, G.box, eisen, 0, 0.492, 0.02, 0, 0, 0, 0.32, 0.02, 0.06);
+  } else if (art === "streckbank") {
+    geoTeil(t, G.box, holzD, 0, 0.56, 0, 0, 0, 0, 0.98, 0.08, 0.52);
+    geoTeil(t, G.box, holz, -0.43, 0.28, 0.22, 0, 0, 0, 0.08, 0.56, 0.08);
+    geoTeil(t, G.box, holz, 0.43, 0.28, 0.22, 0, 0, 0, 0.08, 0.56, 0.08);
+    geoTeil(t, G.box, holz, -0.43, 0.28, -0.22, 0, 0, 0, 0.08, 0.56, 0.08);
+    geoTeil(t, G.box, holz, 0.43, 0.28, -0.22, 0, 0, 0, 0.08, 0.56, 0.08);
+    geoTeil(t, G.zyl, holz, -0.44, 0.66, 0, 0, 0, 0, 0.16, 0.46, 0.16);
+    geoTeil(t, G.zyl, eisen, 0.50, 0.62, 0, 0, 0, Math.PI / 2, 0.22, 0.06, 0.22);
+    geoTeil(t, G.box, eisen, 0.56, 0.62, 0, 0, 0, 0.6, 0.04, 0.34, 0.04);
+    geoTeil(t, G.box, 0x2c211a, 0, 0.61, 0, 0, 0, 0, 0.86, 0.018, 0.08);
+    geoTeil(t, G.box, 0x2c211a, 0.10, 0.61, 0.10, 0, 0.7, 0, 0.70, 0.018, 0.05);
+    geoTeil(t, G.box, 0x2c211a, -0.12, 0.61, -0.10, 0, -0.6, 0, 0.62, 0.018, 0.05);
+    geoTeil(t, G.scheibe, 0x3a0807, 0.05, 0.605, -0.02, 0, 0, 0, 0.30, 0.012, 0.22);
+  } else if (art === "kaefig") {
+    geoTeil(t, G.scheibe, eisen, 0, 0.03, 0, 0, 0, 0, 0.62, 0.05, 0.62);
+    geoTeil(t, G.kegel, eisen, 0, 0.97, 0, 0, 0, 0, 0.62, 0.16, 0.62);
+    geoTeil(t, G.ring, eisen, 0, 0.88, 0, Math.PI / 2, 0, 0, 0.56, 0.56, 0.10);
+    geoTeil(t, G.ring, eisen, 0, 0.46, 0, Math.PI / 2, 0, 0, 0.56, 0.56, 0.10);
+    geoTeil(t, G.ring, eisen, 0, 0.06, 0, Math.PI / 2, 0, 0, 0.56, 0.56, 0.10);
+    for (var k = 0; k < 8; k++) {
+      var ang = k * Math.PI / 4;
+      geoTeil(t, G.zyl, eisen, Math.cos(ang) * 0.27, 0.48, Math.sin(ang) * 0.27, 0, 0, 0, 0.03, 0.88, 0.03);
     }
-    ctx.fillStyle = "rgba(0,0,0," + schatten.toFixed(3) + ")";
-    ctx.fillRect(0, -tH, tB, tH);
-    if (blattBild) {
-      ctx.globalAlpha = 0.94;
-      ctx.drawImage(blattBild, 0, -tH, tB, tH);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = "rgba(0,0,0," + (schatten * 0.85).toFixed(3) + ")";
-      ctx.fillRect(0, -tH, tB, tH);
-      ctx.fillStyle = "rgba(255,245,225,0.10)";
-      ctx.fillRect(0, -tH, Math.max(1, TS * 0.03), tH);
-    } else {
-      ctx.fillStyle = pal.holz[1]; ctx.fillRect(0, -tH, tB, tH);
-      ctx.fillStyle = pal.holz[0]; ctx.fillRect(tB * 0.1, -tH * 0.94, tB * 0.8, tH * 0.1);
-      ctx.fillRect(tB * 0.1, -tH * 0.28, tB * 0.8, tH * 0.08);
-      ctx.fillStyle = pal.eisen;
-      ctx.fillRect(tB * 0.16, -tH * 0.96, tB * 0.1, tH * 0.92);
-      ctx.fillRect(tB * 0.74, -tH * 0.96, tB * 0.1, tH * 0.92);
-      ctx.fillStyle = pal.akzent;
-      ctx.beginPath(); ctx.arc(tB * 0.72, -tH * 0.46, Math.max(1.4, TS * 0.045), 0, Math.PI * 2); ctx.fill();
+    geoTeil(t, G.box, kno, 0.02, 0.09, 0.05, 0, 0.5, 0, 0.20, 0.08, 0.16);
+  } else if (art === "saeule") {
+    geoTeil(t, G.box, 0x7e8188, 0, 0.07, 0, 0, 0, 0, 0.46, 0.14, 0.46);
+    geoTeil(t, G.zyl, 0x8d9096, 0, 1.0, 0, 0, 0, 0, 0.34, 1.72, 0.34);
+    geoTeil(t, G.box, 0x7e8188, 0, 1.93, 0, 0, 0, 0, 0.44, 0.14, 0.44);
+  } else if (art === "eimer") {
+    geoTeil(t, G.zylSpitz, 0x4b4640, 0, 0.14, 0, Math.PI, 0, 0, 0.28, 0.28, 0.28);
+    geoTeil(t, G.ring, 0x3a3632, 0, 0.28, 0, Math.PI / 2, 0, 0, 0.30, 0.30, 0.05);
+  } else if (art === "gitter") {
+    geoTeil(t, G.box, eisen, 0, 0.85, 0, 0, 0, 0, 0.92, 1.42, 0.05);
+    for (var gb = 0; gb < 5; gb++) geoTeil(t, G.box, 0x1c1e22, -0.34 + gb * 0.17, 0.85, 0.03, 0, 0, 0, 0.10, 1.30, 0.04);
+    for (var gq = 0; gq < 3; gq++) geoTeil(t, G.box, eisen, 0, 0.35 + gq * 0.5, 0.035, 0, 0, 0, 0.90, 0.045, 0.04);
+  } else if (art === "kette") {
+    geoTeil(t, G.box, eisen, 0, 1.92, 0.04, 0, 0, 0, 0.76, 0.06, 0.08);
+    for (var ks = 0; ks < 2; ks++) {
+      var kx = ks ? 0.24 : -0.24;
+      for (var kr = 0; kr < 6; kr++) {
+        geoTeil(t, G.ring, eisen, kx + (kr % 2 ? 0.02 : -0.02), 1.80 - kr * 0.105, 0.085 + kr * 0.015, 0, kr % 2 ? Math.PI / 2 : 0, 0, 0.105, 0.16, 0.05);
+      }
+      geoTeil(t, G.box, eisen, kx, 1.12, 0.16, 0, 0, 0, 0.05, 0.16, 0.05);
     }
-    ctx.restore();
+  } else if (art === "spiegel") {
+    geoTeil(t, G.box, 0x3a2a1c, 0, 1.2, 0, 0, 0, 0, 0.62, 1.14, 0.07);
+    geoTeil(t, G.box, 0xa9bfd0, 0, 1.2, 0.045, 0, 0, 0, 0.48, 0.98, 0.02);
+    geoTeil(t, G.box, 0x2e2116, 0, 1.2, 0.06, 0, 0, 0, 0.035, 0.98, 0.02);
+    geoTeil(t, G.box, 0x2e2116, 0, 1.2, 0.06, 0, 0, 0, 0.48, 0.035, 0.02);
+    geoTeil(t, G.box, 0x3a2a1c, 0, 0.60, 0.055, 0, 0, 0, 0.68, 0.06, 0.09);
+  } else if (art === "werkzeug") {
+    geoTeil(t, G.box, holzD, 0, 1.32, 0, 0, 0, 0, 0.84, 0.72, 0.05);
+    geoTeil(t, G.box, rost, -0.24, 1.42, 0.05, 0, 0, 0.12, 0.05, 0.46, 0.04);
+    geoTeil(t, G.box, rost, -0.30, 1.63, 0.05, 0, 0, 0, 0.16, 0.06, 0.04);
+    geoTeil(t, G.box, rost, -0.19, 1.63, 0.05, 0, 0, 0, 0.16, 0.06, 0.04);
+    geoTeil(t, G.box, eisen, 0.05, 1.32, 0.05, 0, 0, 0.05, 0.30, 0.10, 0.03);
+    geoTeil(t, G.box, holz, 0.24, 1.36, 0.05, 0, 0, 0.5, 0.10, 0.24, 0.05);
+    geoTeil(t, G.box, rost, 0.22, 1.10, 0.05, 0, 0, -0.2, 0.045, 0.42, 0.04);
+    geoTeil(t, G.box, rost, 0.18, 0.92, 0.05, 0, 0, 0.5, 0.14, 0.05, 0.04);
+  } else if (art === "kerzenhalter") {
+    geoTeil(t, G.box, eisen, 0, 1.30, 0.06, 0, 0, 0, 0.10, 0.16, 0.10);
+    geoTeil(t, G.box, eisen, 0, 1.36, 0.16, 0, 0, 0, 0.26, 0.04, 0.22);
+    geoTeil(t, G.zyl, 0xd9c9a0, 0, 1.50, 0.20, 0, 0, 0, 0.07, 0.24, 0.07);
+    geoTeil(t, G.kegel, 0xffd070, 0, 1.67, 0.20, 0, 0, 0, 0.065, 0.11, 0.065);
+    geoTeil(t, G.zyl, 0xd9c9a0, 0.09, 1.44, 0.20, 0, 0, 0, 0.055, 0.13, 0.055);
+    geoTeil(t, G.kegel, 0xffd070, 0.09, 1.545, 0.20, 0, 0, 0, 0.05, 0.09, 0.05);
   } else {
-    // Seitentür (West/Ost): Schwelle und Blatt in der Türzelle, Gangrichtung x
-    ctx.save();
-    ctx.fillStyle = "rgba(0,0,0,0.55)";
-    ctx.fillRect(cx - TS * 0.46, cy - TS * 0.46, TS * 0.92, TS * 0.92);
-    ctx.fillStyle = "rgba(104,98,88,0.36)";
-    ctx.fillRect(cx - TS * 0.42, cy - TS * 0.42, TS * 0.84, TS * 0.84);
-    // steinerne Türpfosten oben und unten
-    ctx.fillStyle = pal.wand[1];
-    ctx.fillRect(cx - TS * 0.46, cy - TS * 0.5, TS * 0.92, TS * 0.14);
-    ctx.fillRect(cx - TS * 0.46, cy + TS * 0.36, TS * 0.92, TS * 0.14);
-    ctx.fillStyle = "rgba(255,245,225,0.14)";
-    ctx.fillRect(cx - TS * 0.46, cy - TS * 0.5, TS * 0.92, Math.max(1, TS * 0.03));
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(cx - TS * 0.46, cy - TS * 0.36, TS * 0.92, Math.max(1, TS * 0.03));
-    // Türblatt: lang in Gangrichtung (y), schwenkt um die Angel
-    var w2 = 0.84 * TS, d2 = 0.27 * TS;
-    var winkel2 = winkel * seiteSign;
-    var skala2 = Math.max(0.18, Math.cos(winkel2));
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.translate(0, -w2 * 0.5);
-    ctx.scale(1, skala2);
-    ctx.translate(0, w2 * 0.5);
-    ctx.fillStyle = "rgba(0,0,0,0.36)";
-    ctx.fillRect(-d2 * 0.5 + 2, -w2 * 0.5, d2, w2);
-    if (blattBild) {
-      ctx.drawImage(blattBild, 0, 0, 128, 192, -d2 * 0.5, -w2 * 0.5, d2, w2);
-      ctx.fillStyle = "rgba(0,0,0,0.16)";
-      ctx.fillRect(-d2 * 0.5, -w2 * 0.5, d2, w2);
-    } else {
-      ctx.fillStyle = pal.holz[1]; ctx.fillRect(-d2 * 0.5, -w2 * 0.5, d2, w2);
-      ctx.fillStyle = pal.eisen; ctx.fillRect(-d2 * 0.5, -w2 * 0.36, d2, TS * 0.06); ctx.fillRect(-d2 * 0.5, w2 * 0.3, d2, TS * 0.06);
-      ctx.fillStyle = pal.akzent; ctx.beginPath(); ctx.arc(0, -w2 * 0.24, TS * 0.045, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
-    ctx.restore();
+    geoTeil(t, G.box, 0x6a6d73, 0, 0.2, 0, 0, 0, 0, 0.3, 0.4, 0.3);
   }
+  DEKO_GEO_CACHE[art] = verschmelze(t);
+  return DEKO_GEO_CACHE[art];
 }
 
-/* ---------- Figuren ---------- */
+/* ---- 35_szene3d.js ---- */
+/* =====================================================================
+   Three.js-Szene: Kamera, Taschenlampe, Schatten, Weltaufbau, Schleife
+   ---------------------------------------------------------------------
+   - Feste, schraege Draufsicht (ca. 54 Grad), Kamera folgt der Figur.
+   - Echte gerichtete Taschenlampe (SpotLight mit dynamischen Schatten),
+     kleine Streulichtquelle unmittelbar an der Linse.
+   - Waende sind massive Koerper in voller Hoehe; Waende zwischen Kamera
+     und Figur werden als niedriger Sockel abgeschnitten (keine Verdeckung).
+   - Deko, Waende und Mauerkronen laufen als InstancedMesh.
+   ===================================================================== */
 
-/* Arm mit Taschenlampe: Die Linse sitzt immer knapp vor dem Oberkörper
-   (Ost/West ausgestreckt, Nord/Süd näher am Körper), nie über dem Kopf oder an den Füßen. */
-function zeichneLampeAmArm(ctx, u, aim, sleeve, dunkel) {
-  var lxA = Math.cos(aim || 0), lyA = Math.sin(aim || 0);
-  var seiteX = 3.5 * u;
-  var sxA = lxA * 8 * u + seiteX * 0.6, syA = -25 * u;
-  var ltx = lxA * 23.5 * u + seiteX, lty = -23.5 * u + lyA * 5.7 * u;
-  var vx = ltx - sxA, vy = lty - syA, len = Math.sqrt(vx * vx + vy * vy) || 1;
-  var dx = vx / len, dy = vy / len;
-  var lampLen = 13.2 * u;
-  var bx = ltx - dx * lampLen, by = lty - dy * lampLen;
-  var hx = bx - dx * 1.2 * u, hy = by - dy * 1.2 * u;
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.strokeStyle = dunkel; ctx.lineWidth = 7.4 * u;
-  ctx.beginPath(); ctx.moveTo(sxA, syA); ctx.lineTo(hx, hy); ctx.stroke();
-  ctx.strokeStyle = sleeve; ctx.lineWidth = 5.2 * u;
-  ctx.beginPath(); ctx.moveTo(sxA, syA); ctx.lineTo(hx, hy); ctx.stroke();
-  ctx.fillStyle = "#e8bb92"; ctx.beginPath(); ctx.arc(hx, hy, 2.9 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.translate(bx, by);
-  ctx.rotate(Math.atan2(dy, dx));
-  ctx.fillStyle = "#b89b52"; rrPfad(ctx, 0, -4.4 * u, 8.5 * u, 8.8 * u, 2 * u); ctx.fill();
-  ctx.fillStyle = "#2a2d33"; rrPfad(ctx, 7.5 * u, -5.4 * u, 5 * u, 10.8 * u, 1.6 * u); ctx.fill();
-  ctx.fillStyle = "#fff2c6"; rrPfad(ctx, 11.5 * u, -4 * u, 3.4 * u, 8 * u, 1.2 * u); ctx.fill();
-  var gl = ctx.createRadialGradient(13.2 * u, 0, 0, 13.2 * u, 0, 13 * u);
-  gl.addColorStop(0, "rgba(255,236,176,0.46)"); gl.addColorStop(1, "rgba(255,236,176,0)");
-  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(13.2 * u, 0, 13 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
+var R3 = {
+  bereit: false, renderer: null, szene: null, kamera: null,
+  spot: null, spotZiel: null, spill: null, hem: null,
+  welt: null, gruppe: null,
+  tueren: [], gegnerFiguren: [], spielerFigur: null, partnerFigur: null,
+  wandBody: null, wandCap: null, wandListe: [], wandCut: {},
+  dekoWandListe: [], dekoMeshes: 0, dekoLichter: [], dekoLichtPool: [], dekoLichtAktiv: 0, zellen: [],
+  treppe: null, staub: null,
+  vorschau: null,
+  strahl: null, ebene: null, mausV: null, zielV: null,
+  schattenAktuell: 0, letzteBildZeit: 0,
+  held: null, wandSchatten: null, wandMap: null, tuerMap: null, wandMeshes: null,
+  zeitLetzte: 0,
+  CAM_HOEHE: 8.1, CAM_TIEFE: 5.4, STUB_HOEHE: 0.22, DOOR_SWING: 1.55,
+  spotBasis: 160, spillBasis: 2.4
+};
+var PROF = null;
+
+function profilStarten(an) {
+  PROF = an ? { n: 0, szene: 0, haupt: 0, schritt: 0, gesamt: 0, max: 0, letzte: 0 } : null;
+  S.prof = PROF;
+  return true;
+}
+function profilWerte() { return PROF ? kopie(PROF) : null; }
+
+/* Weicher Lichtkegel der Taschenlampe: heller Kern, weicher Rand, leicht schmutzige Linse */
+function lampeKegelTextur() {
+  var c = document.createElement("canvas"); c.width = c.height = 256;
+  var x = c.getContext("2d");
+  var g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0.0, "#ffffff");
+  g.addColorStop(0.34, "#faf7f1");
+  g.addColorStop(0.58, "#dcd6ca");
+  g.addColorStop(0.78, "#9c968b");
+  g.addColorStop(0.93, "#3d3b36");
+  g.addColorStop(1.0, "#000000");
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  var rng = texturRng(909);
+  for (var i = 0; i < 26; i++) {
+    var px = 40 + rng() * 176, py = 40 + rng() * 176, r = 4 + rng() * 14;
+    var rg = x.createRadialGradient(px, py, 0, px, py, r);
+    rg.addColorStop(0, "rgba(0,0,0," + (0.04 + rng() * 0.05) + ")"); rg.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = rg; x.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  var t = new THREE.CanvasTexture(c);
+  t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
+  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+  return t;
 }
 
-function zeichneFigurBlatt(ctx, sx, sy, TS, bewegt, phase, aim, art, daten, blatt) {
-  var u = TS / 56;
-  var maedchen = art === "girl";
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.fillStyle = "rgba(0,0,0,0.46)";
-  ctx.beginPath(); ctx.ellipse(0, 1 * u, 15 * u, 5.5 * u, 0, 0, Math.PI * 2); ctx.fill();
-  if (art === "tot") {
-    var totBild = grafikGetoent("tot", S.stil);
-    if (totBild) {
-      var maedchenTot = daten && daten.rolle === "girl";
-      var gr = TS * 2.15;
-      ctx.globalAlpha = 0.85;
-      ctx.drawImage(totBild, maedchenTot ? 128 : 0, 0, 128, 128, -gr / 2, -gr / 2 - TS * 0.12, gr, gr);
-      ctx.globalAlpha = 1;
-    }
-    ctx.restore();
-    return;
+/* ---------- Aufbau ---------- */
+function szeneInitialisieren() {
+  if (R3.bereit) return true;
+  var can = $("feld");
+  if (!can || typeof THREE === "undefined") return false;
+  materialienErzeugen();
+  var r = new THREE.WebGLRenderer({ canvas: can, antialias: true, alpha: false, stencil: false, powerPreference: "high-performance" });
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFShadowMap;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.28;
+  r.setClearColor(0x020308, 1);
+  R3.renderer = r;
+  R3.szene = new THREE.Scene();
+  R3.szene.background = new THREE.Color(0x020308);
+  R3.szene.fog = new THREE.FogExp2(0x020308, 0.044);
+  R3.kamera = new THREE.PerspectiveCamera(42, 16 / 10, 0.15, 90);
+  // Globales Licht stark zurueckgenommen: ausserhalb der Lampe bleibt der Kerker dunkel.
+  R3.hem = new THREE.HemisphereLight(0x3c4c78, 0x050508, 0.07);
+  R3.szene.add(R3.hem);
+  R3.fuell = new THREE.DirectionalLight(0x8093bb, 0.03);
+  R3.fuellZiel = new THREE.Object3D();
+  R3.szene.add(R3.fuellZiel);
+  R3.fuell.target = R3.fuellZiel;
+  R3.szene.add(R3.fuell);
+  // Kleines Eigenlicht dicht ueber der Figur: nur die Figur selbst und ihr naechster Umkreis
+  // werden angeleuchtet, damit sie im Dunkeln sichtbar bleibt (Radius 0,8 Kacheln).
+  R3.held = new THREE.PointLight(0xffe0bc, 2.2, 1.15, 2);
+  R3.szene.add(R3.held);
+  var spot = new THREE.SpotLight(0xffe6c4, 160, 17, 0.66, 0.55, 1.15);
+  spot.map = lampeKegelTextur();
+  spot.castShadow = true;
+  spot.shadow.bias = -0.0016;
+  spot.shadow.normalBias = 0.045;
+  spot.shadow.camera.near = 0.35;
+  spot.shadow.camera.far = 17;
+  R3.spotZiel = new THREE.Object3D();
+  R3.szene.add(R3.spotZiel);
+  spot.target = R3.spotZiel;
+  R3.spot = spot;
+  R3.szene.add(spot);
+  R3.spill = new THREE.PointLight(0xffdcae, 2.4, 1.7, 2);
+  R3.szene.add(R3.spill);
+  // Fester Lichtpool fuer Fackeln und Kerzenleuchter: konstante Lichtzahl (kein Shader-Neubau),
+  // die naechsten Lichtquellen werden je Bild auf die Spielfigur gelegt.
+  R3.dekoLichtPool = [];
+  for (var lp = 0; lp < 3; lp++) {
+    var dl = new THREE.PointLight(0xffa552, 0, 4.6, 2);
+    dl.position.set(0, -50, 0);
+    dl.userData.deko = true;
+    R3.szene.add(dl);
+    R3.dekoLichtPool.push(dl);
   }
-  var zeile = richtungsZeile(aim);
-  var spalte;
-  if (bewegt) spalte = Math.floor((phase / (Math.PI * 2)) * 8) % 8;
-  else spalte = Math.floor((S.zeit || 0) * 1.4 + ((daten && daten.x) || 0) * 2) % 2;
-  if (spalte < 0) spalte += 8;
-  var reihe = zeile + (bewegt ? 0 : 4);
-  var groesse = TS * 1.34;
-  ctx.drawImage(blatt, spalte * 96, reihe * 96, 96, 96, -groesse / 2, -groesse * (87 / 96), groesse, groesse);
-  // Arm mit Taschenlampe
-  zeichneLampeAmArm(ctx, u, aim, maedchen ? "#523262" : "#344c62", "rgba(14,10,16,0.92)");
-  ctx.restore();
+  R3.dekoLichtAktiv = 0;
+  R3.strahl = new THREE.Raycaster();
+  R3.ebene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  R3.mausV = new THREE.Vector2();
+  R3.zielV = new THREE.Vector3();
+  R3.schattenAktuell = 0;
+  schattenAnwenden();
+  R3.bereit = true;
+  return true;
 }
 
-function zeichneFigur(ctx, sx, sy, TS, bewegt, phase, aim, art, rolle, daten) {
-  var u = TS / 56;
-  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
-  var maedchen = art === "girl";
-  var tot = art === "tot";
-  if (!tot || grafikBild("tot")) {
-    var figurBlatt = tot ? grafikBild("tot") : grafikGetoent(maedchen ? "maedchen" : "junge", S.stil);
-    if (figurBlatt) {
-      if (!tot) figurBlatt = grafikGetoent(maedchen ? "maedchen" : "junge", S.stil);
-      zeichneFigurBlatt(ctx, sx, sy, TS, bewegt, phase, aim, art, daten, figurBlatt);
-      return;
-    }
-  }
-  var bob = bewegt ? Math.abs(Math.sin(phase * 2)) * 1.8 * u : 0;
-  var schritt = bewegt ? Math.sin(phase * 2) : 0;
-  ctx.save();
-  ctx.translate(sx, sy);
-  // Bodenschatten
-  ctx.fillStyle = "rgba(0,0,0,0.46)";
-  ctx.beginPath(); ctx.ellipse(0, 1 * u, 15 * u, 5.5 * u, 0, 0, Math.PI * 2); ctx.fill();
-  if (tot) {
-    ctx.rotate(1.25);
-    ctx.globalAlpha = 0.7;
-  }
-  var blickX = Math.cos(aim || 0);
-  var flip = blickX < -0.15 ? -1 : 1;
-  ctx.scale(flip, 1);
-  if (bewegt) ctx.translate(0, -bob * 0.6);
-
-  // Beine / Stiefel
-  ctx.fillStyle = maedchen ? "#241c2b" : "#1c1b22";
-  if (bewegt) {
-    ctx.save(); ctx.translate(-5 * u, -11 * u); ctx.rotate(schritt * 0.35); ctx.fillRect(-3 * u, 0, 6 * u, 13 * u); ctx.restore();
-    ctx.save(); ctx.translate(5 * u, -11 * u); ctx.rotate(-schritt * 0.35); ctx.fillRect(-3 * u, 0, 6 * u, 13 * u); ctx.restore();
-  } else {
-    ctx.fillRect(-7 * u, -12 * u, 5.5 * u, 12 * u); ctx.fillRect(1.5 * u, -12 * u, 5.5 * u, 12 * u);
-  }
-  // Stiefelspitzen
-  ctx.fillStyle = "#0d0c0e";
-  ctx.fillRect(-8 * u, -2 * u, 7 * u, 3.4 * u); ctx.fillRect(1 * u, -2 * u, 7 * u, 3.4 * u);
-
-  // Körper
-  if (maedchen) {
-    // dunkles Kleid mit Mieder und Umhang
-    ctx.fillStyle = S.stil === "buben" ? "#394b58" : (S.stil === "maedchen" ? "#5b3a5e" : "#3f5852");
-    ctx.beginPath(); ctx.moveTo(-9 * u, -13 * u); ctx.lineTo(9 * u, -13 * u); ctx.lineTo(11 * u, -27 * u); ctx.lineTo(-11 * u, -27 * u); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.1)"; ctx.beginPath(); ctx.moveTo(-7 * u, -14 * u); ctx.lineTo(-2 * u, -14 * u); ctx.lineTo(-4 * u, -26 * u); ctx.lineTo(-9 * u, -26 * u); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = maedchen && S.stil === "maedchen" ? "#c27a9c" : "#7d6a52";
-    ctx.fillRect(-10 * u, -21 * u, 20 * u, 3 * u);
-    // Umhang/Schärpe
-    ctx.fillStyle = S.stil === "maedchen" ? "#7c355f" : pal.stoff;
-    ctx.beginPath(); ctx.moveTo(7 * u, -27 * u); ctx.lineTo(13 * u, -25 * u); ctx.lineTo(11 * u, -11 * u); ctx.lineTo(6 * u, -13 * u); ctx.closePath(); ctx.fill();
-  } else {
-    ctx.fillStyle = S.stil === "buben" ? "#35424e" : "#33475c";
-    rrPfad(ctx, -10 * u, -29 * u, 20 * u, 20 * u, 4 * u); ctx.fill();
-    // Lederveste
-    ctx.fillStyle = S.stil === "maedchen" ? "#5c4352" : "#4c3624";
-    ctx.beginPath(); ctx.moveTo(-6 * u, -29 * u); ctx.lineTo(6 * u, -29 * u); ctx.lineTo(5 * u, -12 * u); ctx.lineTo(-5 * u, -12 * u); ctx.closePath(); ctx.fill();
-    ctx.fillRect(-10 * u, -15 * u, 20 * u, 3 * u);
-    ctx.fillStyle = pal.akzent; ctx.fillRect(-1.5 * u, -15 * u, 3 * u, 3 * u);
-    ctx.fillStyle = "rgba(255,255,255,0.1)"; ctx.beginPath(); ctx.moveTo(-8 * u, -28 * u); ctx.lineTo(-4 * u, -28 * u); ctx.lineTo(-4 * u, -16 * u); ctx.lineTo(-8 * u, -16 * u); ctx.closePath(); ctx.fill();
-  }
-
-  // Arm mit Lampe (zeigt in Blickrichtung)
-  zeichneLampeAmArm(ctx, u, aim, maedchen ? "#4c3a52" : "#3c4f60", "rgba(14,10,16,0.85)");
-
-  // Zweiter Arm (schwingt)
-  ctx.strokeStyle = maedchen ? "#4c3a52" : "#3c4f60"; ctx.lineWidth = 5 * u; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(-7 * u, -25 * u);
-  ctx.lineTo(-11 * u - schritt * 2 * u, -16 * u + (bewegt ? schritt * 2 * u : 0));
-  ctx.stroke();
-
-  // Kopf
-  ctx.fillStyle = "#e8bb92";
-  ctx.beginPath(); ctx.arc(0, -35 * u, 9.2 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "rgba(0,0,0,0.12)";
-  ctx.beginPath(); ctx.arc(3 * u, -33 * u, 8 * u, 0, Math.PI); ctx.fill();
-  // Augen (Blickrichtung)
-  var augX = blickX >= 0 ? 3.2 * u : -1.8 * u;
-  ctx.fillStyle = "#1e1814";
-  ctx.beginPath(); ctx.arc(augX, -36 * u, 1.25 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(augX + 4.2 * u, -36 * u, 1.25 * u, 0, Math.PI * 2); ctx.fill();
-  // Haare
-  if (maedchen) {
-    ctx.fillStyle = S.stil === "buben" ? "#2f201d" : "#6d3a26";
-    ctx.beginPath(); ctx.arc(0, -38 * u, 9.6 * u, Math.PI * 0.95, Math.PI * 2.1); ctx.fill();
-    // Zopf über die Schulter
-    ctx.beginPath(); ctx.ellipse(-8 * u, -31 * u, 4.2 * u, 9 * u, 0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = S.stil === "maedchen" ? "#e2a3bc" : pal.akzent;
-    ctx.beginPath(); ctx.arc(-9 * u, -25 * u, 2.3 * u, 0, Math.PI * 2); ctx.fill();
-    if (S.stil === "maedchen") {
-      ctx.fillStyle = "#e2a3bc"; ctx.beginPath(); ctx.arc(7.5 * u, -41 * u, 2.8 * u, 0, Math.PI * 2); ctx.fill();
-    }
-  } else {
-    ctx.fillStyle = S.stil === "buben" ? "#241d19" : "#3b2a1c";
-    ctx.beginPath(); ctx.arc(0, -38.5 * u, 9.7 * u, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-9 * u, -37 * u); ctx.lineTo(-3 * u, -45 * u); ctx.lineTo(2 * u, -40 * u); ctx.lineTo(7 * u, -45 * u); ctx.lineTo(10 * u, -36 * u); ctx.closePath(); ctx.fill();
-    // kleiner Schal/Kragen
-    ctx.fillStyle = S.stil === "buben" ? "#8c2a26" : "#6b5b42";
-    ctx.fillRect(-7 * u, -28.5 * u, 14 * u, 3.2 * u);
-  }
-  // Hals
-  ctx.fillStyle = "#d4a67f"; ctx.fillRect(-3 * u, -28 * u, 6 * u, 4 * u);
-  ctx.restore();
+function szeneAnpassen() {
+  if (!R3.bereit) return;
+  var b = S.ansicht.b, h = S.ansicht.h, dpr = S.ansicht.dpr;
+  R3.renderer.setPixelRatio(dpr);
+  R3.renderer.setSize(b, h, false);
+  R3.kamera.aspect = b / Math.max(1, h);
+  R3.kamera.updateProjectionMatrix();
 }
 
-function zeichneGegnerBlatt(ctx, art, sx, sy, TS, e, jetzt, blatt) {
-  var u = TS / 56;
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.fillStyle = "rgba(0,0,0,0.42)";
-  ctx.beginPath(); ctx.ellipse(0, 2 * u, 15 * u, 5 * u, 0, 0, Math.PI * 2); ctx.fill();
-  if (art === "geist") {
-    var gphase = (e.schritt || 0) * 0.14 + (e.id || 0) * 0.37 + jetzt * 0.0016;
-    var gf = Math.floor(((gphase % 1) + 1) % 1 * 16) % 16;
-    var gs = TS * 1.74;
-    var bobG = Math.sin(jetzt * 0.0022 + (e.id || 0)) * 2.0 * u;
-    ctx.globalAlpha = 0.9;
-    ctx.drawImage(blatt, (gf % 4) * 128, Math.floor(gf / 4) * 128, 128, 128, -gs / 2, -gs * 0.72 + bobG, gs, gs);
-    ctx.globalAlpha = 1;
-    ctx.restore();
-    return;
-  }
-  var rx = e.richtungX || 0, ry = e.richtungY || 0;
-  var zeile;
-  if (rx || ry) {
-    if (Math.abs(rx) >= Math.abs(ry)) zeile = rx < 0 ? 1 : 2;
-    else zeile = ry < 0 ? 3 : 0;
-  } else zeile = richtungsZeile(e.blick || 0);
-  var spalte;
-  if (art === "spinne") spalte = Math.floor((e.schritt || 0) * ((e.pause || 0) > 0 ? 0.05 : 0.3) + (e.id || 0)) % 4;
-  else if (art === "zombie") spalte = Math.floor((e.schritt || 0) * 0.15 + (e.id || 0)) % 4;
-  else spalte = Math.floor((e.schritt || 0) * 0.22 + (e.id || 0)) % 4;
-  if (spalte < 0) spalte += 4;
-  var groesse = TS * (art === "spinne" ? 1.5 : 1.46);
-  var oben = art === "spinne" ? -groesse * 0.56 : -groesse * 0.90;
-  ctx.drawImage(blatt, spalte * 128, zeile * 128, 128, 128, -groesse / 2, oben, groesse, groesse);
-  ctx.restore();
+function schattenGroesse() { var s = SCHATTEN_STUFEN[S.schatten] || SCHATTEN_STUFEN.mittel; return s.groesse; }
+function schattenAnwenden() {
+  if (!R3.spot) return;
+  var groesse = schattenGroesse();
+  if (R3.schattenAktuell === groesse) return;
+  R3.spot.shadow.mapSize.set(groesse, groesse);
+  if (R3.spot.shadow.map) { R3.spot.shadow.map.dispose(); R3.spot.shadow.map = null; }
+  R3.schattenAktuell = groesse;
+}
+function schattenSetzen(wert, still) {
+  if (!SCHATTEN_STUFEN[wert]) return false;
+  S.schatten = wert;
+  S.schattenGewaehlt = true;
+  speichernSchreiben(SPEICHER_SCHATTEN, wert);
+  schattenAnwenden();
+  if (!still) optionenMarkieren();
+  return true;
+}
+function qualitaetSenken() {
+  if (S.qualitaet > 0.6) S.qualitaet = Math.max(0.58, S.qualitaet - 0.14);
+  else if (S.schatten !== "niedrig") schattenSetzen("niedrig", true);
+  else return false;
+  szeneAnpassen();
+  return true;
 }
 
-function zeichneGegner(ctx, art, sx, sy, TS, e, jetzt) {
-  var u = TS / 56;
-  var phase = (e.schritt || 0) * 0.6 + (e.id || 0);
-  var gegnerBlatt = grafikGetoent(art, S.stil);
-  if (gegnerBlatt) { zeichneGegnerBlatt(ctx, art, sx, sy, TS, e, jetzt, gegnerBlatt); return; }
-  ctx.save();
-  ctx.translate(sx, sy);
-  ctx.fillStyle = "rgba(0,0,0,0.42)";
-  ctx.beginPath(); ctx.ellipse(0, 2 * u, 15 * u, 5 * u, 0, 0, Math.PI * 2); ctx.fill();
-  if (art === "geist") {
-    var schweben = Math.sin(phase * 0.55 + jetzt * 0.002) * 5 * u;
-    ctx.translate(0, -8 * u + schweben);
-    ctx.globalAlpha = 0.72;
-    var gr = ctx.createRadialGradient(0, -20 * u, 4 * u, 0, -18 * u, 26 * u);
-    gr.addColorStop(0, "rgba(210,228,240,0.92)"); gr.addColorStop(0.55, "rgba(150,180,200,0.55)"); gr.addColorStop(1, "rgba(90,120,145,0)");
-    ctx.fillStyle = gr;
-    ctx.beginPath();
-    ctx.moveTo(-13 * u, -14 * u);
-    ctx.quadraticCurveTo(-20 * u, -38 * u, 0, -43 * u);
-    ctx.quadraticCurveTo(20 * u, -38 * u, 13 * u, -14 * u);
-    ctx.quadraticCurveTo(9 * u, -4 * u, 5 * u, -12 * u);
-    ctx.quadraticCurveTo(0, 2 * u, -5 * u, -10 * u);
-    ctx.quadraticCurveTo(-9 * u, -3 * u, -13 * u, -14 * u);
-    ctx.fill();
-    // Augen und Mund
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = "#0b1219";
-    ctx.beginPath(); ctx.ellipse(-4.6 * u, -28 * u, 2.6 * u, 3.8 * u, 0.15, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(4.6 * u, -28 * u, 2.6 * u, 3.8 * u, -0.15, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0, -17 * u, 3.6 * u, 2.6 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "rgba(190,220,240,0.55)";
-    ctx.beginPath(); ctx.ellipse(-4.6 * u, -28.8 * u, 1 * u, 1.5 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(4.6 * u, -28.8 * u, 1 * u, 1.5 * u, 0, 0, Math.PI * 2); ctx.fill();
-  } else if (art === "skelett") {
-    var wackeln = Math.sin(phase) * 0.1;
-    ctx.rotate(wackeln * 0.55);
-    // Beine
-    ctx.strokeStyle = "#d8d2c0"; ctx.lineWidth = 3.4 * u; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(-4 * u, -16 * u); ctx.lineTo(-6 * u + Math.sin(phase) * 3 * u, -2 * u); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(4 * u, -16 * u); ctx.lineTo(6 * u - Math.sin(phase) * 3 * u, -2 * u); ctx.stroke();
-    // Becken und Wirbelsäule
-    ctx.fillStyle = "#cfc8b4"; ctx.beginPath(); ctx.ellipse(0, -17 * u, 7 * u, 4 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillRect(-1.6 * u, -37 * u, 3.2 * u, 21 * u);
-    // Rippen
-    ctx.strokeStyle = "#ddd6c3"; ctx.lineWidth = 2.4 * u;
-    for (var r = 0; r < 4; r++) {
-      var yy = -34 * u + r * 4.2 * u;
-      ctx.beginPath(); ctx.moveTo(-8.5 * u + Math.abs(r - 1.5) * 0.8 * u, yy + 2 * u);
-      ctx.quadraticCurveTo(-3 * u, yy - 2 * u, 0, yy + 1 * u);
-      ctx.quadraticCurveTo(3 * u, yy - 2 * u, 8.5 * u - Math.abs(r - 1.5) * 0.8 * u, yy + 2 * u);
-      ctx.stroke();
-    }
-    // Arme
-    ctx.strokeStyle = "#d3ccb8"; ctx.lineWidth = 3 * u;
-    ctx.beginPath(); ctx.moveTo(-8 * u, -33 * u); ctx.lineTo(-13 * u, -22 * u + Math.sin(phase + 1) * 3 * u); ctx.lineTo(-11 * u, -13 * u); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(8 * u, -33 * u); ctx.lineTo(13 * u, -23 * u - Math.sin(phase + 1) * 3 * u); ctx.lineTo(11 * u, -14 * u); ctx.stroke();
-    // Schädel
-    ctx.fillStyle = "#e4decc";
-    ctx.beginPath(); ctx.ellipse(0, -44 * u, 9 * u, 9.6 * u, 0, 0, Math.PI * 2); ctx.fill();
-    rrPfad(ctx, -6 * u, -39 * u, 12 * u, 7 * u, 2 * u); ctx.fill();
-    ctx.fillStyle = "#141210";
-    ctx.beginPath(); ctx.ellipse(-3.6 * u, -45 * u, 2.6 * u, 3 * u, 0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(3.6 * u, -45 * u, 2.6 * u, 3 * u, -0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(0, -40 * u); ctx.lineTo(-1.6 * u, -37 * u); ctx.lineTo(1.6 * u, -37 * u); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = "#a8a08c";
-    for (var z = 0; z < 4; z++) ctx.fillRect(-4.5 * u + z * 2.6 * u, -35.5 * u, 1.3 * u, 2.6 * u);
-  } else if (art === "zombie") {
-    var schwanken = Math.sin(phase * 0.5) * 0.09;
-    ctx.rotate(schwanken);
-    ctx.fillStyle = "#2e3a34";
-    ctx.fillRect(-9 * u, -15 * u, 7 * u, 14 * u);
-    ctx.fillRect(2 * u, -15 * u, 7 * u, 14 * u);
-    ctx.fillStyle = "#1d2521"; ctx.fillRect(-11 * u, -2.5 * u, 9 * u, 3 * u); ctx.fillRect(1 * u, -2.5 * u, 9 * u, 3 * u);
-    // gebeugter Körper
-    ctx.fillStyle = "#5d6b5a";
-    rrPfad(ctx, -11 * u, -34 * u, 22 * u, 21 * u, 7 * u); ctx.fill();
-    ctx.fillStyle = "#475447"; rrPfad(ctx, -8 * u, -33 * u, 16 * u, 9 * u, 3 * u); ctx.fill();
-    ctx.fillStyle = "#7a4a40"; ctx.fillRect(-10 * u, -25 * u, 4 * u, 10 * u);
-    // ausgestreckte Arme
-    ctx.fillStyle = "#6f8068";
-    rrPfad(ctx, 7 * u, -30 * u, 19 * u, 6.2 * u, 3 * u); ctx.fill();
-    rrPfad(ctx, 4 * u, -23 * u, 20 * u, 6.2 * u, 3 * u); ctx.fill();
-    ctx.fillStyle = "#98a88d"; ctx.beginPath(); ctx.arc(26 * u, -27 * u, 3.6 * u, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(24 * u, -20 * u, 3.6 * u, 0, Math.PI * 2); ctx.fill();
-    // Kopf, schief
-    ctx.save(); ctx.translate(1 * u, -41 * u); ctx.rotate(0.15);
-    ctx.fillStyle = "#879a7e";
-    ctx.beginPath(); ctx.ellipse(0, 0, 9 * u, 10 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#3e4a38"; rrPfad(ctx, -9.5 * u, -8 * u, 19 * u, 8 * u, 3 * u); ctx.fill();
-    ctx.fillStyle = "#1a2218";
-    ctx.beginPath(); ctx.ellipse(-3.6 * u, 1 * u, 2.4 * u, 2.7 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(3.6 * u, 1 * u, 2.4 * u, 2.7 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#2b1414"; ctx.beginPath(); ctx.ellipse(0, 6.3 * u, 3.8 * u, 1.9 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  } else {
-    // Riesenspinne
-    var bewegung = e.pause > 0 ? 0.25 : 1;
-    var klapp = Math.sin(phase * 2.2) * 0.28 * bewegung;
-    ctx.fillStyle = "#1b181d";
-    for (var s = 0; s < 4; s++) {
-      var seite = s < 2 ? -1 : 1;
-      var basis = -0.65 + (s % 2) * 0.6;
-      ctx.strokeStyle = s % 2 ? "#2a252d" : "#221d24"; ctx.lineWidth = 2.6 * u; ctx.lineCap = "round";
-      for (var seite2 = -1; seite2 <= 1; seite2 += 2) {
-        ctx.beginPath();
-        ctx.moveTo(seite * 4 * u, -10 * u + basis * 4 * u);
-        var kx = seite * (13 + s * 1.2) * u;
-        var ky = (-24 + s * 3.5) * u + basis * 4 * u;
-        var fx = seite * (24 + s * 2.2) * u;
-        var fy = (0 + basis * 7 + klapp * seite2 * 8) * u;
-        ctx.lineTo(kx, ky); ctx.lineTo(fx, fy);
-        ctx.stroke();
+/* ---------- Hilfen fuer den Weltspeicher ---------- */
+function eigenGeo(geo) { geo.userData.eigen = true; return geo; }
+function gruppeEntsorgen(gruppe) {
+  if (!gruppe) return;
+  if (gruppe.parent) gruppe.parent.remove(gruppe);
+  gruppe.traverse(function (o) {
+    if (o.geometry && o.geometry.userData && o.geometry.userData.eigen) o.geometry.dispose();
+    if (o.isInstancedMesh && o.dispose) o.dispose();
+  });
+}
+
+function bodenSchluessel(w, x, y) {
+  var ri = raumIndexAt(w, x, y);
+  if (ri < 0) return "steine";
+  var typ = w.raeume[ri].typ;
+  if (typ === "halle" || typ === "wachraum") return "pflaster";
+  if (typ === "lager") return "erde";
+  if (typ === "gewoelbe") return (ri % 2) ? "erde" : "steine";
+  if (typ === "zelle") return (ri % 3) ? "steine" : "erde";
+  return "steine";
+}
+
+function bodenBauen(w, gruppe) {
+  var b = w.breite, h = w.hoehe;
+  var puffer = {};
+  function hole(key) {
+    if (!puffer[key]) puffer[key] = { pos: [], nor: [], uv: [], col: [] };
+    return puffer[key];
+  }
+  var rng = mulberry32(saatMischen(w.seed, 4711, 3));
+  var i, x, y;
+  for (y = 0; y < h; y++) {
+    for (x = 0; x < b; x++) {
+      i = y * b + x;
+      if (w.felder[i] === 0) continue;
+      var key2 = w.felder[i] === 2 ? "steine" : bodenSchluessel(w, x, y);
+      var p = hole(key2);
+      var ton = 0.86 + rng() * 0.22;
+      if (key2 === "pflaster") ton *= 0.93;
+      if (key2 === "erde") ton *= 1.04;
+      // Randverschmutzung an den Waenden und grobe Feuchtigkeitsflecken
+      for (var rd = 0; rd < 4; rd++) {
+        var rx2 = x + (rd === 0 ? 1 : rd === 1 ? -1 : 0), ry2 = y + (rd === 2 ? 1 : rd === 3 ? -1 : 0);
+        if (imFeld(w, rx2, ry2) && w.felder[ry2 * b + rx2] === 0) { ton *= 0.74; break; }
+      }
+      ton *= 0.93 + 0.07 * Math.sin(x * 0.37 + w.seed * 0.001) * Math.cos(y * 0.29 - w.seed * 0.002);
+      var r = ton, g = ton, bl = ton * 0.99;
+      var px = [x, x, x + 1, x + 1], pz = [y, y + 1, y + 1, y];
+      var reihen = [0, 1, 2, 0, 2, 3];
+      var uvs = [[x * 0.5, y * 0.5], [x * 0.5, (y + 1) * 0.5], [(x + 1) * 0.5, (y + 1) * 0.5], [(x + 1) * 0.5, y * 0.5]];
+      for (var q = 0; q < 6; q++) {
+        var e = reihen[q];
+        p.pos.push(px[e], 0, pz[e]);
+        p.nor.push(0, 1, 0);
+        p.uv.push(uvs[e][0], uvs[e][1]);
+        p.col.push(r, g, bl);
       }
     }
-    // Hinterleib
-    ctx.fillStyle = "#2c2530";
-    ctx.beginPath(); ctx.ellipse(-2 * u, -18 * u, 13 * u, 11 * u, 0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.09)";
-    ctx.beginPath(); ctx.ellipse(-5 * u, -22 * u, 6 * u, 4 * u, 0.2, 0, Math.PI * 2); ctx.fill();
-    // Zeichnung auf dem Rücken
-    ctx.strokeStyle = "#6b4c5c"; ctx.lineWidth = 2 * u;
-    ctx.beginPath(); ctx.moveTo(-8 * u, -16 * u); ctx.lineTo(-2 * u, -22 * u); ctx.lineTo(3 * u, -15 * u); ctx.stroke();
-    // Vorderleib / Kopf
-    ctx.fillStyle = "#231d26";
-    ctx.beginPath(); ctx.ellipse(7 * u, -8 * u, 7 * u, 6 * u, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#c93030";
-    ctx.beginPath(); ctx.arc(5.5 * u, -10 * u, 1.5 * u, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(9.5 * u, -10 * u, 1.5 * u, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#c93030"; ctx.beginPath(); ctx.arc(7.5 * u, -5.5 * u, 1.2 * u, 0, Math.PI * 2); ctx.fill();
-    // Beißwerkzeuge
-    ctx.strokeStyle = "#d8cfc0"; ctx.lineWidth = 1.4 * u;
-    ctx.beginPath(); ctx.moveTo(6 * u, -4 * u); ctx.lineTo(5 * u, -1 * u); ctx.moveTo(9 * u, -4 * u); ctx.lineTo(10 * u, -1 * u); ctx.stroke();
   }
-  ctx.restore();
+  Object.keys(puffer).forEach(function (key3) {
+    var p = puffer[key3];
+    if (!p.pos.length) return;
+    var geo = eigenGeo(new THREE.BufferGeometry());
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(p.pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(p.nor, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(p.uv, 2));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(p.col, 3));
+    geo.computeBoundingSphere();
+    var m = new THREE.Mesh(geo, MAT.boden[key3] || MAT.boden.steine);
+    m.receiveShadow = true;
+    m.castShadow = false;
+    m.matrixAutoUpdate = false;
+    gruppe.add(m);
+  });
 }
 
-/* ---------- Lichtmaske ---------- */
-/* Die Lichtschicht ist jetzt eine Dunkelschicht: Sie liegt über der Szene und wird
-   an den beleuchteten Stellen wieder ausgestanzt (destination-out). So entfällt das
-   separate Maskieren und Kopieren einer zweiten Szenenfläche (zwei volle Bilddurchgänge
-   weniger pro Bild). Die Vignette ist in die Dunkelschicht eingerechnet. */
-var LICHT_SPUREN = [];
-var GLUT_BILD = null;
-var VIGNETTE_BILD = null, VIGNETTE_B = 0, VIGNETTE_H = 0;
-var STAUB = null;
-// Gestufte Kegel für weiche Seiten. q ist der Anteil, der in dieser Stufe von der
-// verbleibenden Dunkelheit weggenommen wird; zusammen ergibt das den Lichtverlauf.
-
-var LICHT_ARM_X = 0.42;          // Vorwärtsversatz der Lampe seitlich (Kacheln)
-var LICHT_ARM_Y = 0.10;          // Vorwärtsversatz der Lampe nach Nord/Süd (Kacheln)
-var LICHT_LINSE_HOEHE = 0.42;    // Linsenhöhe über dem Bodenkegel (Kacheln)
-var LICHT_KEGEL_BILD = null;
-
-/* Ursprung des Lichtkegels: Bodenpunkt direkt unter der Taschenlampe vor der Figur.
-   Liegt der Punkt in einer Wand oder hinter einer geschlossenen Tür, rückt er näher an die Figur. */
-function lichtUrsprung(w, x, y, aim) {
-  var dx = Math.cos(aim || 0) * LICHT_ARM_X, dy = Math.sin(aim || 0) * LICHT_ARM_Y;
-  for (var f = 1; f >= 0.1; f -= 0.15) {
-    var px = x + dx * f, py = y + dy * f;
-    var cx = Math.floor(px), cy = Math.floor(py);
-    if (!imFeld(w, cx, cy)) continue;
-    if (tuerBlockiertLicht(w, cx, cy)) continue;
-    return { x: px, y: py };
+/* ---------- Waende: schlanke Mauern aus Platten, Ecken ohne Ueberlappung ---------- */
+function wandPlattenGeometrie(xlen, zlen) {
+  var H = WAND_HOEHE;
+  var g = new THREE.BoxGeometry(xlen, H, zlen);
+  g.translate(xlen / 2, H / 2, zlen / 2);
+  // UV: Steine laufen mit der Wandlaenge mit, Hoehe = WAND_HOEHE
+  var uv = g.attributes.uv;
+  for (var i = 0; i < uv.count; i++) {
+    var f = Math.floor(i / 4);
+    var u = uv.getX(i), v = uv.getY(i);
+    if (f === 0 || f === 1) uv.setXY(i, u * zlen, v * H);
+    else if (f === 4 || f === 5) uv.setXY(i, u * xlen, v * H);
+    else uv.setXY(i, u * xlen, v * zlen);
   }
-  return { x: x, y: y };
+  uv.needsUpdate = true;
+  return eigenGeo(g);
+}
+function wandKronenGeometrie(xlen, zlen) {
+  var H = WAND_HOEHE, h = 0.13, u = 0.05;
+  var g = new THREE.BoxGeometry(xlen + u * 2, h, zlen + u * 2);
+  g.translate(xlen / 2, H + h / 2, zlen / 2);
+  var uv = g.attributes.uv;
+  for (var i = 0; i < uv.count; i++) {
+    var f = Math.floor(i / 4);
+    var a = uv.getX(i), b = uv.getY(i);
+    if (f === 0 || f === 1) uv.setXY(i, a * zlen, b * h * 2);
+    else if (f === 4 || f === 5) uv.setXY(i, a * xlen, b * h * 2);
+    else uv.setXY(i, a * xlen, b * zlen);
+  }
+  uv.needsUpdate = true;
+  return eigenGeo(g);
 }
 
-/* Weicher Lichtkegel als Sprite: Winkel- und Entfernungsabfall fließen ohne Stufen;
-   die Wandblockierung liefert weiterhin das exakte Sichtpolygon. */
-function lichtKegelBild() {
-  if (LICHT_KEGEL_BILD) return LICHT_KEGEL_BILD;
-  var W = 384, H = 256;
-  var c = document.createElement("canvas"); c.width = W; c.height = H;
-  var x = c.getContext("2d");
-  var img = x.createImageData(W, H);
-  var dat = img.data;
-  var halb = LICHT_WINKEL;
-  var latMax = Math.sin(halb) * 1.03;
-  for (var py = 0; py < H; py++) {
-    var latN = ((py + 0.5) / H - 0.5) * 2 * latMax;
-    for (var px = 0; px < W; px++) {
-      var fwdN = (px + 0.5) / W;
-      var rn = Math.sqrt(fwdN * fwdN + latN * latN);
-      var alpha = 0;
-      if (rn < 1 && fwdN > 0) {
-        var rel = Math.abs(Math.atan2(latN, fwdN)) / halb;
-        if (rel < 1) {
-          var tA = 1 - rel;
-          var angF = tA * tA * (3 - 2 * tA);
-          angF = Math.pow(angF, 1.35);
-          var dF = Math.pow(Math.max(0, 1 - rn * rn), 1.12);
-          var nah = Math.min(1, rn / 0.03);
-          alpha = angF * dF * nah;
+function waendeBauen(w, gruppe) {
+  var b = w.breite, h = w.hoehe, T = WAND_DICKE, H = WAND_HOEHE;
+  var zellen = [];
+  var stuecke = { x: 0, z1: 0, zt: 0, z2: 0 };
+  function istBoden(x, y) { return imFeld(w, x, y) && w.felder[y * b + x] !== 0; }
+  var x, y;
+  for (y = 0; y < h; y++) for (x = 0; x < b; x++) {
+    if (w.felder[y * b + x] !== 0) continue;
+    var n = istBoden(x, y - 1), s = istBoden(x, y + 1), wst = istBoden(x - 1, y), o = istBoden(x + 1, y);
+    if (!n && !s && !wst && !o) continue; // innere Wandzelle: kein sichtbarer Koerper
+    zellen.push({ x: x, y: y });
+    if (n) stuecke.x++;
+    if (s) stuecke.x++;
+    if (wst || o) {
+      var zl = 1 - (n ? T : 0) - (s ? T : 0);
+      if (zl > 0.01) {
+        var art = (n && s) ? "z2" : ((n || s) ? "zt" : "z1");
+        if (wst) stuecke[art]++;
+        if (o) stuecke[art]++;
+      }
+    }
+  }
+  if (!zellen.length) return;
+  var m4 = new THREE.Matrix4();
+  var farbe = new THREE.Color();
+  var rng = mulberry32(saatMischen(w.seed, 991, 7));
+  var geos = {
+    x: [wandPlattenGeometrie(1, T), wandKronenGeometrie(1, T)],
+    z1: [wandPlattenGeometrie(T, 1), wandKronenGeometrie(T, 1)],
+    zt: [wandPlattenGeometrie(T, 1 - T), wandKronenGeometrie(T, 1 - T)],
+    z2: [wandPlattenGeometrie(T, 1 - 2 * T), wandKronenGeometrie(T, 1 - 2 * T)]
+  };
+  var meshes = {};
+  Object.keys(stuecke).forEach(function (art) {
+    var anzahl = stuecke[art];
+    if (!anzahl) return;
+    var body = new THREE.InstancedMesh(geos[art][0], MAT.wand, anzahl);
+    var cap = new THREE.InstancedMesh(geos[art][1], MAT.krone, anzahl);
+    // Schatten werfen die unsichtbaren Vollkoerper (siehe unten) - auch im abgesenkten Zustand
+    body.castShadow = false; body.receiveShadow = true;
+    cap.castShadow = false; cap.receiveShadow = true;
+    body.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    cap.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    meshes[art] = { body: body, cap: cap, index: 0, anzahl: anzahl };
+  });
+  R3.wandListe = [];
+  R3.wandMap = {};
+  for (var z = 0; z < zellen.length; z++) {
+    var ze = zellen[z];
+    R3.wandMap[ze.x + ":" + ze.y] = z;
+    R3.wandListe.push({ x: ze.x, z: ze.y, h: H, ziel: H, aktiv: false, teile: [] });
+  }
+  function anhaengen(zi, art, cx, cz) {
+    var m = meshes[art], wl = R3.wandListe[zi];
+    var k = m.index++;
+    wl.teile.push({ art: art, i: k, bx: cx, bz: cz });
+    m4.makeTranslation(cx, 0, cz);
+    m.body.setMatrixAt(k, m4);
+    m4.makeTranslation(cx, H, cz);
+    m.cap.setMatrixAt(k, m4);
+    var ton = 0.80 + rng() * 0.18;
+    farbe.setRGB(ton, ton, ton * 1.015);
+    m.body.setColorAt(k, farbe);
+    farbe.setRGB(ton * 1.04, ton * 1.04, ton * 1.05);
+    m.cap.setColorAt(k, farbe);
+  }
+  for (var zi = 0; zi < zellen.length; zi++) {
+    var zx = zellen[zi].x, zy = zellen[zi].y;
+    var nn = istBoden(zx, zy - 1), ss = istBoden(zx, zy + 1), ww = istBoden(zx - 1, zy), oo = istBoden(zx + 1, zy);
+    if (nn) anhaengen(zi, "x", zx, zy);
+    if (ss) anhaengen(zi, "x", zx, zy + 1 - T);
+    if (ww || oo) {
+      var z0 = nn ? T : 0, zl2 = 1 - (ss ? T : 0) - z0;
+      if (zl2 > 0.01) {
+        var art2 = (nn && ss) ? "z2" : ((nn || ss) ? "zt" : "z1");
+        if (ww) anhaengen(zi, art2, zx, zy + z0);
+        if (oo) anhaengen(zi, art2, zx + 1 - T, zy + z0);
+      }
+    }
+  }
+  Object.keys(meshes).forEach(function (art3) {
+    var m = meshes[art3];
+    m.body.instanceMatrix.needsUpdate = true; m.cap.instanceMatrix.needsUpdate = true;
+    if (m.body.instanceColor) m.body.instanceColor.needsUpdate = true;
+    if (m.cap.instanceColor) m.cap.instanceColor.needsUpdate = true;
+    gruppe.add(m.body); gruppe.add(m.cap);
+  });
+  R3.wandMeshes = meshes;
+  // Unsichtbarer, voller Schattenwerfer je Wandzelle: abgesenkte Waende blockieren
+  // Licht und Schattenwurf dadurch weiterhin so, als stuenden sie in voller Hoehe.
+  var og = eigenGeo(new THREE.BoxGeometry(1, H, 1));
+  og.translate(0, H / 2, 0);
+  var occ = new THREE.InstancedMesh(og, MAT.schattenNur, zellen.length);
+  occ.castShadow = true; occ.receiveShadow = false;
+  occ.frustumCulled = false;
+  for (var oi = 0; oi < zellen.length; oi++) { m4.makeTranslation(zellen[oi].x + 0.5, 0, zellen[oi].y + 0.5); occ.setMatrixAt(oi, m4); }
+  occ.instanceMatrix.needsUpdate = true;
+  gruppe.add(occ);
+  R3.wandSchatten = occ;
+}
+
+function wandTeilSetzen(wl) {
+  var H = WAND_HOEHE, s = wl.h / H, meshes = R3.wandMeshes;
+  if (!meshes) return;
+  var m4 = R3._m4 || (R3._m4 = new THREE.Matrix4());
+  for (var i = 0; i < wl.teile.length; i++) {
+    var tl = wl.teile[i], m = meshes[tl.art];
+    if (!m) continue;
+    m4.makeScale(1, s, 1); m4.setPosition(tl.bx, 0, tl.bz);
+    m.body.setMatrixAt(tl.i, m4);
+    m4.makeTranslation(tl.bx, wl.h, tl.bz);
+    m.cap.setMatrixAt(tl.i, m4);
+    m.body.instanceMatrix.needsUpdate = true; m.cap.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/* Blickziele: eigene Figur (Koerper, Kopf, Umriss), Blickrichtung, Mitspieler */
+function sichtzieleSammeln() {
+  var ziele = [];
+  if (S.phase !== "spiel" && S.phase !== "pause") return ziele;
+  // Nur die Figuren selbst sind Blickziele. Das Zielkreuz am Boden (Blickrichtung) zaehlt
+  // absichtlich NICHT: sonst wurden beim Drehen der Figur ganze Waende kurz absinken und
+  // wieder auftauchen ("zeitweise verschwindende Mauern"), obwohl sie die Figur nicht verdecken.
+  function figur(x, z) {
+    ziele.push([x, 0.30, z], [x, 0.86, z]);
+    for (var k = 0; k < 4; k++) {
+      var a = k * Math.PI / 2 + Math.PI / 4;
+      ziele.push([x + Math.cos(a) * 0.50, 0.25, z + Math.sin(a) * 0.50]);
+    }
+  }
+  var sp = S.spieler;
+  if (sp && !sp.tot) figur(sp.x, sp.y);
+  if (S.partner && !S.partner.tot) figur(S.partner.x, S.partner.y);
+  return ziele;
+}
+
+/* Verdeckungslogik: nur Waende, die wirklich zwischen Kamera und Blickziel liegen,
+   werden gerade so weit abgesenkt, dass der Strahl frei wird. Alles andere bleibt stehen. */
+function wandVerdeckungAktualisieren(dt) {
+  if (!R3.wandListe || !R3.wandListe.length || !R3.kamera || !R3.wandMap) return;
+  var H = WAND_HOEHE, minH = R3.STUB_HOEHE, cam = R3.kamera.position;
+  var zellZiel = {}, tuerZiel = {};
+  var ziele = sichtzieleSammeln();
+  for (var z = 0; z < ziele.length; z++) {
+    var tx = ziele[z][0], ty = ziele[z][1], tz = ziele[z][2];
+    var dx = tx - cam.x, dy = ty - cam.y, dz = tz - cam.z;
+    var len = Math.sqrt(dx * dx + dz * dz);
+    if (len < 0.3) continue;
+    var schritte = Math.ceil(len / 0.10);
+    for (var i = 1; i < schritte; i++) {
+      var t = i / schritte;
+      var cx = Math.floor(cam.x + dx * t), cz = Math.floor(cam.z + dz * t);
+      var key = cx + ":" + cz;
+      var y = cam.y + dy * t;
+      if (y >= H + 0.42) continue; // Strahl liegt ueber Wand und Krone
+      var wi = R3.wandMap[key];
+      if (wi !== undefined) {
+        var req = y - 0.22;
+        if (req < minH) req = minH;
+        if (req < H && (zellZiel[key] === undefined || req < zellZiel[key])) zellZiel[key] = req;
+      } else if (R3.tuerMap && R3.tuerMap[key] && R3.tuerMap[key].tu.oeffnung <= 0.08) {
+        var tr = R3.tuerMap[key];
+        var reqT = y - 0.16;
+        if (reqT < 0.12) reqT = 0.12;
+        if (reqT < tr.dh && (tuerZiel[key] === undefined || reqT < tuerZiel[key])) tuerZiel[key] = reqT;
+      }
+    }
+  }
+  var f = 1 - Math.exp(-(dt || 0.016) * 10);
+  var dtt = dt || 0.016;
+  for (var w = 0; w < R3.wandListe.length; w++) {
+    var wl = R3.wandListe[w];
+    var tgt = zellZiel[wl.x + ":" + wl.z];
+    if (tgt === undefined) {
+      // Hysterese: eine abgesenkte Wand richtet sich erst auf, wenn sie eine Weile frei ist
+      if (wl.ziel < H) {
+        wl.freizeit = (wl.freizeit || 0) + dtt;
+        if (wl.freizeit < 0.24) tgt = wl.ziel;
+      }
+    } else wl.freizeit = 0;
+    if (tgt === undefined) tgt = H;
+    if (wl.ziel !== tgt) { wl.ziel = tgt; wl.aktiv = true; if (tgt < H) wl.freizeit = 0; }
+    if (!wl.aktiv) continue;
+    var neu = wl.h + (wl.ziel - wl.h) * f;
+    if (Math.abs(neu - wl.ziel) < 0.008) { neu = wl.ziel; wl.aktiv = false; }
+    if (neu !== wl.h) { wl.h = neu; wandTeilSetzen(wl); }
+  }
+  for (var d = 0; d < R3.tueren.length; d++) {
+    var tu = R3.tueren[d];
+    var tz2 = tuerZiel[tu.key];
+    if (tz2 === undefined || tu.tu.oeffnung > 0.08) tz2 = tu.dh;
+    tu.ziel = tz2;
+    if (Math.abs(tu.h - tu.ziel) > 0.004) {
+      tu.h += (tu.ziel - tu.h) * f;
+      tu.gruppe.scale.y = tu.h / tu.dh;
+    }
+  }
+  if (R3.dekoWandListe.length) {
+    var m4 = R3._m4 || (R3._m4 = new THREE.Matrix4());
+    var dg = false;
+    for (var q = 0; q < R3.dekoWandListe.length; q++) {
+      var dw = R3.dekoWandListe[q];
+      var wi2 = R3.wandMap[dw.wx + ":" + dw.wy];
+      var versteckt = !(wi2 !== undefined && R3.wandListe[wi2].h > H * 0.86);
+      if (versteckt === dw.versteckt) continue;
+      dw.versteckt = versteckt;
+      m4.copy(dw.basis);
+      if (versteckt) m4.setPosition(0, -60, 0);
+      dw.mesh.setMatrixAt(dw.index, m4);
+      dg = true;
+    }
+    if (dg) for (var q2 = 0; q2 < R3.dekoWandListe.length; q2++) R3.dekoWandListe[q2].mesh.instanceMatrix.needsUpdate = true;
+  }
+  // Wandgrafiken (Bildebenen an der Wand) verschwinden mit der abgesenkten Wand
+  if (R3.dekoWandBild && R3.dekoWandBild.length) {
+    for (var db = 0; db < R3.dekoWandBild.length; db++) {
+      var bw = R3.dekoWandBild[db];
+      var wi3 = R3.wandMap[bw.wx + ":" + bw.wy];
+      bw.mesh.visible = !!(wi3 !== undefined && R3.wandListe[wi3].h > H * 0.86);
+    }
+  }
+}
+
+function dekoBauen(w, gruppe) {
+  var nachArt = {}, wandArt = {}, grafik = [];
+  R3.dekoGrafik = { zahl: { billboard: 0, flaeche: 0, boden: 0, wand: 0, textur: 0, glb: 0 }, objekte: [] };
+  R3.billboards = []; R3.dekoWandBild = []; R3.dekoLichter = [];
+  for (var i = 0; i < w.dekos.length; i++) {
+    var d = w.dekos[i];
+    var katalog = DEKO_KATALOG[d.art];
+    if (!katalog) continue;
+    // Bildgrafiken (PNG/WebP) und GLB-Modelle werden einzeln gebaut (eigene Materialien/Ausrichtung)
+    if (katalog.bild || (katalog.modell && katalog.modell.art === "glb")) { grafik.push(d); continue; }
+    if (d.wand) {
+      if (!wandArt[d.art]) wandArt[d.art] = [];
+      wandArt[d.art].push(d);
+    } else {
+      if (!nachArt[d.art]) nachArt[d.art] = [];
+      nachArt[d.art].push(d);
+    }
+  }
+  var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
+  var achseY = new THREE.Vector3(0, 1, 0);
+  Object.keys(nachArt).forEach(function (art) {
+    var liste = nachArt[art];
+    var geo = dekoModell(art);
+    var mesh = new THREE.InstancedMesh(geo, MAT.deko, liste.length);
+    // Schattenregeln kommen aus der Deko-Bibliothek
+    mesh.castShadow = dekoSchattenWirft(art);
+    mesh.receiveShadow = dekoEmpfaengtSchatten(art);
+    for (var j = 0; j < liste.length; j++) {
+      var d2 = liste[j];
+      p.set(d2.x + 0.5, 0, d2.y + 0.5);
+      q.setFromAxisAngle(achseY, d2.ausr === "v" ? Math.PI / 2 : 0);
+      m4.compose(p, q, s);
+      mesh.setMatrixAt(j, m4);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.frustumCulled = true;
+    gruppe.add(mesh);
+    R3.dekoMeshes++;
+  });
+  Object.keys(wandArt).forEach(function (art) {
+    var liste = wandArt[art];
+    var geo = dekoModell(art);
+    var mesh = new THREE.InstancedMesh(geo, MAT.deko, liste.length);
+    mesh.castShadow = dekoSchattenWirft(art);
+    mesh.receiveShadow = dekoEmpfaengtSchatten(art);
+    for (var j = 0; j < liste.length; j++) {
+      var d2 = liste[j];
+      var basis = new THREE.Matrix4();
+      if (d2.seite === "N") { p.set(d2.fx + 0.5, 0, d2.fy); q.setFromAxisAngle(achseY, 0); }
+      else if (d2.seite === "S") { p.set(d2.fx + 0.5, 0, d2.fy + 1); q.setFromAxisAngle(achseY, Math.PI); }
+      else if (d2.seite === "W") { p.set(d2.fx, 0, d2.fy + 0.5); q.setFromAxisAngle(achseY, Math.PI / 2); }
+      else { p.set(d2.fx + 1, 0, d2.fy + 0.5); q.setFromAxisAngle(achseY, -Math.PI / 2); }
+      basis.compose(p, q, s);
+      mesh.setMatrixAt(j, basis);
+      R3.dekoWandListe.push({ mesh: mesh, index: j, basis: basis.clone(), wx: d2.x, wy: d2.y, versteckt: false });
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    gruppe.add(mesh);
+    R3.dekoMeshes++;
+  });
+  for (var gg = 0; gg < grafik.length; gg++) {
+    if (dekoGrafikBauen(grafik[gg], DEKO_KATALOG[grafik[gg].art], gruppe)) R3.dekoMeshes++;
+  }
+}
+
+/* ---------- Gefaengniszellen: Steintrennwaende, Sturz, Schwelle und eiserne Gittertuer ---------- */
+function zellenBauen(w, gruppe) {
+  R3.zellen = [];
+  if (!R3.dekoGrafik) R3.dekoGrafik = { zahl: { billboard: 0, flaeche: 0, boden: 0, wand: 0, textur: 0, glb: 0 }, objekte: [] };
+  var liste = w.zellen || [];
+  if (!liste.length) return;
+  var H = WAND_HOEHE;
+  var gat = DEKO_KATALOG.gittertuerBild;
+  if (!gat || !gat.bild) return;
+  var gmat = dekoBildMaterial(gat.bild.datei, gat);
+  var qgeo = DEKO_GEO_BILD.zelleQuader;
+  if (!qgeo) { qgeo = eigenGeo(new THREE.BoxGeometry(1, 1, 1)); qgeo.translate(0, 0.5, 0); DEKO_GEO_BILD.zelleQuader = qgeo; }
+  var gGeo = DEKO_GEO_BILD.zelleGitter;
+  if (!gGeo) { gGeo = new THREE.PlaneGeometry(0.985, 1.78); gGeo.translate(0, 0.89, 0); gGeo = eigenGeo(gGeo); DEKO_GEO_BILD.zelleGitter = gGeo; }
+  var istZelle = {};
+  for (var i = 0; i < liste.length; i++) istZelle[liste[i].x + ":" + liste[i].y] = liste[i];
+  var stein = [], gitter = [];
+  for (var z = 0; z < liste.length; z++) {
+    var c = liste[z];
+    if (c.seite === "N") {
+      if (!istZelle[(c.x - 1) + ":" + c.y]) stein.push([c.x + 0.05, 0, c.y + 0.49, 0.10, H, 0.98]);
+      if (!istZelle[(c.x + 1) + ":" + c.y]) stein.push([c.x + 0.95, 0, c.y + 0.49, 0.10, H, 0.98]);
+      else stein.push([c.x + 1.00, 0, c.y + 0.49, 0.10, H, 0.98]);
+      stein.push([c.x + 0.5, 1.78, c.y + 1 - 0.075, 1.0, 0.27, 0.15]);
+      stein.push([c.x + 0.5, 0, c.y + 1 - 0.06, 1.0, 0.07, 0.12]);
+      gitter.push([c.x + 0.5, 0, c.y + 1 - 0.025, 0]);
+    } else {
+      if (!istZelle[c.x + ":" + (c.y - 1)]) stein.push([c.x + 0.49, 0, c.y + 0.05, 0.98, H, 0.10]);
+      if (!istZelle[c.x + ":" + (c.y + 1)]) stein.push([c.x + 0.49, 0, c.y + 0.95, 0.98, H, 0.10]);
+      else stein.push([c.x + 0.49, 0, c.y + 1.00, 0.98, H, 0.10]);
+      stein.push([c.x + 1 - 0.075, 1.78, c.y + 0.5, 0.15, 0.27, 1.0]);
+      stein.push([c.x + 1 - 0.06, 0, c.y + 0.5, 0.12, 0.07, 1.0]);
+      gitter.push([c.x + 1 - 0.025, 0, c.y + 0.5, Math.PI / 2]);
+    }
+  }
+  var m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), achseY = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+  var steinMesh = new THREE.InstancedMesh(qgeo, MAT.wand, stein.length);
+  steinMesh.castShadow = true; steinMesh.receiveShadow = true;
+  for (var si = 0; si < stein.length; si++) {
+    var st = stein[si];
+    p.set(st[0], st[1], st[2]); s.set(st[3], st[4], st[5]);
+    m4.compose(p, q.identity(), s);
+    steinMesh.setMatrixAt(si, m4);
+  }
+  steinMesh.instanceMatrix.needsUpdate = true;
+  gruppe.add(steinMesh);
+  var gitterMesh = new THREE.InstancedMesh(gGeo, gmat, gitter.length);
+  gitterMesh.castShadow = false; gitterMesh.receiveShadow = true;
+  for (var gi = 0; gi < gitter.length; gi++) {
+    var gt = gitter[gi];
+    p.set(gt[0], gt[1], gt[2]); s.set(1, 1, 1);
+    q.setFromAxisAngle(achseY, gt[3]);
+    m4.compose(p, q, s);
+    gitterMesh.setMatrixAt(gi, m4);
+  }
+  gitterMesh.instanceMatrix.needsUpdate = true;
+  gruppe.add(gitterMesh);
+  function bildSetzen(art, datei, breite, hoehe, basisY, px, pz) {
+    var e = DEKO_KATALOG[art];
+    var mat = e ? dekoBildMaterial(datei, e) : null;
+    if (!mat) return null;
+    var geo = new THREE.PlaneGeometry(breite, hoehe);
+    geo.translate(0, hoehe / 2, 0);
+    var m = new THREE.Mesh(eigenGeo(geo), mat);
+    m.position.set(px, basisY, pz);
+    m.castShadow = false; m.receiveShadow = true;
+    gruppe.add(m);
+    return m;
+  }
+  for (var z2 = 0; z2 < liste.length; z2++) {
+    var c2 = liste[z2];
+    var fx, fz, gx, gz;
+    if (c2.seite === "N") { gx = c2.x + 0.5; gz = c2.y + 1 - 0.025; fx = c2.x + 0.5; fz = c2.y + 0.56; }
+    else { gx = c2.x + 1 - 0.025; gz = c2.y + 0.5; fx = c2.x + 0.56; fz = c2.y + 0.5; }
+    var eintrag = { x: c2.x, y: c2.y, seite: c2.seite, art: c2.art, untot: c2.untot, kette: !!c2.kette,
+      gitter: { x: Math.round(gx * 100) / 100, z: Math.round(gz * 100) / 100, hoehe: 1.78 }, figur: null };
+    if (c2.art === "untot" && c2.untot >= 0) {
+      var uArt = "untot" + (c2.untot + 1), uE = DEKO_KATALOG[uArt];
+      if (uE && uE.bild) {
+        var b = uE.bild;
+        var fm = bildSetzen(uArt, b.datei, b.breite, b.hoehe, 0, fx, fz);
+        if (fm) {
+          R3.billboards.push({ mesh: fm, art: uArt, kugel: false });
+          R3.dekoGrafik.objekte.push({ art: uArt, typ: "billboard", x: c2.x, y: c2.y, datei: b.datei, hybrid: false, behindGitter: true, fertig: false, fehler: "" });
+          R3.dekoGrafik.zahl.billboard++;
+          eintrag.figur = { x: Math.round(fx * 100) / 100, z: Math.round(fz * 100) / 100, hoehe: b.hoehe };
         }
       }
-      var idx = (py * W + px) * 4;
-      dat[idx] = 255; dat[idx + 1] = 255; dat[idx + 2] = 255; dat[idx + 3] = Math.round(alpha * 255);
+    }
+    if (c2.kette) {
+      var kE = DEKO_KATALOG.ketteHaengend;
+      if (kE && kE.bild) {
+        var km = bildSetzen("ketteHaengend", kE.bild.datei, 0.18, 0.92, 0.86, gx > fx ? fx + 0.12 : fx, gz > fz ? fz + 0.12 : fz);
+        if (km) R3.billboards.push({ mesh: km, art: "ketteHaengend", kugel: false });
+      }
+    }
+    R3.zellen.push(eintrag);
+  }
+}
+
+function tuerenBauen(w, gruppe) {
+  R3.tueren = [];
+  R3.tuerMap = {};
+  for (var i = 0; i < w.tueren.length; i++) {
+    var tu = w.tueren[i];
+    var r = w.raeume[tu.raum];
+    // Tuer sitzt an der Raumgrenze zum Gang (dort, wo die Mauerflucht endet)
+    var px = tu.x + 0.5, pz = tu.y + 0.5;
+    if (r) {
+      if (tu.achse === "x") px = (tu.x === r.x) ? tu.x : tu.x + 1;
+      else pz = (tu.y === r.y) ? tu.y : tu.y + 1;
+    }
+    var modell = modellTuer();
+    modell.gruppe.position.set(px, 0, pz);
+    modell.gruppe.rotation.y = tu.achse === "x" ? Math.PI / 2 : 0;
+    var dxr = r ? r.zentrumX - px : 0, dyr = r ? r.zentrumY - pz : 0;
+    // lokale +z-Richtung in Welt: bei achse x zeigt sie nach +x, sonst nach +z
+    var lz = tu.achse === "x" ? dxr : dyr;
+    var schwung = lz >= 0 ? -1 : 1;
+    modell.gruppe.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); });
+    gruppe.add(modell.gruppe);
+    var eintrag = { tu: tu, dreh: modell.dreh, schwung: schwung, gruppe: modell.gruppe, px: px, pz: pz, key: tu.x + ":" + tu.y, dh: 2.06, h: 2.06, ziel: 2.06 };
+    R3.tueren.push(eintrag);
+    R3.tuerMap[eintrag.key] = eintrag;
+  }
+}
+
+function treppeBauen(w, gruppe) {
+  if (!w.treppe) return;
+  var modell = modellTreppe();
+  modell.position.set(w.treppe.x, 0, w.treppe.y);
+  // hohe Seite (Tor) moeglichst an eine Wand stellen
+  var richtungen = [[0, -1], [1, 0], [-1, 0], [0, 1]];
+  var zx = w.treppeZelle.x, zy = w.treppeZelle.y, beste = null;
+  for (var i = 0; i < richtungen.length; i++) {
+    var nx = zx + richtungen[i][0], ny = zy + richtungen[i][1];
+    if (!imFeld(w, nx, ny) || w.felder[zellIndex(w, nx, ny)] === 0) { beste = richtungen[i]; break; }
+  }
+  if (beste) modell.rotation.y = -Math.atan2(beste[1], beste[0]);
+  modell.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); });
+  gruppe.add(modell);
+  R3.treppe = modell;
+}
+
+function staubBauen(gruppe) {
+  var n = 110, rng = mulberry32(4242);
+  var pos = new Float32Array(n * 3);
+  for (var i = 0; i < n; i++) {
+    var wd = rng() * Math.PI * 2, wr = Math.sqrt(rng()) * 4.2;
+    pos[i * 3] = Math.cos(wd) * wr;
+    pos[i * 3 + 1] = 0.12 + rng() * 2.2;
+    pos[i * 3 + 2] = Math.sin(wd) * wr;
+  }
+  var geo = eigenGeo(new THREE.BufferGeometry());
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  var mat = new THREE.PointsMaterial({ color: 0xffe6c0, size: 0.024, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  var punkte = new THREE.Points(geo, mat);
+  punkte.frustumCulled = false;
+  gruppe.add(punkte);
+  R3.staub = punkte;
+}
+
+function gegnerFigurBauen(e, gruppe) {
+  var modell = modellGegner(e.art);
+  modell.gruppe.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); });
+  var startX = e.x, startY = e.y;
+  modell.gruppe.position.set(startX, 0, startY);
+  gruppe.add(modell.gruppe);
+  return { e: e, modell: modell, art: e.art, basisY: 0 };
+}
+
+function welt3DAufbauen(w, alsVorschau) {
+  if (!R3.bereit) return false;
+  if (!alsVorschau) {
+    if (R3.gruppe) { gruppeEntsorgen(R3.gruppe); R3.gruppe = null; }
+    if (R3.vorschau) { gruppeEntsorgen(R3.vorschau.gruppe); R3.vorschau = null; }
+    R3.welt = null; R3.tueren = []; R3.gegnerFiguren = [];
+    R3.spielerFigur = null; R3.partnerFigur = null; R3.treppe = null; R3.staub = null;
+    R3.wandBody = null; R3.wandCap = null; R3.wandListe = []; R3.wandCut = {}; R3.dekoWandListe = []; R3.dekoMeshes = 0;
+    R3.billboards = []; R3.dekoWandBild = []; R3.dekoGrafik = null;
+    R3.wandSchatten = null; R3.wandMap = null; R3.tuerMap = null; R3.wandMeshes = null;
+    R3.dekoLichter = []; R3.dekoLichtAktiv = 0; R3.zellen = [];
+  } else if (R3.vorschau) {
+    gruppeEntsorgen(R3.vorschau.gruppe);
+    R3.vorschau = null;
+  }
+  var gruppe = new THREE.Group();
+  gruppe.matrixAutoUpdate = true;
+  bodenBauen(w, gruppe);
+  waendeBauen(w, gruppe);
+  dekoBauen(w, gruppe);
+  zellenBauen(w, gruppe);
+  tuerenBauen(w, gruppe);
+  treppeBauen(w, gruppe);
+  if (alsVorschau) {
+    R3.szene.add(gruppe);
+    var sr = w.raeume.find(function (r) { return r.typ === "start"; }) || w.raeume[0];
+    R3.vorschau = {
+      gruppe: gruppe, welt: w,
+      zx: sr.zentrumX, zz: sr.zentrumY,
+      radius: Math.max(1.3, Math.min(2.1, Math.min(sr.w, sr.h) * 0.32)),
+      hoehe: 3.4
+    };
+    // Figur und Licht fuer die Vorschau
+    R3.dekoWandListe = []; R3.wandListe = []; R3.wandBody = null; R3.wandCap = null;
+    var vfig = modellFigur("boy");
+    vfig.gruppe.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); if (o.isMesh) o.layers.enable(1); });
+    R3.vorschau.figur = vfig;
+    R3.vorschau.szeneGroesse = Math.min(w.breite, w.hoehe);
+    gruppe.add(vfig.gruppe);
+    R3.spot.visible = true; R3.spill.visible = true;
+    return true;
+  }
+  staubBauen(gruppe);
+  R3.spielerFigur = modellFigur(S.spieler.rolle === "girl" ? "girl" : "boy");
+  R3.spielerFigur.gruppe.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); if (o.isMesh) o.layers.enable(1); });
+  R3.spielerFigur.gruppe.visible = true;
+  gruppe.add(R3.spielerFigur.gruppe);
+  R3.partnerFigur = modellFigur("girl");
+  R3.partnerFigur.gruppe.traverse(function (o) { if (o.geometry) eigenGeo(o.geometry); if (o.isMesh) o.layers.enable(1); });
+  R3.partnerFigur.gruppe.visible = false;
+  gruppe.add(R3.partnerFigur.gruppe);
+  for (var i = 0; i < w.gegner.length; i++) R3.gegnerFiguren.push(gegnerFigurBauen(w.gegner[i], gruppe));
+  R3.szene.add(gruppe);
+  R3.gruppe = gruppe;
+  R3.welt = w;
+  R3.spot.visible = true; R3.spill.visible = true;
+  if (S.kamera && S.kamera.bereit) kameraSetzen();
+  // Shader vorwaermen, damit das erste Bild nicht haengt
+  try { R3.renderer.compile(R3.szene, R3.kamera); } catch (err) {}
+  return true;
+}
+
+function welt3DEntsorgen() {
+  if (R3.gruppe) { gruppeEntsorgen(R3.gruppe); R3.gruppe = null; }
+  if (R3.vorschau) { gruppeEntsorgen(R3.vorschau.gruppe); R3.vorschau = null; }
+  R3.welt = null; R3.tueren = []; R3.gegnerFiguren = []; R3.spielerFigur = null; R3.partnerFigur = null;
+  R3.treppe = null; R3.staub = null; R3.wandBody = null; R3.wandCap = null;
+  R3.wandListe = []; R3.wandCut = {}; R3.dekoWandListe = []; R3.dekoMeshes = 0;
+  R3.wandSchatten = null; R3.wandMap = null; R3.tuerMap = null; R3.wandMeshes = null;
+  R3.dekoLichter = []; R3.dekoLichtAktiv = 0; R3.zellen = [];
+}
+
+/* ---------- Kamera ---------- */
+function kameraPortraitFaktor() {
+  var b = S.ansicht.b || 1280, h = S.ansicht.h || 800;
+  var aspect = b / Math.max(1, h);
+  return aspect < 1.15 ? Math.min(1.7, 1.15 / aspect) : 1;
+}
+function kameraSetzen() {
+  if (!R3.kamera) return;
+  var f = kameraPortraitFaktor();
+  var zx = S.kamera.x, zz = S.kamera.y;
+  R3.kamera.position.set(zx, R3.CAM_HOEHE * f, zz + R3.CAM_TIEFE * f);
+  R3.kamera.lookAt(zx, 0.55, zz);
+  if (R3.fuell) { R3.fuell.position.copy(R3.kamera.position); R3.fuellZiel.position.set(zx, 0, zz); R3.fuellZiel.updateMatrixWorld(); }
+}
+function mausWeltPunkt(mx, my) {
+  if (!R3.bereit || !R3.kamera) return null;
+  var b = S.ansicht.b || 1, h = S.ansicht.h || 1;
+  var nx = (mx / b) * 2 - 1, ny = -(my / h) * 2 + 1;
+  R3.kamera.updateMatrixWorld();
+  R3.mausV.set(nx, ny);
+  R3.strahl.setFromCamera(R3.mausV, R3.kamera);
+  var treffer = R3.strahl.ray.intersectPlane(R3.ebene, R3.zielV);
+  if (!treffer) return null;
+  return { x: treffer.x, y: treffer.z };
+}
+
+/* ---------- Licht ---------- */
+function lampeSetzen(px, pz, aim, an) {
+  if (!R3.spot) return;
+  var ax = Math.cos(aim), az = Math.sin(aim);
+  var lx = px + ax * 0.50 + az * 0.19;
+  var lz = pz + az * 0.50 - ax * 0.19;
+  var ly = 0.76;
+  R3.spot.position.set(lx, ly, lz);
+  R3.spotZiel.position.set(lx + ax * 4.2, 0.0, lz + az * 4.2);
+  R3.spotZiel.updateMatrixWorld();
+  R3.spill.position.set(lx + ax * 0.10, ly + 0.04, lz + az * 0.10);
+  R3.spot.visible = !!an; R3.spill.visible = !!an;
+  var fl = 1 + Math.sin(S.zeit * 13.7) * 0.022 + Math.sin(S.zeit * 7.3 + 1.3) * 0.018;
+  R3.spot.intensity = R3.spotBasis * fl;
+  R3.spill.intensity = R3.spillBasis * fl;
+}
+
+function figurBewegen(fig, x, z, aim, bewegt, phase, sichtbar) {
+  if (!fig) return;
+  fig.gruppe.visible = !!sichtbar;
+  if (!sichtbar) return;
+  fig.gruppe.position.set(x, 0, z);
+  fig.gruppe.rotation.y = -aim;
+  if (fig.beinL) {
+    var s = bewegt ? Math.sin(phase) : 0;
+    fig.beinL.rotation.z = s * 0.62;
+    fig.beinR.rotation.z = -s * 0.62;
+    if (fig.arm) fig.arm.rotation.z = -s * 0.42;
+    if (fig.koerper) fig.koerper.position.y = bewegt ? Math.abs(Math.cos(phase)) * 0.025 : 0;
+  }
+}
+
+function gegnerBewegen() {
+  if (!R3.gegnerFiguren.length) return;
+  var rest = S.gegnerRest || 0;
+  for (var i = 0; i < R3.gegnerFiguren.length; i++) {
+    var g = R3.gegnerFiguren[i], e = g.e, m = g.modell;
+    var ex = e.vonX + (e.x - e.vonX) * rest;
+    var ez = e.vonY + (e.y - e.vonY) * rest;
+    var phase = S.zeit * (e.tempo || 1.5) * (g.art === "spinne" ? 5.4 : 4.0) + e.id * 1.7;
+    if (g.art === "geist") {
+      var schweben = 0.26 + Math.sin(S.zeit * 1.7 + e.id) * 0.09;
+      m.gruppe.position.set(ex, schweben, ez);
+      m.gruppe.rotation.y = -e.blick;
+      m.gruppe.rotation.z = Math.sin(S.zeit * 1.1 + e.id) * 0.07;
+      var atem = 1 + Math.sin(S.zeit * 2.3 + e.id) * 0.03;
+      m.gruppe.scale.set(atem, 1 / atem, atem);
+      continue;
+    }
+    m.gruppe.position.set(ex, 0, ez);
+    m.gruppe.rotation.y = -e.blick;
+    if (g.art === "spinne") {
+      var lauf = e.pause > 0 ? 0.4 : 1;
+      var s = Math.sin(phase) * lauf;
+      m.beinL.rotation.y = s * 0.32;
+      m.beinR.rotation.y = -s * 0.32;
+      m.koerper.position.y = Math.abs(Math.cos(phase)) * 0.018 * lauf;
+    } else {
+      var sw = e.pause > 0 ? 0 : Math.sin(phase);
+      if (m.beinL) { m.beinL.rotation.z = sw * 0.55; m.beinR.rotation.z = -sw * 0.55; }
+      if (m.koerper) m.koerper.position.y = Math.abs(Math.cos(phase)) * 0.018;
     }
   }
-  x.putImageData(img, 0, 0);
-  LICHT_KEGEL_BILD = c;
-  return c;
 }
 
-/* Vignette als kleine, gecachte schwarze Randmaske (nur Darstellung). */
-function vignetteBild() {
-  var A = S.ansicht;
-  if (!VIGNETTE_BILD || VIGNETTE_B !== A.b || VIGNETTE_H !== A.h) {
-    var k = 0.25;
-    var c = document.createElement("canvas");
-    c.width = Math.max(48, Math.round(A.b * k)); c.height = Math.max(48, Math.round(A.h * k));
-    var x = c.getContext("2d");
-    var vg = x.createRadialGradient(c.width / 2, c.height / 2, Math.min(c.width, c.height) * 0.32, c.width / 2, c.height / 2, Math.max(c.width, c.height) * 0.72);
-    vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(0,0,0,0.55)");
-    x.fillStyle = vg; x.fillRect(0, 0, c.width, c.height);
-    VIGNETTE_BILD = c; VIGNETTE_B = A.b; VIGNETTE_H = A.h;
+function sichtAktualisieren() {
+  var jetztMs = performance.now();
+  var dt = R3.zeitLetzte ? Math.min(0.1, (jetztMs - R3.zeitLetzte) / 1000) : 0.016;
+  R3.zeitLetzte = jetztMs;
+  var sp = S.spieler;
+  // Spieler
+  var partnerAktiv = !!(S.partner && !S.partner.tot);
+  figurBewegen(R3.spielerFigur, sp.x, sp.y, sp.aim, sp.bewegt, sp.schrittPhase, !sp.tot);
+  if (R3.partnerFigur) {
+    if (partnerAktiv) {
+      var p = S.partner;
+      figurBewegen(R3.partnerFigur, p.x, p.y, p.aim || 0, p.bewegt, p.schrittPhase || 0, true);
+    } else R3.partnerFigur.gruppe.visible = false;
   }
-  return VIGNETTE_BILD;
-}
-
-
-/* Licht in die Dunkelschicht stanzen: weicher Kegel (Winkel- und Entfernungsabfall ohne Stufen)
-   und dezentes Streulicht direkt an der Lampe im vorderen Kegel, exakt durch das Sichtpolygon begrenzt.
-   Hinter der Figur bleibt es dunkel (kein Rundum-Schein). */
-function zeichneLichtIn(ctx, w, ox, oy, aim, staerke, A) {
-  if (staerke <= 0) return;
-  var TS = A.kachel, cam = S.kamera, b = A.b, h = A.h;
-  var oxp = (ox - cam.x) * TS + b / 2, oyp = (oy - cam.y) * TS + h / 2;
-  var weite = LICHT_WEITE * TS;
-  var punkte = sichtPolygonWelt(w, ox, oy, aim, LICHT_WEITE, LICHT_WINKEL, 40);
-  var pfad = new Path2D();
-  for (var i = 0; i < punkte.length; i++) {
-    var px = (punkte[i][0] - cam.x) * TS + b / 2, py = (punkte[i][1] - cam.y) * TS + h / 2;
-    if (i === 0) pfad.moveTo(px, py); else pfad.lineTo(px, py);
+  // Taschenlampe: eigene, sonst die des lebenden Mitspielers
+  if (!sp.tot) lampeSetzen(sp.x, sp.y, sp.aim, true);
+  else if (partnerAktiv) lampeSetzen(S.partner.x, S.partner.y, S.partner.aim || 0, true);
+  else lampeSetzen(sp.x, sp.y, sp.aim, false);
+  // Eigenlicht folgt der eigenen Figur (bzw. dem Mitspieler, wenn man selbst gefallen ist)
+  if (R3.held) {
+    if (!sp.tot) { R3.held.position.set(sp.x, 1.05, sp.y + 0.60); R3.held.visible = true; }
+    else if (partnerAktiv) { R3.held.position.set(S.partner.x, 1.05, S.partner.y + 0.60); R3.held.visible = true; }
+    else R3.held.visible = false;
   }
-  pfad.closePath();
-  LICHT_SPUREN.push({ pfad: pfad, ox: ox, oy: oy, aim: aim, staerke: staerke, treffer: punkte.treffer || [] });
-
-  // weicher Kegel aus dem vorberechneten Sprite
-  var latMax = weite * Math.sin(LICHT_WINKEL) * 1.03;
-  var kegel = lichtKegelBild();
-  ctx.save();
-  ctx.clip(pfad);
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.globalAlpha = Math.min(1, staerke);
-  ctx.translate(oxp, oyp);
-  ctx.rotate(aim);
-  ctx.drawImage(kegel, 0, -latMax, weite, latMax * 2);
-  ctx.restore();
-
-  // Dezentes Streulicht nur unmittelbar an der Lampe und im vorderen Lichtkegel.
-  // Kein Rundum-Schein: hinter der Figur bleibt der Kerker dunkel, die Wandblockierung
-  // kommt weiterhin aus demselben Sichtpolygon wie der Kegel.
-  var rN = TS * 1.05;
-  var lg = ctx.createRadialGradient(oxp, oyp, 0, oxp, oyp, rN);
-  lg.addColorStop(0, "rgba(255,255,255," + (0.22 * staerke).toFixed(3) + ")");
-  lg.addColorStop(0.5, "rgba(255,255,255," + (0.09 * staerke).toFixed(3) + ")");
-  lg.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.save();
-  ctx.clip(pfad);
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.fillStyle = lg;
-  ctx.fillRect(oxp - rN, oyp - rN, rN * 2, rN * 2);
-  ctx.restore();
-}
-
-function glutBild() {
-  if (GLUT_BILD) return GLUT_BILD;
-  var c = document.createElement("canvas"); c.width = 64; c.height = 64;
-  var x = c.getContext("2d");
-  var g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, "rgba(255,243,218,1)");
-  g.addColorStop(0.45, "rgba(255,237,204,0.4)");
-  g.addColorStop(1, "rgba(255,233,195,0)");
-  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  GLUT_BILD = c;
-  return c;
-}
-
-/* Hellerer, warmer Lichtkern und dezentes reflektiertes Licht an getroffenen
-   Oberflächen. Wird nach der Dunkelschicht nur innerhalb der Sichtpolygone
-   aufgetragen: dadurch scheint nichts durch Wände. */
-function zeichneLichtReflex(ctx, A) {
-  if (!LICHT_SPUREN.length) return;
-  var TS = A.kachel, cam = S.kamera, b = A.b, h = A.h;
-  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
-  var c0 = pal.lamp;
-  var glut = glutBild();
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  for (var li = 0; li < LICHT_SPUREN.length; li++) {
-    var l = LICHT_SPUREN[li];
-    if (l.staerke <= 0.05) continue;
-    var oxp = (l.ox - cam.x) * TS + b / 2, oyp = (l.oy - cam.y) * TS + h / 2;
-    ctx.save();
-    ctx.clip(l.pfad);
-    var r = LICHT_WEITE * TS * 0.6;
-    var cx = oxp + Math.cos(l.aim) * TS * 0.22, cy = oyp + Math.sin(l.aim) * TS * 0.22;
-    var cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    cg.addColorStop(0, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + "," + (0.22 * l.staerke).toFixed(3) + ")");
-    cg.addColorStop(0.45, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + "," + (0.11 * l.staerke).toFixed(3) + ")");
-    cg.addColorStop(1, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + ",0)");
-    ctx.fillStyle = cg;
-    ctx.fillRect(0, 0, b, h);
-    var tr = l.treffer, letzteX = -9999, letzteY = -9999, gezeichnet = 0;
-    for (var i = 0; i < tr.length && gezeichnet < 42; i++) {
-      var hx = (tr[i][0] - cam.x) * TS + b / 2, hy = (tr[i][1] - cam.y) * TS + h / 2;
-      if (hx < -TS || hy < -TS || hx > b + TS || hy > h + TS) continue;
-      var ddx = hx - letzteX, ddy = hy - letzteY;
-      if (ddx * ddx + ddy * ddy < TS * TS * 0.16) continue;
-      letzteX = hx; letzteY = hy; gezeichnet++;
-      var anteil = Math.min(1, tr[i][2] / LICHT_WEITE);
-      var gr = TS * (0.72 + 0.3 * anteil);
-      ctx.globalAlpha = 0.2 * l.staerke * (1 - 0.55 * anteil);
-      ctx.drawImage(glut, hx - gr, hy - gr, gr * 2, gr * 2);
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
+  gegnerBewegen();
+  // Tueren: Oeffnungswinkel; sanftes Absenken erledigt die Verdeckungslogik
+  for (var i = 0; i < R3.tueren.length; i++) {
+    var t = R3.tueren[i];
+    t.dreh.rotation.y = t.schwung * R3.DOOR_SWING * (t.tu.oeffnung || 0);
   }
-  ctx.restore();
+  // Staub
+  if (R3.staub) {
+    R3.staub.position.set(S.kamera.x, 0, S.kamera.y);
+    R3.staub.rotation.y = S.zeit * 0.015;
+  }
+  kameraSetzen();
+  dekoBildAusrichten();
+  dekoLichterAktualisieren();
+  wandVerdeckungAktualisieren(dt);
 }
 
-
-/* Ruhig schwebende Staubflocken im Lampenschein (feste Bahnen, kein Neu-Würfeln). */
-function staubZeichnen(ctx, A, jetzt) {
-  if (!S.welt) return;
-  if (!STAUB) {
-    STAUB = [];
-    var rr = mulberry32(9157);
-    for (var i = 0; i < 12; i++) {
-      STAUB.push({ dx: (rr() - 0.5) * 7.2, dy: (rr() - 0.5) * 5.4, ph: rr() * 6.283, sp: 0.5 + rr() * 0.9, r: 0.6 + rr() * 0.9, a: 0.10 + rr() * 0.16 });
+/* Fackeln und Kerzenleuchter: die naechsten Lichtquellen liegen auf dem festen Lichtpool und flackern */
+function dekoLichterAktualisieren() {
+  var pool = R3.dekoLichtPool;
+  if (!pool || !pool.length) return;
+  var liste = R3.dekoLichter || [];
+  var sp = S.spieler || { x: 0, y: 0 };
+  var nah = [];
+  for (var i = 0; i < liste.length; i++) {
+    var l = liste[i];
+    var dx = l.x - sp.x, dz = l.z - sp.y;
+    var d2 = dx * dx + dz * dz;
+    if (d2 < 121) nah.push({ l: l, d2: d2 });
+  }
+  nah.sort(function (a, b) { return a.d2 - b.d2; });
+  var an = 0;
+  for (var k = 0; k < pool.length; k++) {
+    var pl = pool[k];
+    if (k < nah.length && k < 3) {
+      var q = nah[k].l;
+      var fl = 0.86 + 0.10 * Math.sin(S.zeit * 11.3 + q.phase) + 0.06 * Math.sin(S.zeit * 23.7 + q.phase * 1.7);
+      pl.position.set(q.x, q.y, q.z);
+      pl.color.setHex(q.farbe);
+      pl.distance = q.radius;
+      pl.intensity = q.leistung * fl;
+      an++;
+    } else {
+      pl.intensity = 0;
+      pl.position.set(0, -50, 0);
     }
   }
-  var sp = S.spieler, TS = A.kachel, cam = S.kamera;
-  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
-  var lu = lichtUrsprung(S.welt, sp.x, sp.y, sp.aim || 0);
-  var t = (jetzt || 0) * 0.001;
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  for (var d = 0; d < STAUB.length; d++) {
-    var p = STAUB[d];
-    var wx = sp.x + p.dx + Math.sin(t * 0.35 * p.sp + p.ph) * 0.16;
-    var wy = sp.y + p.dy + Math.cos(t * 0.28 * p.sp + p.ph * 1.7) * 0.14;
-    if (!imLicht(lu.x, lu.y, sp.aim || 0, wx, wy, LICHT_WEITE * 0.8, LICHT_WINKEL * 0.7, 0)) continue;
-    if (!sichtLinieWelt(S.welt, lu.x, lu.y, wx, wy)) continue;
-    var px = (wx - cam.x) * TS + A.b / 2, py = (wy - cam.y) * TS + A.h / 2;
-    ctx.fillStyle = "rgba(" + pal.lamp[0] + "," + pal.lamp[1] + "," + pal.lamp[2] + "," + p.a.toFixed(3) + ")";
-    ctx.beginPath(); ctx.arc(px, py, Math.max(0.6, p.r * TS / 56), 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
+  R3.dekoLichtAktiv = an;
 }
-
-/* Warmer Schein an der Taschenlampe selbst: Glut an der Linse und kurzer Lichtschlauch zum Bodenkegel. */
-function zeichneLampenSchein(ctx, A) {
-  if (S.phase === "start" || !S.spieler || S.spieler.tot) return;
-  var sp = S.spieler, TS = A.kachel, cam = S.kamera, b = A.b, h = A.h;
-  var aim = sp.aim || 0;
-  var lu = S.welt ? lichtUrsprung(S.welt, sp.x, sp.y, aim) : { x: sp.x + Math.cos(aim) * LICHT_ARM_X, y: sp.y + Math.sin(aim) * LICHT_ARM_Y };
-  var ax = (lu.x - cam.x) * TS + b / 2;
-  var ay = (lu.y - cam.y) * TS + h / 2;
-  var lx = ax, ly = ay - LICHT_LINSE_HOEHE * TS;
-  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
-  var c0 = pal.lamp;
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  var r = TS * 0.30;
-  var g = ctx.createRadialGradient(lx, ly, 0, lx, ly, r);
-  g.addColorStop(0, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + ",0.34)");
-  g.addColorStop(0.4, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + ",0.11)");
-  g.addColorStop(1, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + ",0)");
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.fill();
-  // kurzer Lichtschlauch von der Linse bis zum Bodenkegel, begrenzt durch die nächste Wand
-  var maxD = 1.2;
-  if (S.welt) {
-    for (var wd = 0.25; wd <= 1.2; wd += 0.12) {
-      var tx = lu.x + Math.cos(aim) * wd, ty = lu.y + Math.sin(aim) * wd;
-      var cxw = Math.floor(tx), cyw = Math.floor(ty);
-      if (!imFeld(S.welt, cxw, cyw) || tuerBlockiertLicht(S.welt, cxw, cyw)) { maxD = Math.max(0.22, wd - 0.12); break; }
-    }
-  }
-  var bR = Math.min(maxD, 1.15) * TS;
-  var bH = 0.55;
-  var b1x = ax + Math.cos(aim - bH) * bR, b1y = ay + Math.sin(aim - bH) * bR;
-  var b2x = ax + Math.cos(aim + bH) * bR, b2y = ay + Math.sin(aim + bH) * bR;
-  var rB = Math.max(TS * 0.6, Math.hypot(b1x - lx, b1y - ly));
-  var g3 = ctx.createRadialGradient(lx, ly, TS * 0.05, lx, ly, rB);
-  g3.addColorStop(0, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + ",0.30)");
-  g3.addColorStop(0.45, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + ",0.11)");
-  g3.addColorStop(1, "rgba(" + c0[0] + "," + c0[1] + "," + c0[2] + ",0)");
-  ctx.fillStyle = g3;
-  ctx.beginPath();
-  ctx.moveTo(lx, ly);
-  ctx.lineTo(b1x, b1y);
-  ctx.lineTo(b2x, b2y);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function zeichneRahmen(jetzt) {
-  if (!S.welt || !HAUPT_CTX) return;
-  var w = S.welt, A = S.ansicht;
-  if (!LICHT || LICHT.width !== HAUPT.width || LICHT.height !== HAUPT.height) {
-    LICHT = document.createElement("canvas"); LICHT.width = HAUPT.width; LICHT.height = HAUPT.height;
-    LICHT_CTX = LICHT.getContext("2d");
-  }
-  var dpr = A.pw / Math.max(1, A.b);
-  var pf = S.prof, tp = pf ? performance.now() : 0;
-  // 1. Dunkelschicht schwarz aufsetzen (deckend); das Licht wird danach wieder ausgestanzt.
-  LICHT_CTX.setTransform(1, 0, 0, 1, 0, 0);
-  LICHT_CTX.globalCompositeOperation = "source-over";
-  LICHT_CTX.globalAlpha = 1;
-  LICHT_CTX.fillStyle = "#000";
-  LICHT_CTX.fillRect(0, 0, LICHT.width, LICHT.height);
-  LICHT_CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
-  LICHT_SPUREN = [];
-  HAUPT_CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
-  zeichneSzene(HAUPT_CTX, w, A, jetzt);
-  if (pf) { var t1 = performance.now(); pf.szene += t1 - tp; tp = t1; }
-  // 2. Licht in die Dunkelschicht stanzen: Ursprung jeweils an der Taschenlampe
-  LICHT_CTX.globalCompositeOperation = "destination-out";
-  var luS = lichtUrsprung(w, S.spieler.x, S.spieler.y, S.spieler.aim);
-  zeichneLichtIn(LICHT_CTX, w, luS.x, luS.y, S.spieler.aim, S.spieler.tot ? 0.3 : 1, A);
-  if (S.partner && !S.partner.tot) {
-    var pdx = S.partner.x - S.kamera.x, pdy = S.partner.y - S.kamera.y;
-    var sichtW = A.b / A.kachel / 2 + LICHT_WEITE, sichtH = A.h / A.kachel / 2 + LICHT_WEITE;
-    if (Math.abs(pdx) < sichtW && Math.abs(pdy) < sichtH) {
-      var luP = lichtUrsprung(w, S.partner.x, S.partner.y, S.partner.aim || 0);
-      zeichneLichtIn(LICHT_CTX, w, luP.x, luP.y, S.partner.aim || 0, S.spieler.tot ? 1 : 0.62, A);
-    }
-  } else if (S.partner && S.partner.tot) {
-    // Eine erloschene Laterne wirft nur einen schwachen Schein
-    var luT = lichtUrsprung(w, S.partner.x, S.partner.y, S.partner.aim || 0);
-    zeichneLichtIn(LICHT_CTX, w, luT.x, luT.y, S.partner.aim || 0, 0.2, A);
-  }
-  if (pf) { var t2 = performance.now(); pf.licht += t2 - tp; tp = t2; }
-  // Vignette zuletzt auf die Dunkelschicht (dunkelt helle Ränder ab; außerhalb des Lichts bleibt alles schwarz).
-  LICHT_CTX.setTransform(1, 0, 0, 1, 0, 0);
-  LICHT_CTX.globalCompositeOperation = "source-over";
-  LICHT_CTX.globalAlpha = 1;
-  LICHT_CTX.drawImage(vignetteBild(), 0, 0, LICHT.width, LICHT.height);
-  // 3. Dunkelschicht über die Szene legen (ein Blitt; die Lichtpolygone sind darin schon ausgestanzt)
-  HAUPT_CTX.setTransform(1, 0, 0, 1, 0, 0);
-  HAUPT_CTX.globalCompositeOperation = "source-over";
-  HAUPT_CTX.globalAlpha = 1;
-  HAUPT_CTX.drawImage(LICHT, 0, 0);
-  HAUPT_CTX.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (pf) { var t3 = performance.now(); pf.maske += t3 - tp; tp = t3; }
-  // 4. Hellerer, warmer Lichtkern und schwaches Streulicht an getroffenen Oberflächen
-  zeichneLichtReflex(HAUPT_CTX, A);
-  if (pf) { var th1 = performance.now(); pf.hb = (pf.hb || 0) + th1 - tp; tp = th1; }
-  // 5. Eigene Figur über die Dunkelschicht legen: in jeder Blickrichtung sichtbar, Licht bleibt gerichtet.
-  if (S.phase !== "start") {
-    var spx = (S.spieler.x - S.kamera.x) * A.kachel + A.b / 2;
-    var spy = (S.spieler.y - S.kamera.y) * A.kachel + A.h / 2;
-    zeichneFigur(HAUPT_CTX, spx, spy, A.kachel, S.spieler.bewegt, S.spieler.schrittPhase, S.spieler.aim, S.spieler.tot ? "tot" : (S.spieler.rolle === "girl" ? "girl" : "boy"), "ich", S.spieler);
-  }
-  if (pf) { var th2 = performance.now(); pf.hf = (pf.hf || 0) + th2 - tp; tp = th2; }
-  zeichneLampenSchein(HAUPT_CTX, A);
-  // 6. Ruhige Staubflocken im Lampenschein
-  if ((S.phase === "spiel" || S.phase === "pause") && !S.spieler.tot) staubZeichnen(HAUPT_CTX, A, jetzt);
-  if (pf) { pf.haupt += performance.now() - tp; pf.n++; }
-}
-
 
 /* ---------- Vorschau auf dem Startbildschirm ---------- */
 function startVorschauZeichnen() {
-  var can = $("startSzene");
-  if (!can) return;
-  var w = can.clientWidth || 640, h = can.clientHeight || 220;
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  can.width = Math.max(320, Math.round(w * dpr));
-  can.height = Math.max(120, Math.round(h * dpr));
-  var ctx = can.getContext("2d");
-  var pal = PALETTEN[S.stil] || PALETTEN.klassisch;
-  texturenSicherstellen();
-  var tex = TEXTE[S.stil];
-  if (!tex) return;
-  var sch = schattenSicherstellen();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = pal.dunkel; ctx.fillRect(0, 0, w, h);
-  var TS = Math.max(38, Math.min(62, h / 4.2));
-  // durchgehender Boden (eine Textur, keine Kachel-Zufallsauswahl)
-  for (var fy = 1; fy * TS < h + TS; fy++) {
-    for (var fx = 0; fx * TS < w + TS; fx++) {
-      var bsx = ((fx * 128) % 512 + 512) % 512, bsy = ((fy * 128) % 512 + 512) % 512;
-      ctx.drawImage(tex.boden[0], bsx, bsy, 128, 128, fx * TS, fy * TS, TS + 1.5, TS + 1.5);
-    }
+  if (!R3.bereit || S.phase !== "start") return;
+  if (!R3.vorschau) {
+    var w = null;
+    var seed = saatMischen(20270102, 1, 7, 0);
+    for (var k = 0; k < 8 && !w; k++) w = erzeugeWelt(k === 0 ? seed : saatMischen(seed, k, 5, 1), 1, "normal", 0);
+    if (w) welt3DAufbauen(w, true);
   }
-  // Wandreihe oben mit Krone, Fläche und Schatten
-  var capH = TS * CAP_ANTEIL;
-  for (var wx = 0; wx * TS < w + TS; wx++) {
-    var px0 = wx * TS, py0 = TS * 0.1;
-    ctx.fillStyle = pal.wandFuge; ctx.fillRect(px0 - 0.5, py0 - 0.5, TS + 1, TS + 1);
-    ctx.drawImage(tex.wandKrone, ((wx * 128) % 256 + 256) % 256, 0, 128, 128, px0 - 0.5, py0 - 0.5, TS + 1, capH + 1);
-    ctx.drawImage(sch.krone, px0 - 0.5, py0 - 0.5, TS + 1, capH + 1);
-    var pvsh = Math.max(32, Math.round(((TS - capH) / TS) * 256));
-    ctx.drawImage(tex.wandFront, ((wx * 256) % 512 + 512) % 512, 0, 256, pvsh, px0 - 0.5, py0 + capH - 0.5, TS + 1, TS - capH + 1);
-    ctx.drawImage(sch.flaeche, px0 - 0.5, py0 + capH - 0.5, TS + 1, TS - capH + 1);
-    ctx.fillStyle = "rgba(255,244,224,0.20)"; ctx.fillRect(px0 - 0.5, py0 + capH - 0.5, TS + 1, Math.max(1.2, TS * 0.042));
-    ctx.drawImage(sch.sued, px0 - 0.5, py0 + TS, TS + 1, TS * 0.34);
+}
+function vorschauBild(ts) {
+  var v = R3.vorschau;
+  if (!v || !R3.bereit) return;
+  var t = (typeof ts === "number" ? ts : performance.now()) * 0.001;
+  var winkel = t * 0.16;
+  // Kamera kreist langsam um den Startraum, die Figur schwenkt die Lampe
+  R3.kamera.aspect = 640 / 220;
+  R3.kamera.position.set(v.zx + Math.sin(winkel) * v.radius * 1.15, v.hoehe + Math.sin(t * 0.3) * 0.2, v.zz + 0.35 + Math.cos(winkel) * v.radius * 1.15);
+  R3.kamera.lookAt(v.zx, 0.45, v.zz);
+  R3.kamera.updateProjectionMatrix();
+  var aim = -Math.PI / 2 + Math.sin(t * 0.42) * 0.55;
+  var fx = v.zx + 0.1, fz = v.zz + 0.55;
+  if (v.figur) {
+    v.figur.gruppe.position.set(fx, 0, fz);
+    v.figur.gruppe.rotation.y = -aim;
   }
-  // ein paar Einrichtungsstücke (Fußpunkt bündig auf dem Boden)
-  var fass = baueDekoSprite(S.stil, "fass"), kiste = baueDekoSprite(S.stil, "kiste");
-  ctx.fillStyle = "rgba(0,0,0,0.4)";
-  ctx.beginPath(); ctx.ellipse(w * 0.08 + TS * 0.37, h - TS * 0.45, TS * 0.32, TS * 0.1, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(fass, w * 0.08, h - TS * 1.35, TS * 0.74, TS * 0.9);
-  ctx.beginPath(); ctx.ellipse(w * 0.82 + TS * 0.41, h - TS * 0.31, TS * 0.34, TS * 0.1, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(kiste, w * 0.82, h - TS * 1.05, TS * 0.82, TS * 0.74);
-  // weicher Lichtkegel aus der Lampe
-  var px = w * 0.3, py = h * 0.72, aim = -0.12;
-  var keg = lichtKegelBild();
-  var weite = w * 0.64, latM = weite * Math.sin(LICHT_WINKEL) * 1.03;
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  ctx.translate(px + Math.cos(aim) * LICHT_ARM_X * TS, py + Math.sin(aim) * LICHT_ARM_Y * TS);
-  ctx.rotate(aim);
-  ctx.globalAlpha = 0.34;
-  ctx.drawImage(keg, 0, -latM, weite, latM * 2);
-  ctx.restore();
-  // Vignette
-  var vg = ctx.createRadialGradient(px, py, 20, w * 0.5, h * 0.5, w * 0.7);
-  vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.82)");
-  ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-  // Figuren: Junge mit Lampe, dahinter ein Skelett in der Dunkelheit
-  ctx.save();
-  ctx.globalAlpha = 0.35;
-  zeichneGegner(ctx, "skelett", w * 0.64, h * 0.76, TS * 0.98, { schritt: 3, id: 2, pause: 0 }, performance.now());
-  ctx.restore();
-  zeichneFigur(ctx, px, py, TS, false, 0, aim, "boy", "ich", null);
-  zeichneGegner(ctx, "spinne", w * 0.8, h * 0.9, TS * 0.7, { schritt: 1, id: 1, pause: 0 }, performance.now());
-  S.startVorschauGezeichnet = true;
+  var ax = Math.cos(aim), az = Math.sin(aim);
+  var lx = fx + ax * 0.50 + az * 0.19, lz = fz + az * 0.50 - ax * 0.19;
+  R3.spot.position.set(lx, 0.76, lz);
+  R3.spotZiel.position.set(lx + ax * 5, 0.25, lz + az * 5);
+  R3.spotZiel.updateMatrixWorld();
+  R3.spill.position.set(lx + ax * 0.1, 0.80, lz + az * 0.1);
+  R3.spot.intensity = R3.spotBasis * 0.85; R3.spill.intensity = R3.spillBasis;
+  if (R3.held) { R3.held.position.set(fx, 1.05, fz + 0.60); R3.held.visible = true; }
+  if (R3.fuell) { R3.fuell.position.copy(R3.kamera.position); R3.fuellZiel.position.set(v.zx, 0.3, v.zz); R3.fuellZiel.updateMatrixWorld(); }
+  R3.renderer.render(R3.szene, R3.kamera);
+  var zielCan = $("startSzene");
+  if (zielCan) {
+    var ctx = zielCan.getContext("2d");
+    if (ctx) try { ctx.drawImage(R3.renderer.domElement, 0, 0, zielCan.width, zielCan.height); } catch (e) {}
+  }
+}
+
+/* ---------- Bildfunktion (wird aus der Hauptschleife gerufen) ---------- */
+function zeichne3D(ts) {
+  if (!R3.bereit) return;
+  if (S.phase === "start") {
+    if (R3.vorschau) vorschauBild(ts);
+    return;
+  }
+  if (!R3.welt || !R3.kamera) return;
+  var pf = PROF, tf = pf ? performance.now() : 0;
+  sichtAktualisieren();
+  if (pf) { var t1 = performance.now(); pf.szene += t1 - tf; tf = t1; }
+  R3.renderer.render(R3.szene, R3.kamera);
+  if (pf) {
+    var t2 = performance.now();
+    pf.haupt += t2 - tf; pf.n++; pf.letzte = t2 - tf; pf.gesamt += t2 - tf;
+    if (t2 - tf > pf.max) pf.max = t2 - tf;
+  }
+}
+
+/* ---------- Auskunft fuer API und Tests ---------- */
+function szeneInfo() {
+  if (!R3.bereit) return { bereit: false };
+  var abgeschnitten = 0, maxTiefe = 0;
+  for (var i = 0; i < R3.wandListe.length; i++) {
+    if (R3.wandListe[i].h < WAND_HOEHE - 0.05) { abgeschnitten++; if (WAND_HOEHE - R3.wandListe[i].h > maxTiefe) maxTiefe = WAND_HOEHE - R3.wandListe[i].h; }
+  }
+  var info = R3.renderer.info;
+  return {
+    bereit: true, three: THREE.REVISION,
+    schatten: S.schatten, schattenGroesse: R3.spot ? R3.spot.shadow.mapSize.x : 0, schattenAktiv: !!(R3.spot && R3.spot.castShadow),
+    schattenTyp: R3.renderer.shadowMap.type,
+    drawCalls: info.render.calls, triangles: info.render.triangles, punkte: info.render.points,
+    geometrien: info.memory.geometries, texturen: info.memory.textures,
+    lampen: R3.spot ? {
+      spotIntensity: Math.round(R3.spot.intensity * 100) / 100, spotWinkel: R3.spot.angle, spotReichweite: R3.spot.distance, fuell: R3.fuell ? R3.fuell.intensity : 0,
+      spillIntensity: Math.round(R3.spill.intensity * 100) / 100, spillRadius: R3.spill.distance, hemisphaere: R3.hem.intensity,
+      eigenlicht: R3.held ? R3.held.intensity : 0, fuellZusatz: R3.fuell ? R3.fuell.intensity : 0, spotKegelTextur: !!(R3.spot.map), spotPenumbra: R3.spot.penumbra,
+      position: { x: Math.round(R3.spot.position.x * 100) / 100, y: Math.round(R3.spot.position.y * 100) / 100, z: Math.round(R3.spot.position.z * 100) / 100 }
+    } : null,
+    kamera: { x: Math.round(R3.kamera.position.x * 100) / 100, y: Math.round(R3.kamera.position.y * 100) / 100, z: Math.round(R3.kamera.position.z * 100) / 100, fov: R3.kamera.fov, aspect: Math.round(R3.kamera.aspect * 1000) / 1000 },
+    wandAbsenkungMax: Math.round(maxTiefe * 100) / 100,
+    wandZellen: R3.wandListe.length, wandAbgeschnitten: abgeschnitten, wandSchatten: R3.wandSchatten ? R3.wandSchatten.count : 0,
+    wandTeile: R3.wandMeshes ? Object.keys(R3.wandMeshes).length : 0, dekoMeshes: R3.dekoMeshes,
+    dekoGrafik: R3.dekoGrafik ? { anzahl: R3.dekoGrafik.objekte.length, typen: kopie(R3.dekoGrafik.zahl) } : null,
+    tueren: R3.tueren.length, gegnerFiguren: R3.gegnerFiguren.length,
+    zellen: R3.zellen ? R3.zellen.length : 0,
+    zellenMitUntotem: (function () { var n = 0; if (R3.zellen) for (var zi = 0; zi < R3.zellen.length; zi++) if (R3.zellen[zi].art === "untot") n++; return n; })(),
+    dekoLichterGesamt: R3.dekoLichter ? R3.dekoLichter.length : 0, dekoLichtAktiv: R3.dekoLichtAktiv || 0,
+    spielerSichtbar: !!(R3.spielerFigur && R3.spielerFigur.gruppe.visible),
+    partnerSichtbar: !!(R3.partnerFigur && R3.partnerFigur.gruppe.visible),
+    pixelRatio: R3.renderer.getPixelRatio(), groesse: { b: S.ansicht.b, h: S.ansicht.h }
+  };
+}
+function wandVerdeckungInfo() {
+  var liste = [], tueren = [];
+  if (!R3.bereit) return { zellen: liste, tueren: tueren };
+  for (var i = 0; i < R3.wandListe.length; i++) {
+    var w = R3.wandListe[i];
+    if (w.h < WAND_HOEHE - 0.02 || w.ziel < WAND_HOEHE - 0.02) liste.push({ x: w.x, z: w.z, h: Math.round(w.h * 1000) / 1000, ziel: Math.round(w.ziel * 1000) / 1000 });
+  }
+  for (var t = 0; t < R3.tueren.length; t++) {
+    var tu = R3.tueren[t];
+    if (tu.h < tu.dh - 0.02 || tu.ziel < tu.dh - 0.02) tueren.push({ key: tu.key, h: Math.round(tu.h * 1000) / 1000, ziel: Math.round(tu.ziel * 1000) / 1000 });
+  }
+  return { zellen: liste, tueren: tueren };
+}
+function szeneGrafikInfo() {
+  return { geladen: 1, gesamt: 1, dateien: ["three.module.min.js"], three: (typeof THREE !== "undefined" ? THREE.REVISION : "") };
+}
+function belichtungSetzen(werte) {
+  if (!R3.bereit || !werte) return false;
+  if (isFinite(werte.spot)) R3.spotBasis = Number(werte.spot);
+  if (isFinite(werte.spill)) R3.spillBasis = Number(werte.spill);
+  if (isFinite(werte.hem)) R3.hem.intensity = Number(werte.hem);
+  if (isFinite(werte.held)) R3.held.intensity = Number(werte.held);
+  if (isFinite(werte.exposure)) R3.renderer.toneMappingExposure = Number(werte.exposure);
+  return true;
 }
 
 /* ---- 40_spiel.js ---- */
@@ -4590,46 +5059,33 @@ function startVorschauZeichnen() {
 var LETZTE_HINWEIS_BIS = 0;
 
 /* ---------- Ansicht und Kamera ---------- */
-var PIXEL_BUDGET = 2000000;
+var PIXEL_BUDGET = 2200000;
 function ansichtAnpassen() {
   var buehne = $("buehne"), can = $("feld");
   if (!buehne || !can) return;
   var b = Math.max(160, buehne.clientWidth || window.innerWidth || 360);
   var h = Math.max(160, buehne.clientHeight || window.innerHeight || 640);
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  // Große Bildflächen kosten viel Rechenzeit; über dem Budget wird die Auflösung sanft begrenzt.
+  // Grosse Bildflaechen kosten viel Rechenzeit; ueber dem Budget wird die Aufloesung sanft begrenzt.
   if (b * h * dpr * dpr > PIXEL_BUDGET) dpr = Math.max(0.75, Math.sqrt(PIXEL_BUDGET / (b * h)));
   dpr *= (S.qualitaet || 1);
-  dpr = Math.max(0.55, Math.min(2.2, dpr));
-  var ts = begrenze(Math.min(b / 11.5, h / 8.5), 34, 72);
-  if (b > h * 1.75) ts = begrenze(Math.min(b / 19, h / 8.5), 34, 72);
-  var pw = Math.max(1, Math.round(b * dpr)), ph = Math.max(1, Math.round(h * dpr));
-  var alt = S.ansicht;
-  // Nichts geändert? Dann auch keine Zeichenfläche neu anlegen (verhindert Ruckler bei Resize-Meldungen).
-  if (alt && alt.b === b && alt.h === h && alt.kachel === ts && alt.pw === pw && alt.ph === ph && HAUPT) return;
-  S.ansicht = { b: b, h: h, kachel: ts, dpr: dpr, pw: pw, ph: ph };
-  can.width = pw; can.height = ph;
-  HAUPT = can;
-  HAUPT_CTX = can.getContext("2d", { alpha: false });
-  if (HAUPT_CTX) HAUPT_CTX.imageSmoothingEnabled = true;
-  SZENE = null; LICHT = null;
-  // Die Kamera bleibt an ihrer Stelle und zieht weich nach (kein Sprung bei Größen- oder Qualitätswechsel).
+  dpr = Math.max(0.55, Math.min(2, dpr));
+  S.ansicht = { b: b, h: h, kachel: Math.max(34, Math.min(96, Math.sqrt(b * h) / 11)), dpr: dpr, pw: Math.max(1, Math.round(b * dpr)), ph: Math.max(1, Math.round(h * dpr)) };
+  szeneAnpassen();
   if (S.phase === "start") startVorschauZeichnen();
 }
 
 function kameraZielBerechnen() {
-  var w = S.welt, A = S.ansicht;
-  if (!w || !A || !A.b) return { x: 54, y: 35 };
+  var w = S.welt;
+  if (!w) return { x: 0, y: 0 };
   var zx = S.spieler.x, zy = S.spieler.y;
   if (S.spieler.tot && S.partner && !S.partner.tot) { zx = S.partner.x; zy = S.partner.y; }
   else if (!S.spieler.tot) {
-    // leichte Vorschau in Laufrichtung: mehr Überblick und ein ruhigeres Bild
-    zx += (S.spieler.bewegX || 0) * 0.22; zy += (S.spieler.bewegY || 0) * 0.22;
+    // leichte Vorschau in Blick- und Laufrichtung: mehr Ueberblick und ein ruhigeres Bild
+    zx += (S.spieler.bewegX || 0) * 0.22 + Math.cos(S.spieler.aim || 0) * 0.26;
+    zy += (S.spieler.bewegY || 0) * 0.22 + Math.sin(S.spieler.aim || 0) * 0.26;
   }
-  var halbB = A.b / (2 * A.kachel), halbH = A.h / (2 * A.kachel);
-  var cx = w.breite <= halbB * 2 ? w.breite / 2 : begrenze(zx, halbB, w.breite - halbB);
-  var cy = w.hoehe <= halbH * 2 ? w.hoehe / 2 : begrenze(zy, halbH, w.hoehe - halbH);
-  return { x: cx, y: cy };
+  return { x: zx, y: zy };
 }
 function kameraZielSetzen(sofort) {
   var z = kameraZielBerechnen();
@@ -4718,6 +5174,7 @@ function optionenMarkieren() {
       liste[i].classList.toggle("aktiv", an);
     }
   }
+  mark("#schattenKnoepfe", "data-schatten", S.schatten);
   mark("#stufeKnoepfe", "data-stufe", S.stufe);
   mark("#laengeKnoepfe", "data-laenge", S.laenge);
   mark("#wartenStufeKnoepfe", "data-stufe", S.stufe);
@@ -4731,7 +5188,6 @@ function stilSetzen(wert, vonAussen) {
   document.body.setAttribute("data-stil", wert);
   var block = $("stilBlock");
   if (block) { if (vonAussen) block.setAttribute("hidden", ""); else block.removeAttribute("hidden"); }
-  texturenSicherstellen();
   if (S.phase === "start") startVorschauZeichnen();
 }
 
@@ -4768,6 +5224,7 @@ function weltLaden(floorSeed, level, versuch, onlineDaten) {
   }
   S.kamera.bereit = false;
   kameraZielSetzen(true);
+  welt3DAufbauen(w);
   return true;
 }
 
@@ -4843,12 +5300,11 @@ function spielerAktualisieren(dt) {
   var A = S.ansicht;
   // Blickrichtung: Maus, sonst Bewegungsrichtung (auch Touch)
   var mausAktiv = S.zeit < S.mausAktivBis;
-  if (mausAktiv && A && A.kachel) {
-    var mwx = S.kamera.x + (S.mausX - A.b / 2) / A.kachel;
-    var mwy = S.kamera.y + (S.mausY - A.h / 2) / A.kachel;
-    var mdx = mwx - sp.x, mdy = mwy - sp.y;
-    if (mdx * mdx + mdy * mdy > 0.0004) {
-      sp.aim = winkelFolgen(sp.aim, Math.atan2(mdy, mdx), dt, 18);
+  if (mausAktiv && A) {
+    var mw = mausWeltPunkt(S.mausX, S.mausY);
+    if (mw) {
+      var mdx = mw.x - sp.x, mdy = mw.y - sp.y;
+      if (mdx * mdx + mdy * mdy > 0.0004) sp.aim = winkelFolgen(sp.aim, Math.atan2(mdy, mdx), dt, 18);
     }
   } else if (dir.m > 0.05) {
     // Ruhig und weich in die Laufrichtung schwenken (Tastatur und Touch), kein ruckartiger Sprung.
@@ -5341,6 +5797,7 @@ function starteSpiel(optionen) {
   if (opt.schwierigkeit && STUFEN[opt.schwierigkeit]) S.stufe = opt.schwierigkeit;
   if (opt.stufe && STUFEN[opt.stufe]) S.stufe = opt.stufe;
   if (opt.laenge && LAENGEN[opt.laenge]) S.laenge = opt.laenge;
+  if (opt.schatten && SCHATTEN_STUFEN[opt.schatten]) schattenSetzen(opt.schatten, true);
   S.modus = "solo";
   S.online.aktiv = false;
   S.online.letzterStand = null;
@@ -5350,7 +5807,7 @@ function starteSpiel(optionen) {
   S.runSeed = (opt.seed != null && isFinite(Number(opt.seed))) ? (Math.floor(Number(opt.seed)) >>> 0) || 1 : neueSaat();
   S.level = 1;
   if (opt.level != null && isFinite(Number(opt.level))) S.level = Math.max(1, Math.min(999, Math.floor(Number(opt.level))));
-  S.spieler.rolle = "boy";
+  S.spieler.rolle = S.stil === "maedchen" ? "girl" : "boy";
   S.spieler.tot = false; S.spieler.treppe = false; S.spieler.schutzBis = 0;
   S.kamera.bereit = false;
   var fs = saatMischen(S.runSeed, S.level, 7, 0);
@@ -5373,6 +5830,7 @@ function zurStart() {
   S.phase = "start";
   S.pausiert = false;
   S.welt = null;
+  welt3DEntsorgen();
   S.modus = "solo";
   S.online.aktiv = false;
   S.partner = null;
@@ -5470,9 +5928,7 @@ function schleife(ts) {
   }
   if (pf) { var ts1 = performance.now(); pf.schritt += ts1 - tf; tf = ts1; }
   hinweisTakt();
-  if (S.welt && (S.phase === "spiel" || S.phase === "pause" || S.phase === "ende")) {
-    zeichneRahmen(ts);
-  }
+  zeichne3D(ts);
   if (pf) {
     var te = performance.now() - tf;
     pf.gesamt += te; pf.letzte = te; if (te > pf.max) pf.max = te;
@@ -5492,7 +5948,7 @@ function schleife(ts) {
         if (FPS_SCHLECHT >= 3 && ts - LETZTE_QUALITAET > 4500) {
           S.qualitaet = Math.max(0.58, S.qualitaet - 0.14);
           LETZTE_QUALITAET = ts; FPS_SCHLECHT = 0;
-          ansichtAnpassen();
+          qualitaetSenken();
         }
       } else FPS_SCHLECHT = 0;
     }
@@ -5588,7 +6044,8 @@ function begrenztesZustand() {
       bereit: !!S.audio.bereit, laeuft: !!S.audio.laeuft, kontext: S.audio.kontext || "aus",
       ton: !!S.ton, gespielt: kopie(S.audio.gespielt)
     },
-    fps: Math.round(S.fps || 0), qualitaet: Math.round(S.qualitaet * 100) / 100
+    fps: Math.round(S.fps || 0), qualitaet: Math.round(S.qualitaet * 100) / 100,
+    schatten: S.schatten
   };
   if (w) {
     var karte = [];
@@ -5642,6 +6099,8 @@ function einstellungenApi() {
     version: VERSION, name: SPIEL_NAME,
     stil: S.stil, stile: STILE.slice(),
     stilWahl: !S.stilVonAussen && !S.online.aktiv,
+    schatten: S.schatten,
+    schattenStufen: Object.keys(SCHATTEN_STUFEN).map(function (id) { return { id: id, name: SCHATTEN_STUFEN[id].name, groesse: SCHATTEN_STUFEN[id].groesse }; }),
     stufen: stufen, stufe: S.stufe,
     laengen: laengen, laenge: S.laenge,
     modi: ["solo", "online"], modus: S.online.aktiv ? "online" : "solo",
@@ -5675,6 +6134,7 @@ function startApi(konfiguration) {
   if (k.schwierigkeit !== undefined && !STUFEN[k.schwierigkeit]) return { ok: false, fehler: "unbekannte-schwierigkeit" };
   if (k.stufe !== undefined && !STUFEN[k.stufe]) return { ok: false, fehler: "unbekannte-schwierigkeit" };
   if (k.laenge !== undefined && !Object.prototype.hasOwnProperty.call(LAENGEN, k.laenge)) return { ok: false, fehler: "unbekannte-laenge" };
+  if (k.schatten !== undefined && !SCHATTEN_STUFEN[k.schatten]) return { ok: false, fehler: "unbekannte-schattenqualitaet" };
   if (k.seed !== undefined && k.seed !== null && !isFinite(Number(k.seed))) return { ok: false, fehler: "seed-muss-zahl-sein" };
   if (k.level !== undefined && k.level !== null && (!isFinite(Number(k.level)) || Number(k.level) < 1)) return { ok: false, fehler: "level-muss-zahl-sein" };
   var nurStil = k.stil !== undefined && !Object.keys(k).some(function (s) { return s !== "stil"; });
@@ -5701,6 +6161,11 @@ function aktionApi(name, daten) {
       if (!S.online.aktiv) return { ok: false, fehler: "online-nicht-gestartet" };
       var stand = d.spiel !== undefined ? d.spiel : (d.game !== undefined ? d.game : d);
       return onlineStandAnwenden(stand);
+    }
+    case "schatten": {
+      if (typeof d.wert !== "string" || !SCHATTEN_STUFEN[d.wert]) return { ok: false, fehler: "unbekannte-schattenqualitaet" };
+      schattenSetzen(d.wert, false);
+      return { ok: true, schatten: S.schatten };
     }
     case "stil": {
       if (typeof d.stil !== "string") return { ok: false, fehler: "stil-muss-text-sein" };
@@ -5896,6 +6361,7 @@ function knoepfeBinden() {
   }
   optionenBinden("stufeKnoepfe", "data-stufe", function (w) { if (STUFEN[w]) S.stufe = w; });
   optionenBinden("laengeKnoepfe", "data-laenge", function (w) { if (Object.prototype.hasOwnProperty.call(LAENGEN, w)) S.laenge = w; });
+  optionenBinden("schattenKnoepfe", "data-schatten", function (w) { schattenSetzen(w, false); });
   optionenBinden("wartenStufeKnoepfe", "data-stufe", function (w) {
     if (!STUFEN[w]) return;
     S.stufe = w;
@@ -5957,8 +6423,12 @@ function anlauf() {
     S.stilVonAussen = false;
     document.documentElement.dataset.stil = S.stil;
     document.body.setAttribute("data-stil", S.stil);
-    texturenSicherstellen();
-    grafikLaden();
+    var gs = speichernLesen(SPEICHER_SCHATTEN);
+    if (gs && SCHATTEN_STUFEN[gs]) S.schatten = gs;
+    if (!szeneInitialisieren()) {
+      var hw = $("hinweis");
+      if (hw) { hw.textContent = "WebGL wird fuer die 3D-Darstellung benoetigt."; hw.removeAttribute("hidden"); }
+    }
     tonAnzeigeAktualisieren();
     if (window.TGStil && typeof TGStil.startSteuerung === "function") {
       var stelle = document.querySelector("#stilBlock [data-tg-start-stil]");
@@ -6019,32 +6489,42 @@ try {
     value: Object.freeze({
       erzeugeWelt: function (floorSeed, level, stufe, versuch) { return kopie(erzeugeWelt(floorSeed, level, stufe || S.stufe, versuch || 0)); },
       weltPruefen: function (w, stufe) { return kopie(weltPruefen(w, stufe || S.stufe)); },
-      sichtPolygonWelt: function (w, ox, oy, aim, radius, halb, strahlen) { return sichtPolygonWelt(w, ox, oy, aim, radius, halb, strahlen); },
-      sichtLinieWelt: function (w, x0, y0, x1, y1) { return sichtLinieWelt(w, x0, y0, x1, y1); },
+      szeneInfo: function () { return kopie(szeneInfo()); },
+      mausWeltPunkt: function (mx, my) { return mausWeltPunkt(mx, my); },
+      belichtung: function (werte) { return belichtungSetzen(werte); },
+      schattenSetzen: function (wert) { return schattenSetzen(wert, true); },
       kollisionsFrei: function (w, x, y, r) { return kollisionsFrei(w, x, y, r == null ? SPIELER_RADIUS : r); },
-      grafik: function () {
-        var namen = Object.keys(GRAFIK.bilder).sort();
-        return { geladen: GRAFIK.geladen, gesamt: 17, dateien: namen };
-      },
+      grafik: function () { return szeneGrafikInfo(); },
       zielAim: function (a) {
         if (!S.testModus || !isFinite(Number(a))) return false;
         S.spieler.aim = Number(a);
         return true;
       },
-      profil: function (an) {
-        if (!S.testModus) return false;
-        S.prof = an ? { n: 0, szene: 0, licht: 0, maske: 0, haupt: 0, hb: 0, hf: 0, hv: 0, ht: 0, schritt: 0, gesamt: 0, max: 0, letzte: 0 } : null;
-        return true;
+      profil: function (an) { if (!S.testModus) return false; return profilStarten(an); },
+      verdeckung: function () { return kopie(wandVerdeckungInfo()); },
+      zellen: function () { return kopie(R3.zellen || []); },
+      schattenwerfer: function (an) { if (!S.testModus) return false; if (R3.wandSchatten) { R3.wandSchatten.visible = !!an; return true; } return false; },
+      profilWerte: function () { return profilWerte(); },
+      dekoGrafik: function () { return kopie(dekoGrafikInfo()); },
+      hybridSzene: function () {
+        if (!S.testModus || !S.welt || S.phase !== "spiel") return null;
+        var info = dekoHybridSzene(S.welt);
+        if (!info) return null;
+        var zx = info.spieler.x, zy = info.spieler.y;
+        S.spieler.x = zx; S.spieler.y = zy; S.spieler.tot = false; S.spieler.kameraBereit = false;
+        S.spieler.schutzBis = performance.now() + 120000;
+        if (info.blick != null) S.spieler.aim = info.blick;
+        welt3DAufbauen(S.welt);
+        return kopie(info);
       },
-      profilWerte: function () { return S.prof ? kopie(S.prof) : null; },
-      tuerBlockiertLicht: function (w, x, y) { return tuerBlockiertLicht(w, x, y); },
       dekoKatalog: function () { return kopie(DEKO_KATALOG); },
+      dekoBibliothek: function () { return kopie(dekoBibliothekWerte()); },
+      dekoMasse: function () { return kopie(dekoMassePruefen()); },
       dekoBildGeladen: function (art, stil) { return !!(typeof dekoBild === "function" && dekoBild(stil || S.stil, art)); },
       dekoEnsembles: function () { return kopie(DEKO_ENSEMBLEN); },
       dekoRegistrieren: function (art, daten) {
         if (typeof art !== "string" || !art || DEKO_KATALOG[art]) return false;
         var e = dekoDefiniere(art, daten || {});
-        DEKO_MASSE[art] = e.groesse;
         return true;
       },
       setzeSpieler: function (x, y, schutz) {

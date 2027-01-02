@@ -68,14 +68,22 @@
                 <button type="button" class="gd-wahl" data-laenge="endlos" aria-pressed="false">Endlos</button>
               </div>
             </div>
+            <div class="gd-wahlgruppe">
+              <span class="arcade-start__abschnitt">Schattenqualität</span>
+              <div class="gd-knopfreihe" id="schattenKnoepfe" role="group" aria-label="Schattenqualität">
+                <button type="button" class="gd-wahl" data-schatten="niedrig" aria-pressed="false">Niedrig</button>
+                <button type="button" class="gd-wahl" data-schatten="mittel" aria-pressed="true">Mittel</button>
+                <button type="button" class="gd-wahl" data-schatten="hoch" aria-pressed="false">Hoch</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <p class="arcade-start__text gd-start-text" id="regelKurz">Finde auf jedem Stockwerk die Treppe nach oben. Die Lampe leuchtet nur in Blickrichtung, Wände und geschlossene Türen halten das Licht auf. Geister, Skelette, Zombies und Riesenspinnen streifen unabhängig durch den Kerker – jede Berührung bedeutet sofort das Ende. Kein Kampf, keine Waffen: nur aufmerksam sein, ausweichen und den Weg nach oben finden.</p>
+      <p class="arcade-start__text gd-start-text" id="regelKurz">Finde auf jedem Stockwerk die Treppe nach oben. Die 3D-Kamera blickt schräg von oben in massive Steinmauern; deine Taschenlampe leuchtet nur nach vorn und wirft echte Schatten. Geschlossene Türen öffnen sich, sobald du nahe kommst. Geister schweben durch Wände, Skelette, Zombies und Riesenspinnen benutzen die Gänge – jede Berührung bedeutet sofort das Ende. Kein Kampf, keine Waffen: nur aufmerksam sein, ausweichen und den Weg nach oben finden.</p>
       <div class="arcade-start__knoepfe gd-start-knoepfe">
         <button type="button" class="arcade-knopf arcade-knopf--haupt" id="knopfStarten">In den Kerker hinabsteigen</button>
       </div>
-      <p class="arcade-start__fussnote">PC: WASD oder Pfeiltasten, Maus richtet die Lampe · Handy: Finger bewegen richtet Figur und Lampe aus · Zu zweit online über den Connector</p>
+      <p class="arcade-start__fussnote">PC: WASD oder Pfeiltasten, Maus richtet die Lampe · Handy: Finger bewegen richtet Figur und Lampe aus · Schattenqualität einstellbar · Zu zweit online über den Connector</p>
     </section>
 
     <div class="gd-schirm" id="blattPause" hidden>
@@ -139,6 +147,6 @@
 </main>
 <script src="../../zurueck.js" data-kein-knopf="1"></script>
 <script defer src="../../spiel-ui.js" data-api="GeckoDungeon"></script>
-<script defer src="gecko-dungeon.js"></script>
+<script type="module" src="gecko-dungeon.js"></script>
 </body>
 </html>
